@@ -14821,31 +14821,31 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名嬰兒散瞳檢查發現右眼視神經盤下方顯著擴大凹陷呈瓷白色碗狀缺損，並向下連續延伸出一片扇形鼻下方脈絡膜視網膜缺損（typical optic disc and chorioretinal coloboma）。此先天性結構缺損最直接源於胚胎發育哪一個關鍵步驟未能如期完成？",
+      "stem": "嬰兒有典型視神經盤缺損（optic disc coloboma），已知與胚胎視裂後段閉合不全有關。若缺損再沿視裂方向向前延伸，眼底哪個象限最可能見到相連的脈絡膜視網膜缺損？",
       "options": [
         {
-          "text": "Embryonic fissure closure",
-          "rationale": "典型視神經盤與葡萄膜缺損（coloboma）直接源於胚胎第 5 至 7 週（約第 33–40 天）視杯與視柄腹側鼻下方（inferonasal）「胚胎裂／視裂（embryonic／optic fissure）閉合不全」。",
-          "whenTrue": "患者沿著鼻下方（約 5 至 7 點鐘方位）出現鑰匙孔狀虹膜缺損（keyhole pupil）、睫狀體脈絡膜視網膜缺損或視盤下方缺損（且可能伴隨 PAX2 腎缺損症候群或 CHD7 相關 CHARGE 症候群）時。"
+          "text": "鼻下象限",
+          "rationale": "典型胚胎視裂位於眼杯腹側偏鼻下方，因此缺損可沿鼻下方連續分布。",
+          "whenTrue": "視盤缺損合併典型脈絡膜視網膜缺損時常見此走向。"
         },
         {
-          "text": "Lens placode induction",
-          "rationale": "表面外胚層水晶體板誘導失敗（failure of lens placode induction）會導致眼球完全長不出水晶體並連帶嚴重前段結構混亂（原發性先天無水晶體症），並非鼻下方視神經視網膜缺損的成因。",
-          "whenTrue": "新生兒雙眼小眼球合併完全先天無水晶體（primary congenital aphakia）與嚴重角膜前段發育不全時。"
+          "text": "顳下象限",
+          "rationale": "顳下方雖位在下半部，但偏離典型視裂的鼻側走向。",
+          "whenTrue": "若病灶確在顳下方，應依實際影像描述並考慮非典型缺損。"
         },
         {
-          "text": "Hyaloid vascular regression",
-          "rationale": "胎兒原始玻璃體血管系統（玻璃體動脈 hyaloid artery 與晶體血管膜 tunica vasculosa lentis）未能正常萎縮退化，導致的是永存胎兒血管症（PFV），表現為小眼球、晶體後纖維血管膜與拉長睫狀突。",
-          "whenTrue": "足月新生兒單側白瞳症合併小眼球、淺前房與自視盤連至晶體後囊之玻璃體血管索（PFV）時。"
+          "text": "鼻上象限",
+          "rationale": "鼻側方向相符，但上半部不符合典型胚胎視裂的走行。",
+          "whenTrue": "若檢查確認鼻上方缺損，需另評估非典型的發育性病變。"
         },
         {
-          "text": "Corneal endothelial differentiation",
-          "rationale": "神經嵴細胞向角膜內皮與隅角小樑網遷移分化異常（neural crest migration／differentiation defect）引發的是前段發育不全譜系（如 Peters 異常中央角膜白斑虹膜晶體沾黏或 Axenfeld-Rieger 症候群），而非後段視裂閉合缺損。",
-          "whenTrue": "新生兒中央角膜混濁伴正後方局部 Descemet 氏膜與內皮缺損及虹膜絲沾黏（Peters anomaly）時。"
+          "text": "顳上象限",
+          "rationale": "此處與典型鼻下走向相對，不能用常見視裂位置推得。",
+          "whenTrue": "顳上方病灶應依影像及病史獨立鑑別，不能僅靠視裂解剖推論。"
         }
       ],
       "correctIndex": 0,
-      "explanation": "把眼球胚胎發育時間軸與對應先天畸形精準掛鉤，就能秒殺所有先天眼病理題！胚胎第 4 週前腦神經外胚層向外膨出視泡（optic vesicle）並誘導表面外胚層增厚為水晶體板（誘導失敗 → 原發性先天無水晶體症）；隨後視泡內陷成雙層視杯（內層發育為神經感覺視網膜、外層發育為單層 RPE），而在視杯與視柄的「腹側偏鼻下方（inferonasal aspect）」留有一道縱向溝槽——「胚胎裂／視裂（embryonic fissure）」，好讓中胚層玻璃體動脈（hyaloid artery）進入球內供養發育中晶體（日後血管退化失敗 → 永存胎兒血管症 PFV）。正常情況下，胚胎裂於妊娠第 5–7 週由赤道中段開始向前後兩端拉鍊式閉合；一旦閉合失敗，就會在經典「鼻下方（inferonasal）」軸線上留下一連串缺損（coloboma）：向前造成鑰匙孔形虹膜缺損與局部懸韌帶缺失（晶體赤道變平），向後則造成視網膜與 RPE 缺如、裸露出白色鞏膜的脈絡膜視網膜缺損（常伴神經膠質異常增生甚至眶內囊腫 microphthalmia with orbital cyst）及視神經盤缺損（須與非視裂位置、呈漏斗狀伴視盤周圍色素環與放射狀血管、罕見伴腦底腦膨出之單側「牽牛花視盤異常 morning glory disc anomaly」嚴格鑑別！）。",
+      "explanation": "典型視裂從眼杯鼻下方向視柄延伸。沿這一路徑的閉合異常可同時影響視神經盤、脈絡膜和視網膜，因而形成連續的鼻下方缺損。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -16079,7 +16079,7 @@
     "authorSha256": "c0dd197c226bc956f4aa987fb9fb7f368c494d04762777c3dde759d0d3cd6efa",
     "reviewedAt": "2026-11-01",
     "scope": "Independent source/clinical/numeric review of all 19 chapters (with studyGuides), 71 deepened units (with memoryAids, page-linked imageClues, and calculationChecks), and 36 question explanations against BCSC 2024–2025 BCSC-S04.",
-    "reviewerNotes": "2026-12-26　#226 由 AI 逐題盲答後核對本冊 36 題與 BCSC 2024–2025 原書，修訂 10 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。",
+    "reviewerNotes": "2026-12-26　#226 由 AI 逐題盲答後核對本冊 36 題與 BCSC 2024–2025 原書，修訂 10 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。 2026-12-27　#232 跨題庫比對修訂 1 題（bcsc-s04-rq030）。修訂題另經 AI 盲答與獨立 AI 醫學複核，保留原章節審查紀錄。",
     "unitContentHashes": {
       "bcsc-s04-ch001-u01": "948aec3adfe7e29c7ba900446343e3e2e23cc6facd196e925094ecf10384f604",
       "bcsc-s04-ch001-u02": "97cefc58f8cee23d989800665ba0c45afd5f3fc1a181c2ef1420cafc8a2a65dc",
@@ -16183,7 +16183,7 @@
       "bcsc-s04-rq027": "5c6d103159a8e5712dd6dc76e0278f2e8bee53307da92c7b1958c0a0d696a2df",
       "bcsc-s04-rq028": "fb4e33208a681c8165b074bee4b7743d52f95bc0de36a4bb5ee1bb50c2c13ce5",
       "bcsc-s04-rq029": "5e1c3b77747d32d59e8475b400e8942329ceaa652d8efa567c9c3ac5bfce76d5",
-      "bcsc-s04-rq030": "5aefcdef56d12269d7fcae1c6a72df6f906bbda58408024458e4afefafb2c88c",
+      "bcsc-s04-rq030": "8cab410bc67e69452cdd05fd9b20340285ca08c49eb124aa41a3caaa616e8976",
       "bcsc-s04-rq031": "dfeaaa9e323f5ec1f3749c483c066c70b977d3731f35cc8350a564b5c6db5e9d",
       "bcsc-s04-rq032": "848a51585fefd5fdd2575970678ced83e2a4165bab9e08aa789a6dd626d01571",
       "bcsc-s04-rq033": "c1fb010a94e7c04720fde85a175b75aa3f2ad2e1378062b753cef9b67bc027af",

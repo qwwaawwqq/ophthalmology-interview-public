@@ -16504,28 +16504,28 @@
       "stem": "一位 44 歲格雷夫氏病（Graves disease）合併活動期中重度甲狀腺眼病（TED）女性，儘管內分泌科已用藥使游離甲狀腺素（free T4）回穩，雙眼眼球突出、眼瞼紅腫與限制性複視仍持續惡化。醫療團隊與患者討論單株抗體 teprotumumab 治療時，下列哪一項最能正確說明該藥物切入 TED 致病機轉的分子標靶？",
       "options": [
         {
-          "text": "專一性阻斷第一型類胰島素生長因子受體（IGF-1R）訊號，直接抑制眼眶自體免疫發炎與組織重塑",
-          "rationale": "本卷第 3 章明確指出 2020 年獲美國 FDA 核准之 teprotumumab 係透過抑制 IGF-1R，阻斷眼眶纖維母細胞上與 TSH 受體協同作用的致病自體免疫活化途徑，從而減緩中重度 TED 惡化並改善突眼。",
-          "whenTrue": "討論 teprotumumab 治療活動期中重度甲狀腺眼病（TED）之專一性受體標靶與免疫病理機轉時。"
+          "text": "結合第一型類胰島素生長因子受體（IGF-1R），阻斷其活化與訊號傳遞",
+          "rationale": "Teprotumumab 是以 IGF-1R 為標靶的單株抗體。美國仿單確認它可阻斷受體活化及訊號傳遞。",
+          "whenTrue": "討論 teprotumumab 治療甲狀腺眼病的直接分子標靶時。"
         },
         {
-          "text": "抑制甲狀腺濾泡細胞內碘的有機化與過氧化酶作用，從源頭減少 T4 與 T3 荷爾蒙合成",
-          "rationale": "這是硫脲類口服抗甲狀腺藥物（methimazole 與 propylthiouracil）控制全身甲狀腺機能亢進的機轉，無法直接阻斷眼眶內已啟動的纖維母細胞自體免疫擴張。",
-          "whenTrue": "使用 methimazole 或 PTU 治療格雷夫氏病全身甲狀腺荷爾蒙分泌過多（並須監測 0.02%–0.05% 顆粒性白血球缺乏症與肝毒性）時。"
+          "text": "抑制甲狀腺濾泡細胞合成甲狀腺素，減少 T4 與 T3 的生成",
+          "rationale": "抑制甲狀腺素合成是抗甲狀腺藥物的作用，並非 teprotumumab 的受體標靶。",
+          "whenTrue": "例如使用 methimazole 控制格雷夫氏病所致的甲狀腺機能亢進時。"
         },
         {
-          "text": "直接中和眼內血管內皮生長因子（VEGF），促使異常新生血管退化並減少微血管滲漏",
-          "rationale": "抗 VEGF 藥物（如 ranibizumab、aflibercept、bevacizumab）主要針對視網膜缺血與脈絡膜新生血管滲漏，並非甲狀腺眼病眼外肌肥大與眼眶脂肪增生的核心致病軸。",
-          "whenTrue": "治療增殖性糖尿病視網膜病變、糖尿病黃斑部水腫、視網膜靜脈阻塞或新生血管性老年黃斑部病變時。"
+          "text": "結合血管內皮生長因子 A（VEGF-A），減少眼內新生血管與滲漏",
+          "rationale": "這是部分眼內抗 VEGF 藥物的作用。Teprotumumab 的直接標靶不是 VEGF-A。",
+          "whenTrue": "例如以 ranibizumab 治療新生血管性年齡相關性黃斑部病變時。"
         },
         {
-          "text": "可逆性抑制神經肌肉接合處之乙醯膽鹼酯酶（acetylcholinesterase），延長乙醯膽鹼作用以改善眼外肌無力",
-          "rationale": "這是 pyridostigmine 等抗膽鹼酯酶藥物症狀性改善重症肌無力（myasthenia gravis）的機轉；TED 的複視源於眼外肌發炎水腫與纖維化造成之「機械性限制」而非神經肌肉傳導阻滯。",
-          "whenTrue": "診斷或症狀性治療眼肌型／全身型重症肌無力（表現晨輕暮重之疲勞性眼瞼下垂與非限制性複視，且常與自體免疫甲狀腺病共病）時。"
+          "text": "抑制乙醯膽鹼酯酶，延長乙醯膽鹼在神經肌肉接合處的作用",
+          "rationale": "抑制膽鹼酯酶可改善神經肌肉傳導，與本例甲狀腺眼病造成的限制性複視機轉不同。",
+          "whenTrue": "例如使用 pyridostigmine 改善重症肌無力的症狀時。"
         }
       ],
       "correctIndex": 0,
-      "explanation": "臨床照顧格雷夫氏眼病最重要的觀念是區分「全身甲狀腺荷爾蒙調控」與「眼眶局部自體免疫靶向治療」：methimazole、PTU、手術或放射性碘（131I，後者甚至可能誘發 TED 惡化）旨在處理甲狀腺素過高，但單純讓 T4／TSH 正常並不能自動逆轉中重度活動期 TED。Teprotumumab 為靶向抑制第一型類胰島素生長因子受體（IGF-1R）的人類單株抗體，直接阻斷眼眶纖維母細胞的下游發炎、玻尿酸堆積與脂肪／肌肉擴張；治療期間除配合絕對戒菸與維持穩定正常甲狀腺功能外，臨床上亦須依規範監測血糖波動與聽力／耳鳴等不良反應。",
+      "explanation": "甲狀腺功能回穩後，眼眶病變仍可能持續。Teprotumumab 結合 IGF-1R，阻斷該受體活化及訊號傳遞。美國仿單指出，這項作用如何在甲狀腺眼病患者體內產生治療效果，其機轉仍未完全釐清。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -19671,7 +19671,7 @@
     "authorSha256": "af35b7dade65a41ebdbc6d29686a43eeb84da81d223ff7e4aab14774feb147bd",
     "reviewedAt": "2026-11-01",
     "scope": "Independent source/clinical/numeric review of all 17 chapters (with studyGuides), 95 deepened units (with memoryAids, page-linked imageClues, and calculationChecks), and 38 question explanations against BCSC 2024–2025 BCSC-S01.",
-    "reviewerNotes": "2026-12-26　#226 由 AI 逐題盲答後核對本冊 38 題與 BCSC 2024–2025 原書，修訂 20 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。",
+    "reviewerNotes": "2026-12-26　#226 由 AI 逐題盲答後核對本冊 38 題與 BCSC 2024–2025 原書，修訂 20 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。 2026-12-27　#232 跨題庫比對修訂 1 題（bcsc-s01-rq003）。修訂題另經 AI 盲答與獨立 AI 醫學複核，保留原章節審查紀錄。",
     "unitContentHashes": {
       "bcsc-s01-ch001-u01": "06c141a3560c12a2bd1954c9be16a33e4639372c407199e17212111aaaa719f5",
       "bcsc-s01-ch001-u02": "86cf515cf50efcef824b539414817fd364b81b182f197091472c5006f767ed4c",
@@ -19772,7 +19772,7 @@
     "questionContentHashes": {
       "bcsc-s01-rq001": "cdf0f7ff69393eb40ab91f738d3b13ca3674261ad140bb200c22bc5f405aec4c",
       "bcsc-s01-rq002": "2b289807a2b5adc0d43d4d18f939b7d74b9c00e4598d6f81210905b6e324d96d",
-      "bcsc-s01-rq003": "71bb7d975420c4dfca8a743af0b5d6eb918432fb5f91607562e2f2d07b262ad9",
+      "bcsc-s01-rq003": "c7eef2d7eac1e2d6dca15e6c13e68e78c5823cc2758ab8c794e787f2db9f3dfd",
       "bcsc-s01-rq004": "9a105ec93fe6c8961da93023969c119a63f39765274a17608aea85de249576e8",
       "bcsc-s01-rq005": "b289e20fc202f860d01a4892e18a6c3c79c8cedb2d37562b17331fa3eab5840f",
       "bcsc-s01-rq006": "7159e98cd566c2c7da92e424ccdf8596f923d488cf20e22777775e2396ebc411",

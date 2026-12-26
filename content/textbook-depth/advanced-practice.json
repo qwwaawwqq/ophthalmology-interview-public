@@ -3771,32 +3771,32 @@
       "unitIds": [
         "bcsc-s05-ch011-u02"
       ],
-      "stem": "合成病例：成人突然出現單側頸痛與眼眶痛；與舊照片相比，當側新出現輕度ptosis，anisocoria在暗處更明顯且有dilation lag。發作後數小時做apraclonidine沒有出現典型反轉；非增強head CT也未見異常。沒有肢體無力。病人無顯影劑禁忌，CTA當下可做。以下哪個後續方案對「陰性檢查」的解讀最恰當？",
+      "stem": "成人近兩個月右側輕度上瞼下垂與縮瞳，暗處瞳孔不等大更明顯，右瞳孔散大遲滯。Apraclonidine 測試後兩側瞳孔大小反轉。患者沒有外傷或新發頭頸痛，先前頭部非顯影 CT 正常。近日雙腿逐漸僵硬、步態不穩，檢查見雙下肢反射亢進、雙側 Babinski 徵陽性及上胸段軀幹感覺平面。可接受 MRI 及顯影劑。依 ACR 2025 Horner 症候群影像建議，哪一項最切合目前定位？",
       "options": [
         {
-          "text": "依急性痛性Horner風險現在作head/neck CTA；陰性藥測與非增強CT不作延後的依據",
-          "rationale": "藥測可在急性期偽陰性，非增強CT也未回答頸動脈壁與血管腔問題；臨床時序與定位仍支持急迫的血管影像。",
-          "whenTrue": "急性、疼痛、可疑Horner且沒有阻止適當CTA的特殊條件時。"
+          "text": "儘速做頸椎及胸椎 MRI，取得靜脈顯影前後影像",
+          "rationale": "感覺平面與雙腿上運動神經元徵象支持脊髓病變，需要涵蓋頸胸髓。",
+          "whenTrue": "無外傷，且伴有脊髓定位的神經體徵，適合此影像範圍。"
         },
         {
-          "text": "因初次藥測陰性，待交感反應穩定後重做apraclonidine，再用確認結果安排血管影像",
-          "rationale": "把確認性藥測當成急性危險病因評估的閘門，會錯把敏感度限制轉為安全保證。",
-          "whenTrue": "慢性、無疼痛且急症已合理排除的個案，可在適合情境補做藥理確認。"
+          "text": "優先做頭頸 CTA，沿頸動脈評估血管壁與管腔異常",
+          "rationale": "這能評估頸動脈病變，卻未直接檢查本例最重要的脊髓定位。",
+          "whenTrue": "若為急性疼痛性 Horner，尤其發生於頸部外傷後，須緊急排查動脈剝離。"
         },
         {
-          "text": "先用brain MRI尋找中樞原因，若未見腦幹病灶再把影像延伸到頸部血管",
-          "rationale": "缺少其他中樞定位徵象，而急性同側頸痛使血管評估更急迫；把CTA排在brain MRI陰性之後可能增加不必要延遲。",
-          "whenTrue": "若影像目標是已定位的腦實質病灶，MRI有其角色，但不能替代未回答的血管問題。"
+          "text": "優先做眼眶增強 MRI，檢查眼眶尖端及眼外肌",
+          "rationale": "單一眼眶病灶難以解釋雙下肢錐體徵和軀幹感覺平面。",
+          "whenTrue": "若有視神經功能異常合併眼肌麻痺且定位眼眶尖端，可安排眼眶影像。"
         },
         {
-          "text": "先作頸動脈超音波作第一線篩檢，有異常再作CTA，以減少不必要顯影劑檢查",
-          "rationale": "超音波對可見段有用途，但陰性不能充分涵蓋遠端頸部、顱底等部位，不能取代此急性情境的完整血管影像。",
-          "whenTrue": "特定血管追蹤或作輔助檢查時可使用，結果仍需依其涵蓋範圍解讀。"
+          "text": "重做頭部非顯影 CT，尋找顱內新出血及其占位效應",
+          "rationale": "頭部平掃不能涵蓋頸胸髓，無法充分評估逐漸出現的脊髓徵象。",
+          "whenTrue": "若出現急性顱內出血警訊，頭部非顯影 CT 可作初步評估。"
         }
       ],
       "correctIndex": 0,
-      "explanation": "用暗處anisocoria、dilation lag與新ptosis定位交感路徑問題 → 辨認急性apraclonidine陰性及非增強CT的排除限制 → 依痛性急性Horner風險安排適當head/neck血管影像，不等待藥測轉陽。這不是「藥測與臨床二選一」：急性時點下陰性藥測缺乏足夠排除力，而CT檢查目標又與頸動脈評估不同。",
-      "testConcept": "檢查陰性是否有排除力，取決於急性時序與它實際檢查的解剖範圍",
+      "explanation": "弱光時瞳孔不等大加重、患側有散大遲滯和輕度下垂，支持 Horner 症候群 → 藥測支持交感神經功能異常，但無法單獨決定病變節段。雙下肢錐體徵與軀幹感覺平面提示脊髓定位 → 依 ACR 2025 第 3 種情境，初始影像宜涵蓋頸胸髓，取得注射顯影劑前後的 MRI。應用局部神經徵象選擇影像範圍。頭部平掃及單看頸動脈的檢查都無法充分評估頸胸髓實質。",
+      "testConcept": "Horner 症候群合併脊髓定位徵象時的初始影像範圍",
       "difficulty": "advanced",
       "difficultyCalibration": "editor-rated-hard; not exam-validated",
       "questionType": "clinical-reasoning",
@@ -3807,13 +3807,13 @@
         "management-sequencing"
       ],
       "reasoningSteps": [
-        "用暗處anisocoria、dilation lag與新ptosis定位交感路徑問題",
-        "辨認急性apraclonidine陰性及非增強CT的排除限制",
-        "依痛性急性Horner風險安排適當head/neck血管影像，不等待藥測轉陽"
+        "弱光時瞳孔不等大加重、患側有散大遲滯和輕度下垂，支持 Horner 症候群",
+        "藥測支持交感神經功能異常，但無法單獨決定病變節段。雙下肢錐體徵與軀幹感覺平面提示脊髓定位",
+        "依 ACR 2025 第 3 種情境，初始影像宜涵蓋頸胸髓，取得注射顯影劑前後的 MRI"
       ],
       "closestDistractorIndex": 1,
-      "decisiveDiscriminator": "這不是「藥測與臨床二選一」：急性時點下陰性藥測缺乏足夠排除力，而CT檢查目標又與頸動脈評估不同。",
-      "counterfactual": "若舊照片已證明多年相同且穩定、沒有新疼痛或神經症狀，便不能照搬本題急性痛性路徑的緊急程度。",
+      "decisiveDiscriminator": "應用局部神經徵象選擇影像範圍。頭部平掃及單看頸動脈的檢查都無法充分評估頸胸髓實質。",
+      "counterfactual": "若改為頸部外傷後突發同側頭頸痛及新發 Horner，沒有脊髓定位徵象，應緊急以頭頸 CTA 等適當血管影像排查動脈剝離。",
       "sourceRefs": [
         {
           "pdfPages": [
@@ -3846,11 +3846,10 @@
       "externalRefs": [
         {
           "title": "ACR Appropriateness Criteria: Horner Syndrome",
-          "url": "https://acsearch.acr.org/docs/3195156/Narrative",
-          "locator": "Variant 1: acute painful or traumatic adult Horner syndrome",
+          "url": "https://gravitas.acr.org/ACPortal/TopicNarrativePdf?topicId=337#page=3",
+          "locator": "Variant 3（第 3 頁）無外傷且有脊髓定位徵象，對照 Variant 1（第 1 頁）急性疼痛或近期外傷",
           "version": "2025",
-          "checkedAt": "2026-10-28",
-          "accessNote": "本次官方搜尋索引可讀；直接全文頁回傳403。"
+          "checkedAt": "2026-12-27"
         },
         {
           "title": "Apraclonidine Is Better Than Cocaine for Detection of Horner Syndrome",
@@ -16329,11 +16328,10 @@
     {
       "id": "deep-20261028-6",
       "title": "ACR Appropriateness Criteria: Horner Syndrome",
-      "url": "https://acsearch.acr.org/docs/3195156/Narrative",
-      "locator": "Variant 1: acute painful or traumatic adult Horner syndrome",
+      "url": "https://gravitas.acr.org/ACPortal/TopicNarrativePdf?topicId=337#page=3",
+      "locator": "Variant 3（第 3 頁）無外傷且有脊髓定位徵象，對照 Variant 1（第 1 頁）急性疼痛或近期外傷",
       "version": "2025",
-      "checkedAt": "2026-10-28",
-      "accessNote": "本次官方搜尋索引可讀；直接全文頁回傳403。"
+      "checkedAt": "2026-12-27"
     },
     {
       "id": "deep-20261028-7",
@@ -17097,7 +17095,7 @@
       "id": "deep-neuro",
       "category": "神經眼科",
       "title": "陰性檢查是否真的排除危險：時序與解剖範圍",
-      "overview": "這個單元練習兩個否定命題：有drusen不等於没有papilledema；apraclonidine陰性不等於急性痛性Horner沒有血管原因。重點不是拒絕檢查，而是問一個結果在此時、此人、此解剖範圍能排除到哪裡。",
+      "overview": "視盤有 drusen，仍須判斷是否合併視乳頭水腫。Horner 症候群患者的頭部平掃正常，仍要依伴隨徵象決定下一步。若出現步態異常與軀幹感覺平面，影像要涵蓋哪裡？若改為突發頸痛，檢查重點又會如何改變？",
       "unitIds": [
         "bcsc-s05-ch004-u04",
         "bcsc-s05-ch004-u08",
@@ -17109,6 +17107,7 @@
       ],
       "mechanism": [
         "Drusen會造成視盤隆起，也可能造成慢性視野異常，但它不是保護視神經免於其他病變的標記。與個人基線相比的新腫脹、皺褶、功能變化及顱壓相關症狀，要求另外回答是否合併真正disc edema。中央視力仍好，不能否定這種風險。",
+        "交感路徑由下視丘下行至頸胸髓。Apraclonidine 測試後瞳孔大小反轉支持 Horner 症候群，單靠藥測無法判斷病灶節段。若同時有雙腿反射亢進和軀幹感覺平面，就要優先評估脊髓。",
         "Horner藥測利用失神經後反應改變；臨床表現出現的時間與藥測可偵測變化的時間並不必然同步。新發痛性定位與陰性藥測可以共存。非增強head CT的正常結果，也沒有回答頸動脈壁、遠端頸段與顱底血管問題。"
       ],
       "differential": [
@@ -17123,6 +17122,12 @@
           "for": "新腫脹、皺褶、視野與症狀一致變化",
           "against": "不能由BMI或單次LP數字直接命名IIH",
           "discriminator": "腦影像、靜脈系統及合適的CSF/次發原因評估"
+        },
+        {
+          "diagnosis": "脊髓病變合併 Horner 症候群",
+          "for": "步態不穩、雙腿錐體徵及軀幹感覺平面",
+          "against": "頭部平掃正常仍無法排除頸胸髓病變",
+          "discriminator": "無外傷且有脊髓定位徵象時，影像應涵蓋頸髓及胸髓"
         },
         {
           "diagnosis": "急性痛性Horner的血管原因",
@@ -17143,6 +17148,11 @@
           "limitation": "Raised-ICP影像徵象並非IIH專屬，不能單靠它們確診"
         },
         {
+          "test": "頸椎及胸椎 MRI，含靜脈顯影前後影像",
+          "interpretation": "評估頸胸髓及周圍可能影響交感路徑的病灶",
+          "limitation": "僅檢查頸椎可能漏掉上胸段病變"
+        },
+        {
           "test": "Apraclonidine與head/neck CTA",
           "interpretation": "前者補充交感路徑確認，後者回答急性血管病因",
           "limitation": "藥測陰性與非增強CT正常各有範圍限制，不應延誤需要的血管影像"
@@ -17156,7 +17166,7 @@
         },
         {
           "stage": "按危險原因安排正確的檢查序列",
-          "action": "疑papilledema先排顱內/靜脈病因再LP；急性痛性Horner按血管風險作影像",
+          "action": "懷疑視乳頭水腫時，先以影像排查顱內及靜脈病因，再評估腰椎穿刺。Horner 合併脊髓定位徵象且無外傷，宜儘速安排頸胸椎 MRI。若是突發疼痛性 Horner，須緊急評估頭頸血管。",
           "rationale": "避免讓敏感度不足或範圍不對的陰性檢查終止流程"
         },
         {
@@ -17167,14 +17177,16 @@
       ],
       "evidenceLimits": [
         "IIH共識是跨專科指引，先排次發病因，再整合opening pressure；它沒有把單一壓力值或肥胖變成充分診斷條件。Drusen共存的推論需眼部影像及病程評估，不是此單元提供的自動判讀規則。",
-        "ACR 2025列急性痛性/外傷性成人Horner的CTA適當性；apraclonidine原始研究同時提醒急性陰性限制。兩者回答不同問題，不能拿藥測當影像轉介的唯一閘門。"
+        "ACR 2025 情境 3 適用於無外傷且有脊髓定位徵象的成人，建議頸胸椎 MRI 並取得靜脈顯影前後影像。情境 1 的急性疼痛或近期外傷病例則適合頭頸 CTA。藥測在急性期可能呈陰性，不宜因此延誤影像檢查。"
       ],
       "pitfalls": [
         "把drusen的確診當成新浮腫的排除診斷。",
-        "把非增強head CT正常當成頸動脈評估已完成。"
+        "把非增強head CT正常當成頸動脈評估已完成。",
+        "把頭部平掃正常當成已經排除頸胸髓病變。"
       ],
       "counterfactuals": [
         "長期無變化、無新症狀的drusen眼，急迫性不同於本題。",
+        "若將步態變化與感覺平面改成頸部外傷後突發同側頭頸痛及 Horner 徵象，即使藥測陰性也要緊急排查動脈剝離。",
         "多年照片相同的無痛anisocoria，不能直接套用新發痛性Horner的急症時序。"
       ],
       "externalRefs": [
@@ -17187,11 +17199,10 @@
         },
         {
           "title": "ACR Appropriateness Criteria: Horner Syndrome",
-          "url": "https://acsearch.acr.org/docs/3195156/Narrative",
-          "locator": "Variant 1: acute painful or traumatic adult Horner syndrome",
+          "url": "https://gravitas.acr.org/ACPortal/TopicNarrativePdf?topicId=337#page=3",
+          "locator": "Variant 3（第 3 頁）無外傷且有脊髓定位徵象，對照 Variant 1（第 1 頁）急性疼痛或近期外傷",
           "version": "2025",
-          "checkedAt": "2026-10-28",
-          "accessNote": "本次官方搜尋索引可讀；直接全文頁回傳403。"
+          "checkedAt": "2026-12-27"
         },
         {
           "title": "Apraclonidine Is Better Than Cocaine for Detection of Horner Syndrome",

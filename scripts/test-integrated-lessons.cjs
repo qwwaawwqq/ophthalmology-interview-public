@@ -143,7 +143,8 @@ test('original course, question, interview, workshop, and study-plan payloads st
     // duplicate topiramate case (notes-13 case 2) and the duplicate questions q9 and notes-07-15.
     topics: 'c595686ad7c876b4004e8c3a2e56cd1732f59cb2ce76ddc190f134cca8c9da44',
     // #228: reviewed the original questions, preserving IDs, order and difficulty.
-    questions: 'cdcc4a0c92450171ba9fd85437b275baaa039ab3a42f0e5369d7c786f1e2d23a',
+    // #232: reviewed cross-bank distinctions with stable original question IDs.
+    questions: '1db1fd299f1a987e76e968589a0a7fc35d892c11eb6baaf85957f7478c326610',
     // 2026-10-14: only change is the simplified 项 → 項 typo fix in 29 interview strings.
     interview: '0c6669a1f0939c29f760933c35af71826f61619a11179657a0431b091109422a',
     storySeeds: '52c68a1ef5578a6ebbd66e945a15a168e0b93a0a7a6cccfc6e2593e62cd0b9e5',
@@ -173,7 +174,7 @@ test('editorial ratings cover precisely the core bank without changing any item 
   }
   const originals = questions.map(({difficulty, ...q}) => q);
   const digest = crypto.createHash('sha256').update(JSON.stringify(originals)).digest('hex');
-  assert.equal(digest, '1d9098ef5bf13335c81f974a2f846e5763965a3ac2be7e1c1dc4a8dc250a1ce0',
+  assert.equal(digest, '612f8b8279203f104eeeebaa1a2ae389ef23957a2476ad864d77c9a6df8972fc',
     'original core items, including past-exam options and answer keys, must not change');
 });
 test('core options stay distinct and the key is longest (ties included) in at most 40% of each bank', () => {
@@ -188,6 +189,33 @@ test('core options stay distinct and the key is longest (ties included) in at mo
     assert(longest * 5 <= bank.length * 2, name + ': longest keyed option in ' + longest + '/' + bank.length);
   }
 });
+test('ophthalmology banks compare keyed text across reordered string and object options', () => {
+  const {collisions} = require('./check-question-banks.cjs');
+  const a = {id: 'a', stem: '甲：何者正確？', options: ['−1.0 D', '+1.0 D', '0 D', '10 D'], correctIndex: 0};
+  const b = {id: 'b', stem: ' 甲:何者正確? ', options: ['+1.0 D', '10 D', '-1.0 D', '0 D'].map(text => ({text})), correctIndex: 2};
+  assert.deepEqual(collisions([a, b]), [['duplicate', 'a', 'b']]);
+  assert.deepEqual(collisions([a, {...b, correctIndex: 0}]), [['conflicting answers', 'a', 'b']]);
+  assert.deepEqual(collisions([a, {...b, stem: '甲：何者錯誤？', correctIndex: 0}]), []);
+  assert.deepEqual(collisions([{...a, stem: '−1.0 D 處方'}, {...b, stem: '+1.0 D 處方'}]), []);
+  assert.deepEqual(collisions([{...a, stem: '1.0 D 處方'}, {...b, stem: '10 D 處方'}]), []);
+  assert.deepEqual(collisions([{...a, stem: '5 mg/dL'}, {...b, stem: '5 mmol/L'}]), []);
+  assert.deepEqual(collisions([{...a, requiresImage: true}, {...b, requiresImage: true}]), []);
+  assert.deepEqual(collisions([a, {...b, options: ['其他甲', '其他乙', '其他丙', '其他丁']}]), []);
+});
+
+test('core, BCSC, Hard and unfamiliar cases have distinct items and consistent keys', () => {
+  const {banks, collisions, item} = require('./check-question-banks.cjs');
+  const questions = banks(path.join(__dirname, '..'), qa.D.questions);
+  assert.deepEqual(collisions(questions), []);
+  const byId = new Map(questions.map(q => [q.id, item(q)]));
+  // Two strabismus items formerly asked about the same procedure under an identical prompt.
+  assert.notEqual(byId.get('notes-04-k06').stem, byId.get('notes-04-k08').stem);
+  // The same eyelid diagnosis used to be tested twice with the same four choices.
+  const a = byId.get('notes-11-k12'), b = byId.get('notes-11-k13');
+  assert(a.key !== b.key || a.options.some(o => !b.options.includes(o)),
+    'the two eyelid questions must not repeat the diagnosis and all four choices');
+});
+
 test('previously ambiguous items retain the distinctions that make the keyed choice unique', () => {
   const byId = id => qa.D.questions.find(q => q.id === id);
   const glaucoma = byId('notes-07-k05');

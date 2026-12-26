@@ -15891,31 +15891,31 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名顱底斜坡（clivus）腫塊沿顱底骨膜向上蔓延的患者，最早出現單眼外轉無力（abduction weakness）與看遠明顯之水平雙眼複視。下列哪一條顱神經的正常解剖路徑最直接解釋其在斜坡區的易受損性？",
+      "stem": "患者因斜坡腫瘤出現外展神經麻痺。沿第六對腦神經追蹤至岩尖，神經在岩蝶韌帶（Gruber ligament）下方經過哪條骨纖維通道，才進入海綿竇？",
       "options": [
         {
-          "text": "CN VI",
-          "rationale": "外展神經出橋腦延髓溝後在橋前池沿斜坡顱內面上行並穿入岩尖 Dorello 管，最易受斜坡腫塊直接壓迫或牽拉而導致同側外直肌麻痺。",
-          "whenTrue": "當顱底斜坡腫瘤（如脊索瘤、斜坡腦膜瘤）、岩部尖端病變或顱內高壓腦幹牽扯造成單側或雙側外轉受限時。"
+          "text": "Dorello 管",
+          "rationale": "外展神經自斜坡上行，在岩尖附近經 Dorello 管時受周圍結構牽制。",
+          "whenTrue": "病灶靠近岩尖與斜坡交界且累及外展神經時應考慮此段。"
         },
         {
-          "text": "CN III",
-          "rationale": "動眼神經（CN III）自中腦腳間窩穿出後行經後大腦動脈與上小腦動脈之間，伴隨後交通動脈進入海綿竇上外側壁，位置偏高且不沿斜坡長距離攀升。",
-          "whenTrue": "當後交通動脈瘤壓迫、中腦腹側梗塞或鉤回腦疝氣引發上瞼下垂、內上下轉受限合併瞳孔散大時。"
+          "text": "顳骨內聽道",
+          "rationale": "內聽道與內耳及顏面神經有關，不在外展神經走向海綿竇的路徑上。",
+          "whenTrue": "同側顏面無力合併感音性聽損時可考慮內聽道病灶。"
         },
         {
-          "text": "CN IV",
-          "rationale": "滑車神經（CN IV）為唯一自中腦背側穿出之顱神經，繞行大腦腳外側經環池進入海綿竇外側壁，並非沿腹側斜坡至 Dorello 管行進。",
-          "whenTrue": "當閉合性頭部外傷撞擊小腦幕游離緣或背側中腦病變引起垂直扭轉性複視（下樓閱讀加劇、頭傾對側改善）時。"
+          "text": "枕骨舌下神經管",
+          "rationale": "此管通過的是第十二對腦神經。",
+          "whenTrue": "同側舌肌無力或萎縮時可沿舌下神經檢查此處。"
         },
         {
-          "text": "CN V",
-          "rationale": "三叉神經（CN V）自橋腦腹外側發出後跨岩尖進入 Meckel 腔分出眼支、上頜支與下頜支，雖鄰近顱底但非造成單純外轉無力的運動神經。",
-          "whenTrue": "當橋腦外側、Meckel 腔或海綿竇病變引起角膜反射減退、顏面皮節麻木疼痛或咀嚼肌萎縮無力時。"
+          "text": "蝶骨視神經管",
+          "rationale": "視神經管連接顱腔與眼眶，並不傳遞外展神經。",
+          "whenTrue": "視神經及眼動脈經此管連接顱內與眼眶。"
         }
       ],
       "correctIndex": 0,
-      "explanation": "外展神經（CN VI）自橋腦延髓交界腹側穿出後，於蜘蛛膜下腔沿斜坡（clivus）的顱內面向上走行，跨過顳骨岩部尖端（petrous apex），鑽入岩斜韌帶（Gruber ligament）下方狹窄骨纖維通道——Dorello 管，再進入海綿竇內側直接貼附內頸動脈外側前行，最終經眶上裂入眶支配外直肌。正因這段緊貼斜坡硬腦膜並穿行 Dorello 管的獨特解剖構造，任何斜坡脊索瘤（chordoma）、腦膜瘤、鼻咽癌顱底侵犯，或顱內壓劇烈升降造成腦幹下移牽扯，皆會率先壓迫或拉扯 CN VI 而表現單側或雙側外轉麻痺（含顱高壓之非定位性徵象）。臨床判讀時切忌將所有外轉受限一概歸因於單純微血管缺血：若伴隨耳鳴、顏面麻木、視乳頭水腫或漸進惡化，必須立即安排含顱底薄切與抑脂顯影之腦部及眼眶 MRI，精準檢視腦橋、斜坡、岩尖與海綿竇全路徑。",
+      "explanation": "第六對腦神經沿斜坡向上，經岩尖附近的 Dorello 管進入海綿竇。這段走行及局部固定點有助於解釋顱底病變造成的外轉障礙。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -16323,31 +16323,31 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一位頑固性癲癇患者接受左側前顳葉局部手術切除時，波及左側顳葉白質內的 Meyer 迴路（Meyer loop）。術後自動視野檢查最典型預期出現哪一處雙眼同向視野缺損？",
+      "stem": "左側前顳葉手術傷及 Meyer 迴路，視野檢查顯示右上同向象限缺損。這束視放射所傳遞的視覺資訊，分別來自右眼與左眼的哪個視網膜象限？",
       "options": [
         {
-          "text": "Right superior quadrant",
-          "rationale": "左側顳葉 Meyer 迴路傳導雙眼左下方視網膜資訊，受損後於對側（右側）上方視野產生經典之「空中派餅（pie-in-the-sky）」同向上象限盲。",
-          "whenTrue": "當左側前顳葉腦瘤、出血或癲癇手術波及左側腹側視放線（Meyer 迴路）時。"
+          "text": "右眼鼻下、左眼顳下",
+          "rationale": "右上視野投影到右眼鼻下與左眼顳下。右眼鼻側纖維在視交叉跨至左側，左眼顳側纖維留在左側。",
+          "whenTrue": "左側顳葉下方視放射傳遞右上視野的資訊。"
         },
         {
-          "text": "Right inferior quadrant",
-          "rationale": "右側下方同向象限盲（pie-on-the-floor）對應雙眼左上方視網膜纖維受損，其解剖路徑穿行於「左側頂葉深部背側視放線」而非顳葉。",
-          "whenTrue": "當左側深部頂葉梗塞或腫塊損傷背側視放線（常合併轉向左側之視動性眼振減弱與空間忽略／失用）時。"
+          "text": "右眼顳下、左眼鼻下",
+          "rationale": "兩者都來自下半視網膜，但左右半視野對應反了。",
+          "whenTrue": "這組纖維傳遞左上視野資訊，匯入右側視路。"
         },
         {
-          "text": "Left superior quadrant",
-          "rationale": "左側上方同向象限盲代表雙眼右下方視網膜資訊中斷，其病灶必須位於「右側」顳葉 Meyer 迴路而非左側。",
-          "whenTrue": "當右側前顳葉病灶或手術切除波及右側腹側視放線（Meyer 迴路）時。"
+          "text": "右眼鼻上、左眼顳上",
+          "rationale": "視野方向左右相符，上下卻相反。上半視網膜接收下方視野。",
+          "whenTrue": "這組纖維傳遞右下視野資訊，匯入左側視路。"
         },
         {
-          "text": "Left inferior quadrant",
-          "rationale": "左側下方同向象限盲源於「右側」頂葉深部背側視放線或右側距狀裂上唇皮質病變，與左側顳葉位置左右及上下皆相反。",
-          "whenTrue": "當右側頂葉深部視放線病灶阻斷雙眼右上方視網膜投射纖維時。"
+          "text": "右眼顳上、左眼鼻上",
+          "rationale": "這兩處上半視網膜對應左下視野，與題設缺損位置不合。",
+          "whenTrue": "這組纖維傳遞左下視野資訊，匯入右側視路。"
         }
       ],
       "correctIndex": 0,
-      "explanation": "外側膝狀體（LGN）發出的視放線（optic radiations）在進入枕葉初級視覺皮質前分為上下兩大束，遵循嚴格的上下顛倒、左右對側視網膜拓撲對應：承載「下方網膜（對應對側上方視野）」的腹側纖維束並未直接向後走，而是先向前外下方繞過側腦室下角尖端進入前顳葉白質，形成著名的 Meyer 迴路（Meyer loop），再轉向後行抵距狀裂下唇；反之，承載「上方網膜（對應對側下方視野）」的背側纖維束則直接穿過深部頂葉白質行抵距狀裂上唇。因此，左側前顳葉腫瘤、腦膿瘍或顳葉癲癇切除術若傷及左側 Meyer 迴路，便會阻斷雙眼左下方視網膜纖維，在視野圖上產生經典的「右側上方同向象限盲（right superior homonymous quadrantanopia，俗稱 pie-in-the-sky）」。臨床判讀時仍須留意個體 Meyer 迴路前伸距離差異與手術範圍大小，並非每一例皆呈現教科書般整齊劃一的直角象限缺損。",
+      "explanation": "右上象限對右眼是顳上視野，對左眼是鼻上視野。成像時上下與左右都反轉，因此對應右眼鼻下和左眼顳下視網膜。兩眼的這部分訊號經左側外膝狀體後，由 Meyer 迴路傳遞。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -18837,7 +18837,7 @@
     "authorSha256": "3e95bcbdc75970c740a51a5d8802588a5c432db1e6908df212784ec63f1941c5",
     "reviewedAt": "2026-11-01",
     "scope": "Independent source/clinical/numeric review of all 15 chapters (with studyGuides), 74 deepened units (with memoryAids, page-linked imageClues, and calculationChecks), and 40 question explanations against BCSC 2024–2025 BCSC-S05.",
-    "reviewerNotes": "2026-12-26　#226 由 AI 逐題盲答後核對本冊 40 題與 BCSC 2024–2025 原書，修訂 14 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。",
+    "reviewerNotes": "2026-12-26　#226 由 AI 逐題盲答後核對本冊 40 題與 BCSC 2024–2025 原書，修訂 14 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。 2026-12-27　#232 跨題庫比對修訂 2 題（bcsc-s05-rq001、bcsc-s05-rq009）。修訂題另經 AI 盲答與獨立 AI 醫學複核，保留原章節審查紀錄。",
     "unitContentHashes": {
       "bcsc-s05-ch001-u01": "517c308fe829e0d866cbb0674dbdb2a9c45f4f5a613542377e03fa7b695552f4",
       "bcsc-s05-ch001-u02": "8a1d319aadd995ee9883c131821dee84d9d97a3c1d9e6fc93fa9a6c3272b8006",
@@ -18915,7 +18915,7 @@
       "bcsc-s05-ch015-u11": "1726b7d1ea9242431264189fd71aa31e85eadc71959a675d05ce21a1f40066cd"
     },
     "questionContentHashes": {
-      "bcsc-s05-rq001": "5f107b22a0574c358c23db59ddedaf0e8b897d900f28d4419f7e633bc5b7b73a",
+      "bcsc-s05-rq001": "42a05b617edf133fbb548808ff3b2a82d2bbce9505bc6430b2689e84e6878486",
       "bcsc-s05-rq002": "0d6d14a1d0f37ad9ab05b2ad7ed14f38e75eee2da2ea9a373583eaa1b9285c8e",
       "bcsc-s05-rq003": "2fa4fc8125e9617567e73461e02b5581f44154ec3008171d94e71623038914f8",
       "bcsc-s05-rq004": "44de1fcce035a7ec0df88a6c8b7f71eca8fa5e9fdb967f61a55c811ed33ab240",
@@ -18923,7 +18923,7 @@
       "bcsc-s05-rq006": "39527f5779d7f4779cf149bde35484608f9286534f2fb38695470c3b338eb143",
       "bcsc-s05-rq007": "08d21d213e1ddbd3f82a73ea56b6b31c563ff35b52a3bb7875d884e95bc98695",
       "bcsc-s05-rq008": "246498c637333763d9ff53fafa85cdd1cb22148f9711614f19d93e590a74402d",
-      "bcsc-s05-rq009": "9dc7be52335b6e63d9666b222b2b4d44e238418402f653ee19d6a62dd1ff8082",
+      "bcsc-s05-rq009": "98d94f697c55524a49172b74b2e1b30f9c5182063fa2803c6af9fa85c851b631",
       "bcsc-s05-rq010": "c4583509e98084775786860c545726a66a7e07f455b2379af02b890438842ddb",
       "bcsc-s05-rq011": "0e08a05ba5259699a0c66a1ef8c375fb6fbeb5edd707d4880d7fccf29a85a759",
       "bcsc-s05-rq012": "a7a0715cc17e0b7f91fc7f1fcac4fd39a049021da451e2efe528629203e43ebf",

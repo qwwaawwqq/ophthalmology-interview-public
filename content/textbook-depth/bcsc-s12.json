@@ -16993,41 +16993,41 @@
           "chapterHeading": "Study Questions and Answers"
         }
       ],
-      "stem": "依 BCSC 2024–2025 第 12 冊卷末解析，針對免疫及腎功能正常成人的 VZV 相關急性視網膜壞死（ARN），下列哪一項是該解析列出的高劑量口服誘導方案？",
+      "stem": "成人 VZV 相關急性視網膜壞死（ARN）須緊急治療。患者免疫功能正常，體重 60 kg、無肥胖且腎功能正常，持續嘔吐無法可靠口服。若採 BCSC 2024–2025 第 12 冊卷末列出的靜脈 acyclovir 誘導方案，何者符合其每次劑量與給藥間隔？",
       "options": [
         {
-          "text": "Valacyclovir 2g，每日3次",
-          "rationale": "該版列出 valacyclovir 每次 2 g，口服每日 3 次作為口服誘導選項。",
-          "whenTrue": "限定本卷所列免疫與腎功能正常成人 VZV 相關 ARN 的高劑量口服選項時。"
+          "text": "每次 600 mg，每 8 小時靜脈輸注",
+          "rationale": "教材此方案每次為 10 mg/kg，故 60 kg 對應 600 mg，間隔 8 小時。",
+          "whenTrue": "符合本例體重、腎功能及無法可靠口服的誘導情境。"
         },
         {
-          "text": "Valacyclovir 1g，每日3次",
-          "rationale": "本卷末題解析將口服 valacyclovir 1 g 每日 3 次列為誘導後維持劑量。其他文獻可能使用不同方案。",
-          "whenTrue": "單純眼部帶狀皰疹（HZO）急性期抗病毒治療，或ARN經高劑量誘導穩定後轉入長達數週至數月保護對側眼的口服維持期時適用。"
+          "text": "每次 600 mg，每 12 小時靜脈輸注",
+          "rationale": "單次量相符，但每天只給兩次，與題設的正常腎功能方案不同。",
+          "whenTrue": "腎功能下降時可能需要延長間隔，應依腎功能及仿單調整。"
         },
         {
-          "text": "Acyclovir 800mg，每日5次",
-          "rationale": "本卷末題解析將口服 acyclovir 800 mg 每日 5 次列為誘導後維持劑量。",
-          "whenTrue": "免疫正常成人發生無視網膜壞死之急性皮膚／角膜帶狀皰疹（HZO），或ARN誘導期結束後的長程降階維持預防時才採用此劑量。"
+          "text": "每次 300 mg，每 8 小時靜脈輸注",
+          "rationale": "300 mg 除以 60 kg 只有 5 mg/kg，低於題目所指的每次量。",
+          "whenTrue": "若計算題的單次量設定為 5 mg/kg，60 kg 才會得出 300 mg。"
         },
         {
-          "text": "Valganciclovir 900mg，每日2次",
-          "rationale": "Valganciclovir 900 mg每日2次在BCSC教材中主要對應巨細胞病毒（CMV）視網膜炎的口服誘導方案，並伴隨骨髓抑制風險，非VZV之ARN首選標準配對。",
-          "whenTrue": "重度免疫不全患者確診巨細胞病毒（CMV）出血壞死性視網膜炎，進行為期14至21天的全身口服抗CMV誘導治療時即為標準劑量。"
+          "text": "每次 1,800 mg，每 24 小時靜脈輸注",
+          "rationale": "把一日總量合併成單次輸注，不能視為相同方案。",
+          "whenTrue": "1,800 mg 是本題依間隔分三次給予的 24 小時總量。"
         }
       ],
       "correctIndex": 0,
-      "explanation": "本卷列出的高劑量口服誘導選項為 valacyclovir 2 g 每日 3 次，並另列靜脈 acyclovir 誘導。實際疑似 ARN 需緊急由眼科評估，依病情、免疫狀態及腎功能選擇方案與監測。NIH 對 HIV 感染者的 VZV 相關 ARN 建議靜脈 acyclovir 誘導，不建議口服誘導。",
+      "explanation": "本卷並列口服 valacyclovir 與靜脈 acyclovir 的誘導選項。若口服不可靠，按教材的靜脈方案計算，每次 10 mg/kg × 60 kg = 600 mg，每 8 小時一次。實際療程、是否合併眼內治療及腎功能監測須由專科團隊評估。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
       "clinicalUpdates": [
         {
-          "statement": "NIH成人/青少年HIV機會感染指引（2026-03-16）對ARN建議acyclovir 10 mg/kg IV每8小時10–14天或至病灶癒合，明列不建議口服誘導。故本題BCSC口服2 g每日3次是教材原考點，不能直接當HIV族群當前療法；由熟悉眼部VZV者治療。",
+          "statement": "本題以免疫功能正常、無法可靠口服的成人為例，計算靜脈 acyclovir 的劑量。教材另列的口服 valacyclovir 方案不宜套用至 HIV 感染者。對合併 VZV 相關急性視網膜壞死的 HIV 感染成人與青少年，NIH 建議由熟悉眼部 VZV 的眼科醫師參與治療，以 acyclovir 10 mg/kg 每 8 小時靜脈給藥，持續 10–14 天或至病灶開始癒合，並不建議口服誘導。",
           "source": {
             "title": "NIH Varicella-Zoster Virus Disease: Adult and Adolescent OIs, ARN",
             "url": "https://clinicalinfo.hiv.gov/en/guidelines/hiv-clinical-guidelines-adult-and-adolescent-opportunistic-infections/varicella-zoster",
-            "checkedAt": "2026-10-20"
+            "checkedAt": "2026-12-27"
           }
         }
       ],
@@ -18180,31 +18180,31 @@
           "chapterHeading": "Study Questions and Answers"
         }
       ],
-      "stem": "在經兒科、神經外科、影像科與兒少保護團隊綜合確立為受虐性腦傷（abusive head trauma, AHT，舊稱搖晃嬰兒症候群）的嬰幼兒病例中，依據BCSC統計最常見的眼部臨床表現為何？",
+      "stem": "嬰兒因頭部外傷接受評估，散瞳眼底檢查看到雙眼大量視網膜出血，跨越多層並延伸至周邊。就虐待性頭部外傷（AHT）的判讀，以下何者最恰當？",
       "options": [
         {
-          "text": "常為雙眼的網膜/眼內出血",
-          "rationale": "受虐性腦傷高達75%至85%出現視網膜出血（其中逾八成為雙眼性），典型表現為數量多到數不清、橫跨網膜前／內／下多層次且延伸至鋸齒緣周邊。",
-          "whenTrue": "考題詢問AHT最常見且最具診斷權重的眼底表徵（廣泛雙眼多層次視網膜出血，常伴黃斑周圍環形視網膜皺褶與外傷性黃斑劈裂）時必選。"
+          "text": "高度警覺，結合全身與病史評估",
+          "rationale": "出血數量、層次及範圍令人擔心，須立即進行跨專業評估，但眼底所見不能單獨定因。",
+          "whenTrue": "有此廣泛出血型態時，應完整記錄並及時啟動兒少保護與相關醫療評估。"
         },
         {
-          "text": "顱神經麻痺",
-          "rationale": "嚴重顱內出血或腦幹受壓雖偶可併發第六或第三對顱神經麻痺，但在AHT整體眼部表徵中的發生率遠低於雙眼多層次視網膜出血。",
-          "whenTrue": "兒童頭部嚴重撞擊顱底骨折或急性顱內壓升高腦疝脫，表現新發內斜視外展受限或瞳孔散大眼瞼下垂時作為神經眼科定位徵象。"
+          "text": "僅據雙眼出血即可確定為虐待",
+          "rationale": "雙眼性有臨床價值，但不能單獨證明受傷機轉或意圖。",
+          "whenTrue": "雙眼均需記錄出血的位置、數量與層次，供整體判讀。"
         },
         {
-          "text": "Papilledema",
-          "rationale": "嬰幼兒顱骨縫與囟門尚未閉合，可緩衝急性顱內壓上升，因此在AHT病例中真正觀察到視乳頭水腫（papilledema）的比例其實不到一成。",
-          "whenTrue": "顱骨縫已閉合之較大兒童或成人因腦腫瘤、腦靜脈竇血栓或特發性顱內高壓導致雙側視神經盤隆起充血模糊時才為主要表現。"
+          "text": "波及周邊代表一般輕微碰撞即可解釋",
+          "rationale": "廣泛且多層的出血不能輕率歸因於普通輕傷。",
+          "whenTrue": "嚴重意外創傷也可能造成廣泛眼部損傷，仍需核對機轉。"
         },
         {
-          "text": "Exudative RD",
-          "rationale": "AHT源於反覆劇烈加減速玻璃體視網膜剪力拉扯，典型引起出血性黃斑劈裂（traumatic retinoschisis）與環形皺褶，而非脈絡膜滲漏所致滲出性視網膜剝離。",
-          "whenTrue": "兒童罹患Coats病、VKH葡萄膜炎、惡性高血壓或白血病脈絡膜浸潤導致脈絡膜血管屏障崩潰積液時才表現滲出性視網膜剝離。"
+          "text": "若外眼無瘀青即可排除嚴重眼內傷",
+          "rationale": "外觀正常無法否定已在眼底看見的出血。",
+          "whenTrue": "外眼檢查有助發現表面及眼周損傷，不能代替眼底檢查。"
         }
       ],
       "correctIndex": 0,
-      "explanation": "受虐性腦傷（abusive head trauma, AHT）核心病生理源於嬰幼兒頭部遭受劇烈反覆加速—減速旋轉剪力：嬰兒玻璃體凝膠緻密且與黃斑周圍、視盤及鋸齒緣基底部附著極緊密，猛烈搖晃產生的界面拉扯加上血管調節失控，造就AHT最常見（約75%至85%陽性，逾八成為雙眼）且高度特徵性的眼底表現——「數量多到數不清、橫跨視網膜前／內界膜下／視網膜內／視網膜下多層次（multilayered）、並一路延伸至周邊鋸齒緣的視網膜出血」，重症更合併高特異性的「黃斑周圍環狀視網膜皺褶（perimacular circular folds）」與「外傷性黃斑劈裂血腫（traumatic macular retinoschisis）」。相對地，居家低處跌落極罕見引起達鋸齒緣的多層次大量出血；正常陰道生產新生兒出血則多限後極部並於數週內吸收。臨床與法醫鐵律：眼科須詳實記錄出血數量、層次、範圍與黃斑狀態並留存廣角影像，偕同兒保團隊排除凝血障礙、白血病、戊二酸尿症第一型（GA-1）與重大車禍，切勿單憑局部出血獨斷定論。",
+      "explanation": "視網膜出血是 AHT 常見的眼部表現。大量、多層且延伸至周邊的出血提高警覺，但仍需整合病史、神經影像、其他損傷與可能的醫療原因。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -19460,7 +19460,7 @@
     "authorSha256": "3018385232d5a5e9b4afe13957890294eb658224a1496d9675709a8146793154",
     "reviewedAt": "2026-11-01",
     "scope": "Independent source/clinical/numeric review of all 20 chapters (with studyGuides), 79 deepened units (with memoryAids, page-linked imageClues, and calculationChecks), and 46 question explanations against BCSC 2024–2025 BCSC-S12.",
-    "reviewerNotes": "2026-12-26　#226 由 AI 逐題盲答後核對本冊 46 題與 BCSC 2024–2025 原書，修訂 12 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。",
+    "reviewerNotes": "2026-12-26　#226 由 AI 逐題盲答後核對本冊 46 題與 BCSC 2024–2025 原書，修訂 12 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。 2026-12-27　#232 跨題庫比對修訂 2 題（bcsc-s12-rq019、bcsc-s12-rq040）。修訂題另經 AI 盲答與獨立 AI 醫學複核，保留原章節審查紀錄。",
     "unitContentHashes": {
       "bcsc-s12-ch001-u01": "eff02698d43673ca4e0d6bc71bda3a99533dc6d1dcd55eddf977ae7aa8e1690c",
       "bcsc-s12-ch001-u02": "704f08abd6e0f83be63a14d1fd46a8829115fd976aa8de7e6074de3174d30ff2",
@@ -19561,7 +19561,7 @@
       "bcsc-s12-rq016": "e723c0dd73e210fc493dae8c367edd72ce9cc2170f3762f95e9c5116e0f50c68",
       "bcsc-s12-rq017": "edd8edc1a039732adc61d4b578a04796db118eb63efbace3fa270f5468568db9",
       "bcsc-s12-rq018": "95dfbf074c1709ba4bab09401df36938743e8cddb72ac8eb9aea75efb084c87e",
-      "bcsc-s12-rq019": "93b33e15f6be05c16f08b6ab089ce737d37146ca8be54bc25f155f3ed6d7a0f7",
+      "bcsc-s12-rq019": "dbe77e9e3ecf5cfac5e850da9ccb8c0e729eb090e3fafea7ec048cdf75dcd02b",
       "bcsc-s12-rq020": "59f1018400d891f69af3b0969e20c06c53f0534306666106a3b430b043d3846c",
       "bcsc-s12-rq021": "757715a359d690f6d92a58855919cb7f85d9e6101cdefcf258b81d7a3da8118b",
       "bcsc-s12-rq022": "d317699b936a70a697fab3b7b4665db41bf3104c902460278621081c19e0650a",
@@ -19582,7 +19582,7 @@
       "bcsc-s12-rq037": "0777d94f4a86d7dd298ed3e29968a91ee3a67d7898d5ec3d26fe70d401a224ff",
       "bcsc-s12-rq038": "f290f6bb0a4faad423e7aac12680486202776d95895313eea8f122539d11c8cf",
       "bcsc-s12-rq039": "dcdd2b5104353829a6ccf4af056e24d63e41461e27e3c81439866a14002d66e4",
-      "bcsc-s12-rq040": "164235f505136732555662b07e2f85d74a31498c211b3c2eec02117ffc524ba1",
+      "bcsc-s12-rq040": "6c0d83deb71a2687722366aae873bb4553ac10002a948e0cfa3998dc1e1f9fea",
       "bcsc-s12-rq041": "47dfdce4e83be58faf2c598570d6b89a0ea766fcc779994125b08d011b631b57",
       "bcsc-s12-rq042": "46235bfde516079584dd7715ca818c2245ab171cf145b5923d26f4b1ab41886b",
       "bcsc-s12-rq043": "23af6e6935ea3df3cc49ce6039b25fa3054cdba6c2fc273858811e8f26ceaf92",

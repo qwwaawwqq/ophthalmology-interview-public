@@ -16810,31 +16810,31 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "準分子雷射表層角膜切削術（PRK 或 LASEK）術後若發生中央上皮下霧狀混濁（central subepithelial haze），本卷角膜傷口癒合章節指出關鍵機轉之一是前角膜一層無細胞膠原結構連同上皮基底膜遭到移除破壞，使淚液與再生上皮分泌的生長因子直接灌入前基質活化角膜細胞。此處所指的主要無細胞層次為何？",
+      "stem": "準分子雷射表面切削術（PRK）移除了中央 Bowman 層及部分前基質。術後上皮已覆蓋傷口，但上皮基底膜修復不全，轉化生長因子 β（TGF-β）持續進入前基質。哪一群角膜常駐細胞可因此活化，成為參與上皮下纖維性混濁（haze）的肌纖維母細胞來源之一？",
       "options": [
         {
-          "text": "Bowman layer",
-          "rationale": "Bowman 層是位於角膜上皮基底膜正下方、厚約 8–12 µm 的無細胞緻密隨機交織膠原層（Type I 與 V），PRK 直接將其氣化移除且無法再生，使上皮 TGF-β 等因子長驅直入前基質誘發肌纖維母細胞與 haze。",
-          "whenTrue": "解析表層屈光手術（PRK／LASEK）相較保留前彈力層之基質瓣手術（LASIK）更容易於高度近視切削後產生前基質上皮下霧狀混濁（haze）時。"
+          "text": "前基質的角膜基質細胞（keratocytes）",
+          "rationale": "這些細胞可活化為纖維母細胞，部分再分化為肌纖維母細胞，參與纖維化與基質重塑。",
+          "whenTrue": "表面消融後，若促纖維化訊號持續作用於前基質，可發生纖維性混濁。"
         },
         {
-          "text": "Descemet membrane",
-          "rationale": "Descemet 膜是位於後基質與角膜內皮之間的「角膜內皮真性基底膜（富含 Type IV 與 VIII 膠原）」，終生由內皮分泌增厚，外傷破裂會引發急性角膜水腫（hydrops），與表層 PRK 前基質霧化無關。",
-          "whenTrue": "圓錐角膜晚期後彈力層撕裂引發急性角膜水腫、產鉗外傷垂直破裂條紋或 Fuchs 內皮失養症出現滴狀贅生物（guttata）時。"
+          "text": "角膜緣的上皮幹細胞（limbal epithelial stem cells）",
+          "rationale": "這些細胞參與角膜上皮更新，並非題目所問前基質纖維化的主要局部細胞來源。",
+          "whenTrue": "角膜緣受損後出現反覆上皮缺損及結膜上皮侵入角膜時，需評估其功能。"
         },
         {
-          "text": "Endothelium",
-          "rationale": "角膜最內側的單層內皮細胞專責主動離子幫浦脫水，其受損造成的是全層瀰漫性基質水腫與上皮大泡，而非前基質肌纖維母細胞增殖引起的上皮下反光霧斑（haze）。",
-          "whenTrue": "白內障術後超音波能量或器械損傷內皮，導致瀰漫性角膜水腫與大泡性角膜病變時。"
+          "text": "角膜後表面的內皮細胞（endothelial cells）",
+          "rationale": "內皮功能不足可造成角膜水腫，但無法直接解釋本例局限於前基質的纖維化。",
+          "whenTrue": "角膜呈瀰漫性水腫，合併後彈力層皺褶時可評估內皮功能。"
         },
         {
-          "text": "Limbal trabecular meshwork",
-          "rationale": "位於角膜鞏膜緣房角的小樑網負責傳統路徑房水引流與眼壓調控，準分子雷射中央角膜光學區切削完全不會觸及周邊房角小樑結構。",
-          "whenTrue": "討論PRK術後長期點用皮質類固醇預防 haze 時，類固醇改變小樑網細胞外基質引發醫源性類固醇高眼壓反應（steroid responder）時。"
+          "text": "角膜表面的鱗狀上皮細胞（superficial epithelial cells）",
+          "rationale": "角膜上皮可提供生長因子。題目問的是接收訊號後參與纖維化的基質內細胞。",
+          "whenTrue": "評估淚膜接觸面的屏障及表面點狀上皮損傷時，應檢查這一層。"
         }
       ],
       "correctIndex": 0,
-      "explanation": "理解角膜前五層精細解剖與上皮—基質交互作用（epithelial–stromal interaction），就能徹底貫通屈光手術併發症的分子根源。角膜上皮基底膜下方緊貼著厚約 8–12 µm 的「Bowman 層（前彈力層）」——嚴格來說它並非真性基底膜，而是前基質表層由隨機交織的第 I、V 型膠原原纖維濃縮而成的「無細胞（acellular）強韌屏障」，人類出生後一旦因外傷潰瘍或準分子雷射表層切削（PRK／LASEK）遭到破壞便永不再生（改由纖維組織或直接與前基質相接）。在 PRK 中，刮除上皮並以 193 nm 氟化氬準分子雷射氣化 Bowman 層與前基質後，若上皮基底膜再生遲緩或不完整，再生上皮與淚液中的轉化生長因子-β（TGF-β）及血小板衍生生長因子（PDGF）便失去屏障阻隔而大量滲入前基質，驅動靜止期角膜基質細胞轉分化為高散射的 α-SMA 陽性肌纖維母細胞並堆積無序第三型膠原，形成臨床中央上皮下 haze；臨床因此在高度數 PRK 術中常局部短暫敷用絲裂黴素 C（mitomycin C）抑制肌纖維母細胞增殖以預防混濁。",
+      "explanation": "角膜基質細胞受到傷口訊號刺激後，可經纖維母細胞階段分化為肌纖維母細胞。這些細胞和排列不規則的細胞外基質會增加光散射。表層切削會移除中央 Bowman 層，但是否出現持續性混濁，也與上皮基底膜能否恢復調控生長因子通過的功能有關。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -19087,7 +19087,7 @@
     "authorSha256": "808bf0a82a7200db2c37502b7b7a45b0119a6409449b479303aaf4e4d2363357",
     "reviewedAt": "2026-11-01",
     "scope": "Independent source/clinical/numeric review of all 18 chapters (with studyGuides), 78 deepened units (with memoryAids, page-linked imageClues, and calculationChecks), and 40 question explanations against BCSC 2024–2025 BCSC-S02.",
-    "reviewerNotes": "2026-12-26　#226 由 AI 逐題盲答後核對本冊 40 題與 BCSC 2024–2025 原書，修訂 13 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。",
+    "reviewerNotes": "2026-12-26　#226 由 AI 逐題盲答後核對本冊 40 題與 BCSC 2024–2025 原書，修訂 13 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。 2026-12-27　#232 跨題庫比對修訂 1 題（bcsc-s02-rq017）。修訂題另經 AI 盲答與獨立 AI 醫學複核，保留原章節審查紀錄。",
     "unitContentHashes": {
       "bcsc-s02-ch001-u01": "6ce81f916efe50e89454f47b816c5e3f67709e3395538d62250b3362ca709f85",
       "bcsc-s02-ch001-u02": "7a331782c91ed4cea69c219f6d137bb455545c90b0880832625d3ef82a7fdcbd",
@@ -19185,7 +19185,7 @@
       "bcsc-s02-rq014": "9ff4c8bf672b51bca01eab00240e263f15d8bd0dd37e0cca43b50c3bc7204409",
       "bcsc-s02-rq015": "a7de3c715d2163750f12c7af9ac0519dafca41a6d676320d0c60a5b0a931af4f",
       "bcsc-s02-rq016": "7dd5f5a531d34087beef3f1d51ddc86cfbb8f9cae9bd8ee3f96697a9e851e482",
-      "bcsc-s02-rq017": "b30512f6b34e04f620df94c71acb88144b51d4681ccebb35e08e28879b31054a",
+      "bcsc-s02-rq017": "11815637afd48b4733493aefc1e181f16fa51a880a5992faaa8101dbb5828281",
       "bcsc-s02-rq018": "a03911f677782c7a33f2d379dccf18000fd3d97b4d3c26ea9fe5d0081fbbdd18",
       "bcsc-s02-rq019": "d25f50b03f11e340014deea98f4f19b4abcb08bf4920f8c4d9d528bc77cdc130",
       "bcsc-s02-rq020": "35fdddc66902f12eabd39c678d3f3a87bf43ab687aff9731bab52e28d63a1171",

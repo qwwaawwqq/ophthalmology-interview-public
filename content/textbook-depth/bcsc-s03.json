@@ -11547,31 +11547,31 @@
           "chapterHeading": "Chapter Exercises and Answers"
         }
       ],
-      "stem": "OCT把樣本與參考光路比較以得到深度，最核心的物理現象？",
+      "stem": "OCT 以低同調干涉分辨組織深度。在中心波長不變、光譜形狀相同且其他條件理想時，要區分兩個沿光軸緊鄰的反射層，哪一項調整最直接提高光學軸向解析度？",
       "options": [
         {
-          "text": "干涉",
-          "rationale": "相位/光程比較使極短光路差可被解析。 兩束同源低同調光波依光程差產生建設性與破壞性干涉，是 OCT 解出微米級組織深度的唯一核心機制。",
-          "whenTrue": null
+          "text": "拓寬光源的光譜頻寬",
+          "rationale": "中心波長相同時，較寬的有效頻寬縮短同調長度，可分辨更小的光程差。",
+          "whenTrue": "要求分開同一 A 掃描內不同深度的反射峰時，這是直接的光學調整。"
         },
         {
-          "text": "螢光",
-          "rationale": "螢光成像使用分子吸收光後再發出的訊號。一般結構 OCT 則利用回返光與參考光干涉。",
-          "whenTrue": null
+          "text": "增加橫向掃描的取樣密度",
+          "rationale": "取樣較密可以更完整地描述橫向變化，並不縮短光源同調長度。",
+          "whenTrue": "橫向掃描線間距過大而漏掉局部結構時可增加取樣。"
         },
         {
-          "text": "單純偏振",
-          "rationale": "可用於延伸成像，但不是一般OCT的核心。 偏振態變化反映雙折射組織（如視神經纖維層微管與 Henle 纖維層），並非一般結構型 OCT 的深度解碼基礎。",
-          "whenTrue": null
+          "text": "增加重複掃描的平均次數",
+          "rationale": "平均可減少部分雜訊，不能單靠增加次數縮小軸向光學點擴散函數。",
+          "whenTrue": "影像已對位而主要限制來自隨機雜訊時可考慮平均。"
         },
         {
-          "text": "幾何陰影放大",
-          "rationale": "不能由陰影直接重建此種高解析深度。 幾何陰影投影受繞射與散射嚴重限制，完全無法達成視網膜十層微米級斷層重建。",
-          "whenTrue": null
+          "text": "縮小聚焦光斑的橫向直徑",
+          "rationale": "聚焦光斑主要決定橫向解析度，題目問的是深度分辨能力。",
+          "whenTrue": "若兩個結構位於同一深度但左右相鄰，縮小光斑有助區分。"
         }
       ],
       "correctIndex": 0,
-      "explanation": "OCT 將組織回返光與參考光重新疊合，兩者的干涉訊號反映光程差。頻域系統可從干涉光譜重建各深度的反射分布，因而分辨相鄰的視網膜層次。",
+      "explanation": "OCT 利用參考光與組織回返光的干涉取得深度資訊。在題設條件下，光源頻寬愈大，同調長度愈短，便能分辨同一光軸上更靠近的兩層。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -13364,31 +13364,31 @@
           "chapterHeading": "Chapter Exercises and Answers"
         }
       ],
-      "stem": "多焦IOL提供近遠可用視程的主要交換是什麼？",
+      "stem": "一枚固定式繞射雙焦點人工水晶體，將入射光分配至遠、近兩個焦點。患者單眼注視遠方點光源，遠用焦像清楚時仍看到一圈光暈。這個設計本身如何造成此現象？",
       "options": [
         {
-          "text": "增加視程，可能降低特定焦點影像品質與對比",
-          "rationale": "多焦 IOL 藉由分光擴大可用視程，可能犧牲部分對比並增加光暈或眩光。",
-          "whenTrue": null
+          "text": "遠焦清晰像與近焦離焦像重疊",
+          "rationale": "同一遠方物點的光分別經遠、近焦光路成像，後者在視網膜平面形成模糊光斑。",
+          "whenTrue": "同時視覺設計會讓清晰影像與另一焦點的離焦光能一起到達視網膜。"
         },
         {
-          "text": "分光後遠近各焦點的峰值對比敏感度都必優於所有單焦點",
-          "rationale": "無法普遍保證，尤其暗處可有代價。 將光能拆分後，多焦 IOL 在任一單獨距離的峰值對比敏感度皆不可能超越聚焦該距離的單焦點 IOL。",
-          "whenTrue": null
+          "text": "人工水晶體前後移動以逐次換焦",
+          "rationale": "本例的固定式雙焦設計不靠軸向位移切換遠近。",
+          "whenTrue": "部分調節型人工水晶體才試圖利用位置改變來調整焦點。"
         },
         {
-          "text": "只要中心視力正常，不論黃斑或角膜狀態皆對所有人適用",
-          "rationale": "眼底、角膜、眼表及需求均會限制。 黃斑部小病灶、青光眼、角膜高階像差、嚴重乾眼乃至夜間職業駕駛高度要求者，皆可能不適合多焦點 IOL。",
-          "whenTrue": null
+          "text": "兩眼分別負責遠像和近像的融合",
+          "rationale": "只用單眼也能看見，無法以左右眼分工解釋。",
+          "whenTrue": "單眼視設計可刻意讓一眼偏遠用、另一眼偏近用。"
         },
         {
-          "text": "等同完全恢復年輕天然晶狀體100%光能聚焦之動態調節",
-          "rationale": "年輕天然晶狀體可以改變形狀與屈光力來調節。多焦 IOL 依靠多個焦點同時成像，無法藉此恢復天然的動態調節。",
-          "whenTrue": null
+          "text": "瞳孔交替遮斷兩個焦點的全部光線",
+          "rationale": "瞳孔可影響部分設計的能量分布，並非逐次完全遮斷其中一個焦點。",
+          "whenTrue": "分析分區折射鏡片的相對光量時，瞳孔大小可能影響各區貢獻。"
         }
       ],
       "correctIndex": 0,
-      "explanation": "需按個人視覺任務及疾病選擇，設計名稱不能取代視覺品質諮詢。 多焦點人工水晶體（multifocal IOL，含雙焦與三焦繞射／分區折射設計）的運作機制是「同時視覺（simultaneous vision）」：同一瞬間，遠方物體的清晰聚焦像與近處焦點產生的離焦模糊環（out-of-focus blur circle）同時投射重疊於黃斑中心凹上，仰賴大腦視覺皮質抑制離焦光暈並擷取目標焦點影像。這項設計的核心臨床取捨（trade-off）正是：以「犧牲單一焦點的對比敏感度（contrast sensitivity）並承擔夜間點光源光暈（halos）／眩光（glare）」為代價，換取遠、中、近更寬廣的不戴鏡功能性視程。因此術前若合併黃斑部病變、中重度青光眼視野缺損、角膜不規則散光或嚴重乾眼等原本即已損害對比敏感度的疾病，植入多焦點 IOL 極易導致視覺品質不滿意。",
+      "explanation": "雙焦點設計同時分配光能。看遠時，近用光路在視網膜上形成離焦光斑，疊在遠用清晰像周圍，可產生光暈並影響對比。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -15635,7 +15635,7 @@
     "authorSha256": "eb3b0d212f04163a4d5c5344c86d27d84c014215a0d2c67eeda2458fb2b0dd49",
     "reviewedAt": "2026-11-01",
     "scope": "Independent source/clinical/numeric review of all 10 chapters (with studyGuides), 45 deepened units (with memoryAids, page-linked imageClues, and calculationChecks), and 87 question explanations against BCSC 2024–2025 BCSC-S03.",
-    "reviewerNotes": "2026-12-26 追加獨立 Codex AI 複核，僅涵蓋 bcsc-s03-rq009。先盲答，再對照原書第 363、370 頁及第 59 頁圖 1-2，核對題幹、四個選項與解析。改以同一池底上的水平距離作比較，保留原正解。保留原整卷審核紀錄的 reviewedAt 與 authorSha256。 2026-12-26　#226 由 AI 逐題盲答後核對本冊 87 題與 BCSC 2024–2025 原書，修訂 27 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。",
+    "reviewerNotes": "2026-12-26 追加獨立 Codex AI 複核，僅涵蓋 bcsc-s03-rq009。先盲答，再對照原書第 363、370 頁及第 59 頁圖 1-2，核對題幹、四個選項與解析。改以同一池底上的水平距離作比較，保留原正解。保留原整卷審核紀錄的 reviewedAt 與 authorSha256。 2026-12-26　#226 由 AI 逐題盲答後核對本冊 87 題與 BCSC 2024–2025 原書，修訂 27 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。 2026-12-27　#232 跨題庫比對修訂 2 題（bcsc-s03-ch002-iq004、bcsc-s03-ch007-iq003）。修訂題另經 AI 盲答與獨立 AI 醫學複核，保留原章節審查紀錄。",
     "unitContentHashes": {
       "bcsc-s03-ch001-u01": "2d4b34aa4601657bb36fa0c7d5a9e42499cf2349cae705f8befcf76659323107",
       "bcsc-s03-ch001-u02": "e37bf753280653fc41e7aa911b46fd05f1453db4f6de4818ce0b37ddf3603aee",
@@ -15722,7 +15722,7 @@
       "bcsc-s03-ch002-iq001": "55192c1be9a322f43682ce31b53868163c0be7d9b5bb83d1aa3e2eeceb908460",
       "bcsc-s03-ch002-iq002": "bf1a5bed5f6a881fc8748410328ba76baf139d92c6aa70b737acbed299751c37",
       "bcsc-s03-ch002-iq003": "92eae988e5dd38a2346789b9d3aaded653f8cf07abffa847562bda910372e0fe",
-      "bcsc-s03-ch002-iq004": "c568e6889c9bb2bf4ebe2f715f8a8d191c66daa0123b1f45e2af5f6260d5b76f",
+      "bcsc-s03-ch002-iq004": "3266884f63daaee4809655735c89171d25ec40c8b9b7ef0ba1ac24c77d4d3117",
       "bcsc-s03-ch002-iq005": "915fd1121a6d6b2cf20245f7177019d7df1d8beb83965a859230ab8d01c24245",
       "bcsc-s03-ch002-iq006": "b683d67a19b572ec8728342ee7268360bf9ccab2a3f47042dcbff3cabc189ec2",
       "bcsc-s03-ch003-iq001": "81fa8d8fd0bbdd880b9511d0396b8eb275299dc5efd9fb2d4265e5d058a3aac1",
@@ -15754,7 +15754,7 @@
       "bcsc-s03-ch006-iq006": "044ef630ef704a5135011086a6129ff0e558a993d48ff2637818a57b1329d708",
       "bcsc-s03-ch007-iq001": "0a1550a927d53af11dbc09278fd48360426edb86ff597fcc05df04bfcb433c5b",
       "bcsc-s03-ch007-iq002": "be55e9a631b294b01d9d4058b484744628e06b232f049c6df209dddbb3a97ed0",
-      "bcsc-s03-ch007-iq003": "f6d744c593de54c0e750dd0c2d290537c2caa28b74a6b2db802f8a610fba70b3",
+      "bcsc-s03-ch007-iq003": "9ae373a9d58f05d0f8339933c134624d3b55c1c5daed65190435e2e04540e622",
       "bcsc-s03-ch007-iq004": "8f90f56ca63db143d51397821e10632889f6197ff22a7c676fb9faa8d4e88553",
       "bcsc-s03-ch007-iq005": "a4fc59e083b1167f525d187bb940a9d698a0432ae59f14002bf3f71fc381e831",
       "bcsc-s03-ch008-iq001": "a4167bf6cfa68b9672cb946bef68efd00f3fc8a07aea890b09bd37eff91235f7",

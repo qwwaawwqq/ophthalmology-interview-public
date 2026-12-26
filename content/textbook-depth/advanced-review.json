@@ -338,11 +338,20 @@
     },
     {
       "id": "extra-20261022-q047",
-      "contentSha256": "aef92ac17fdd00fac8db6a171a6dd0462ee8f5c32704f7b0914647d97b4e3eb3",
+      "contentSha256": "85b1ac6c9df8c296cfe1592768ff60083226210ae476f4be2a99afc2969c9406",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
-      "numbers": "pass"
+      "numbers": "pass",
+      "reviewIssue": 232,
+      "previousReview": {
+        "id": "extra-20261022-q047",
+        "contentSha256": "aef92ac17fdd00fac8db6a171a6dd0462ee8f5c32704f7b0914647d97b4e3eb3",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass"
+      }
     },
     {
       "id": "extra-20261022-q048",
@@ -2659,11 +2668,20 @@
     },
     {
       "id": "deep-neuro",
-      "contentSha256": "79bc9a7a8943707251e184f44726f6892e3e6976de19ed92df356de7f9ce6f78",
+      "contentSha256": "bc2408ba2846fdd7d5bd1e567598987a25fe81ad268a4a02ceb338c2e53d9269",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
-      "numbers": "pass"
+      "numbers": "pass",
+      "reviewIssue": 232,
+      "previousReview": {
+        "id": "deep-neuro",
+        "contentSha256": "79bc9a7a8943707251e184f44726f6892e3e6976de19ed92df356de7f9ce6f78",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass"
+      }
     },
     {
       "id": "deep-uveitis-20261028",
@@ -2702,12 +2720,30 @@
   "deepDiveReviewScope": "16 original cases and 8 deep-dive modules; independent medical, reasoning, source and numeric-scope review matched canonical content hashes.",
   "reviewedQuestionCount": 144,
   "revisionReview": {
-    "issue": 230,
+    "issue": 232,
     "reviewedOn": "2026-12-27",
-    "scope": "本題庫 144 題經 AI 盲答及來源核對，修訂的 120 題另經獨立 AI 醫學複核。課程頁為教材定位，延伸主張另參照專業來源。保留原編輯難度，未經醫師逐題簽核或實測難度校準。",
-    "revisedCount": 120,
-    "blindReportSha256": "8e67baec180959042ad77c2132c5a9c71747c3332f2aa8746a0e1021f932f39a",
-    "medicalReportSha256": "9f13e3da67007562ce4f248272f538541cfd3ec39d63a418ceb099cb4abb35ac",
-    "hardnessScope": "檢查推理步驟、相近干擾項與反轉欄位，保留編輯分級。"
+    "revisedCount": 1,
+    "scope": "本次跨題庫比對後修訂 1 題。改題經 AI 盲答與獨立 AI 醫學複核，保留編輯難度。未經醫師逐題簽核。",
+    "blindReportSha256": "927938f444c20e8051bdff7db2e9b0b0442b6c86d07ae2cd52b85591c26fc2ee",
+    "medicalReportSha256": "e4236d2fb50354633fa7ea60f5eb101af78fc6010e27a67a7242bfec9b45f28a",
+    "deepDiveRevision": {
+      "id": "deep-neuro",
+      "questionId": "extra-20261022-q047",
+      "reviewedOn": "2026-12-27",
+      "scope": "更新神經眼科的 Horner 情境、影像比較與 ACR 來源。此單元與來源經獨立 AI 醫學複核，保留既有難度與急性疼痛對照。",
+      "moduleSha256": "f6b866cfe63f1466833e6f521fdae2bde141eb36e135a4d90b0d6e8238616186",
+      "evidenceSha256": "c3a1b28d573530dab234011b20e8aa70440a940e55ab0ec2b073359136d9c2fa",
+      "reviewCanonicalSha256": "4311ffb22d85f98618192689f64d26fa9810ccb2c319acb3e4ece18034cb26e0",
+      "previousEvidenceSha256": "3b8f5baf51ed362189a8c144f9a771fd639476bb63b82adc941c86677bd1f9d8"
+    },
+    "previousRevisionReview": {
+      "issue": 230,
+      "reviewedOn": "2026-12-27",
+      "scope": "本題庫 144 題經 AI 盲答及來源核對，修訂的 120 題另經獨立 AI 醫學複核。課程頁為教材定位，延伸主張另參照專業來源。保留原編輯難度，未經醫師逐題簽核或實測難度校準。",
+      "revisedCount": 120,
+      "blindReportSha256": "8e67baec180959042ad77c2132c5a9c71747c3332f2aa8746a0e1021f932f39a",
+      "medicalReportSha256": "9f13e3da67007562ce4f248272f538541cfd3ec39d63a418ceb099cb4abb35ac",
+      "hardnessScope": "檢查推理步驟、相近干擾項與反轉欄位，保留編輯分級。"
+    }
   }
 }
