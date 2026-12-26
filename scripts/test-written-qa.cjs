@@ -19,6 +19,7 @@ const blocks = Object.fromEntries(
   [...html.matchAll(/<script type="application\/json" id="([^"]+)">([\s\S]*?)<\/script>/g)]
     .map(m => [m[1], m[2]])
 );
+require('./specialty-assets.cjs').resolveBlocks(blocks, input);
 assert(blocks['course-data'], 'index.html must include course-data payload');
 
 const appScript = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)?.[1];

@@ -16,6 +16,20 @@ async function fresh(local=new MemoryStorage(),pack=fixture(),failHard=false){
 }
 async function test(name,fn){try{await fn();results.push({name,pass:true});}catch(e){results.push({name,pass:false,error:e.stack});}}
 (async()=>{
+ await test('challenge timer waits for a slow specialty and resumes when its bridge appears',()=>{
+  const ticks=[],ctx={window:{},document:{getElementById:()=>null},setInterval(fn){ticks.push(fn);}};
+  const source=fs.readFileSync(path.join(here,'advanced-training.js'),'utf8');
+  const version=require('node:crypto').createHash('sha256').update(source).digest('hex').slice(0,12);
+  const html=fs.readFileSync(path.join(here,'..','index.html'),'utf8');
+  assert.equal(html.split('src="scripts/advanced-training.js').length,2);
+  assert(html.includes('src="scripts/advanced-training.js?v='+version+'"'));
+  vm.runInNewContext(source,ctx);
+  assert.equal(ticks.length,1);
+  ticks[0]();ticks[0](); // Download pending or user looking at the error screen.
+  let reads=0;
+  ctx.window.OphAdvancedBridge={state(){reads++;return {entries:{}};}};
+  ticks[0]();assert.equal(reads,1);
+ });
  await test('hard selector balances domains then chooses due/unseen; scarce and empty never borrow easy items',()=>{
   const p=fixture(),e={};for(let d=0;d<6;d++){e['study:srs:extra:'+p.questions[d].id]={plan:{dueAt:new Date(now-1).toISOString()},attempt:{correct:false}};e['study:srs:extra:'+p.questions[d+12].id]={plan:{dueAt:new Date(now+9999).toISOString(),rating:'hard'},attempt:{correct:false}};e['study:srs:extra:'+p.questions[d+18].id]={plan:{dueAt:new Date(now+9999).toISOString(),rating:'easy'},attempt:{correct:true}};}
   const picked=C.select(p.questions,e,now,'fixed');assert.equal(picked.length,12);assert.deepEqual(new Set(picked.map(q=>q.id)),new Set(p.questions.slice(0,12).map(q=>q.id)));assert.equal(new Set(picked.map(q=>q.domain)).size,6);assert.deepEqual(C.select([...p.questions].reverse(),e,now,'fixed').map(q=>q.id),picked.map(q=>q.id));

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Validate and embed per-specialty content/<s>/ files into index.html course-data-<s> blocks.
+"""Build one local script per specialty and pin its integrity in index.html.
 
 Ophthalmology (id="course-data") is never modified; its payload hash is verified before and after every run.
 """
 import argparse
+import base64
 import copy
 import hashlib
 import importlib.util
@@ -1384,15 +1385,23 @@ def apply_specialties(html, specialties=None, content_root=DEFAULT_CONTENT_ROOT)
     oph_sha_before = hashlib.sha256(oph_before.encode('utf-8')).hexdigest()
 
     summaries = {}
+    assets = {}
     out_html = html
     for sid in targets:
         payload_obj = build_specialty_payload(sid, content_root=content_root)
         encoded = encode_json_script_payload(payload_obj)
         m = extract_block(out_html, f'course-data-{sid}')
-        current_raw = m.group(2)
-        changed = current_raw != encoded
+        digest = hashlib.sha256(encoded.encode('utf-8')).hexdigest()
+        # Preserve the exact JSON as a string. This also handles literal "__proto__" keys
+        # as data and lets the local tutor read the payload without executing JavaScript.
+        envelope = encode_json_script_payload([sid, digest, encoded])
+        asset = ('window.OphSpecialtyAsset=' + envelope + ';\n').encode('utf-8')
+        assets[sid] = asset
+        integrity = 'sha256-' + base64.b64encode(hashlib.sha256(asset).digest()).decode('ascii')
+        manifest = encode_json_script_payload({'assetSha256': digest, 'integrity': integrity})
+        changed = m.group(2) != manifest
         if changed:
-            out_html = out_html[:m.start(2)] + encoded + out_html[m.end(2):]
+            out_html = out_html[:m.start(2)] + manifest + out_html[m.end(2):]
         summaries[sid] = {
             'changed': changed,
             'topics': len(payload_obj['topics']),
@@ -1405,7 +1414,7 @@ def apply_specialties(html, specialties=None, content_root=DEFAULT_CONTENT_ROOT)
                 len(ch.get('summaryTables', []))
                 for ch in payload_obj.get('enrichment', {}).get('chapters', {}).values()
             ),
-            'sha256': hashlib.sha256(encoded.encode('utf-8')).hexdigest(),
+            'sha256': digest,
         }
 
     oph_after = extract_block(out_html, 'course-data').group(2)
@@ -1413,14 +1422,14 @@ def apply_specialties(html, specialties=None, content_root=DEFAULT_CONTENT_ROOT)
     if oph_before != oph_after or oph_sha_before != oph_sha_after:
         raise RuntimeError('Ophthalmology course-data block was unexpectedly modified')
 
-    return out_html, summaries, oph_sha_after
+    return out_html, summaries, oph_sha_after, assets
 
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--s', '--specialty', dest='specialties', action='append', choices=SPECIALTY_ORDER, help=f'Specialty ID to build/check ({", ".join(SPECIALTY_ORDER)}). Repeatable.')
     parser.add_argument('--all', action='store_true', help='Process all non-ophthalmology specialties (default when --s is omitted).')
-    parser.add_argument('--check', action='store_true', help='Validate content/<s>/ and verify index.html is up to date without writing.')
+    parser.add_argument('--check', action='store_true', help='Validate content/<s>/ and verify index.html and assets/specialty/ are up to date without writing.')
     parser.add_argument('--content-root', type=pathlib.Path, default=DEFAULT_CONTENT_ROOT, help='Root content directory (default: content/).')
     parser.add_argument('--index', type=pathlib.Path, default=DEFAULT_INDEX, help='Target index.html path (default: index.html).')
     args = parser.parse_args(argv)
@@ -1441,13 +1450,26 @@ def main(argv=None):
     index_path = args.index.resolve()
     content_root = args.content_root.resolve()
     html = index_path.read_text(encoding='utf-8')
-    new_html, summaries, oph_sha = apply_specialties(html, specialties=targets, content_root=content_root)
+    new_html, summaries, oph_sha, assets = apply_specialties(html, specialties=targets, content_root=content_root)
+    asset_dir = index_path.parent / 'assets' / 'specialty'
+    pending = {}
+    for sid, asset in assets.items():
+        path = asset_dir / (sid + '.js')
+        if not path.is_file() or path.read_bytes() != asset:
+            pending[path] = asset
+            summaries[sid]['changed'] = True
     stale = [sid for sid, info in summaries.items() if info['changed']]
     if args.check:
         if stale:
             raise SystemExit(f'course-data out of date for {stale}; run python3 scripts/apply-specialty.py')
-    elif new_html != html:
-        index_path.write_bytes(new_html.encode('utf-8'))
+    else:
+        # All requested content must validate before publishing any of the files.
+        if pending:
+            asset_dir.mkdir(parents=True, exist_ok=True)
+            for path, asset in pending.items():
+                path.write_bytes(asset)
+        if new_html != html:
+            index_path.write_bytes(new_html.encode('utf-8'))
     print(json.dumps({
         'mode': 'check' if args.check else 'write',
         'index': str(index_path),

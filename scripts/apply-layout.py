@@ -7,6 +7,8 @@ Run from any directory. --check verifies index.html is current without writing.
 """
 import argparse
 import datetime as dt
+import hashlib
+import json
 import re
 import shutil
 from pathlib import Path
@@ -63,9 +65,58 @@ def interview_hooks(text):
     return text.replace(INTERVIEW_TAIL, "${btn('下一個題目','iv-next')}" + aside, 1)
 
 
-def build(text):
+QUIZ_DIR = ROOT / 'content/quiz'
+QUIZ_START, QUIZ_END = '/* quiz-index:start */', '/* quiz-index:end */'
+
+
+def compact_json(data):
+    return json.dumps(data, ensure_ascii=False, separators=(',', ':'))
+
+
+def versioned(path, payload):
+    return f'{path.relative_to(ROOT).as_posix()}?v={hashlib.sha256(payload).hexdigest()[:16]}'
+
+
+def quiz_assets():
+    """Build an ordered filter index and question-only BCSC files from the canonical books."""
+    manifest = json.loads((ROOT / 'content/textbook-manifest.json').read_bytes())
+    index, files = [], {}
+    for book in manifest['books']:
+        path = ROOT / book['file']
+        original = path.read_bytes()
+        data = json.loads(original)
+        key = book['bookId']
+        questions = data['questions']
+        if key != data['bookId'] or [q['id'] for q in questions] != [s['sourceQuestionKey'] for s in book['sourceQuestions']]:
+            raise ValueError(f'Question order does not match manifest for {key}')
+        # Preserve all authored question fields, including references, reasoning and updates.
+        pack = dict(bookId=key, questions=questions,
+                    chapters=[dict(id=c['id'], title=c['title']) for c in data['chapters']],
+                    clinicalUpdates=data.get('clinicalUpdates', []))
+        dst = QUIZ_DIR / f'{key}.json'
+        files[dst] = (compact_json(pack) + '\n').encode('utf-8')
+        index.append(dict(bankKind='bcsc', bookId=key, edition=data['source']['edition'],
+                          file=versioned(dst, files[dst]), fallback=versioned(path, original),
+                          rows=[[q['id'], q['correctIndex']] for q in questions]))
+    for kind, name in [('hard', 'advanced'), ('extra', 'additional')]:
+        path = ROOT / f'content/textbook-depth/{name}-practice.json'
+        original = path.read_bytes()
+        index.append(dict(bankKind=kind, file=versioned(path, original),
+                          rows=[[q['id'], q['correctIndex'], q['bookId'], q.get('domain')]
+                                for q in json.loads(original)['questions']]))
+    if len(files) != 13 or sum(len(pack['rows']) for pack in index if pack['bankKind'] == 'bcsc') != 540:
+        raise ValueError('Expected 13 BCSC volumes and 540 questions')
+    return index, files
+
+
+def build(text, quiz_index):
     text = once(text, '</style>\n<link rel="stylesheet" href="scripts/cram-review.css?v=20261016">',
                 '</style>\n' + CSS_LINK + '\n<link rel="stylesheet" href="scripts/cram-review.css?v=20261016">', 'stylesheet')
+    # Keep the same assets and script order as the knowledge-map and graph builders.
+    first = '<link rel="stylesheet" href="scripts/knowledge-map.css">'
+    last = '<script src="scripts/knowledge-graph.js" defer></script>'
+    text = once(text, first, '<template id="knowledge-map-assets">\n' + first, 'map assets start')
+    text = once(text, last, last + '\n</template>', 'map assets end')
     # Top bar: site search, then status, then one 保存與同步 menu holding the existing buttons unchanged.
     text = once(text, '<header class="topbar"><div class="top-status">',
                 '<header class="topbar"><form class="top-search" role="search" data-top-search-form><label class="vh" for="top-search">搜尋知識、題目與解析</label><span class="top-search-symbol" aria-hidden="true">⌕</span><input class="top-search-input" id="top-search" type="search" placeholder="搜尋知識、題目與解析" autocomplete="off" enterkeyhint="search"></form><div class="top-status">', 'top search')
@@ -90,6 +141,14 @@ def build(text):
         if i < 0 or j < 0 or text.count('function specialtyPicker(){') != 1 or 'function specialtyNav(){' not in text[i:j]:
             raise ValueError('Layout anchor changed: specialty picker functions')
         text = text[:i] + block + '\n' + text[j:]
+    # Outside the layout-shell markers because apply-knowledge-map.py also syncs that block.
+    quiz_js = f'{QUIZ_START}\nconst QUIZ_INDEX={compact_json(quiz_index)};\n{QUIZ_END}'
+    if '</script' in quiz_js.lower():
+        raise ValueError('Invalid quiz index')
+    if QUIZ_START in text:
+        text = re.sub(re.escape(QUIZ_START) + r'.*?' + re.escape(QUIZ_END), lambda _: quiz_js, text, count=1, flags=re.S)
+    else:
+        text = text.replace(START, quiz_js + '\n' + START, 1)
     text = once(text, "if(!D.topics.length)return specialtyPicker()+heading('SPECIALTY PREP'",
                 "if(!D.topics.length)return heading('SPECIALTY PREP'", 'notebook empty picker')
     # 章節教材 no longer repeats the 今日 hero and stat tiles (issue #114); the first edition kept notebookHero().
@@ -172,12 +231,19 @@ def main():
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
     old = INDEX.read_text(encoding='utf-8')
-    new = build(old)
+    quiz_index, files = quiz_assets()
+    new = build(old, quiz_index)
+    stale = [path for path in files if not path.is_file() or path.read_bytes() != files[path]]
     if args.check:
+        if stale:
+            raise SystemExit('Stale quiz files: ' + ', '.join(path.name for path in stale))
         if old != new:
             raise SystemExit('Layout hooks are not current')
         print('Layout hooks current; course data and progress formats untouched.')
         return
+    QUIZ_DIR.mkdir(exist_ok=True)
+    for path in stale:
+        path.write_bytes(files[path])
     if old != new:
         stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d-%H%M%S')
         shutil.copy2(INDEX, INDEX.with_name(INDEX.name + '.bak-layout-' + stamp))

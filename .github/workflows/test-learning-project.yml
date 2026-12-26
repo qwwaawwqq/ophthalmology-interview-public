@@ -6,6 +6,7 @@ on:
       - index.html
       - manifest.webmanifest
       - assets/icons/**
+      - assets/specialty/**
       - content/**
       - docs/specialty-content-schema.md
       - scripts/**

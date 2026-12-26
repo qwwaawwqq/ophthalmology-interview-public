@@ -24,6 +24,8 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import datetime
 import glob
 import http.server
@@ -63,7 +65,7 @@ PHASES = ("intent", "diagnostic", "teaching", "review", "final", "done")
 STATE_OPEN, STATE_CLOSE = "<<<STATE", "STATE>>>"
 SKILL_SOURCE = {"repo": "https://github.com/janestreet/agent_skills", "path": "socratic-tutor/SKILL.md",
                 "commit": "7c6715c", "license": "MIT (c) 2026 Jane Street Group, LLC"}
-# 與 scripts/specialty-registry.js 的科別一致；oph 的資料在 id="course-data"，其他科在 id="course-data-<科別>"。
+# 與 scripts/specialty-registry.js 的科別一致。眼科教材內嵌，其餘科別由對應索引驗證本機檔。
 SPECIALTIES = {"oph": "眼科", "ent": "耳鼻喉科", "rad": "放射診斷科", "nm": "核子醫學科", "neuro": "神經內科"}
 # 早期快速重點已併入眼科各章（與 scripts/layout-shell.js 的 LEGACY_TOPICS 相同）。
 LEGACY_TOPICS = {"examination": "notes-01", "optics": "notes-02", "red-eye": "notes-14", "vision-loss": "notes-14",
@@ -365,7 +367,7 @@ def _clip(text: str, n: int = UNIT_CHAR_LIMIT) -> str:
 
 
 class CourseIndex:
-    """每個科別一份 BM25 索引。index.html 改了（mtime 變了）會自動重讀。"""
+    """每個科別一份 BM25 索引。首頁或分科教材變動時會自動重讀。"""
 
     def __init__(self, root: str = ROOT):
         self.root = root
@@ -374,17 +376,36 @@ class CourseIndex:
         self._data: dict[str, dict[str, Any]] = {}
         self._idx: dict[str, dict[str, Any]] = {}
 
+    def _asset(self, spec: str, manifest: dict[str, Any]) -> dict[str, Any]:
+        # Read only the fixed registry path and parse JSON without executing the script.
+        with open(os.path.join(self.root, "assets", "specialty", spec + ".js"), "rb") as fh:
+            script = fh.read()
+        integrity = "sha256-" + base64.b64encode(hashlib.sha256(script).digest()).decode("ascii")
+        prefix = b"window.OphSpecialtyAsset="
+        if integrity != manifest.get("integrity") or not script.startswith(prefix) or not script.endswith(b";\n"):
+            raise ValueError("Invalid specialty asset")
+        sid, digest, raw = json.loads(script[len(prefix):-2])
+        if (sid != spec or digest != manifest["assetSha256"] or not isinstance(raw, str)
+                or hashlib.sha256(raw.encode("utf-8")).hexdigest() != digest):
+            raise ValueError("Mismatched specialty payload")
+        return json.loads(raw)
+
     # -- 讀資料
     def _load(self) -> None:
         path = os.path.join(self.root, "index.html")
-        try:
-            mtime = os.path.getmtime(path)
-        except OSError:
-            mtime = None
-        if mtime is not None and mtime == self._mtime:
+        def stamp(filename):
+            try:
+                info = os.stat(filename)
+                return info.st_mtime_ns, info.st_size
+            except OSError:
+                return None
+
+        mtime = (stamp(path), *(stamp(os.path.join(self.root, "assets", "specialty", spec + ".js"))
+                                for spec in SPECIALTIES if spec != "oph"))
+        if mtime == self._mtime:
             return
         data: dict[str, dict[str, Any]] = {}
-        if mtime is not None:
+        if mtime[0] is not None:
             with open(path, "r", encoding="utf-8") as fh:
                 page = fh.read()
             for spec in SPECIALTIES:
@@ -394,7 +415,9 @@ class CourseIndex:
                     continue
                 try:
                     obj = json.loads(m.group(1))
-                except ValueError:
+                    if spec != "oph" and isinstance(obj, dict) and "assetSha256" in obj:
+                        obj = self._asset(spec, obj)
+                except (OSError, ValueError, TypeError):
                     continue
                 if isinstance(obj, dict):
                     data[spec] = obj

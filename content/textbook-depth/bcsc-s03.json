@@ -9818,33 +9818,42 @@
             "370"
           ],
           "chapterHeading": "Study Questions and Answers"
+        },
+        {
+          "pdfPages": [
+            78
+          ],
+          "printedPages": [
+            "59"
+          ],
+          "chapterHeading": "Geometric Optics · Figure 1-2"
         }
       ],
-      "stem": "回顧教材從水面上斜看水中目標的示意：觀察者未補償水至空氣折射而回推位置。該幾何中的真實目標相對所見像在哪裡？",
+      "stem": "你在空氣中隔著平靜的水面，向右下方斜看水平池底的一枚標記。把進入眼睛的光線沿直線反向延長到池底，交點稱為瞄準點。以眼睛正下方的池底點為起點，沿池底量水平距離。真實標記相對於瞄準點在哪裡？",
       "options": [
         {
           "text": "較靠近觀察者",
-          "rationale": "光由水到空氣偏離法線，使該示意中的表觀位置比真物遠。 水至空氣折射使光線偏離法線下折，順出射線直線反推的表觀虛像落在真物遠側上方，故真物較近。",
+          "rationale": "光出水後與鉛直線的夾角變大。從水面往池底回推同一段深度，沿空氣中視線直走會比沿真實光路向右多走一段。",
           "whenTrue": null
         },
         {
           "text": "更遠離觀察者",
-          "rationale": "與教材這個具體回推幾何相反。 誤將空氣入水（偏向法線）與水出空氣（偏離法線）的光路方向顛倒。",
+          "rationale": "這個選項把兩段光路的角度大小顛倒了。從眼睛反向追跡，光路進入水中會轉向法線，水平位移因而減少。",
           "whenTrue": null
         },
         {
           "text": "精確重合，水面不改位置",
-          "rationale": "忽略介面折射。 唯有垂直正視水面（入射角 θ1 = 0°）才無橫向偏移，但表觀深度仍會變淺為真實深度除以 1.33，絕非重合。",
-          "whenTrue": "唯有兩側介質折射率完全相等（n1 = n2，即無光學界面）時，真物與表觀像才會完全重合。"
+          "rationale": "水與空氣的折射率不同，斜射光通過水面時會改變方向。直線延長和真實光路只在水面交會，落到池底時已經分開。",
+          "whenTrue": "若從正上方垂直觀察，光線沿法線穿過水面，兩個池底位置就會重合。"
         },
         {
           "text": "只水平移到另一側且距離完全不變",
-          "rationale": "不能由此折射光路推出反到另一側。 在均質各向同性介質平面折射中，入射線、法線與折射線共平面且不會無故翻越法線至對側。",
+          "rationale": "兩條路徑從水面向下延伸時都朝右，標記和瞄準點都在觀察者同一側。",
           "whenTrue": null
         }
       ],
       "correctIndex": 0,
-      "explanation": "原題考具體真物比表觀像近，不只問Snell方向。不同觀察幾何的表觀深度/水平距離需各畫光路，不能把這一句泛化為所有水下成像。 依據 Snell 折射定律 n1·sin(θ1) = n2·sin(θ2)，光線由光密介質水（n1 ≈ 1.33）斜向射入光疏介質空氣（n2 ≈ 1.00）時，折射角 θ2 大於入射角 θ1，出射光束向水面方向偏離法線。當水面上方斜向觀察的獵人或觀察者大腦預設光線沿直線傳播，順著進入眼睛的折射光線直線回推虛像位置時，在教材所示斜視幾何下，虛像不僅表觀深度變淺，其視線回推落點相較於水下真實目標亦偏往更遠離觀察者的水平前側，故真實目標實際上比所見表觀虛像更靠近觀察者（因此叉魚須瞄準所見魚像之近側下方）。",
+      "explanation": "真實標記比瞄準點更靠近觀察者。在光線穿出水面處畫一條鉛直法線。依斯涅爾定律，光從水中斜射到空氣時偏離法線。從水面往下畫，空氣中視線的延長線比水中光路更偏向右邊，所以瞄準點落在真實標記右側。兩點都在池底，這裡只比較水平位置。瞄準點是作圖的交點，不能當成虛像的位置。可對照第 1 章圖 1-2（原書第 59 頁）的折射方向。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -15626,6 +15635,7 @@
     "authorSha256": "eb3b0d212f04163a4d5c5344c86d27d84c014215a0d2c67eeda2458fb2b0dd49",
     "reviewedAt": "2026-11-01",
     "scope": "Independent source/clinical/numeric review of all 10 chapters (with studyGuides), 45 deepened units (with memoryAids, page-linked imageClues, and calculationChecks), and 87 question explanations against BCSC 2024–2025 BCSC-S03.",
+    "reviewerNotes": "2026-12-26 追加獨立 Codex AI 複核，僅涵蓋 bcsc-s03-rq009。先盲答，再對照原書第 363、370 頁及第 59 頁圖 1-2，核對題幹、四個選項與解析。改以同一池底上的水平距離作比較，保留原正解。保留原整卷審核紀錄的 reviewedAt 與 authorSha256。",
     "unitContentHashes": {
       "bcsc-s03-ch001-u01": "2d4b34aa4601657bb36fa0c7d5a9e42499cf2349cae705f8befcf76659323107",
       "bcsc-s03-ch001-u02": "e37bf753280653fc41e7aa911b46fd05f1453db4f6de4818ce0b37ddf3603aee",
@@ -15682,7 +15692,7 @@
       "bcsc-s03-rq006": "bad638d2806c65180093729637f20b71c641ea82934fb0c5afa06644ffed86ed",
       "bcsc-s03-rq007": "3c19fc91200e7c4ed055160ceac4b7324cf9126811f1d25b0f98cb980bacbe49",
       "bcsc-s03-rq008": "3f83f3b77124fa326b831969a53cfd8558d912d22d6abf1d6677404f8fee7626",
-      "bcsc-s03-rq009": "226c0f82821e0dbc1091cf34f71ef7c3166bdae8cb466a08a3999139db6da82b",
+      "bcsc-s03-rq009": "139138681204ea223b6c3b7787f3bc7ceef3059377d427a98321029ff17196a9",
       "bcsc-s03-rq010": "4e8d16a67f971015aad6b45db7923cb9b7eb7dd46a5b19139cf31418848f1571",
       "bcsc-s03-rq011": "7f6b259c9f44e7fe2204c5fcf7d925f22bf2769e6eb8dbb9b5a36aabf605f2d4",
       "bcsc-s03-rq012": "c755740ecf05b35818549c4686289f1c137f502bb93a716835db71fc344fbcbc",

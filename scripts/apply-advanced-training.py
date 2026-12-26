@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Add advanced training hooks, preserving legacy exam timer and all content payloads."""
-import argparse,datetime as dt,re,shutil
+import argparse,datetime as dt,hashlib,re,shutil
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def once(s,old,new):
@@ -41,7 +41,11 @@ def build(s):
  s=s.replace("if(file.size>2000000)throw Error('檔案過大，請使用本 App 匯出的進度檔。');",'')
  s=re.sub(r'/\* practice-ui:start \*/.*?/\* practice-ui:end \*/',lambda _:(ROOT/'scripts/practice-ui.js').read_text().strip(),s,count=1,flags=re.S)
  s=once(s,'<script src="scripts/study-srs.js" defer></script>','<link rel="stylesheet" href="scripts/advanced-training.css">\n<script src="scripts/advanced-practice.js" defer></script>\n<script src="scripts/study-srs.js" defer></script>')
- s=once(s,'<link rel="stylesheet" href="scripts/learning-project.css">','<script src="scripts/advanced-training.js" defer></script>\n<link rel="stylesheet" href="scripts/learning-project.css">')
+ version=hashlib.sha256((ROOT/'scripts/advanced-training.js').read_bytes()).hexdigest()[:12]
+ tag=f'<script src="scripts/advanced-training.js?v={version}" defer></script>'
+ s=re.sub(r'<script src="scripts/advanced-training\.js(?:\?v=[0-9a-f]+)?" defer></script>',tag,s)
+ anchor='<link rel="stylesheet" href="scripts/learning-project.css">'
+ s=once(s,anchor,tag+'\n'+anchor)
  s=once(s,"['workshop','◇','故事與證據']", "['advanced','◆','Hard｜臨床推理'],['workshop','◇','故事與證據']")
  s=once(s,"['訓練專案',['project']],", "['訓練專案',['project']],['進階訓練',['advanced']],")
  s=once(s,'sync:syncPage,cram:cramPage','sync:syncPage,advanced:advancedPage,cram:cramPage')

@@ -53,6 +53,7 @@ def build(html):
     # Keep the existing study/depth adjacency used by study_hooks.
     html = html.replace('<script src="scripts/textbook-atlas.js?v=volume-atlas-20261028" defer></script>\n', '')
     # Normalize our versioned URLs before the existing idempotent hook pass.
+    html = html.replace('scripts/textbook-depth.js?v=bcsc-quiz-20261226', 'scripts/textbook-depth.js')
     html = html.replace('scripts/textbook-depth.js?v=bcsc-difficulty-20261226', 'scripts/textbook-depth.js')
     html = html.replace('scripts/textbook-depth.js?v=volume-atlas-20261028', 'scripts/textbook-depth.js').replace('scripts/textbook-depth.css?v=volume-atlas-20261028', 'scripts/textbook-depth.css')
     result = html if '<script src="scripts/textbook-depth.js"' in html else once(html, '</head>', '<link rel="stylesheet" href="scripts/textbook-depth.css">\n<script src="scripts/textbook-depth.js" defer></script>\n</head>')
@@ -78,7 +79,7 @@ def build(html):
     if 'scripts/textbook-atlas.js?v=volume-atlas-20261028' not in result:
         anchor = '<link rel="stylesheet" href="scripts/advanced-training.css">' if '<link rel="stylesheet" href="scripts/advanced-training.css">' in result else '<script src="scripts/study-srs.js" defer></script>'
         result = once(result, anchor, '<script src="scripts/textbook-atlas.js?v=volume-atlas-20261028" defer></script>\n' + anchor)
-    return result.replace('href="scripts/textbook-depth.css"', 'href="scripts/textbook-depth.css?v=volume-atlas-20261028"').replace('src="scripts/textbook-depth.js"', 'src="scripts/textbook-depth.js?v=bcsc-difficulty-20261226"')
+    return result.replace('href="scripts/textbook-depth.css"', 'href="scripts/textbook-depth.css?v=volume-atlas-20261028"').replace('src="scripts/textbook-depth.js"', 'src="scripts/textbook-depth.js?v=bcsc-quiz-20261226"')
 
 
 def study_hooks(result):
