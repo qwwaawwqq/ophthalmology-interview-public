@@ -58,7 +58,7 @@ function notebookHeading(){
 function specialtySwitcher(){
   if(specState.tab!==S.tab){specState.open=false;specState.tab=S.tab;}
   const open=specState.open,current=SPECIALTY_LIST.find(x=>x[0]===SPEC.id);
-  return `<section class="nav-group spec-switch${open?' is-open':''}" aria-label="科別切換"><button type="button" class="spec-toggle" data-action="spec-toggle" aria-expanded="${open}" aria-controls="spec-panel"><span class="spec-text"><span class="spec-meta">科別 · 共 ${SPECIALTY_LIST.length} 科</span><span class="spec-current">${esc(current?current[1]:SPEC.label)}</span></span><span class="spec-hint">${open?'收合':'切換'}</span></button><div class="spec-panel" id="spec-panel"${open?'':' hidden'}><label class="vh" for="spec-filter">搜尋科別</label><input class="input spec-filter" id="spec-filter" type="search" placeholder="搜尋科別" autocomplete="off" data-spec-filter><ul class="spec-list">${SPECIALTY_LIST.map(([id,label,href])=>{const on=id===SPEC.id;return `<li data-spec-name="${esc(label)}"><a class="spec-item${on?' is-active':''}" href="${esc(href)}"${on?' aria-current="page"':''}><span>${esc(label)}</span><span class="spec-state">${on?'目前':'切換'}</span></a></li>`;}).join('')}</ul><p class="small spec-note">切換科別會重新載入；各科進度與雲端同步獨立保存。</p></div></section>`;
+  return `<section class="nav-group spec-switch${open?' is-open':''}" aria-label="科別切換"><button type="button" class="spec-toggle" data-action="spec-toggle" aria-expanded="${open}" aria-controls="spec-panel"><span class="spec-text"><span class="spec-meta">科別 · 共 ${SPECIALTY_LIST.length} 科</span><span class="spec-current">${esc(current?current[1]:SPEC.label)}</span></span><span class="spec-hint">${open?'收合':'切換'}</span></button><div class="spec-panel" id="spec-panel"${open?'':' hidden'}><label class="vh" for="spec-filter">搜尋科別</label><input class="input spec-filter" id="spec-filter" type="search" placeholder="搜尋科別" autocomplete="off" data-spec-filter><ul class="spec-list">${SPECIALTY_LIST.map(([id,label,href])=>{const on=id===SPEC.id;return `<li data-spec-name="${esc(label)}"><a class="spec-item${on?' is-active':''}" href="${esc(window.location?.protocol==='file:'?'?s='+id:href)}"${on?' aria-current="page"':''}><span>${esc(label)}</span><span class="spec-state">${on?'目前':'切換'}</span></a></li>`;}).join('')}</ul><p class="small spec-note">切換科別會重新載入；各科進度與雲端同步獨立保存。</p></div></section>`;
 }
 function scheduleBadge(){
   loadExamSchedule();
@@ -73,8 +73,39 @@ function tabbarMarkup(){
   return TABBAR.filter(([id])=>tabAllowed(id)).map(([id,label])=>`<button type="button" class="tabbar-item" data-action="tab" data-value="${id}"${cur&&cur[0]===id?' aria-current="page"':''}>${TABBAR_ICON[id]}<span>${label}</span></button>`).join('')+`<button type="button" class="tabbar-item tabbar-more" data-action="more-toggle" aria-controls="nav" aria-expanded="${open}"${cur?'':' aria-current="page"'}>${TABBAR_ICON.more}<span>更多</span></button>`;
 }
 function setTopMenu(open){const top=$('.topbar');if(!top)return;top.classList.toggle('menu-open',open);$('.top-menu-toggle')?.setAttribute('aria-expanded',String(open));}
+/* Map assets stay inert on the study screens. Load in parallel, execute in template order. */
+let mapLoadState='idle';
+const mapReadyFiles=new Set();
+function loadKnowledgeMapAssets(){
+  const template=document.getElementById('knowledge-map-assets');
+  if(!template?.content||mapLoadState!=='idle')return;
+  mapLoadState='loading';
+  const files=Array.from(template.content.querySelectorAll('link,script'));
+  const tasks=files.filter(file=>!mapReadyFiles.has(file)).map(file=>new Promise(resolve=>{
+    const script=file.tagName==='SCRIPT';
+    const node=document.createElement(script?'script':'link');
+    if(script){node.async=false;node.src=file.getAttribute('src');}
+    else{node.rel='stylesheet';node.href=file.getAttribute('href');}
+    node.onload=()=>{mapReadyFiles.add(file);resolve();};
+    node.onerror=()=>{node.remove();resolve();};
+    template.before(node);
+  }));
+  Promise.all(tasks).then(()=>{
+    mapLoadState=mapReadyFiles.size===files.length?'ready':'idle';
+    if(S.tab!=='map')return;
+    if(mapLoadState==='ready'){render();return;}
+    const retry=document.createElement('button');
+    retry.type='button';
+    retry.dataset.mapRetry='';
+    retry.className='btn primary';
+    retry.textContent='知識地圖未完整載入，按此重試';
+    retry.onclick=()=>render();
+    document.getElementById('main').prepend(retry);
+  });
+}
 let prevLayoutTab=null;
 function layoutChrome(){
+  if(S.tab==='map')loadKnowledgeMapAssets();
   ensureQuizAdvStudyHook();
   if(prevLayoutTab==='quiz'&&S.tab!=='quiz')window.OphStudy?.leave?.();
   prevLayoutTab=S.tab;
@@ -98,7 +129,10 @@ function layoutAction(a,v,b){
   if(a==='quiz-adv-answer'){return handleQuizAdvAnswer(v);}
   if(a==='quiz-adv-reveal'){const q=quizAdvFindQuestion(v);if(q)window.OphStudy?.clearCard?.(q.bankKind==='bcsc'||/^bcsc-s/.test(q.id)?'book':'extra',q.id);quizAdvFeedbackIds.add(v);quizAdvRevealed.add(v);render();return true;}
   if(a==='quiz-adv-retry'){const q=quizAdvFindQuestion(v);if(q){window.OphStudy?.clearCard?.(q.bankKind==='bcsc'||/^bcsc-s/.test(q.id)?'book':'extra',q.id);delete entries[quizAdvKey(q)];changed();}quizAdvFeedbackIds.add(v);quizAdvRevealed.delete(v);render();return true;}
-  if(a==='quiz-adv-retry-load'){if(quizAdvCache.bcscState==='error')quizAdvCache.bcscState='idle';for(const k of Object.keys(quizAdvCache.bcscVolState))if(quizAdvCache.bcscVolState[k]==='error')quizAdvCache.bcscVolState[k]='idle';if(quizAdvCache.hardState==='error')quizAdvCache.hardState='idle';if(quizAdvCache.extraState==='error')quizAdvCache.extraState='idle';ensureQuizAdvLoaded(quizBankMode);render();return true;}
+  if(a==='quiz-adv-retry-load'){
+    for(const pack of quizPacksFor(quizBankMode))if(pack.state==='error')pack.state='retry';
+    render();return true;
+  }
   if(a==='quiz-adv-shuffle'){window.OphStudy?.leave?.();quizAdvFeedbackIds.clear();quizAdvSeed=(quizAdvSeed+1)||1;render();return true;}
   if(a==='quiz-adv-reset-shown'){const shown=quizAdvShownQuestions();window.OphStudy?.leave?.();quizAdvFeedbackIds.clear();for(const q of shown){delete entries[quizAdvKey(q)];quizAdvRevealed.delete(q.id);}changed();render();return true;}
   if(a==='quiz-adv-more'){quizAdvLimit+=25;render();return true;}
@@ -181,7 +215,6 @@ const HARD_DOMAINS=[
 ];
 let quizBankMode='core',specQuizMode='mcq',quizAdvVolume='all',quizAdvDomain='all',quizAdvStatus='all',quizAdvSearch='',quizAdvLimit=25,quizAdvSeed=0,quizAdvStudyHooked=false;
 const quizAdvFeedbackIds=new Set(),quizAdvRevealed=new Set();
-const quizAdvCache={bcscManifest:null,bcscState:'idle',bcscByVol:Object.create(null),bcscVolState:Object.create(null),hard:null,hardState:'idle',extra:null,extraState:'idle'};
 
 function quizAdvClockNow(){return typeof window.OphStudy?.now==='function'?window.OphStudy.now():Date.now();}
 function quizAdvSrsRec(q){const pool=q.bankKind==='bcsc'||/^bcsc-s/.test(q.id)?'book':'extra';return studyEntry('study:srs:'+pool+':'+q.id,entries['study:srs:'+pool+':'+q.id])||null;}
@@ -218,101 +251,77 @@ function ensureQuizAdvStudyHook(){
 function quizAdvKey(q){return (q.bankKind==='bcsc'||/^bcsc-s/.test(q.id)?'textbook:question:':'textbook:extra-question:')+q.id;}
 function quizAdvRecord(q){const r=entries[quizAdvKey(q)];return r&&Number.isInteger(r.choice)&&r.choice>=0&&r.choice<=3?r:null;}
 function quizAdvIsRevealed(q){const r=entries[quizAdvKey(q)];return !!(r&&(r.revealed===true||(Number.isInteger(r.choice)&&r.choice>=0&&r.choice<=3)))||quizAdvRevealed.has(q.id);}
-function hydrateBcscBook(b,data,fallbackEdition){
-  const chMap=new Map((data?.chapters||b.chapters||[]).map(c=>[c.id,c.title]));
-  const sec=String(b.section||b.bookId.slice(6)).padStart(2,'0');
-  const shortT=BCSC_VOLUMES.find(x=>x[0]===b.bookId)?.[2]||b.title||data?.source?.title||b.bookId;
-  const bookUpdates=Array.isArray(data?.clinicalUpdates)?data.clinicalUpdates:[];
-  return (data?.questions||[]).map(q=>({...q,bankKind:'bcsc',bookId:b.bookId,bookSection:'S'+sec,bookTitle:shortT,edition:data?.source?.edition||fallbackEdition||'2024–2025',chapterTitle:(q.chapterIds||[]).map(cid=>chMap.get(cid)).filter(Boolean)[0]||'',scopedClinicalUpdates:bookUpdates.filter(u=>Array.isArray(u.questionIds)&&u.questionIds.includes(q.id))}));
+/* Keep filter order and scores stable while only requesting files needed by the visible cards.
+   QUIZ_INDEX comes from apply-layout.py, in textbook, Hard, then Extra order. */
+let quizAdvPacks,visibleQuizPacks=[];
+function quizPacksFor(mode){
+  if(!quizAdvPacks)quizAdvPacks=QUIZ_INDEX.map(pack=>({
+    ...pack,state:'idle',
+    questions:pack.rows.map(([id,correctIndex,bookId,domain])=>({
+      id,correctIndex,bookId:bookId||pack.bookId,domain,bankKind:pack.bankKind,_stub:true
+    }))
+  }));
+  return mode==='all-advanced'?quizAdvPacks:quizAdvPacks.filter(p=>p.bankKind===mode);
 }
-function loadQuizAdvBcscVolume(bookId){
-  const m=quizAdvCache.bcscManifest;
-  if(!m||typeof fetch!=='function')return;
-  const st=quizAdvCache.bcscVolState[bookId];
-  if(st==='loading'||st==='ready'||st==='error')return;
-  const b=m.books.find(x=>x.bookId===bookId);
-  if(!b)return;
-  quizAdvCache.bcscVolState[bookId]='loading';
-  fetch(b.file||`content/textbook-depth/${b.bookId}.json`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(b.bookId);return r.json();}).then(data=>{
-    quizAdvCache.bcscByVol[bookId]=hydrateBcscBook(b,data,m.edition);
-    quizAdvCache.bcscVolState[bookId]='ready';
-  }).catch(()=>{
-    quizAdvCache.bcscVolState[bookId]='error';
-  }).then(()=>{if(S.tab==='quiz')render();});
-}
-function quizAdvBcscCandidates(){
-  const m=quizAdvCache.bcscManifest;
-  if(!m)return [];
-  return m.books.flatMap(b=>{
-    if(Array.isArray(quizAdvCache.bcscByVol[b.bookId]))return quizAdvCache.bcscByVol[b.bookId];
-    const sec=String(b.section||b.bookId.slice(6)).padStart(2,'0');
-    const shortT=BCSC_VOLUMES.find(x=>x[0]===b.bookId)?.[2]||b.title||b.bookId;
-    const ed=b.source?.edition||m.edition||'2024–2025';
-    return (b.sourceQuestions||[]).map(sq=>({id:sq.sourceQuestionKey,bankKind:'bcsc',bookId:b.bookId,bookSection:'S'+sec,bookTitle:shortT,edition:ed,sourceNumber:sq.sourceNumber,questionScope:sq.questionScope,_stub:true}));
+function hydrateQuizPack(pack,data){
+  if(!Array.isArray(data?.questions)||data.questions.length!==pack.rows.length||
+     (pack.bookId&&data.bookId!==pack.bookId)||
+     data.questions.some((q,i)=>q.id!==pack.rows[i][0]||q.correctIndex!==pack.rows[i][1]||q.options?.length!==4)){
+    throw Error('Quiz content does not match the index');
+  }
+  const chapters=new Map((data.chapters||[]).map(c=>[c.id,c.title]));
+  const labels=data.domainLabels||Object.fromEntries(HARD_DOMAINS);
+  const updates=Array.isArray(data.clinicalUpdates)?data.clinicalUpdates:[];
+  return data.questions.map(q=>{
+    const bookId=pack.bookId||q.bookId,vol=BCSC_VOLUMES.find(x=>x[0]===bookId);
+    const item={...q,bankKind:pack.bankKind,bookId,bookSection:vol?.[1]||bookId,bookTitle:vol?.[2]||bookId,
+      edition:pack.edition||'2025-2026',scopedClinicalUpdates:updates.filter(u=>u.questionIds?.includes(q.id))};
+    if(pack.bankKind==='bcsc')item.chapterTitle=(q.chapterIds||[]).map(id=>chapters.get(id)).find(Boolean)||'';
+    if(pack.bankKind==='hard')item.domainLabel=labels[q.domain]||q.domain||'';
+    return item;
   });
 }
-function ensureQuizAdvBcscVolumes(){
-  if(SPEC.id!=='oph'||(quizBankMode!=='bcsc'&&quizBankMode!=='all-advanced')||!quizAdvCache.bcscManifest)return;
-  const books=quizAdvCache.bcscManifest.books;
-  const inVol=b=>quizAdvVolume==='all'||b.bookId===quizAdvVolume;
-  if(quizAdvSearch.trim()){
-    for(const b of books)if(inVol(b))loadQuizAdvBcscVolume(b.bookId);
-    return;
+async function loadQuizPack(pack){
+  const retry=pack.state==='retry';
+  if((pack.state!=='idle'&&!retry)||typeof fetch!=='function')return;
+  pack.state='loading';
+  // A partial deployment or invalid projection can still use the full source volume.
+  for(const file of [pack.file,pack.fallback].filter(Boolean)){
+    try{
+      const response=await fetch(file,{cache:retry?'reload':'default'});
+      if(!response.ok)continue;
+      pack.questions=hydrateQuizPack(pack,await response.json());
+      pack.state='ready';
+      break;
+    }catch(_){}
   }
-  if(quizAdvStatus==='wrong'||quizAdvStatus==='correct'){
-    for(const b of books){
-      if(!inVol(b))continue;
-      const hasAns=(b.sourceQuestions||[]).some(sq=>{const r=entries['textbook:question:'+sq.sourceQuestionKey];return r&&Number.isInteger(r.choice)&&r.choice>=0&&r.choice<=3;});
-      if(hasAns)loadQuizAdvBcscVolume(b.bookId);
-    }
-    return;
+  if(pack.state==='loading')pack.state='error';
+  // The learner may have changed filters, started composing a search, or left the bank.
+  const active=document.activeElement;
+  if(S.tab!=='quiz'||!visibleQuizPacks.includes(pack)||
+     (quizAdvComposing&&active?.id==='quiz-adv-search'))return;
+  const start=active?.selectionStart,end=active?.selectionEnd;
+  render();
+  if(active?.id==='quiz-adv-search'){
+    const search=document.getElementById('quiz-adv-search');
+    search?.focus({preventScroll:true});
+    search?.setSelectionRange(start,end);
   }
-  const shown=quizAdvFilteredQuestions().slice(0,quizAdvLimit);
-  for(const q of shown)if(q.bankKind==='bcsc'&&q._stub)loadQuizAdvBcscVolume(q.bookId);
-}
-function loadQuizAdvBcsc(){
-  if(typeof fetch!=='function')return;
-  if(quizAdvCache.bcscState==='ready'){ensureQuizAdvBcscVolumes();return;}
-  if(quizAdvCache.bcscState!=='idle')return;
-  quizAdvCache.bcscState='loading';
-  fetch('content/textbook-manifest.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('manifest');return r.json();}).then(m=>{
-    const books=Array.isArray(m?.books)&&m.books.length?m.books:BCSC_VOLUMES.map(([bookId,,title],i)=>({bookId,section:i+1,title,file:`content/textbook-depth/${bookId}.json`,sourceQuestions:BCSC_VOLUMES[i]?[{sourceQuestionKey:`${bookId}-rq001`,sourceNumber:1,questionScope:'end-of-volume'}]:[]}));
-    quizAdvCache.bcscManifest={edition:m?.edition||'2024–2025',books};
-    quizAdvCache.bcscState='ready';
-    ensureQuizAdvBcscVolumes();
-  }).catch(()=>{quizAdvCache.bcscState='error';}).then(()=>{if(S.tab==='quiz')render();});
-}
-function loadQuizAdvHard(){
-  if(quizAdvCache.hardState!=='idle'||typeof fetch!=='function')return;
-  quizAdvCache.hardState='loading';
-  fetch('content/textbook-depth/advanced-practice.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('hard');return r.json();}).then(data=>{
-    const labels=data?.domainLabels||Object.fromEntries(HARD_DOMAINS);
-    const packUpdates=Array.isArray(data?.clinicalUpdates)?data.clinicalUpdates:[];
-    quizAdvCache.hard=(data?.questions||[]).map(q=>{const vol=BCSC_VOLUMES.find(x=>x[0]===q.bookId);return {...q,bankKind:'hard',bookSection:vol?vol[1]:String(q.bookId||'').replace('bcsc-s','S'),bookTitle:vol?vol[2]:(q.bookId||''),domainLabel:labels[q.domain]||q.domain||'',edition:'2025-2026',scopedClinicalUpdates:packUpdates.filter(u=>Array.isArray(u.questionIds)&&u.questionIds.includes(q.id))};});
-    quizAdvCache.hardState='ready';
-  }).catch(()=>{quizAdvCache.hardState='error';}).then(()=>{if(S.tab==='quiz')render();});
-}
-function loadQuizAdvExtra(){
-  if(quizAdvCache.extraState!=='idle'||typeof fetch!=='function')return;
-  quizAdvCache.extraState='loading';
-  fetch('content/textbook-depth/additional-practice.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('extra');return r.json();}).then(data=>{
-    const packUpdates=Array.isArray(data?.clinicalUpdates)?data.clinicalUpdates:[];
-    quizAdvCache.extra=(data?.questions||[]).map(q=>{const vol=BCSC_VOLUMES.find(x=>x[0]===q.bookId);return {...q,bankKind:'extra',bookSection:vol?vol[1]:String(q.bookId||'').replace('bcsc-s','S'),bookTitle:vol?vol[2]:(q.bookId||''),edition:'2025-2026',scopedClinicalUpdates:packUpdates.filter(u=>Array.isArray(u.questionIds)&&u.questionIds.includes(q.id))};});
-    quizAdvCache.extraState='ready';
-  }).catch(()=>{quizAdvCache.extraState='error';}).then(()=>{if(S.tab==='quiz')render();});
 }
 function ensureQuizAdvLoaded(mode){
-  if(SPEC.id!=='oph')return;
-  if(mode==='bcsc'||mode==='all-advanced')loadQuizAdvBcsc();
-  if(mode==='hard'||mode==='all-advanced')loadQuizAdvHard();
-  if(mode==='extra'||mode==='all-advanced')loadQuizAdvExtra();
+  // Text searches need the actual questions, after narrowing by volume, domain and progress.
+  const candidates=quizAdvFilteredQuestions(true);
+  const needed=new Set((quizAdvSearch.trim()?candidates:candidates.slice(0,quizAdvLimit))
+    .map(q=>q.bankKind==='bcsc'?q.bookId:q.bankKind));
+  const packs=quizPacksFor(mode).filter(p=>needed.has(p.bookId||p.bankKind));
+  for(const pack of packs)loadQuizPack(pack);
+  return packs;
 }
 function setQuizBankMode(mode){
   if(SPEC.id!=='oph'||!QUIZ_BANK_MODES.includes(mode))return false;
   window.OphStudy?.leave?.();
   quizBankMode=mode;quizAdvLimit=25;quizAdvFeedbackIds.clear();
   if(mode==='written')window.OphWritten?.ensureLoaded?.('oph');
-  else if(mode!=='core')ensureQuizAdvLoaded(mode);
   if(S.tab!=='quiz')switchTab('quiz');else render();
   return true;
 }
@@ -376,11 +385,7 @@ window.OphQuizBank={
 };
 
 function quizAdvPool(mode=quizBankMode){
-  if(mode==='bcsc')return quizAdvBcscCandidates();
-  if(mode==='hard')return quizAdvCache.hard||[];
-  if(mode==='extra')return quizAdvCache.extra||[];
-  if(mode==='all-advanced')return [...quizAdvBcscCandidates(),...(quizAdvCache.hard||[]),...(quizAdvCache.extra||[])];
-  return [];
+  return quizPacksFor(mode).flatMap(pack=>pack.questions);
 }
 function quizAdvFindQuestion(id){
   const q=quizAdvPool('all-advanced').find(x=>x.id===id&&!x._stub);
@@ -409,32 +414,17 @@ function handleQuizAdvAnswer(val){
   return true;
 }
 function quizAdvStatsFor(mode){
-  if(mode==='all-advanced'){
-    const b=quizAdvStatsFor('bcsc'),h=quizAdvStatsFor('hard'),e=quizAdvStatsFor('extra');
-    return {answered:b.answered+h.answered+e.answered,correct:b.correct+h.correct+e.correct,wrong:b.wrong+h.wrong+e.wrong,total:b.total+h.total+e.total};
-  }
   const list=quizAdvPool(mode);
-  if(list.length){
-    let answered=0,correct=0,wrong=0;
-    for(const q of list){
-      const r=quizAdvRecord(q);
-      if(!r)continue;
-      answered++;
-      if(!q._stub){if(r.choice===q.correctIndex)correct++;else wrong++;}
-      else{const srs=quizAdvSrsRec(q);if(srs?.attempt){if(srs.attempt.correct)correct++;else wrong++;}}
-    }
-    return {answered,correct,wrong,total:list.length};
+  let answered=0,correct=0;
+  for(const q of list){
+    const r=quizAdvRecord(q);
+    if(!r)continue;
+    answered++;
+    if(r.choice===q.correctIndex)correct++;
   }
-  const keys=Object.keys(entries);
-  const bcscCnt=keys.filter(k=>/^textbook:question:bcsc-s/.test(k)&&entries[k]&&Number.isInteger(entries[k].choice)).length;
-  const hardCnt=keys.filter(k=>/^textbook:extra-question:extra-20261022-/.test(k)&&entries[k]&&Number.isInteger(entries[k].choice)).length;
-  const extraCnt=keys.filter(k=>/^textbook:extra-question:extra-20261020-/.test(k)&&entries[k]&&Number.isInteger(entries[k].choice)).length;
-  if(mode==='bcsc')return {answered:bcscCnt,correct:0,wrong:0,total:540};
-  if(mode==='hard')return {answered:hardCnt,correct:0,wrong:0,total:144};
-  if(mode==='extra')return {answered:extraCnt,correct:0,wrong:0,total:120};
-  return {answered:bcscCnt+hardCnt+extraCnt,correct:0,wrong:0,total:804};
+  return {answered,correct,wrong:answered-correct,total:list.length};
 }
-function quizAdvFilteredQuestions(){
+function quizAdvFilteredQuestions(skipSearch=false){
   let list=quizAdvPool(quizBankMode);
   if(quizAdvVolume!=='all')list=list.filter(q=>q.bookId===quizAdvVolume);
   if((quizBankMode==='hard'||quizBankMode==='all-advanced')&&quizAdvDomain!=='all')list=list.filter(q=>q.domain===quizAdvDomain);
@@ -444,8 +434,8 @@ function quizAdvFilteredQuestions(){
       if(quizAdvFeedbackIds.has(q.id))return true;
       const r=quizAdvRecord(q);
       if(quizAdvStatus==='unanswered')return !r;
-      if(quizAdvStatus==='wrong')return !!r&&(q._stub?true:r.choice!==q.correctIndex);
-      if(quizAdvStatus==='correct')return !!r&&(q._stub?true:r.choice===q.correctIndex);
+      if(quizAdvStatus==='wrong')return !!r&&r.choice!==q.correctIndex;
+      if(quizAdvStatus==='correct')return !!r&&r.choice===q.correctIndex;
       const srs=quizAdvSrsRec(q);
       if(quizAdvStatus==='due')return quizAdvIsDueNow(srs,nowMs);
       if(quizAdvStatus==='today')return quizAdvIsToday(srs,nowMs);
@@ -454,7 +444,7 @@ function quizAdvFilteredQuestions(){
     });
   }
   const qStr=quizAdvSearch.trim().toLocaleLowerCase();
-  if(qStr){
+  if(qStr&&!skipSearch){
     const tokens=qStr.split(/\s+/).filter(Boolean);
     list=list.filter(q=>{
       if(q._stub)return false;
@@ -471,7 +461,7 @@ function quizAdvFilteredQuestions(){
   return list;
 }
 function quizAdvShownQuestions(){
-  return quizAdvFilteredQuestions().slice(0,quizAdvLimit);
+  return quizAdvFilteredQuestions().slice(0,quizAdvLimit).filter(q=>!q._stub);
 }
 function quizBankSwitcherMarkup(){
   if(SPEC.id!=='oph')return '';
@@ -560,7 +550,8 @@ function quizAdvCardMarkup(q,idx,total){
   return `<article class="card question-card quiz-adv-card" data-question-id="${esc(q.id)}" data-bank-kind="${esc(q.bankKind)}"><div class="question-top quiz-adv-top"><div class="quiz-adv-badges"><span class="tag quiz-badge-${esc(q.bankKind)}">${esc(bankLabel)}</span>${diffLabel?`<span class="tag quiz-badge-diff">${esc(diffLabel)}</span>`:''}${concept?`<span class="quiz-adv-concept">${esc(concept)}</span>`:''}<span class="quiz-adv-pages">${esc(quizAdvPdfBadge(q))}</span></div><span>第 ${String(idx+1).padStart(2,'0')} / ${String(total).padStart(2,'0')} 題</span></div><div class="question-body">${preUpdates}<h2 class="question-stem" tabindex="-1">${esc(q.stem)}</h2><div class="options quiz-adv-options" role="group" aria-label="請選擇一個答案">${order.map((srcIdx,pos)=>{const opt=q.options[srcIdx];const txt=typeof opt==='string'?opt:opt.text;const isCorr=srcIdx===q.correctIndex,isSel=hasChoice&&rec.choice===srcIdx;const cls=isRevealed?(isCorr?'correct':isSel?'wrong':''):(isSel?'selected':'');return `<button type="button" class="option quiz-adv-option ${cls}" data-action="quiz-adv-answer" data-value="${esc(q.id)}|${srcIdx}" data-option-src="${srcIdx}" data-option-pos="${pos}" aria-pressed="${isSel}"${isRevealed?' disabled':''}><span class="letter">${'ABCD'[pos]}</span><span class="option-text">${esc(txt)}</span>${isRevealed&&isCorr?'<span class="option-status">✓ 正解</span>':isRevealed&&isSel?'<span class="option-status">你的答案</span>':''}</button>`;}).join('')}</div><div class="question-actions quiz-adv-actions">${btn(isRevealed?'重做本題':'直接看解析',isRevealed?'quiz-adv-retry':'quiz-adv-reveal',q.id,isRevealed?'small subtle':'small')}${btn('原書章節對照','quiz-adv-open-source',q.id,'small subtle')}</div>${isRevealed?`<section class="feedback quiz-adv-feedback ${hasChoice&&rec.choice!==q.correctIndex?'is-wrong':''}" aria-label="作答解析"><div class="feedback-head" role="status">${hasChoice?(rec.choice===q.correctIndex?'✓ 答對了':'✗ 這一題值得再練一次'):'解析檢閱'} · 正確答案 ${'ABCD'[corrPos]}</div><div class="feedback-content">${difficultyNote}${expText?`<div class="reason-step"><span class="step-number">1</span><div><h3>核心臨床推理與解析</h3><p class="preline">${esc(expText)}</p></div></div>`:''}${hasSteps?`<div class="quiz-adv-reasoning" data-quiz-adv-reasoning><h3>多步臨床推理與條件反轉</h3>${q.decisiveDiscriminator?`<p><strong>關鍵鑑別點：</strong>${esc(q.decisiveDiscriminator)}</p>`:''}${closestText?`<p><strong>最接近干擾項（${'ABCD'[closestPos>=0?closestPos:q.closestDistractorIndex]}）：</strong>${esc(closestText)}</p>`:''}${Array.isArray(q.reasoningSteps)&&q.reasoningSteps.length?`<div class="quiz-adv-steps"><strong>多步推理步驟：</strong><ol>${q.reasoningSteps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div>`:''}${q.counterfactual?`<p><strong>條件反轉 Counterfactual：</strong>${esc(q.counterfactual)}</p>`:''}</div>`:''}<div class="quiz-adv-rationales" data-quiz-adv-rationales><h3>四選項逐一解析與條件反轉（Rationale &amp; When True）</h3><ol class="quiz-rationale-list">${order.map((srcIdx,pos)=>{const opt=q.options[srcIdx];const txt=typeof opt==='string'?opt:opt.text;const rat=opt?.rationale||(Array.isArray(q.rationales)?q.rationales[srcIdx]:'');const wt=opt?.whenTrue||(Array.isArray(q.whenTrue)?q.whenTrue[srcIdx]:'');return `<li class="${srcIdx===q.correctIndex?'is-correct':'is-distractor'}"><div class="rationale-head"><strong>${'ABCD'[pos]} · ${srcIdx===q.correctIndex?'✓ 本題正解':'干擾選項'}</strong><span>${esc(txt)}</span></div>${rat?`<p class="rationale-body"><b>為什麼${srcIdx===q.correctIndex?'選':'不選'}：</b>${esc(rat)}</p>`:''}${wt?`<p class="rationale-whentrue"><b>條件反轉（何時成立）：</b>${esc(wt)}</p>`:''}</li>`;}).join('')}</ol></div>${postUpdates}${window.OphStudy?.ratingHtml?.(q.bankKind==='bcsc'?'book':'extra',q.id)||''}<p class="small quiz-adv-source">來源頁碼：${esc(quizAdvSourceText(q))}</p></div></section>`:''}</div></article>`;
 }
 function quizAdvPageMarkup(){
-  ensureQuizAdvLoaded(quizBankMode);
+  const packs=ensureQuizAdvLoaded(quizBankMode);
+  visibleQuizPacks=packs;
   const st=quizAdvStatsFor(quizBankMode);
   const titles={bcsc:['BCSC 01–13 / 540 QUESTIONS','BCSC 第 1–13 卷進階題庫','AAO BCSC 臨床推理題，逐選項附為什麼不選與條件反轉（whenTrue）解析。'],hard:['HARD / MULTISTEP CLINICAL REASONING','Hard｜多步臨床推理與限時模考','專練衝突線索、檢查限制與治療先後順序；可單題深練或啟動 12 題／18 分鐘限時盲測。'],extra:['EXTRA / 120 UNFAMILIAR CASES','自編陌生病例題庫（120 題）','把已讀過的 BCSC 概念換成全新臨床病史線索，檢驗跨章節鑑別能力。'],'all-advanced':['ALL ADVANCED / 804 QUESTIONS','進階題庫全混合（BCSC + Hard + 自編病例）','整合 BCSC 1–13 卷 540 題、Hard 多步推理 144 題與自編陌生病例 120 題一次刷齊。']};
   const [kicker,title,sub]=titles[quizBankMode]||titles.bcsc;
@@ -570,12 +561,9 @@ function quizAdvPageMarkup(){
   const domSelect=quizBankMode==='hard'||quizBankMode==='all-advanced'?`<label class="small" for="quiz-adv-domain">領域</label><select class="select" id="quiz-adv-domain" data-quiz-adv-filter="domain" aria-label="臨床領域"><option value="all">全部領域</option>${HARD_DOMAINS.map(([id,name])=>`<option value="${id}" ${quizAdvDomain===id?'selected':''}>${esc(name)}</option>`).join('')}</select>`:'';
   const toolbar=`<div class="toolbar quiz-toolbar quiz-adv-toolbar" data-quiz-adv-toolbar><label class="small" for="quiz-adv-volume">卷別</label><select class="select" id="quiz-adv-volume" data-quiz-adv-filter="volume" aria-label="BCSC 卷別"><option value="all">全部卷別 S01–S13</option>${volOptions}</select>${domSelect}<label class="small" for="quiz-adv-status">狀態</label><select class="select" id="quiz-adv-status" data-quiz-adv-filter="status" aria-label="作答狀態"><option value="all" ${quizAdvStatus==='all'?'selected':''}>全部狀態</option><option value="unanswered" ${quizAdvStatus==='unanswered'?'selected':''}>尚未作答</option><option value="wrong" ${quizAdvStatus==='wrong'?'selected':''}>待補強（答錯）</option><option value="correct" ${quizAdvStatus==='correct'?'selected':''}>已答對</option><option value="due" ${quizAdvStatus==='due'?'selected':''}>到期複習（現在到期）</option><option value="today" ${quizAdvStatus==='today'?'selected':''}>今日待複習</option><option value="srs-weak" ${quizAdvStatus==='srs-weak'?'selected':''}>SRS 弱項</option></select><input class="input quiz-adv-search" id="quiz-adv-search" type="search" value="${esc(quizAdvSearch)}" placeholder="搜尋題幹、考點、解析或頁碼…" aria-label="搜尋進階題庫"><button type="button" class="btn subtle small" id="qShuffle" data-action="quiz-adv-shuffle">隨機重排</button><button type="button" class="btn subtle small" id="qResetShown" data-action="quiz-adv-reset-shown">重設本頁作答</button></div>`;
   const filtered=quizAdvFilteredQuestions(),shown=filtered.slice(0,quizAdvLimit),hydrated=shown.filter(q=>!q._stub);
-  const volStates=Object.values(quizAdvCache.bcscVolState);
-  const bcscLoading=quizAdvCache.bcscState==='loading'||shown.some(q=>q._stub&&quizAdvCache.bcscVolState[q.bookId]==='loading')||((!!quizAdvSearch.trim()||quizAdvStatus==='wrong'||quizAdvStatus==='correct')&&volStates.includes('loading'));
-  const bcscError=quizAdvCache.bcscState==='error'||shown.some(q=>q._stub&&quizAdvCache.bcscVolState[q.bookId]==='error')||volStates.includes('error');
-  const isLoading=(quizBankMode==='bcsc'&&bcscLoading)||(quizBankMode==='hard'&&quizAdvCache.hardState==='loading')||(quizBankMode==='extra'&&quizAdvCache.extraState==='loading')||(quizBankMode==='all-advanced'&&!hydrated.length&&(bcscLoading||quizAdvCache.hardState==='loading'||quizAdvCache.extraState==='loading'));
-  const isError=(quizBankMode==='bcsc'&&bcscError)||(quizBankMode==='hard'&&quizAdvCache.hardState==='error')||(quizBankMode==='extra'&&quizAdvCache.extraState==='error')||(quizBankMode==='all-advanced'&&!quizAdvPool('all-advanced').some(q=>!q._stub)&&(bcscError||quizAdvCache.hardState==='error'||quizAdvCache.extraState==='error'));
-  const hasPartialError=(quizBankMode==='all-advanced'&&quizAdvPool('all-advanced').some(q=>!q._stub)&&(bcscError||quizAdvCache.hardState==='error'||quizAdvCache.extraState==='error'))||(quizBankMode==='bcsc'&&hydrated.length>0&&bcscError);
+  const isLoading=packs.some(p=>p.state==='loading');
+  const isError=packs.some(p=>p.state==='error');
+  const hasPartialError=isError&&hydrated.length>0;
   const errBanner=hasPartialError?`<div class="card quiz-adv-partial-error" data-quiz-adv-error><p>部分進階題庫載入失敗 · <button type="button" class="btn small" data-action="quiz-adv-retry-load" data-quiz-adv-retry>重試載入題庫</button></p></div>`:'';
   let listHtml='';
   if(isLoading&&!hydrated.length){
@@ -585,7 +573,7 @@ function quizAdvPageMarkup(){
   }else if(!hydrated.length){
     listHtml=errBanner+`<div class="card empty"><h2>目前篩選條件下沒有符合的題目</h2><p>請切換卷別、狀態或清除搜尋關鍵字。</p></div>`;
   }else{
-    listHtml=errBanner+hydrated.map((q,i)=>quizAdvCardMarkup(q,i,filtered.length)).join('')+(bcscLoading&&shown.length>hydrated.length?'<div class="card"><p role="status">正在載入此卷題目…</p></div>':'')+(filtered.length>shown.length?`<div class="quiz-adv-more"><button type="button" class="btn primary" data-action="quiz-adv-more">載入更多題目（已顯示 ${shown.length} / ${filtered.length} 題，顯示下 25 題）</button></div>`:'');
+    listHtml=errBanner+hydrated.map((q,i)=>quizAdvCardMarkup(q,i,filtered.length)).join('')+(isLoading?'<div class="card"><p role="status">正在載入此卷題目…</p></div>':'')+(filtered.length>shown.length?`<div class="quiz-adv-more"><button type="button" class="btn primary" data-action="quiz-adv-more">載入更多題目（已顯示 ${shown.length} / ${filtered.length} 題，顯示下 25 題）</button></div>`:'');
   }
   return head+quizBankSwitcherMarkup()+hardHero+toolbar+`<div id="quizList" class="quiz-adv-list" data-quiz-adv-list>${listHtml}</div>`;
 }
@@ -605,6 +593,7 @@ function specQuizModeBarMarkup(){
   return `<div class="quiz-spec-modes" data-spec-quiz-mode role="group" aria-label="筆試題型切換">${items.map(([id,lbl,active])=>`<button type="button" class="btn small ${active?'primary':'subtle'}" data-action="spec-quiz-mode" data-value="${id}" aria-pressed="${active}">${esc(lbl)}</button>`).join('')}</div>`;
 }
 function quizPage(){
+  visibleQuizPacks=[];
   if(SPEC.id!=='oph'){
     if(specQuizMode==='written'){
       const head=heading('01 / WRITTEN Q&A','手寫問答題（手寫板＋文字作答＋標準答案）','支援 Apple Pencil／觸控手寫板與文字作答，逐題核對必寫得分要點並排入間隔複習。','');
@@ -677,8 +666,11 @@ function todayPlanLine(){
 function todayReview(){
   if(!tabAllowed('study')||(SPEC.id!=='oph'&&!D.questions.length))return '';
   const now=quizAdvClockNow(),today=taipeiDate(now),st=stats(),bank=new Set(D.questions.map(q=>q.id)),kaogu=new Set(D.questions.filter(q=>q.pastExam).map(q=>q.id));
-  const wItems=window.OphWritten?.getItems?.(SPEC.id)||[];
-  if(!wItems.length)window.OphWritten?.ensureLoaded?.(SPEC.id);
+  // Ophthalmology counts written entries directly. Other specialties only need the
+  // question list when they have saved written records to reconcile.
+  const checkWritten=SPEC.id!=='oph'&&Object.keys(entries).some(k=>k.startsWith('study:srs:written:'));
+  const wItems=checkWritten?window.OphWritten?.getItems?.(SPEC.id)||[]:[];
+  if(checkWritten&&!wItems.length)window.OphWritten?.ensureLoaded?.(SPEC.id);
   const wBank=new Set(wItems.map(x=>x.id));
   let due=0,later=0,weak=0,totalSrs=0;
   const dueBy={notes:0,kaogu:0,book:0,hard:0,extra:0,cram:0,atlas:0,written:0};

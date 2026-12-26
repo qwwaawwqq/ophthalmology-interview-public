@@ -20,6 +20,7 @@ assert(bootMatch, 'index.html must include specialty-boot script');
 const jsonBlocks = Object.fromEntries(
   [...html.matchAll(/<script type="application\/json" id="([^"]+)">([\s\S]*?)<\/script>/g)].map(m => [m[1], m[2]])
 );
+require('./specialty-assets.cjs').resolveBlocks(jsonBlocks, htmlPath);
 const appSource = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)?.[1];
 assert(appSource, 'index.html must include inline application script');
 const endRe = /render\(\);\s*\}\)\(\);\s*$/;

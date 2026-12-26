@@ -13,6 +13,7 @@ const root = path.join(__dirname, '..');
 const input = process.argv[2] || path.join(root, 'index.html');
 const html = fs.readFileSync(input, 'utf8');
 const blocks = Object.fromEntries([...html.matchAll(/<script type="application\/json" id="([^"]+)">([\s\S]*?)<\/script>/g)].map(m => [m[1], m[2]]));
+require('./specialty-assets.cjs').resolveBlocks(blocks, input);
 assert(blocks['course-data'], 'The app must include its course-data payload.');
 const appScript = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)?.[1];
 assert(appScript, 'The app must include its application script.');
@@ -56,7 +57,8 @@ function boot({search = '', fetchImpl, withStudySrs = false} = {}) {
   const document = {
     currentScript: {src: 'https://qwwaawwqq.github.io/ophthalmology-interview-public/scripts/study-srs.js?v=test'},
     getElementById: id => id in blocks ? {textContent: blocks[id]} : element('#' + id),
-    querySelector: element, createElement: () => element('anchor'),
+    querySelector: element, createElement: tag => ['link', 'script', 'button'].includes(tag)
+      ? {dataset: {}, remove() {}} : element('anchor'),
     addEventListener: (name, fn) => handlers.set(name, fn),
   };
   const context = {document, window, Intl, Date, Set, Map, Object, Array, String, Number, JSON, Math, Error, SyntaxError, Promise, URL, URLSearchParams, Blob,
@@ -147,6 +149,9 @@ async function test(name, run) {
     assert.equal(app.handlers.get('input')({target: {id: 'spec-filter', value: '放射', classList: {contains: () => false}, dataset: {}}}), undefined);
     app.action('tab', 'quiz');
     assert(app.nav().includes('id="spec-panel" hidden'), 'changing view closes the switcher');
+    app.location.protocol = 'file:';
+    app.qa.render();
+    for (const sid of ['oph','ent','rad','nm','neuro']) assert(app.nav().includes('href="?s=' + sid + '"'));
     const nm = boot({search: '?s=nm'});
     assert(nm.nav().includes('<span class="spec-current">核子醫學科</span>'));
     assert(nm.nav().includes('href="./?s=nm" aria-current="page"'));
@@ -699,6 +704,180 @@ async function test(name, run) {
     app.action('tab', 'quiz');
     assert.equal(app.window.OphStudy.grade('book', qC.id, tokC, 'good'), false, 'leaving #quiz clears unrated cardTokens');
     assert(/data-study-rate="good"[^>]*disabled/.test(app.main().match(new RegExp(`<article[^>]*data-question-id="${qC.id}"[\\s\\S]*?<\\/article>`))?.[0] || ''));
+  });
+
+  await test('only the map tab activates its ordered scripts and styles, retrying just missing assets', async () => {
+    const assets = html.match(/<template id="knowledge-map-assets">([\s\S]*?)<\/template>/)?.[1];
+    assert(assets);
+    const files = [...assets.matchAll(/<(link|script) [^>]*(?:href|src)="([^"]+)"/g)].map(([, tag, url]) => ({
+      tagName: tag.toUpperCase(), getAttribute: () => url
+    }));
+    assert.equal(files.length, 5);
+    assert.equal((html.match(/(?:href|src)="scripts\/knowledge-(?:map|graph)[^"]*"/g) || []).length, 5);
+    const app = boot(), requests = [], template = app.element('#knowledge-map-assets');
+    template.content = {querySelectorAll: () => files};
+    template.before = el => requests.push(el);
+    let retry;
+    app.element('#main').prepend = el => { retry = el; };
+    app.action('tab', 'quiz');
+    assert.equal(requests.length, 0);
+    app.action('tab', 'map');
+    assert.deepEqual(requests.map(r => r.src || r.href), files.map(f => f.getAttribute()));
+    assert(requests.filter(r => r.src).every(r => r.async === false));
+    for (const [i, req] of requests.entries()) {
+      if (i === 2) req.onerror();
+      else req.onload();
+    }
+    await settle();
+    assert(retry);
+    retry.onclick();
+    assert.equal(requests.length, 6);
+    assert.equal(requests[5].src, 'scripts/knowledge-map-motion.js');
+    requests[5].onload();
+    await settle();
+    app.action('tab', 'today');
+    app.action('tab', 'map');
+    assert.equal(requests.length, 6);
+  });
+
+  const readData = name => JSON.parse(fs.readFileSync(path.join(root, name), 'utf8'));
+  const quizResponse = name => ({ok: true, json: async () => readData(name)});
+  const quizPath = url => String(url).split('?')[0];
+  const quizCards = app => [...app.main().matchAll(/data-question-id="([^"]+)"/g)].map(m => m[1]);
+
+  await test('all 540 projected BCSC items preserve source order, edition, references, explanations and clinical updates', () => {
+    const catalog = JSON.parse(appScript.match(/const QUIZ_INDEX=(.*?);\n/)?.[1]);
+    const manifest = readData('content/textbook-manifest.json');
+    const ids = new Set();
+    const {bookVersion} = boot().window.OphTextbookBridge;
+    assert.equal(bookVersion('content/textbook-manifest.json'), undefined);
+    for (const [i, b] of manifest.books.entries()) {
+      const pack = catalog[i], original = readData(b.file), projected = readData(quizPath(pack.file));
+      assert.equal(pack.bookId, b.bookId);
+      assert.equal(pack.edition, original.source.edition);
+      assert.equal(quizPath(pack.fallback), b.file);
+      assert.equal(bookVersion(b.file), pack.fallback.split('?v=')[1]);
+      assert.deepEqual(pack.rows, original.questions.map(q => [q.id, q.correctIndex]));
+      assert.deepEqual(projected.questions, original.questions);
+      assert.deepEqual(projected.chapters, original.chapters.map(({id, title}) => ({id, title})));
+      assert.deepEqual(projected.clinicalUpdates, original.clinicalUpdates || []);
+      for (const q of projected.questions) ids.add(q.id);
+    }
+    assert.equal(ids.size, 540);
+    for (const pack of catalog) {
+      for (const url of [pack.file, pack.fallback].filter(Boolean)) {
+        const bytes = fs.readFileSync(path.join(root, quizPath(url)));
+        assert.equal(url.split('?v=')[1], require('node:crypto').createHash('sha256').update(bytes).digest('hex').slice(0, 16));
+      }
+    }
+  });
+
+  await test('mixed first page fetches one small file and preserves new selections and answers after an earlier request completes', async () => {
+    const calls = [];
+    let releaseFirst;
+    const first = new Promise(resolve => { releaseFirst = resolve; });
+    const app = boot({fetchImpl: async url => {
+      const file = quizPath(url);
+      if (file.includes('exam-schedule.json')) return quizResponse(file);
+      calls.push(file);
+      if (file.endsWith('bcsc-s01.json')) await first;
+      return quizResponse(file);
+    }});
+    await settle();
+    app.action('quiz-bank', 'all-advanced');
+    app.qa.render();
+    assert.deepEqual(calls, ['content/quiz/bcsc-s01.json']);
+    const setVolume = value => app.handlers.get('change')({target: {id: 'quiz-adv-volume', value}});
+    setVolume('bcsc-s03');
+    await settle();
+    assert.deepEqual(calls, ['content/quiz/bcsc-s01.json', 'content/quiz/bcsc-s03.json']);
+    const source = readData('content/textbook-depth/bcsc-s03.json');
+    const q = source.questions.find(x => x.id === 'bcsc-s03-rq009');
+    app.action('quiz-bank', 'bcsc');
+    const search = app.element('#quiz-adv-search');
+    search.value = q.id;
+    app.handlers.get('input')({target: search});
+    app.action('quiz-adv-answer', q.id + '|' + q.correctIndex);
+    const record = app.qa.entries['textbook:question:' + q.id];
+    assert.equal(record.edition, source.source.edition);
+    assert.equal(record.choice, q.correctIndex);
+    assert.deepEqual(quizCards(app), [q.id]);
+    const snapshot = app.main();
+    releaseFirst();
+    await settle();
+    assert.equal(app.main(), snapshot);
+    assert.equal(search.value, q.id);
+    assert.equal(app.qa.entries['textbook:question:' + q.id], record);
+    search.value = '';
+    app.handlers.get('input')({target: search});
+    setVolume('all');
+    assert.equal(quizCards(app).length, 25);
+    assert.equal(calls.length, 2, 'ready packs and pending requests are shared across banks');
+  });
+
+  await test('invalid quiz projections fall back to the canonical volume and a failed fallback retries only on request', async () => {
+    const calls = [];
+    let fail = true;
+    const caches = [];
+    const app = boot({fetchImpl: async (url, options) => {
+      const file = quizPath(url);
+      if (file.includes('exam-schedule.json')) return quizResponse(file);
+      calls.push(file);
+      caches.push(options.cache);
+      if (file.startsWith('content/quiz/')) return {ok: true, json: async () => ({questions: []})};
+      return fail ? {ok: false} : quizResponse(file);
+    }});
+    await settle();
+    app.action('quiz-bank', 'bcsc');
+    await settle();
+    const expected = ['content/quiz/bcsc-s01.json', 'content/textbook-depth/bcsc-s01.json'];
+    assert.deepEqual(calls, expected);
+    assert(app.main().includes('data-quiz-adv-error'));
+    app.qa.render();
+    await settle();
+    assert.deepEqual(calls, expected);
+    fail = false;
+    app.action('quiz-adv-retry-load');
+    await settle();
+    assert.deepEqual(calls, [...expected, ...expected]);
+    assert.deepEqual(caches, ['default', 'default', 'reload', 'reload']);
+    assert.equal(quizCards(app).length, 25);
+    assert(!app.main().includes('data-quiz-adv-error'));
+  });
+
+  await test('mixed shuffle, paging and search keep all three banks visible without re-fetching a pack', async () => {
+    const calls = [];
+    const app = boot({fetchImpl: async url => {
+      const file = quizPath(url);
+      if (!file.includes('exam-schedule.json')) calls.push(file);
+      return quizResponse(file);
+    }});
+    await settle();
+    app.action('quiz-bank', 'all-advanced');
+    await settle();
+    assert.deepEqual(calls, ['content/quiz/bcsc-s01.json']);
+    assert.equal(quizCards(app).length, 25);
+    assert(app.main().includes('25 / 804'));
+    app.action('quiz-adv-more');
+    await settle();
+    assert.deepEqual(calls, ['content/quiz/bcsc-s01.json', 'content/quiz/bcsc-s02.json']);
+    assert.equal(quizCards(app).length, 50);
+    app.action('quiz-adv-shuffle');
+    await settle();
+    const shuffled = quizCards(app);
+    assert.equal(new Set(shuffled).size, 50);
+    for (const kind of ['bcsc', 'hard', 'extra']) assert(app.main().includes('data-bank-kind="' + kind + '"'));
+    app.qa.render();
+    assert.deepEqual(quizCards(app), shuffled);
+    for (const qid of ['bcsc-s03-rq009', 'extra-20261022-q013', 'extra-20261020-q001']) {
+      const search = app.element('#quiz-adv-search');
+      search.value = qid;
+      app.handlers.get('input')({target: search});
+      await settle();
+      assert.deepEqual(quizCards(app), [qid]);
+    }
+    assert.equal(calls.length, 15);
+    assert.equal(new Set(calls).size, 15);
   });
 
   console.log(JSON.stringify({passed: results.filter(x => x.pass).length, failed: results.filter(x => !x.pass).length, results}, null, 2));

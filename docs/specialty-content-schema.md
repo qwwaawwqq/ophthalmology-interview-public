@@ -1,9 +1,9 @@
 # 跨科別教材與題庫資料規格（`content/<s>/`）
 
-本文件說明全部 26 個非眼科臨床科別（`ent` 耳鼻喉科、`rad` 放射診斷科、`radonc` 放射腫瘤科、`nm` 核子醫學科、`neuro` 神經內科、`gs` 一般外科、`prs` 整形外科、`ortho` 骨科、`uro` 泌尿外科、`ns` 神經外科、`gm` 一般內科、`cv` 心臟內科、`pulm` 胸腔內科、`gi` 胃腸肝膽科、`nephro` 腎臟內科、`endo` 內分泌新陳代謝科、`hemeonc` 血液腫瘤內科、`id` 感染科、`rheu` 風濕免疫科、`ped` 小兒科、`obgyn` 婦產科、`derm` 皮膚科、`psych` 精神科、`pmr` 復健科、`anes` 麻醉科、`fm` 家庭醫學科；連同眼科 `oph` 共 27 科）各科教材資料夾 `content/<s>/` 的 JSON 規格、欄位驗證規則與建置流程。
+本文件說明耳鼻喉科（`ent`）、放射診斷科（`rad`）、核子醫學科（`nm`）與神經內科（`neuro`）教材資料夾 `content/<s>/` 的 JSON 規格、欄位驗證規則與建置流程。
 
 - **建置工具**：`scripts/apply-specialty.py`
-- **目標區塊**：`<script type="application/json" id="course-data-<s>">`（位於 `index.html`）
+- **建置產物**　`assets/specialty/<s>.js` 包含完整教材。`index.html` 的 `course-data-<s>` 區塊只保留原始教材 SHA-256 與腳本的 SRI 摘要。
 - **不變量**：眼科 `<script type="application/json" id="course-data">` 絕不被 `apply-specialty.py` 觸碰，建置前後皆強制驗證 `course-data` 之 SHA-256 不變。
 - **內容規範**：所有教材文字、選擇題、口試題與流程均須為繁體中文原創重述，並逐筆附上經核對之真實來源（`source`）。不得逐字貼上共筆或教科書原文；缺圖或原檔模糊之影像題不得臆測補造答案。
 
@@ -12,13 +12,13 @@
 ## 1. 指令用法
 
 ```bash
-# 驗證並嵌入全部 26 個非眼科科別（ent, rad, radonc, nm, neuro, gs, prs, ortho, uro, ns, gm, cv, pulm, gi, nephro, endo, hemeonc, id, rheu, ped, obgyn, derm, psych, pmr, anes, fm）
+# 驗證並建置所有非眼科教材（ent、rad、nm、neuro）
 python3 scripts/apply-specialty.py
 
 # 只建置單一科別（可重複指定 --s）
 python3 scripts/apply-specialty.py --s nm
 
-# CI / 本地檢查模式（驗證 JSON 規格且確認 index.html 內嵌資料已同步，不寫入檔案）
+# CI / 本地檢查模式（驗證 JSON 規格，檢查 index.html 與各科腳本是否同步，不寫入檔案）
 python3 scripts/apply-specialty.py --check
 python3 scripts/apply-specialty.py --s nm --check
 
@@ -38,13 +38,15 @@ python3 scripts/apply-exam-schedule.py
 python3 scripts/apply-app-install.py
 ```
 
-（`apply-enrichment.py` 會保留已存在的 `course-data-<s>` 區塊；當 `content/<s>/` 內容有更新時，執行 `python3 scripts/apply-specialty.py` 即可更新對應區塊。）
+`apply-enrichment.py` 會保留已存在的 `course-data-<s>` 區塊。更新 `content/<s>/` 之後，執行 `python3 scripts/apply-specialty.py`，將 `index.html` 及對應的 `assets/specialty/<s>.js` 一同發布。
+
+眼科首頁直接使用內嵌教材。選擇其他科別或開啟 `?s=ent#kaogu` 等深層連結時，瀏覽器才會載入所選科別的腳本。以 `file://` 開啟本機副本時，請保留 `assets/specialty/` 相對於 `index.html` 的路徑。
 
 ---
 
 ## 2. 目錄結構與可選檔案
 
-每個科別 `<s>`（`NON_OPH_SPECIALTIES` 所列 26 個非眼科科別代碼）對應 `content/<s>/`。若該目錄不存在或尚無檔案，建置會維持預設空殼，前端對應頁面顯示「內容待補」。
+每個科別 `<s>`（`NON_OPH_SPECIALTIES` 所列非眼科科別代碼）對應 `content/<s>/`。若該目錄不存在或尚無檔案，建置會維持預設空殼，前端對應頁面顯示「內容待補」。
 
 支援的頂層 JSON 檔案如下（皆為選用；頂層若出現未列於下表且非 `_` 開頭的 `.json` 檔會直接報錯，避免檔名拼字錯誤被忽略）：
 
@@ -257,7 +259,7 @@ python3 scripts/apply-app-install.py
 
 ### 4.6 `source-coverage.json`（或 `coverage.json`）
 
-- 嵌入至 `<script type="application/json" id="course-data-<s>">` 的 `coverage` 欄位，重用前端共筆對照總覽（`coverageOverview`）、章節對照大綱（`coverageOutline`）、單元主題詳解（`coverageUnit`）與深層連結（如 `#nm-01-coverage-c01`、`#ent-01-ent-01-u1`）。
+- 建置至對應科別教材的 `coverage` 欄位，重用前端共筆對照總覽（`coverageOverview`）、章節對照大綱（`coverageOutline`）、單元主題詳解（`coverageUnit`）與深層連結（如 `#nm-01-coverage-c01`、`#ent-01-ent-01-u1`）。
 - 驗證規則：
   1. 頂層必填 `reviewedDate`、`scopeNote` 與 `chapters`；提供此檔時，該科所有 `topics.json` 章節皆須具備 `enrichment.chapters[<tid>].integrated`。
   2. 每章必填 `sourceFile`、`pageCount`（正整數）、`reviewedPages`、`unresolved`（發佈時必須為 `[]`）與 `entries`；選用 `sourceSha256`（64 位十六進位雜湊，自動正規化為小寫）、`companionSources`（合併核對之多份共筆清單 `[{sourceFile, pageCount, note, sourceSha256?}]`，前端顯示「合併對照：…」）與 `sourceLimitations`（`[{pages, reason, handling}]`）。

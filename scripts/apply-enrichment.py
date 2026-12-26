@@ -562,7 +562,12 @@ def ensure_specialty_shells(html):
             raise ValueError(f'Duplicate course-data-{sid} block')
         if found:
             parsed = json.loads(found[0])
-            if not isinstance(parsed, dict) or not all(k in parsed for k in ('title', 'topics', 'questions', 'interview')):
+            if isinstance(parsed, dict) and 'assetSha256' in parsed:
+                if (set(parsed) != {'assetSha256', 'integrity'}
+                        or not re.fullmatch(r'[0-9a-f]{64}', str(parsed['assetSha256']))
+                        or not re.fullmatch(r'sha256-[A-Za-z0-9+/]{43}=', str(parsed['integrity']))):
+                    raise ValueError(f'Malformed course-data-{sid} asset manifest')
+            elif not isinstance(parsed, dict) or not all(k in parsed for k in ('title', 'topics', 'questions', 'interview')):
                 raise ValueError(f'Malformed course-data-{sid} JSON shell')
         else:
             shell = default_specialty_shell(sid, label)
@@ -1322,6 +1327,13 @@ def build():
     if JS_START not in js:
         raise ValueError('Missing render function')
     js=apply_practice(js)
+    if 'function startCourse(loadedCourse)' not in js:
+        js = replace_once(js, "(()=>{\n'use strict';\n// Active specialty",
+                          "(function startCourse(loadedCourse){\n'use strict';\n// Active specialty", 'course bootstrap')
+        js = replace_once(js, "const D=JSON.parse((document.getElementById(SPEC.dataId)||document.getElementById('course-data')).textContent);",
+                          "const D=loadedCourse||JSON.parse(document.getElementById(SPEC.dataId)?.textContent||'null');\n"
+                          "if(SPEC.id!=='oph'&&!Array.isArray(D?.topics))return window.OphLoadSpecialty(D,startCourse);",
+                          'specialty asset loader')
     if shutil.which('node'):
         checked=subprocess.run(['node','--check'],input=js,text=True,capture_output=True)
         if checked.returncode:

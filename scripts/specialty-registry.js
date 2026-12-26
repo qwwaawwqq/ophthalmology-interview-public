@@ -20,5 +20,42 @@
   try{const q=new URLSearchParams(w.location&&w.location.search||'').get('s');if(q&&Object.prototype.hasOwnProperty.call(REG,q))key=q;}catch(_){key='oph';}
   w.OphSpecialties=Object.freeze(REG);
   w.OphSpecialty=REG[key];
+
+  // A classic script works both on GitHub Pages and when opening a local copy via file://.
+  // Only the selected registry entry can determine the URL, never the raw query parameter.
+  w.OphLoadSpecialty=function(manifest,start){
+    const spec=REG[key];
+    const main=document.getElementById('main');
+    const home=document.createElement('a');
+    home.href='?s=oph';
+    home.textContent='回眼科';
+    function failed(){
+      main.innerHTML='<p role="alert">教材載入失敗。請檢查網路或本機教材檔案後重試。</p>';
+      const retry=document.createElement('button');
+      retry.className='btn';
+      retry.textContent='重新載入';
+      retry.addEventListener('click',()=>w.location.reload());
+      main.append(retry,' ',home);
+    }
+    if(key==='oph'||!/^[a-f0-9]{64}$/.test(manifest?.assetSha256)||
+       !/^sha256-[A-Za-z0-9+/]{43}=$/.test(manifest?.integrity))return failed();
+    main.innerHTML='<p role="status">正在載入'+spec.label+'教材…</p>';
+    main.append(home);
+    const script=document.createElement('script');
+    script.src='assets/specialty/'+spec.id+'.js?v='+manifest.assetSha256;
+    // Local files have opaque origins and cannot use cross-origin integrity checks.
+    if(w.location.protocol!=='file:')script.integrity=manifest.integrity;
+    script.onerror=failed;
+    script.onload=()=>{
+      const asset=w.OphSpecialtyAsset;
+      delete w.OphSpecialtyAsset;
+      if(!Array.isArray(asset)||asset[0]!==spec.id||asset[1]!==manifest.assetSha256)return failed();
+      let data;
+      try{data=JSON.parse(asset[2]);}catch(_){return failed();}
+      if(!Array.isArray(data?.topics)||!Array.isArray(data.questions)||!Array.isArray(data.interview))return failed();
+      start(data);
+    };
+    document.head.append(script);
+  };
 })(typeof window!=='undefined'?window:globalThis);
 /* specialty-registry:end */

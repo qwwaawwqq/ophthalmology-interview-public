@@ -62,6 +62,43 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
  await test('a volume/question deep link opens the correct source concept and all four option rationales',async()=>{
   const q=fixture.questions[0],b=moduleBoot(new Map(),'#textbook-bcsc-s07-'+q.id.slice('bcsc-s07-'.length));await b.mount();assert(b.root.innerHTML.includes(q.stem));await b.action('answer',q.id+'|'+q.correctIndex);await b.action('reveal',q.id);assert(b.root.innerHTML.includes('答對了'));for(const o of q.options)assert(b.root.innerHTML.includes(o.rationale));
  });
+ await test('question links skip the chapter atlas until the reader opens the chapter, atlas or library',async()=>{
+  const book=JSON.parse(fs.readFileSync(path.join(__dirname,'../content/textbook-depth/bcsc-s03.json'),'utf8'));
+  const atlas=JSON.parse(fs.readFileSync(path.join(__dirname,'../content/textbook-depth/visual-atlas.json'),'utf8'));
+  const q=book.questions.find(item=>item.id==='bcsc-s03-rq009');
+  for(const [kind,value,marker] of [['mode','read','tb-chapter-heading'],['mode','atlas','atlas-'],['library','','tb-library']]){
+   const b=moduleBoot(new Map(),'#textbook-'+q.id,book,{atlas});
+   const requests=()=>b.calls.filter(u=>u.includes('visual-atlas.json')).length;
+   await b.mount();
+   assert(b.root.innerHTML.includes(q.stem));
+   assert.equal(requests(),0);
+   await b.action(kind,value);
+   assert.equal(requests(),1);
+   assert(b.root.innerHTML.includes(marker),kind+' '+value);
+   if(value==='read')assert(b.root.innerHTML.includes('原創圖解 '+atlas.volumes.find(v=>v.bookId===book.bookId).units.length+' 個'));
+  }
+ });
+ await test('BCSC S03 Q9 compares the marker and straight sightline on the same floor, with feedback after confirmation',async()=>{
+  const book=JSON.parse(fs.readFileSync(path.join(__dirname,'../content/textbook-depth/bcsc-s03.json'),'utf8'));
+  const q=book.questions.find(item=>item.id==='bcsc-s03-rq009');
+  assert.equal(q.requiresImage,false);
+  assert.match(q.stem,/空氣中.*平靜的水面.*斜看水平池底/);
+  assert.match(q.stem,/直線反向延長到池底.*瞄準點/);
+  assert.match(q.stem,/眼睛正下方.*沿池底量水平距離/);
+  assert.equal(q.correctIndex,0);
+  assert.equal(q.options[q.correctIndex].text,'較靠近觀察者');
+  const b=moduleBoot(new Map(),'#textbook-'+q.id,book);
+  await b.mount();
+  assert(b.root.innerHTML.includes(q.stem));
+  assert(!b.root.innerHTML.includes(q.explanation));
+  await b.action('answer',q.id+'|'+q.correctIndex);
+  assert(!b.root.innerHTML.includes(q.explanation));
+  for(const o of q.options)assert(!b.root.innerHTML.includes(o.rationale));
+  await b.action('reveal',q.id);
+  assert(b.root.innerHTML.includes('答對了'));
+  assert(b.root.innerHTML.includes('瞄準點是作圖的交點，不能當成虛像的位置'));
+  for(const o of q.options)assert(b.root.innerHTML.includes(o.rationale));
+ });
  await test('book editorial difficulty appears only after confirming an answer and clears on retry',async()=>{
   const q=fixture.questions[0],b=moduleBoot(new Map(),'#textbook-'+q.id);
   const note='<p>編輯難度：測試</p>';

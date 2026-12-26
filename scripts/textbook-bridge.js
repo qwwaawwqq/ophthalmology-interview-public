@@ -21,6 +21,8 @@ function textbookPage(){return '<p class="tb-small">原創教材與題目涵蓋�
 // Filled by apply-textbook.py. Ratings never enter the answer or SRS records.
 const bcscDifficulty = Object.freeze(/* bcsc-difficulty */{});
 window.OphTextbookBridge={
+  // Reuse the full-volume version that apply-layout.py generated for quiz fallback.
+  bookVersion(path){return QUIZ_INDEX.find(p=>p.fallback?.startsWith(path+'?v='))?.fallback.split('?v=')[1];},
   difficultyNote(id){return coreDifficultyNote({difficulty:bcscDifficulty[id]});},
   read(kind,id){const key='textbook:'+kind+':'+id;return textbookEntry(key,entries[key])||null;},
   all(){return Object.fromEntries(Object.entries(entries).filter(([key])=>key.startsWith('textbook:')));},

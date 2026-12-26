@@ -18,7 +18,10 @@ const bootSource = bootMatch[1];
 assert.equal(bootSource.trim(), fs.readFileSync(path.join(ROOT, 'scripts/specialty-registry.js'), 'utf8').trim(), 'inlined registry matches scripts/specialty-registry.js');
 assert(html.indexOf('<script id="specialty-boot">') < html.indexOf('<script>'), 'registry runs before the app');
 const blockMatches = [...html.matchAll(/<script type="application\/json" id="([^"]+)">([\s\S]*?)<\/script>/g)];
-const jsonBlocks = Object.fromEntries(blockMatches.map(m => [m[1], m[2]]));
+const rawBlocks = Object.fromEntries(blockMatches.map(m => [m[1], m[2]]));
+const {resolveBlocks} = require('./specialty-assets.cjs');
+const jsonBlocks = {...rawBlocks};
+resolveBlocks(jsonBlocks, input);
 const source = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 const end = /render\(\);\s*\}\)\(\);\s*$/;
 assert(end.test(source), 'The test hook must match the app bootstrap.');
@@ -106,12 +109,14 @@ function runRegistry(search) {
 }
 
 // Boot one browser tab. withBoot=false reproduces the existing test harnesses, which only run the bare app script.
-function boot({search = '', hash = '', withBoot = true, local = new MemoryStorage(), session = new MemoryStorage(), github = fakeGitHub(), blocks = jsonBlocks} = {}) {
+function boot({search = '', hash = '', withBoot = true, local = new MemoryStorage(), session = new MemoryStorage(), github = fakeGitHub(), blocks = jsonBlocks, protocol = 'https:'} = {}) {
+  const scripts = [];
   const elements = new Map(), handlers = new Map(), toasts = [], timers = [], blobs = [], clipboard = [];
   function element(key) {
     if (!elements.has(key)) {
       const classes = new Set(), attrs = {};
       const node = {
+        append(...children) { this.children = children; },
         textContent: '', innerHTML: '', value: '', hidden: false, style: {setProperty() {}},
         classList: {add(v) { classes.add(v); }, remove(v) { classes.delete(v); }, contains(v) { return classes.has(v); }, toggle(v, f) { const n = f === undefined ? !classes.has(v) : f; n ? classes.add(v) : classes.delete(v); return n; }},
         setAttribute(k, v) { attrs[k] = String(v); }, getAttribute(k) { return attrs[k] ?? null; }, focus() {}, scrollIntoView() {}, click() {},
@@ -125,7 +130,8 @@ function boot({search = '', hash = '', withBoot = true, local = new MemoryStorag
   const document = {
     activeElement: null, visibilityState: 'visible', title: '',
     getElementById(id) { return id in blocks ? {textContent: blocks[id]} : element('#' + id); },
-    querySelector: element, querySelectorAll: () => [], createElement: () => element('anchor'),
+    querySelector: element, querySelectorAll: () => [], createElement: tag => element(tag === 'a' ? 'anchor' : tag),
+    head: {append(script) { scripts.push(script); }},
     addEventListener(name, fn) { handlers.set(name, fn); },
   };
   class MockURL extends URL {}
@@ -138,7 +144,7 @@ function boot({search = '', hash = '', withBoot = true, local = new MemoryStorag
     window: {
       localStorage: local, sessionStorage: session, confirm: () => true, scrollTo() {},
       addEventListener(name, fn) { windowHandlers.set(name, fn); },
-      location: {hash, href, origin: 'https://qwwaawwqq.github.io', pathname: '/ophthalmology-interview-public/', search, hostname: 'qwwaawwqq.github.io'},
+      location: {hash, href, protocol, origin: 'https://qwwaawwqq.github.io', pathname: '/ophthalmology-interview-public/', search, hostname: 'qwwaawwqq.github.io'},
       history: {
         replaceState(_s, _t, url) {
           const u = new URL(String(url), context.window.location.href);
@@ -158,7 +164,14 @@ function boot({search = '', hash = '', withBoot = true, local = new MemoryStorag
   if (withBoot) bootScript.runInContext(context);
   hookedScript.runInContext(context, {timeout: 10000});
   return {
-    qa: context.__qa, window: context.window, local, session, github, blobs, clipboard, toasts, windowHandlers, anchor: element('anchor'),
+    scripts,
+    executeAsset(id) {
+      const asset = fs.readFileSync(path.join(path.dirname(input), 'assets/specialty', id + '.js'), 'utf8');
+      vm.runInContext(asset, context);
+      scripts[0].onload();
+    },
+    retry() { handlers.get('button:click')(); },
+    get qa() { return context.__qa; }, window: context.window, local, session, github, blobs, clipboard, toasts, windowHandlers, anchor: element('anchor'),
     location: context.window.location,
     main: () => element('#main').innerHTML,
     nav: () => element('#nav').innerHTML,
@@ -225,6 +238,58 @@ async function practise(app) {
         assert(Array.isArray(data[k]), `${blockId}.${k} must be an array`);
       }
       assert(data.notes && typeof data.notes === 'object' && data.notebook && typeof data.notebook === 'object');
+    }
+  });
+
+  await test('cold boot keeps ophthalmology synchronous and requests only the selected specialty', async () => {
+    assert(Buffer.byteLength(html) < 2_800_000, 'keep the initial HTML below 2.8 MB');
+    assert(!/<(?:script|link) [^>]*(?:src|href)=["'](?:\.\/)?assets\/specialty\//.test(html), 'no eager specialty scripts');
+    for (const search of ['', '?s=oph', '?s=../ent', '?s=constructor']) {
+      const app = boot({search, blocks: rawBlocks});
+      assert.equal(app.qa.SPEC.id, 'oph');
+      assert.equal(app.scripts.length, 0);
+    }
+    for (const id of Object.keys(OTHERS)) {
+      for (const protocol of ['https:', 'file:']) {
+        const search = '?x=keep&s=' + id;
+        const app = boot({search, protocol, hash: '#tab-tutor', blocks: rawBlocks});
+        assert.equal(app.qa, undefined, 'app must wait for the correct course');
+        assert.match(app.main(), /role="status"/);
+        assert.equal(app.scripts.length, 1);
+        const manifest = JSON.parse(rawBlocks['course-data-' + id]);
+        assert.equal(app.scripts[0].src, 'assets/specialty/' + id + '.js?v=' + manifest.assetSha256);
+        assert.equal(app.scripts[0].integrity, protocol === 'file:' ? undefined : manifest.integrity);
+        app.executeAsset(id);
+        assert.equal(app.window.OphSpecialtyAsset, undefined);
+        assert.deepEqual(plain(app.qa.D), JSON.parse(jsonBlocks['course-data-' + id]));
+        app.windowHandlers.get('load')();
+        assert.equal(app.qa.S.tab, 'tutor');
+        assert.equal(app.location.search, search);
+        assert.equal(app.location.hash, '#tab-tutor');
+      }
+    }
+  });
+
+  await test('failed or stale requests offer recovery without initializing the wrong specialty', async () => {
+    for (const kind of ['error', 'wrong', 'stale', 'invalid']) {
+      const app = boot({search: '?s=nm', hash: '#tab-tutor', blocks: rawBlocks});
+      const script = app.scripts[0];
+      if (kind === 'error') script.onerror();
+      else if (kind === 'wrong') app.executeAsset('ent');
+      else {
+        app.window.OphSpecialtyAsset = ['nm', kind === 'stale' ? 'old' : JSON.parse(rawBlocks['course-data-nm']).assetSha256,
+          kind === 'stale' ? jsonBlocks['course-data-nm'] : 'bad-json'];
+        script.onload();
+      }
+      assert.equal(app.qa, undefined);
+      assert.match(app.main(), /role="alert"/);
+      assert.equal(app.anchor.href, '?s=oph');
+      assert.equal(app.local.map.size, 0);
+      let reloads = 0;
+      app.location.reload = () => { reloads++; };
+      app.retry();
+      assert.equal(reloads, 1);
+      assert.equal(app.location.hash, '#tab-tutor');
     }
   });
 
@@ -592,6 +657,7 @@ async function practise(app) {
       const nmDir = path.join(contentRoot, 'nm');
       fs.mkdirSync(nmDir, {recursive: true});
       fs.copyFileSync(input, tmpIndex);
+      fs.cpSync(path.join(path.dirname(input), 'assets/specialty'), path.join(tmp, 'assets/specialty'), {recursive: true});
 
       const writeJson = (name, obj) => fs.writeFileSync(path.join(nmDir, name), JSON.stringify(obj, null, 2), 'utf8');
       writeJson('meta.json', {
@@ -920,9 +986,23 @@ async function practise(app) {
       assert.equal(checkOut.course_data_sha256, ratedCourseHash);
       assert.equal(checkOut.specialties.nm.changed, false);
 
+      // The integrity check covers generated scripts, even if index.html is pristine.
+      const nmAsset = path.join(tmp, 'assets/specialty/nm.js');
+      const pristine = fs.readFileSync(nmAsset);
+      fs.appendFileSync(nmAsset, '// changed');
+      const args = [scriptPath, '--s', 'nm', '--content-root', contentRoot, '--index', tmpIndex];
+      assert.throws(() => execFileSync('python3', [...args, '--check'], {stdio: 'pipe'}), /out of date/);
+      assert.notDeepEqual(fs.readFileSync(nmAsset), pristine, '--check must not repair the asset');
+      execFileSync('python3', args);
+      assert.deepEqual(fs.readFileSync(nmAsset), pristine);
+
       // Verify course-data and sibling non-oph blocks in tmpIndex are byte-identical to original.
       const builtHtml = fs.readFileSync(tmpIndex, 'utf8');
       const builtBlocks = Object.fromEntries([...builtHtml.matchAll(/<script type="application\/json" id="([^"]+)">([\s\S]*?)<\/script>/g)].map(m => [m[1], m[2]]));
+      for (const id of Object.keys(OTHERS).filter(id => id !== 'nm')) {
+        assert.equal(builtBlocks['course-data-' + id], rawBlocks['course-data-' + id], id + ' manifest untouched');
+      }
+      resolveBlocks(builtBlocks, tmpIndex);
       assert.equal(builtBlocks['course-data'], jsonBlocks['course-data']);
       for (const otherId of Object.keys(OTHERS).filter(id => id !== 'nm')) {
         assert.equal(builtBlocks['course-data-' + otherId], jsonBlocks['course-data-' + otherId], otherId + ' block untouched');

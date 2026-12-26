@@ -129,6 +129,23 @@ class CourseRetrieval(unittest.TestCase):
         for spec in ("ent", "rad", "nm", "neuro"):
             self.assertTrue(TS.COURSE.chapters(spec), spec)
 
+    def test_local_course_assets_recover_and_reject_corruption(self):
+        with tempfile.TemporaryDirectory() as root:
+            directory = os.path.join(root, "assets", "specialty")
+            os.makedirs(directory)
+            with open(os.path.join(ROOT, "index.html"), "rb") as src, open(os.path.join(root, "index.html"), "wb") as dst:
+                dst.write(src.read())
+            course = TS.CourseIndex(root)
+            self.assertEqual(course.data("ent"), {})
+            asset = os.path.join(directory, "ent.js")
+            with open(os.path.join(ROOT, "assets", "specialty", "ent.js"), "rb") as src, open(asset, "wb") as dst:
+                dst.write(src.read())
+            self.assertEqual(course.chapters("ent"), TS.COURSE.chapters("ent"))
+            with open(asset, "ab") as dst:
+                dst.write(b"broken")
+            self.assertEqual(course.data("ent"), {})
+            self.assertEqual(course.chapters("oph"), TS.COURSE.chapters("oph"))
+
     def test_pinned_chapter_brings_its_summary_and_correction(self):
         refs = TS.COURSE.retrieve("oph", [("CRAO 眼球按摩", 1.0)], chapter="notes-10")
         self.assertTrue(refs[0].startswith("【共筆 10"))

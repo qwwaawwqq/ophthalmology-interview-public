@@ -14,6 +14,18 @@
 - 去除重複入口（2026-11-02）：12 個早期快速重點主題併入對應章節，章節選單、筆試主題與學習進度只列 14 章，該章練題包含原主題題目；舊主題網址仍可開啟並指向新章節。側欄不再另列「主動複習」（章節頁內可切換「遮住答案，主動回想」）。章節教材頁不再重複「今日」的大卡片與統計；章節裡的臨床口試只列情境，參考回答留在面試演練。
 - 程式在 `scripts/layout-shell.js` 與 `scripts/layout.css`，由 `python3 scripts/apply-layout.py` 套用；`--check` 與 `node scripts/test-layout.cjs` 已加入 CI。
 
+## 載入教材
+
+### 切換科別
+
+眼科首頁直接使用內嵌教材。從「科別 · 切換」選擇其他科別，或開啟 `?s=ent#kaogu` 等連結時，才會下載該科的教材。若載入失敗，按「重新載入」會重試原本的頁面，也可以選「回眼科」。在本機直接開啟 `index.html` 時，請保留 `assets/specialty/` 及其他網站檔案的相對位置。
+
+### 筆試題庫與知識地圖
+
+- 進階筆試先依題號、卷別、領域和作答狀態決定本頁的題目，再讀取需要的卷。全庫搜尋會讀取符合篩選條件的各卷。知識地圖的腳本與樣式在開啟地圖分頁時才載入。
+- BCSC 原始教材仍在 `content/textbook-depth/`。修改卷冊、`content/textbook-manifest.json`、Hard 或自編病例後，執行 `python3 scripts/apply-layout.py`，一併提交更新的 `index.html` 和 `content/quiz/bcsc-sNN.json`。後者由腳本產生，保留完整題目、解析、來源、章節名稱與臨床更新，請勿手改。
+- `python3 scripts/apply-layout.py --check` 核對索引、版本與各卷。用 `node scripts/test-layout.cjs` 驗證混合、搜尋、篩選、題序、答題紀錄和重試。筆試分卷載入失敗會先回讀完整原卷，若仍無法載入可手動重試。
+
 ## 蘇格拉底家教（本機，2026-11-15）
 
 側欄「今日」下面的「蘇格拉底家教」一次問一題，帶你把一個主題學會（教學規則與 shioaji-app 學習頁的家教相同，取自 Jane Street agent_skills 的 socratic-tutor，MIT）。回答來自你 Mac 上的 Claude Code，用你自己的 Claude 訂閱登入，不需要 API 金鑰。
@@ -66,7 +78,7 @@
 
 13 冊的 540 題沿用上述三級標準，包含卷末與章內練習。筆試練習的 BCSC 及混合題庫在作答後顯示等級，原文書分冊則在選答並開啟解析後顯示。進階標籤不會把題目移入 Hard 題庫，亦不參與間隔複習排程。
 
-依題號維護 `content/bcsc-difficulty.json`，原始分冊和審核雜湊保持不變。執行 `python3 scripts/apply-textbook.py` 驗證 540 個題號與分級並更新首頁內的對照表。修改筆試介面後另執行 `python3 scripts/apply-layout.py`。用 `node scripts/test-layout.cjs` 及 `node scripts/test-textbook-depth.cjs` 確認兩個入口均於答後顯示。
+單獨調整編輯難度時，依題號維護 `content/bcsc-difficulty.json`，保留原始分冊和審核雜湊。執行 `python3 scripts/apply-textbook.py` 驗證 540 個題號與分級並更新首頁內的對照表。修改筆試介面後另執行 `python3 scripts/apply-layout.py`。用 `node scripts/test-layout.cjs` 及 `node scripts/test-textbook-depth.cjs` 確認兩個入口均於答後顯示。
 
 ## 考古題考點練習
 
@@ -153,12 +165,12 @@ PBL 與流程內容於 2026-10-13 由獨立審稿依 AAO／EyeWiki、AAP、ACR�
 - `content/interview-detailed.json`：45 題面試演練的詳細參考答案與追問回答。
 - `content/pbl-cases.json`、`content/clinical-workflows.json`：PBL 情境與臨床流程；來源 ID 必須是章節資源中已有的連結。
 - `scripts/progress-sync.js`：自動保存、回到上次畫面、GitHub 私人 repo 同步與裝置設定 QR，由建置腳本嵌入。
-- `scripts/specialty-registry.js`：科別登錄表（共 5 個臨床科別，僅保留有甄選面試的科別），由 `apply-enrichment.py` 以 `<script id="specialty-boot">` 嵌入（必須帶屬性，建置會改寫所有無屬性的 `<script>`），並為 4 個非眼科科別（`ent`、`rad`、`nm`、`neuro`）嵌入獨立的 `<script type="application/json" id="course-data-<科>">` 資料區塊。首頁與左側欄皆可切換科別（眼科 `./`、其他科 `./?s=<科別代碼>`；未登錄或已移除的代碼，例如舊的 `?s=pmr`，會回到眼科）；尚未匯入教材的段落會顯示「內容待補」，不混入眼科題目或章節。各科使用自己的本機保存前綴（`<科>-prep:`）、雲端檔案（`progress-<科>.json`）與進度格式（`<科>-prep-progress-v1`），彼此不能互相匯入。眼科維持原本的 `course-data`、`oph-prep:`、`progress.json` 與 v1／v2／v3 格式。
+- `scripts/specialty-registry.js`：科別登錄表（共 5 個臨床科別，僅保留有甄選面試的科別），由 `apply-enrichment.py` 以 `<script id="specialty-boot">` 嵌入（必須帶屬性，建置會改寫所有無屬性的 `<script>`），每個非眼科科別（`ent`、`rad`、`nm`、`neuro`）都有獨立的 `course-data-<科>` 索引，記錄教材 SHA-256 和腳本完整性摘要。首頁與左側欄皆可切換科別（眼科 `./`、其他科 `./?s=<科別代碼>`；未登錄或已移除的代碼，例如舊的 `?s=pmr`，會回到眼科）；尚未匯入教材的段落會顯示「內容待補」，不混入眼科題目或章節。各科使用自己的本機保存前綴（`<科>-prep:`）、雲端檔案（`progress-<科>.json`）與進度格式（`<科>-prep-progress-v1`），彼此不能互相匯入。眼科維持原本的 `course-data`、`oph-prep:`、`progress.json` 與 v1／v2／v3 格式。
 - `scripts/vendor/qrcode.js`：[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4（MIT，授權見 `scripts/vendor/qrcode-generator.LICENSE`），僅在顯示設定 QR code 時載入。
 - 建置會把產生的程式區塊放回原位，不移動其他工具（例如共筆考前衝刺）加入的程式。
 - `scripts/practice-ui.js`、`scripts/practice-ui.css`：PBL、流程、我的連結與網址路由的介面，由建置腳本嵌入。
 - `scripts/apply-enrichment.py`：驗證並將深入教材嵌入 `index.html`，同時保留題庫與進度資料格式。
-- `scripts/apply-specialty.py`：驗證各科 `content/<科別代碼>/` 教材與題庫（強制檢查每題正解與每個項目的 `source` 來源依據），嵌入對應的 `course-data-<科>` 區塊且完全不動眼科 `course-data`；規格見 `docs/specialty-content-schema.md`。
+- `scripts/apply-specialty.py`：驗證各科 `content/<科別代碼>/` 教材與題庫（強制檢查每題正解與每個項目的 `source` 來源依據），產生 `assets/specialty/<科>.js` 並更新首頁的索引，逐位元組確認眼科 `course-data` 不變。請將生成的腳本與 `index.html` 一同提交。詳見 [分科教材規格](docs/specialty-content-schema.md)。
 
 更新內容後執行：
 
