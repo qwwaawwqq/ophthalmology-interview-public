@@ -5,6 +5,11 @@ const APP_URLS=['https://qwwaawwqq.github.io/ophthalmology-interview-public/'];
 const LINK_LIMIT=500;
 const KM_NODE_LABELS={hub:'知識中樞','obsidian-motion-285':'Obsidian 285 動態設計外掛','obsidian-slides-30':'Slides 動態變形投影片（30 款）','obsidian-canvas-222':'Canvas 無邊際畫布（222 款）','obsidian-excalidraw-33':'Excalidraw 手繪轉動畫（33 款）','reading-core':'核心教材與記憶錨點','srs-banks':'間隔重複 SRS 與題庫演練','written-qa':'筆試簡答與申論架構','interview-flow':'面試演練・PBL・臨床流程','story-workshop':'故事與證據工作坊','training-log':'訓練計畫與時程',flythrough:'知識星圖・鏡頭巡航',slides:'Keynote 變形簡報劇場',sketch:'手繪機轉動畫分鏡'};
 let practiceHashReady=false,resourceCache=null;
+function coreDifficultyNote(q){
+  if(SPEC.id!=='oph')return '';
+  const label={basic:'基礎',moderate:'中等',advanced:'進階'}[q.difficulty];
+  return label?`<p class="small">編輯難度：${esc(label)}（未經作答資料校正）</p>`:'';
+}
 function pblCases(){return D.pbl?.cases||[];}
 function wfList(){return D.workflows?.workflows||[];}
 function pblCase(){return pblCases().find(c=>c.id===S.pbl)||pblCases()[0];}

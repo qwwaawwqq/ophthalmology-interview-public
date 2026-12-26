@@ -150,12 +150,30 @@ test('original course, question, interview, workshop, and study-plan payloads st
     plan: '64ca7c5bede8966a3f8ab9f049486a40c75523e841070ae82bf468e3919d7f06',
   };
   for (const [key, hash] of Object.entries(expected)) {
-    const value = key === 'questions' ? qa.D.questions.filter(q => !q.pastExam) : qa.D[key];
+    const value = key === 'questions'
+      ? qa.D.questions.filter(q => !q.pastExam).map(({difficulty, ...original}) => original)
+      : qa.D[key];
     assert.equal(crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex'), hash, key + ' content changed');
   }
   assert.equal(qa.D.topics.length, 26);
   assert.equal(qa.D.questions.filter(q => !q.pastExam).length, 292);
   assert.equal(qa.D.interview.length, 45);
+});
+test('editorial ratings cover precisely the core bank without changing any item or admitting it to Hard', () => {
+  const ratings = JSON.parse(fs.readFileSync(path.join(__dirname, '../content/core-difficulty.json'), 'utf8'));
+  const hard = require('./advanced-training-core.js');
+  const questions = qa.D.questions;
+  assert.equal(questions.length, 535);
+  assert.deepEqual(Object.keys(ratings).sort(), Array.from(questions, q => q.id).sort());
+  for (const q of questions) {
+    assert(['basic', 'moderate', 'advanced'].includes(q.difficulty), q.id);
+    assert.equal(q.difficulty, ratings[q.id], q.id + ' must match the editorial table');
+    assert(!hard.eligible(q), q.id + ' must remain in the core bank');
+  }
+  const originals = questions.map(({difficulty, ...q}) => q);
+  const digest = crypto.createHash('sha256').update(JSON.stringify(originals)).digest('hex');
+  assert.equal(digest, '9b0f05acef64b387dcfd42d620f6d17e295b92e445cdbc1e6ece21985f44214c',
+    'original core items, including past-exam options and answer keys, must not change');
 });
 test('past-exam concept questions are complete and reachable through their own practice filter', () => {
   const pastExam = qa.D.questions.filter(q => q.pastExam);
@@ -209,13 +227,18 @@ test('chapter quiz filters questions and records correct and wrong answers', () 
   assert.equal(qa.S.ids.length, 55 + folded.size);
   assert(qa.S.ids.every(id => id.startsWith('notes-07-') || folded.has(id)));
   let question = qa.question();
+  const label = q => '編輯難度：' + {basic: '基礎', moderate: '中等', advanced: '進階'}[q.difficulty] + '（未經作答資料校正）';
+  assert(!main().includes('編輯難度'), 'no editorial clue before answering');
   change({name: 'answer', value: String(question.correctIndex)});
   action('submit');
   assert.equal(qa.entries['q:' + question.id].correct, true);
   assert(decode(main()).includes(question.explanation));
+  assert(main().includes(label(question)), 'correct-answer feedback shows the editorial level');
   qa.startQuiz('notes-02'); question = qa.question();
   change({name: 'answer', value: String((question.correctIndex + 1) % question.options.length)});
-  action('submit'); action('wrong');
+  action('submit');
+  assert(main().includes(label(question)), 'wrong-answer feedback also shows the editorial level');
+  action('wrong');
   assert.equal(qa.S.ids.length, 1);
   assert.equal(qa.question().id, question.id);
 });
