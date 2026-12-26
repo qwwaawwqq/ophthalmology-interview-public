@@ -142,7 +142,8 @@ test('original course, question, interview, workshop, and study-plan payloads st
     // 2026-11-02 (issue #117): topics, questions and interview changed only by removing the
     // duplicate topiramate case (notes-13 case 2) and the duplicate questions q9 and notes-07-15.
     topics: 'c595686ad7c876b4004e8c3a2e56cd1732f59cb2ce76ddc190f134cca8c9da44',
-    questions: '80d569b609408ce5f5fca31757d08035ef0b6221b21873e68832c7e08059109d',
+    // #228: reviewed the original questions, preserving IDs, order and difficulty.
+    questions: 'cdcc4a0c92450171ba9fd85437b275baaa039ab3a42f0e5369d7c786f1e2d23a',
     // 2026-10-14: only change is the simplified 项 → 項 typo fix in 29 interview strings.
     interview: '0c6669a1f0939c29f760933c35af71826f61619a11179657a0431b091109422a',
     storySeeds: '52c68a1ef5578a6ebbd66e945a15a168e0b93a0a7a6cccfc6e2593e62cd0b9e5',
@@ -172,8 +173,37 @@ test('editorial ratings cover precisely the core bank without changing any item 
   }
   const originals = questions.map(({difficulty, ...q}) => q);
   const digest = crypto.createHash('sha256').update(JSON.stringify(originals)).digest('hex');
-  assert.equal(digest, '9b0f05acef64b387dcfd42d620f6d17e295b92e445cdbc1e6ece21985f44214c',
+  assert.equal(digest, '1d9098ef5bf13335c81f974a2f846e5763965a3ac2be7e1c1dc4a8dc250a1ce0',
     'original core items, including past-exam options and answer keys, must not change');
+});
+test('core options stay distinct and the key is longest (ties included) in at most 40% of each bank', () => {
+  const core = qa.D.questions;
+  for (const q of core) {
+    assert.equal(q.options.length, 4, q.id);
+    assert.equal(new Set(q.options.map(o => o.replace(/\s/g, '').toLowerCase())).size, 4, q.id);
+    assert(Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex < 4, q.id);
+  }
+  for (const [name, bank] of [['core', core], ['original', core.filter(q => !q.pastExam)], ['past', core.filter(q => q.pastExam)]]) {
+    const longest = bank.filter(q => q.options[q.correctIndex].length === Math.max(...q.options.map(o => o.length))).length;
+    assert(longest * 5 <= bank.length * 2, name + ': longest keyed option in ' + longest + '/' + bank.length);
+  }
+});
+test('previously ambiguous items retain the distinctions that make the keyed choice unique', () => {
+  const byId = id => qa.D.questions.find(q => q.id === id);
+  const glaucoma = byId('notes-07-k05');
+  assert.match(glaucoma.stem, /危險因子/);
+  assert.match(glaucoma.options[glaucoma.correctIndex], /眼壓/);
+  const drops = byId('notes-07-k30');
+  assert.match(drops.options[0], /dorzolamide.*成分過敏/i);
+  assert.match(drops.options[drops.correctIndex], /brimonidine.*角膜水腫/i);
+  const fracture = byId('notes-08-k06');
+  assert.match(fracture.options[1], /複視.*受限/);
+  assert.match(fracture.options[fracture.correctIndex], /麻木.*改善/);
+  const behcet = byId('notes-09-k16');
+  assert.match(behcet.options[behcet.correctIndex], /葡萄膜炎.*反覆.*威脅視力/);
+  // A bare association with B27 would leave a second defensible answer.
+  assert.match(behcet.options[1], /HLA-B27.*強於.*HLA-B51/);
+  assert.match(behcet.explanation, /HLA-B51.*最強.*HLA-B27.*較弱/);
 });
 test('past-exam concept questions are complete and reachable through their own practice filter', () => {
   const pastExam = qa.D.questions.filter(q => q.pastExam);
@@ -255,6 +285,35 @@ test('v1, v2, and v3 imports retain old progress and recompute correctness', () 
     assert.equal(qa.meta['q:q1'].note, 'old note');
     assert.equal(qa.meta['recall:notes-13:0'].mastered, true);
   }
+});
+test('the retinal tear question credits subjective visual loss and regrades saved choices under the revised key', () => {
+  const id = 'notes-10-k15', key = 'q:' + id;
+  qa.startQuiz('notes-10', 'kaogu', id);
+  const q = qa.question();
+  assert.equal(q.id, id);
+  assert.equal(q.correctIndex, 2);
+  assert.match(q.options[2], /(?:自覺|主觀)視力下降/);
+  for (const version of [1, 2, 3]) {
+    for (const choice of [1, 2]) {
+      const result = qa.mergeProgress({
+        format: 'ophthalmology-prep-progress-v' + version,
+        entries: {[key]: {choice, correct: choice === 1, at}},
+        meta: {[key]: {note: 'saved note', at}},
+      });
+      assert.equal(result.skipped, 0);
+      assert.equal(qa.entries[key].choice, choice);
+      assert.equal(qa.entries[key].correct, choice === 2);
+      assert.equal(qa.meta[key].note, 'saved note');
+      qa.startQuiz('notes-10', 'wrong');
+      assert.equal(qa.S.ids.includes(id), choice === 1);
+    }
+  }
+  qa.startQuiz('notes-10', 'kaogu', id);
+  change({name: 'answer', value: '2'});
+  action('submit');
+  assert.equal(qa.entries[key].correct, true);
+  assert(main().includes('正確答案 C'));
+  qa.startQuiz();
 });
 test('malformed imports and invalid IDs remain rejected', () => {
   assert.throws(() => qa.mergeProgress({format: 'wrong', entries: {}}));
