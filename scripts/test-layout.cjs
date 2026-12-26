@@ -857,6 +857,19 @@ async function test(name, run) {
     assert(!requests.some(url => /content\/(quiz|textbook-depth)\//.test(url)));
   });
 
+  await test('23 of 40 rounds to 58% in both difficulty progress and the core accuracy card', () => {
+    const app = boot(), answers = {};
+    const questions = app.qa.D.questions.filter(q => coreRatings[q.id] === 'basic').slice(0, 40);
+    questions.forEach((q, i) => {
+      const correct = i < 23;
+      answers[q.id] = correct;
+      app.qa.entries['q:' + q.id] = {choice: correct ? q.correctIndex : (q.correctIndex + 1) % 4, correct};
+    });
+    app.action('tab', 'progress');
+    checkProgress(app, 'all-banks', answers);
+    assert(app.main().includes('<span>共筆與歷屆正確率</span><strong>58%</strong>'));
+  });
+
   await test('editorial difficulty matches every ID in each bank and both mixed modes, across all pages', async () => {
     const app = boot({fetchImpl: async url => quizResponse(quizPath(url))});
     const banks = {

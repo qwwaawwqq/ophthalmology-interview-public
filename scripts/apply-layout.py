@@ -170,6 +170,8 @@ def build(text, quiz_index):
                 "${SPEC.id==='oph'?'共筆與歷屆完成題數':'題庫完成'}</span>", 'difficulty progress')
     text = once(text, '<span>最近作答正確率</span>',
                 "<span>${SPEC.id==='oph'?'共筆與歷屆正確率':'最近作答正確率'}</span>", 'core accuracy')
+    text = once(text, "Math.round(st.correct/st.answered*100)",
+                "Math.round(st.correct*100/st.answered)", 'core accuracy rounding')
     text = once(text, "document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');",
                 "document.addEventListener('click',e=>{layoutDismiss(e);const b=e.target.closest('[data-action]');", 'click dismiss')
     old_cases = "case'spec-toggle':case'top-menu':case'more-toggle':case'today-new':layoutAction(a,v,b);break;"

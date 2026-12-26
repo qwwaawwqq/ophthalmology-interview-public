@@ -281,7 +281,7 @@ function quizProgressMarkup(){
   const options=Object.entries(QUIZ_PROGRESS_BANKS).map(([id,label])=>
     `<option value="${id}"${id===quizProgressBank?' selected':''}>${label}</option>`).join('');
   const rows=Object.entries(levels).map(([level,{completed,total,correct}])=>{
-    const accuracy=completed?Math.round(correct/completed*100)+'%':'—';
+    const accuracy=completed?Math.round(correct*100/completed)+'%':'—';
     const width=total?completed/total*100:0;
     return `<tr data-progress-level="${level}" data-completed="${completed}" data-total="${total}" data-correct="${correct}">
       <th scope="row">${QUIZ_DIFFICULTIES[level]}</th>
