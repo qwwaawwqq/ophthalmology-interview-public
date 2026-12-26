@@ -46,11 +46,30 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
   delete a.qa.entries['project:mission:2026-10-22'];await a.project.mount(a.root);const before=JSON.stringify(a.qa.entries['project:mission:2026-10-22'].items);assert.equal(a.qa.entries['project:mission:2026-10-22'].items[0].id,q.id);
   a.bridge.config({targetDate:'2026-10-21',dailyMinutes:60});await a.project.mount(a.root);assert.equal(JSON.stringify(a.qa.entries['project:mission:2026-10-22'].items),before);assert(a.root.innerHTML.includes('目標日已過'));assert(!a.root.innerHTML.includes('NaN'));
  });
+ await test('old core questions still score against the saved paper without inheriting current ratings',async()=>{
+  const a=await fresh();
+  a.project.action('project-written','');
+  const k='project:exam:2026-10-22',v=a.qa.entries[k];
+  const [stem,option,key]=v.items;
+  stem.stem+=' (old)';
+  option.options[0]+=' (old)';
+  key.correctIndex=(key.correctIndex+1)%key.options.length;
+  for(const item of [stem,option,key])v.answers[item.id]=item.correctIndex;
+  assert(C.examValid(v));
+  a.project.action('project-exam-submit','');
+  assert.equal(a.qa.entries[k].correct,3);
+  assert(a.root.innerHTML.includes('(old)'));
+  assert(!a.root.innerHTML.includes('編輯難度：'));
+ });
  await test('timed answers stay hidden and persist exact session, choices and deadline; finish and SRS apply once',async()=>{
   const a=await fresh();a.project.action('project-written','');const key='project:exam:2026-10-22',v=a.qa.entries[key],q=v.items[0];a.project.change({dataset:{projectAnswer:q.id},value:String(q.correctIndex)});
+  assert(!a.root.innerHTML.includes('編輯難度：'));
   assert.equal(Object.keys(a.qa.entries).filter(k=>k.startsWith('study:srs:')).length,0);assert.equal(C.totals(a.qa.entries,'2026-10-22').xp,0);assert(!a.root.innerHTML.includes('正解：'));assert(!a.root.innerHTML.includes(q.explanation));await a.runTimers(t=>t.ms===400);
   const b=await fresh(a.local);b.project.action('project-written','');assert.equal(JSON.stringify(b.qa.entries[key]),JSON.stringify(a.qa.entries[key]));n+=600001;await b.project.mount(b.root);
   assert.equal(b.qa.entries[key].status,'finished');assert.equal(b.qa.entries[key].correct,1);assert.equal(b.qa.entries['study:srs:shared:'+q.id].answerCount,1);assert.equal(C.totals(b.qa.entries,'2026-10-22').xp,10);assert(b.root.innerHTML.includes('未答 9 題'));
+  const note=b.bridge.difficultyNote(q);
+  assert(note&&b.root.innerHTML.includes(note));
+  assert.equal(b.root.innerHTML.split('編輯難度：').length,2);
   b.project.action('project-exam-submit','');b.project.action('project-written','');assert.equal(b.qa.entries['study:srs:shared:'+q.id].answerCount,1);
   const stale={...v,at:new Date(n+500).toISOString()};b.qa.mergeProgress({format:'ophthalmology-prep-progress-v3',entries:{[key]:stale},meta:{}});assert.equal(b.qa.entries[key].status,'finished');n=Date.parse('2026-10-22T01:00:00.000Z');
  });

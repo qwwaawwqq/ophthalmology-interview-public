@@ -80,6 +80,12 @@
 
 單獨調整編輯難度時，依題號維護 `content/bcsc-difficulty.json`，保留原始分冊和審核雜湊。執行 `python3 scripts/apply-textbook.py` 驗證 540 個題號與分級並更新首頁內的對照表。修改筆試介面後另執行 `python3 scripts/apply-layout.py`。用 `node scripts/test-layout.cjs` 及 `node scripts/test-textbook-depth.cjs` 確認兩個入口均於答後顯示。
 
+## Hard 和自編陌生病例的編輯難度
+
+Hard 144 題和陌生病例 120 題也使用同一套三級標準。四庫共 1,339 題，評估時看作答所需的最少推理步驟、線索和選項區辨，不按題庫名稱或解析長度定級。筆試單庫、混合和原文書練習都在確認作答後顯示等級。只看解析或重做時隱藏等級。核心小關及 Hard 限時訓練在交卷後才顯示已作答題的等級。若試卷留存的題幹、選項或正解和現行題目有差異，保留原成績並略過評級。
+
+依題號維護 `content/extra-difficulty.json`，再執行 `python3 scripts/apply-textbook.py` 驗證並嵌入對照表。兩份病例原檔的 `difficulty` 保留供選題、排程和既有試卷驗證使用。編輯難度不參與這些流程。限時訓練介面變更後執行 `python3 scripts/apply-advanced-training.py` 重建，並用 `node scripts/test-learning-project.cjs` 和 `node scripts/test-advanced-training.cjs` 檢查。
+
 ## 考古題考點練習
 
 14 份共筆「考古題及詳解」逐題改寫為同考點的單選題，跨章重複的同一考點只保留一題（2026-11 去重後 243 題）（每題 4 個選項），併入各章題庫。「筆試練習」的題目範圍選「考古題考點」即可只練這一組，也能再搭配章節篩選。

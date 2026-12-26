@@ -314,16 +314,27 @@ async function test(name, run) {
     assert.equal(ids.length, 540);
     assert.deepEqual(Object.keys(ratings).sort(), ids.sort());
     const {difficultyNote} = boot().window.OphTextbookBridge;
+    const extras = JSON.parse(fs.readFileSync(path.join(root, 'content/extra-difficulty.json'), 'utf8'));
+    const extraIds = [];
     const levels = {basic: '基礎', moderate: '中等', advanced: '進階'};
     for (const id of ids) {
       const label = levels[ratings[id]];
       assert(label, id);
       assert(difficultyNote(id).includes('編輯難度：' + label + '（未經作答資料校正）'), id);
+      assert.equal(difficultyNote(id, 'extra'), '');
     }
     for (const file of ['advanced-practice', 'additional-practice']) {
       const data = JSON.parse(fs.readFileSync(path.join(root, 'content/textbook-depth', file + '.json'), 'utf8'));
-      for (const q of data.questions) assert.equal(difficultyNote(q.id), '');
+      assert.equal(data.questions.length, file === 'advanced-practice' ? 144 : 120);
+      for (const q of data.questions) {
+        assert.equal(difficultyNote(q.id), '');
+        extraIds.push(q.id);
+        const label = levels[extras[q.id]];
+        assert(label, q.id);
+        assert(difficultyNote(q.id, 'extra').includes('編輯難度：' + label + '（未經作答資料校正）'), q.id);
+      }
     }
+    assert.deepEqual(Object.keys(extras).sort(), extraIds.sort());
   });
 
   await test('筆試練習 integrates BCSC S01–S13, Hard clinical reasoning, and Extra cases while keeping core mode intact', async () => {
@@ -454,13 +465,20 @@ async function test(name, run) {
     assert(main.includes('data-quiz-hard-actions') && main.includes('id="quiz-adv-domain"'));
     const hq = hardPack.questions[0];
     assert(main.includes(`data-question-id="${hq.id}"`));
+    assert(!main.includes('編輯難度：'));
     app.action('quiz-adv-answer', `${hq.id}|${hq.correctIndex}`);
     main = app.main();
     wellFormed(main);
     assert.equal(app.qa.entries['textbook:extra-question:' + hq.id]?.choice, hq.correctIndex);
     assert.equal(app.qa.entries['study:srs:extra:' + hq.id]?.attempt?.correct, true, 'OphStudy commits Hard attempt to study:srs:extra:<id>');
     assert(main.includes('data-quiz-adv-reasoning') && main.includes('關鍵鑑別點'));
-    assert(!main.includes('編輯難度：'), 'a Hard question is not a BCSC concept question');
+    const {difficultyNote} = app.window.OphTextbookBridge;
+    assert.equal(difficultyNote(hq.id), '', 'a Hard question is not a BCSC concept question');
+    assert.equal(main.split('編輯難度：').length, 2);
+    assert(main.includes(difficultyNote(hq.id, 'extra')));
+
+    app.action('quiz-adv-retry', hq.id);
+    assert(!app.main().includes('編輯難度：'));
 
     // Issue #185: Revealed extra-20261022-q013 (Type A) in #quiz Hard mode does not render a duplicate .reason-step repeating reasoningSteps
     const hq13 = hardPack.questions.find(x => x.id === 'extra-20261022-q013');
@@ -470,6 +488,7 @@ async function test(name, run) {
     wellFormed(main);
     const hq13Card = [...main.matchAll(/<article[^>]*data-question-id="([^"]+)"[\s\S]*?<\/article>/g)].find(m => m[1] === hq13.id)?.[0] || '';
     assert(hq13Card, 'extra-20261022-q013 card rendered in Hard quiz list');
+    assert(!hq13Card.includes('編輯難度：'), 'review alone does not count as an answer');
     assert(!hq13Card.includes('class="reason-step"'), 'Type-A Hard question must omit duplicate .reason-step when explanation only repeats steps + discriminator');
     assert.equal(hq13Card.split(hq13.reasoningSteps[0]).length - 1, 1, 'hq13 reasoningSteps[0] renders once in #quiz');
     assert.equal(hq13Card.split(hq13.decisiveDiscriminator).length - 1, 1, 'hq13 decisiveDiscriminator renders once in #quiz');
@@ -481,6 +500,11 @@ async function test(name, run) {
     wellFormed(main);
     const eq = extraPack.questions[0];
     assert(main.includes(`data-question-id="${eq.id}"`));
+    assert(!main.includes('編輯難度：'));
+    app.action('quiz-adv-answer', eq.id + '|' + (eq.correctIndex + 1) % 4);
+    assert(app.main().includes(difficultyNote(eq.id, 'extra')));
+    app.action('quiz-adv-retry', eq.id);
+    assert(!app.main().includes('編輯難度：'));
 
     // Fix 5: Returning to 今日 and clicking 繼續作答 or 換主題 restores core quiz mode without resetting S.qi
     app.qa.S.qi = 2;

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Apply small, idempotent hooks to the current app without replacing its payload."""
 import argparse
+import hashlib
 import json
 import datetime as dt
 from pathlib import Path
@@ -16,36 +17,35 @@ def once(text, old, new):
     return text.replace(old, new, 1)
 
 
-def bcsc_difficulty():
-    """Keep editorial ratings separate from the independently reviewed volume payloads."""
+def editorial_difficulty(bank, sources, expected, pattern):
+    """Validate the display table against the original questions, independently of training metadata."""
     def unique_ids(pairs):
         out = {}
         for key, value in pairs:
             if key in out:
-                raise ValueError(f'Duplicate BCSC difficulty id: {key}')
+                raise ValueError(f'Duplicate {bank} difficulty id: {key}')
             out[key] = value
         return out
 
     content = ROOT / 'content'
-    ratings = json.loads((content / 'bcsc-difficulty.json').read_text(encoding='utf-8'),
+    ratings = json.loads((content / f'{bank}-difficulty.json').read_text(encoding='utf-8'),
                          object_pairs_hook=unique_ids)
     if not isinstance(ratings, dict):
-        raise ValueError('BCSC difficulty must map question ids to levels')
-    manifest = json.loads((content / 'textbook-manifest.json').read_text(encoding='utf-8'))
+        raise ValueError(f'{bank} difficulty must map question ids to levels')
     ids = set()
-    for book in manifest['books']:
-        volume = json.loads((ROOT / book['file']).read_text(encoding='utf-8'))
+    for source in sources:
+        volume = json.loads((ROOT / source).read_text(encoding='utf-8'))
         for question in volume['questions']:
             qid = question['id']
-            if qid in ids or not re.fullmatch(r'bcsc-s(?:0[1-9]|1[0-3])-(?:rq|ch\d{3}-iq)\d{3}', qid):
-                raise ValueError(f'Duplicate or invalid BCSC question id: {qid}')
+            if qid in ids or not re.fullmatch(pattern, qid):
+                raise ValueError(f'Duplicate or invalid {bank} question id: {qid}')
             ids.add(qid)
-    if len(ids) != 540 or ids != ratings.keys():
-        raise ValueError(f'Expected 540 BCSC ratings, found {len(ids)} source ids, '
+    if len(ids) != expected or ids != ratings.keys():
+        raise ValueError(f'Expected {expected} {bank} ratings, found {len(ids)} source ids, '
                          f'missing {sorted(ids - ratings.keys())}, unknown {sorted(ratings.keys() - ids)}')
     for qid, value in ratings.items():
         if value not in ('basic', 'moderate', 'advanced'):
-            raise ValueError(f'Invalid BCSC difficulty for {qid}')
+            raise ValueError(f'Invalid {bank} difficulty for {qid}')
     return json.dumps(ratings, sort_keys=True, separators=(',', ':'))
 
 
@@ -53,9 +53,9 @@ def build(html):
     # Keep the existing study/depth adjacency used by study_hooks.
     html = html.replace('<script src="scripts/textbook-atlas.js?v=volume-atlas-20261028" defer></script>\n', '')
     # Normalize our versioned URLs before the existing idempotent hook pass.
-    html = html.replace('scripts/textbook-depth.js?v=bcsc-quiz-20261226', 'scripts/textbook-depth.js')
-    html = html.replace('scripts/textbook-depth.js?v=bcsc-difficulty-20261226', 'scripts/textbook-depth.js')
-    html = html.replace('scripts/textbook-depth.js?v=volume-atlas-20261028', 'scripts/textbook-depth.js').replace('scripts/textbook-depth.css?v=volume-atlas-20261028', 'scripts/textbook-depth.css')
+    version = hashlib.sha256((ROOT / 'scripts/textbook-depth.js').read_bytes()).hexdigest()[:12]
+    html = re.sub(r'scripts/textbook-depth\.js\?v=[\w-]+', 'scripts/textbook-depth.js', html)
+    html = html.replace('scripts/textbook-depth.css?v=volume-atlas-20261028', 'scripts/textbook-depth.css')
     result = html if '<script src="scripts/textbook-depth.js"' in html else once(html, '</head>', '<link rel="stylesheet" href="scripts/textbook-depth.css">\n<script src="scripts/textbook-depth.js" defer></script>\n</head>')
     if "['textbook','▥','原文書進階']" not in result: result = once(result, 'const navs=[', "const navs=[['textbook','▥','原文書進階'],")
     if "['閱讀',['study','textbook'" not in result: result = once(result, "['閱讀',['cram','notebook','learn','links']]", "['閱讀',['textbook','cram','notebook','learn','links']]")
@@ -65,10 +65,17 @@ def build(html):
     if "if(S.tab==='textbook'&&window.OphTextbook)" not in result: result = once(result, old, new)
     if 'const study=studyEntry(key,v)' not in result: result = once(result, 'function validateEntry(key,v){const extra=practiceEntry(key,v);', 'function validateEntry(key,v){const textbook=textbookEntry(key,v);if(textbook!==undefined)return textbook;const extra=practiceEntry(key,v);')
     bridge = (ROOT / 'scripts/textbook-bridge.js').read_text().strip()
-    marker = '/* bcsc-difficulty */{}'
-    if bridge.count(marker) != 1:
-        raise ValueError('Missing or duplicated BCSC difficulty marker')
-    bridge = bridge.replace(marker, bcsc_difficulty())
+    manifest = json.loads((ROOT / 'content/textbook-manifest.json').read_text(encoding='utf-8'))
+    books = [book['file'] for book in manifest['books']]
+    extras = ['content/textbook-depth/advanced-practice.json', 'content/textbook-depth/additional-practice.json']
+    for bank, sources, expected, pattern in [
+        ('bcsc', books, 540, r'bcsc-s(?:0[1-9]|1[0-3])-(?:rq|ch\d{3}-iq)\d{3}'),
+        ('extra', extras, 264, r'extra-\d{8}-q\d{3}'),
+    ]:
+        marker = '/* ' + bank + '-difficulty */{}'
+        if bridge.count(marker) != 1:
+            raise ValueError(f'Missing or duplicated {bank} difficulty marker')
+        bridge = bridge.replace(marker, editorial_difficulty(bank, sources, expected, pattern))
     if '/* textbook-bridge:start */' in result:
         result = re.sub(r'/\* textbook-bridge:start \*/.*?/\* textbook-bridge:end \*/', lambda _: bridge, result, count=1, flags=re.S)
     else:
@@ -79,7 +86,7 @@ def build(html):
     if 'scripts/textbook-atlas.js?v=volume-atlas-20261028' not in result:
         anchor = '<link rel="stylesheet" href="scripts/advanced-training.css">' if '<link rel="stylesheet" href="scripts/advanced-training.css">' in result else '<script src="scripts/study-srs.js" defer></script>'
         result = once(result, anchor, '<script src="scripts/textbook-atlas.js?v=volume-atlas-20261028" defer></script>\n' + anchor)
-    return result.replace('href="scripts/textbook-depth.css"', 'href="scripts/textbook-depth.css?v=volume-atlas-20261028"').replace('src="scripts/textbook-depth.js"', 'src="scripts/textbook-depth.js?v=bcsc-quiz-20261226"')
+    return result.replace('href="scripts/textbook-depth.css"', 'href="scripts/textbook-depth.css?v=volume-atlas-20261028"').replace('src="scripts/textbook-depth.js"', f'src="scripts/textbook-depth.js?v={version}"')
 
 
 def study_hooks(result):
