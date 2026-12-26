@@ -51,7 +51,9 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
   for(const x of items){const f=fixture(x.opts);f.click();assert(f.dialog().innerHTML.includes(x.text));assert(f.dialog().innerHTML.includes('首次開啟請確認學習進度'));f.click('close');assert.equal(f.dialog().open,false);assert(f.entry.focused);}
  });
  await test('installation metadata and entry are present exactly once without replacing the course payload',()=>{
-  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');assert.equal((html.match(/rel="manifest"/g)||[]).length,1);assert.equal((html.match(/data-app-install-open/g)||[]).length,1);assert(html.includes('src="scripts/app-install.js" defer'));assert(html.includes('id="course-data"'));assert(html.includes('src="scripts/exam-schedule.js"'));assert(html.includes('src="scripts/learning-project.js"'));
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');assert.equal((html.match(/rel="manifest"/g)||[]).length,1);assert.equal((html.match(/data-app-install-open/g)||[]).length,1);assert(html.includes('src="scripts/app-install.js" defer'));assert(html.includes('id="course-data"'));assert(html.includes('src="scripts/exam-schedule.js"'));
+  const version=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname,'learning-project.js'))).digest('hex').slice(0,12);
+  assert(html.includes('src="scripts/learning-project.js?v='+version+'"'));
  });
  console.log(JSON.stringify({passed:results.filter(x=>x.pass).length,failed:results.filter(x=>!x.pass).length,results},null,2));if(results.some(x=>!x.pass))process.exitCode=1;
 })();

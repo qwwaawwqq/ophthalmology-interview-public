@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Apply the learning-project adapter without altering course or question payloads."""
-import argparse, re, shutil, datetime as dt
+import argparse, hashlib, re, shutil, datetime as dt
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def once(s,old,new):
@@ -8,6 +8,8 @@ def once(s,old,new):
  if s.count(old)!=1:raise ValueError('Learning project anchor changed: '+old[:95])
  return s.replace(old,new,1)
 def build(s):
+ version=hashlib.sha256((ROOT/'scripts/learning-project.js').read_bytes()).hexdigest()[:12]
+ s=re.sub(r'scripts/learning-project\.js\?v=[a-f0-9]+','scripts/learning-project.js',s)
  s=once(s,'</head>','<link rel="stylesheet" href="scripts/learning-project.css">\n<script src="scripts/learning-project.js" defer></script>\n</head>')
  s=once(s,"['sync','⇅','保存與同步']];","['sync','⇅','保存與同步'],['project','◉','甄試訓練日誌']];")
  s=once(s,"function navMarkup(){const groups=[","function navMarkup(){const groups=[['訓練專案',['project']],")
@@ -33,7 +35,7 @@ def build(s):
  needle="syncPracticeHash();if(S.tab==='cram'"
  replacement="if(S.tab==='interview')$('#main').innerHTML+=projectOralPanel();if(S.tab==='project')window.OphProject?.mount(document.getElementById('project-root'));syncPracticeHash();if(S.tab==='cram'"
  s=once(s,needle,replacement)
- return s
+ return s.replace('src="scripts/learning-project.js"',f'src="scripts/learning-project.js?v={version}"')
 def main():
  p=argparse.ArgumentParser();p.add_argument('--check',action='store_true');a=p.parse_args();f=ROOT/'index.html';old=f.read_text();new=build(old)
  if a.check:

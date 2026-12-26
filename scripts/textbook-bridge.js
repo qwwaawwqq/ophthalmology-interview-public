@@ -20,10 +20,14 @@ function textbookEntry(key,v){
 function textbookPage(){return '<p class="tb-small">原創教材與題目涵蓋原書主要主題與章節重點；每卷另有原創圖解與進階推演。原書全文與圖表可選取自己的本機 PDF 查看。</p><section id="textbook-root" aria-label="原文書進階"><p role="status">正在開啟原文書書架…</p></section>';}
 // Filled by apply-textbook.py. Ratings never enter the answer or SRS records.
 const bcscDifficulty = Object.freeze(/* bcsc-difficulty */{});
+const extraDifficulty = Object.freeze(/* extra-difficulty */{});
 window.OphTextbookBridge={
   // Reuse the full-volume version that apply-layout.py generated for quiz fallback.
   bookVersion(path){return QUIZ_INDEX.find(p=>p.fallback?.startsWith(path+'?v='))?.fallback.split('?v=')[1];},
-  difficultyNote(id){return coreDifficultyNote({difficulty:bcscDifficulty[id]});},
+  difficultyNote(id,pool='book'){
+    const ratings=pool==='extra'?extraDifficulty:bcscDifficulty;
+    return coreDifficultyNote({difficulty:ratings[id]});
+  },
   read(kind,id){const key='textbook:'+kind+':'+id;return textbookEntry(key,entries[key])||null;},
   all(){return Object.fromEntries(Object.entries(entries).filter(([key])=>key.startsWith('textbook:')));},
   write(kind,id,value){const key='textbook:'+kind+':'+id,valid=textbookEntry(key,{...value,at:now()});if(!valid)throw Error('原文書進度格式無效');put(key,valid);},

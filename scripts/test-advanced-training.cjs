@@ -80,6 +80,34 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
  await test('actual delegated start/answer handlers keep feedback hidden and 400ms restore keeps exact paper',async()=>{
   const a=await fresh();assert(a.root.innerHTML.includes('data-action="advanced-start"'));a.action('advanced-start');await a.settle();const k='project:challenge:2026-10-22:advanced',v=a.qa.entries[k];assert(v,'actual practiceAction must reach the advanced module');assert(a.main().includes('id="advanced-root"'));const q=v.items[0];a.change('advanced-answer',{name:'advanced-answer',value:String(q.correctIndex),dataset:{advancedAnswer:q.id}});assert.equal(a.qa.entries[k].answers[q.id],q.correctIndex);assert(a.root.innerHTML.includes(q.stem));assert(!a.root.innerHTML.includes(q.explanation));assert(!a.root.innerHTML.includes(q.decisiveDiscriminator));assert(!a.root.innerHTML.includes(q.counterfactual));assert(!Object.keys(a.qa.entries).some(x=>x.startsWith('study:srs:')));await a.runTimers(t=>t.ms===400);const b=await fresh(a.local);assert.deepEqual(plain(b.qa.entries[k]),plain(a.qa.entries[k]));b.action('advanced-start');await b.settle();assert(!b.root.innerHTML.includes(q.explanation));assert.equal(b.qa.entries[k].deadline,v.deadline);
  });
+ await test('timed Hard shows editorial difficulty only for answered items after submission',async()=>{
+  const a=await fresh(new MemoryStorage(),read('content/textbook-depth/advanced-practice.json'));
+  a.action('advanced-start');await a.settle();
+  const q=a.qa.entries['project:challenge:2026-10-22:advanced'].items[0];
+  a.change('advanced-answer',{name:'advanced-answer',value:String(q.correctIndex),dataset:{advancedAnswer:q.id}});
+  assert(!a.root.innerHTML.includes('編輯難度：'));
+  a.action('advanced-submit');await a.settle();
+  const note=a.context.window.OphTextbookBridge.difficultyNote(q.id,'extra');
+  assert(note&&a.root.innerHTML.includes(note));
+  assert.equal(a.root.innerHTML.split('編輯難度：').length,2);
+ });
+ await test('old Hard questions still score against the saved paper without inheriting current ratings',async()=>{
+  const a=await fresh(new MemoryStorage(),read('content/textbook-depth/advanced-practice.json'));
+  a.action('advanced-start');await a.settle();
+  const k='project:challenge:2026-10-22:advanced',v=a.qa.entries[k];
+  const [stem,option,key]=v.items;
+  stem.stem+=' (old)';
+  option.sourceOptions[0]+=' (old)';
+  option.options[option.sourceOrder.indexOf(0)]=option.sourceOptions[0];
+  key.sourceCorrectIndex=(key.sourceCorrectIndex+1)%4;
+  key.correctIndex=key.sourceOrder.indexOf(key.sourceCorrectIndex);
+  for(const item of [stem,option,key])v.answers[item.id]=item.correctIndex;
+  assert(C.sessionValid(v));
+  a.action('advanced-submit');await a.settle();
+  assert.equal(a.qa.entries[k].correct,3);
+  assert(a.root.innerHTML.includes('(old)'));
+  assert(!a.root.innerHTML.includes('編輯難度：'));
+ });
  await test('cold deadline finalizes once without reopening; source choice reaches extra SRS and domain review includes misses',async()=>{
   const a=await fresh();a.action('advanced-start');await a.settle();const k='project:challenge:2026-10-22:advanced',v=a.qa.entries[k],q=v.items[0];a.change('advanced-answer',{name:'advanced-answer',value:String(q.correctIndex),dataset:{advancedAnswer:q.id}});await a.runTimers(t=>t.ms===400);const b=await fresh(a.local);now=Date.parse(v.deadline)+1;for(const t of b.intervals.filter(t=>t.ms===1000))t.fn();await b.settle();assert.equal(b.qa.entries[k].status,'finished');assert.equal(b.qa.entries[k].correct,1);assert.equal(b.qa.entries['textbook:extra-question:'+q.id].choice,q.sourceCorrectIndex);assert.equal(b.qa.entries['study:srs:extra:'+q.id].answerCount,1);for(const t of b.intervals.filter(t=>t.ms===1000))t.fn();await b.settle();assert.equal(b.qa.entries['study:srs:extra:'+q.id].answerCount,1);b.action('advanced-start');await b.settle();assert(b.root.innerHTML.includes('未答 11 題'));assert(b.root.innerHTML.includes('分領域復盤'));assert(b.root.innerHTML.includes(q.explanation));assert(b.root.innerHTML.includes(q.decisiveDiscriminator));assert(b.root.innerHTML.includes(q.counterfactual));const source=q.sourceClosestDistractorIndex,display=q.sourceOrder.indexOf(source);assert(b.root.innerHTML.includes(String.fromCharCode(65+display)+'. '+q.sourceOptions[source]));assert(!b.advanced.reasoningHtml(b.pack.questions[0],false));assert(b.advanced.reasoningHtml(b.pack.questions[0],true).includes(b.pack.questions[0].counterfactual));now=Date.parse('2026-10-22T07:55:00.000Z');
  });

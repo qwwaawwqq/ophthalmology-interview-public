@@ -276,6 +276,19 @@ assert all(not x['field'].startswith('source') for x in claims)
  await test('extra practice loads only on request and keeps the 13-volume 540-concept denominator',async()=>{
   const b=moduleBoot(new Map(),'#textbook',fixture,{extra:extraFixture});await b.mount();assert(b.root.innerHTML.includes('540 個原書題目概念'));assert.equal((b.root.innerHTML.match(/class="tb-book"/g)||[]).length,13);assert(!b.calls.some(x=>x.endsWith('additional-practice.json')));await b.action('extra');assert.equal(b.calls.filter(x=>x.endsWith('additional-practice.json')).length,1);assert(b.root.innerHTML.includes('本區額外 1 題'));assert(b.root.innerHTML.includes('自編原創練習'));assert(!b.root.innerHTML.includes('原書題號 undefined'));await b.action('library');assert(b.root.innerHTML.includes('540 個原書題目概念'));assert.equal((b.root.innerHTML.match(/class="tb-book"/g)||[]).length,13);
  });
+ await test('extra practice uses the editorial table only on confirmed answers',async()=>{
+  const q=extraQuestion,b=moduleBoot(new Map(),'#textbook-extra-'+q.id,fixture,{extra:extraFixture});
+  const note='<p>編輯難度：測試</p>';
+  b.window.OphTextbookBridge.difficultyNote=(id,pool)=>{assert.equal(id,q.id);assert.equal(pool,'extra');return note;};
+  await b.mount();
+  assert(!b.root.innerHTML.includes(note));
+  await b.action('answer',q.id+'|'+q.correctIndex);
+  assert(!b.root.innerHTML.includes(note));
+  await b.action('reveal',q.id);
+  assert(b.root.innerHTML.includes(note));
+  await b.action('retry',q.id);
+  assert(!b.root.innerHTML.includes(note));
+ });
  await test('extra grading, shuffle, reveal and reload preserve source option indices in a separate namespace',async()=>{
   const store=new Map(),hash='#textbook-extra-'+extraQuestion.id,b=moduleBoot(store,hash,fixture,{extra:extraFixture});await b.mount();const order=Array.from(b.api.__test.optionOrder(extraQuestion));await b.action('answer',extraQuestion.id+'|'+extraQuestion.correctIndex);assert.equal(store.get('extra-question:'+extraQuestion.id).choice,extraQuestion.correctIndex);assert.equal(store.get('question:'+extraQuestion.id),undefined);await b.action('reveal',extraQuestion.id);assert(b.root.innerHTML.includes('答對了'));for(const option of extraQuestion.options)assert(b.root.innerHTML.includes(option.rationale));const c=moduleBoot(store,hash,fixture,{extra:extraFixture});await c.mount();assert.deepEqual(Array.from(c.api.__test.optionOrder(extraQuestion)),order);assert(c.root.innerHTML.includes('答對了'));await c.action('retry',extraQuestion.id);const wrong=(extraQuestion.correctIndex+1)%4;await c.action('answer',extraQuestion.id+'|'+wrong);await c.action('reveal',extraQuestion.id);assert(c.root.innerHTML.includes('先找出改變答案的線索'));assert.equal(store.get('extra-question:'+extraQuestion.id).choice,wrong);const draft=JSON.parse(JSON.stringify(extraFixture));draft.questions[0].readiness='draft';const d=moduleBoot(new Map(),hash,fixture,{extra:draft});await d.mount();await d.action('answer',extraQuestion.id+'|0');assert.equal(d.progress.size,0);
  });
