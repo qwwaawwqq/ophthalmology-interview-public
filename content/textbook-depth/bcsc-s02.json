@@ -16419,7 +16419,7 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "遺傳諮詢門診向家族性雙側視網膜母細胞瘤（hereditary retinoblastoma）家屬說明 Knudson 雙擊假說（two-hit hypothesis）：患童全身細胞先天遺傳到一個突變 RB1 等位基因後，視網膜前驅細胞一旦再失去另一正常等位基因即迅速癌化。正常的 pRB 蛋白在細胞內最直接負責下列哪一項生理功能？",
+      "stem": "遺傳諮詢門診向家族性雙側視網膜母細胞瘤（hereditary retinoblastoma）家屬說明 Knudson 雙擊假說（two-hit hypothesis）：患童全身細胞先天遺傳到一個突變 RB1 等位基因後，視網膜前驅細胞一旦再失去另一正常等位基因，腫瘤形成的風險就會上升。正常的 pRB 蛋白在細胞內最直接負責下列哪一項生理功能？",
       "options": [
         {
           "text": "G1 checkpoint的cell-cycle調控",
@@ -16479,7 +16479,7 @@
       "options": [
         {
           "text": "Ocular surface squamous cell carcinoma與surface melanoma",
-          "rationale": "XP 因核苷酸切除修復（nucleotide excision repair, NER）酵素先天缺陷，無法清除紫外線（UV）誘發的嘧啶二聚體，直接曝曬陽光之眼瞼皮膚、瞼緣與瞼裂區角結膜極易早發鱗狀細胞癌、基底細胞癌與眼表黑色素瘤。",
+          "rationale": "著色性乾皮症使細胞難以妥善處理紫外線造成的 DNA 損傷，直接曝曬的眼表有較高的鱗狀細胞癌與黑色素瘤風險。",
           "whenTrue": "著色性乾皮症患者接受嚴格防紫外線護目鏡衛教，並定期以裂隙燈篩檢瞼裂區角結膜上皮內腫瘤（OSSN）與眼表／眼瞼皮膚癌時。"
         },
         {
@@ -16499,7 +16499,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "著色性乾皮症（xeroderma pigmentosum, XP）是「DNA 修復機制崩潰直接轉化為器官部位特異性致癌風險」的教科書典範。太陽紫外線（特別是 UVB）照射細胞時，會使同股 DNA 相鄰的胸腺嘧啶或胞嘧啶共價交聯形成龐大的「嘧啶二聚體（pyrimidine dimers）」，扭曲雙螺旋結構並阻斷正常複製轉錄；健康人體仰賴由 XPA 至 XPG 等多蛋白組成的「核苷酸切除修復（nucleotide excision repair, NER）」系統切下受損寡核苷酸片段並重新填補。XP 屬體染色體隱性遺傳之 NER 缺陷，導致直接暴露於紫外線的皮膚與「前眼表瞼裂曝光帶（interpalpebral zone）」迅速累積體細胞突變，患者在兒童或青少年時期罹患眼瞼基底細胞癌、鱗狀細胞癌、角結膜上皮內腫瘤／眼表鱗狀細胞癌（OSSN）與結膜／皮膚黑色素瘤的風險飆升逾千倍，同時常伴隨嚴重畏光、慢性結膜充血、翼狀贅片、瞼緣萎縮外翻與暴露性角膜炎瘢痕。相對地，角膜與晶狀體構成天然紫外線濾鏡保護後段，故 XP 眼科監測重心鎖定於眼瞼與角結膜表面並強制終生配戴全罩式抗 UV 護目鏡。",
+      "explanation": "著色性乾皮症多涉及核苷酸切除修復缺陷，POLH 相關變異型則影響受損 DNA 的跨損傷合成。紫外線相關病變集中在曝曬的眼瞼和角結膜，須特別留意眼表鱗狀細胞癌與結膜黑色素瘤。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -16533,11 +16533,11 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名患有眼皮膚白化症（oculocutaneous albinism）、先天性眼球震顫與慢性畏光的成人病患，近日拔牙後出現異常不止的黏膜滲血；血液檢查顯示血小板計數（platelet count）與凝血酶原時間（PT/aPTT）皆在正常範圍，其親姊妹亦有白化症與手術易出血病史。下列哪一項症候群整合診斷最為吻合？",
+      "stem": "一名患有眼皮膚白化症（oculocutaneous albinism）、先天性眼球震顫與慢性畏光的成人病患，近日拔牙後出現異常不止的黏膜滲血；血液檢查顯示血小板計數（platelet count）與凝血酶原時間（PT）、活化部分凝血活酶時間（aPTT）皆在正常範圍，其親姊妹亦有白化症與手術易出血病史。下列哪一項症候群整合診斷最為吻合？",
       "options": [
         {
           "text": "Hermansky–Pudlak syndrome",
-          "rationale": "Hermansky–Pudlak 症候群（HPS）為溶酶體相關胞器生物合成複合體（BLOC）基因體染色體隱性突變，同時破壞黑色素小體與血小板緻密顆粒（dense granules），造成白化症合併「血小板數量正常但次級凝集功能障礙」之出血傾向。",
+          "rationale": "Hermansky–Pudlak 症候群涉及溶酶體相關胞器的生成或運輸異常，可影響黑色素小體與血小板緻密顆粒。血小板計數正常時仍可有聚集功能障礙。",
           "whenTrue": "眼皮膚白化症患者合併瘀青、拔牙／月經／手術異常出血（血小板數目正常但電鏡下缺乏緻密顆粒）或進行性肺纖維化家族史時。"
         },
         {
@@ -16944,7 +16944,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "精準拆解修正版 Goldmann 方程式 IOP = (F − U) / C + EVP 的四個物理量與單位，是臨床組合降眼壓處方與診斷次發性青光眼的數理核心：F（房水生成率，清醒時約 2.5 µL/min）減去 U（非傳統葡萄膜鞏膜引流率，健康年輕人約占總引流 20%–40% 且隨高齡遞減），即為必須經由傳統壓力依賴路徑（小樑網→近管組織 JCT→Schlemm 管內壁巨空泡→集液管→上鞏膜靜脈）排出的淨流量；此淨流量除以傳統小樑流出易度 C（正常約 0.25 µL/min/mmHg），再加上傳統路徑下游出口背壓 EVP（正常約 8–10 mmHg），即得出穩態眼壓 IOP（例如 (2.5 − 0.5) / 0.25 + 8 = 16 mmHg）。臨床第一線前列腺素類似物（latanoprost、travoprost、bimatoprost）結合 FP 受體誘導睫狀肌分泌 MMP-1、MMP-3、MMP-9 降解肌束間膠原，直接拉高分子減項「U」（甚至可使眼壓突破 EVP 地板限制，因此在 Sturge–Weber 等高 EVP 青光眼依然有效！）；相對地，夜間睡眠時交感張力下降使 F 自然減半，解釋了為何單純抑制 cAMP 生成的 β 阻斷劑在夜間降壓幅度顯著鈍化，而增加引流（U 或 C）的藥物則維持全天候 24 小時穩定降壓。",
+      "explanation": "修正版 Goldmann 方程式為 IOP = (F − U) / C + EVP。F 是房水生成率，U 是葡萄膜鞏膜流出率，C 是傳統流出易度，EVP 是上鞏膜靜脈壓。前列腺素類似物可重塑睫狀肌細胞外基質而增加 U。其他量固定時，經小樑網流出的淨流量 F − U 下降，眼壓隨之下降。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -17038,9 +17038,9 @@
           "whenTrue": "白內障手術評估正常成人晶狀體中央後囊解剖厚度與術中後囊破裂（PCR）高脆弱區域時。"
         },
         {
-          "text": "1–2 µm",
+          "text": "0.5–1 µm",
           "rationale": "比本卷記載之正常成人中央後囊範圍（2–4 µm）更薄，低估了正常第四型膠原基底膜的基礎物理厚度。",
-          "whenTrue": "先天性後圓錐晶狀體（posterior lenticonus）局部極度變薄膨出，或後極性白內障（posterior polar cataract）先天後囊缺損邊緣之病理薄化情境時。"
+          "whenTrue": "若個別病例有局部病理性變薄，應以實測值判斷，不能套用為正常中央後囊厚度。"
         },
         {
           "text": "11–15 µm",
@@ -17144,9 +17144,9 @@
       "stem": "眼內生理學模型比較「完整凝膠狀玻璃體（intact gel vitreous）」與「接受經平坦部玻璃體切除術（pars plana vitrectomy）移除凝膠後」的眼內氧氣分壓動態。在其他血流條件不變下，移除玻璃體凝膠最可能引發下列哪一種眼內微環境改變？",
       "options": [
         {
-          "text": "氧混合/擴散增加，後段/鄰近組織氧化暴露可能上升",
-          "rationale": "完整高黏度玻璃體凝膠能抑制液體對流並藉高濃度抗壞血酸消耗溶氧，維持晶狀體後方極低氧保護微環境；切除凝膠改由低黏度房水樣液體填充後，眼球轉動引發劇烈對流混合，將視網膜血管氧氣大量帶向晶狀體後囊與房角，顯著提高氧化壓力。",
-          "whenTrue": "解釋為何有晶狀體眼（phakic eye）接受玻璃體切除術後高達數成至九成在 1–2 年內快速發生核性硬化型白內障，以及長期隅角開放青光眼風險上升時。"
+          "text": "玻璃體腔內液體較易混合，晶狀體後方氧分壓及晶狀體的氧暴露可能上升",
+          "rationale": "玻璃體凝膠可限制液體對流。人體術中量測發現，玻璃體切除後鄰近晶狀體的氧分壓升高，與晶狀體氧化負荷增加的機轉相符。",
+          "whenTrue": "比較有晶狀體眼在玻璃體切除前後的氧分壓及晶狀體氧化負荷時。"
         },
         {
           "text": "有完整gel時晶狀體後氧分壓較高，手術移除凝膠後必然更低",
@@ -17165,7 +17165,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "玻璃體絕非一團「可有可無的透明果凍」，而是守護晶狀體與小樑網免於慢性高氧毒害的關鍵生化流體屏障！正常玻璃體含水量高達 98%–99%，但藉由第二型（為主）、第九型與五／十一型膠原原纖維交織纏繞玻尿酸（hyaluronan）大分子構築高黏彈性凝膠，創造兩道低氧防線：第一是「物理防對流」，高黏度凝膠阻止視網膜小動脈與睫狀體擴散出的氧氣隨眼球轉動產生大範圍液體對流（convective mixing），把氧氣侷限於視網膜表面，使晶狀體後囊處維持極低氧分壓（<10–15 mmHg）；第二是「化學主動耗氧」，玻璃體富含高濃度抗壞血酸（ascorbate），能持續與溶解氧反應將其清除。一旦因高齡高度近視重度液化或執行玻璃體切除術（vitrectomy）移除凝膠並由低黏度房水取代，眼球每次掃視都會將後極部含氧液體翻攪沖刷至晶狀體後表面（氧分壓可暴增數倍）甚至一路流向前房小樑網，同時玻璃體內注射藥物（如 anti-VEGF 與抗生素）的清除速率加快、半衰期縮短。這完美解釋了為何玻璃體切除術後幾乎必然加速「核性硬化型白內障（nuclear sclerotic cataract）」形成，並增加遠期開放性青光眼的氧化損傷風險。",
+      "explanation": "完整的玻璃體凝膠限制對流混合，有助維持晶狀體附近的低氧環境。玻璃體切除後腔內液體較易混合，晶狀體後方氧分壓可能上升。這是有晶狀體眼術後核性白內障風險增加的可能機轉。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -17309,7 +17309,7 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "視網膜神經迴路教學圖欲標示位於外網狀層（outer plexiform layer, OPL）突觸複合體中，專門接收光感受器訊號並向鄰近視桿與視錐細胞突觸終端提供橫向抑制性回饋（lateral inhibitory feedback），以強化空間邊緣對比度的中間神經元。圖中應填入下列哪一種細胞？",
+      "stem": "視網膜外網狀層（OPL）中，哪一種中間神經元接收光感受器的訊號，並對鄰近視桿與視錐細胞的突觸終端提供側向抑制性回饋，協助形成中央與周邊拮抗的感受野？",
       "options": [
         {
           "text": "Horizontal cell",
@@ -17369,7 +17369,7 @@
       "options": [
         {
           "text": "Vitamin A",
-          "rationale": "11-順式視黃醛（11-cis-retinal）直接由全反式視黃醇（all-trans-retinol，即脂溶性維生素 A）在視網膜色素上皮經酯化與 RPE65 異構水解生成，缺乏時視紫質無法再生而率先引發夜盲與乾眼角膜軟化。",
+          "rationale": "11-cis-retinal 是維生素 A 衍生物。RPE65 先將全反式視黃酯轉成 11-順式視黃醇，再由其他酵素氧化成 11-順式視黃醛。",
           "whenTrue": "營養不良、減重腸繞道手術、囊腫性纖維化或慢性膽汁鬱積肝病導致脂溶性維生素 A 吸收障礙，出現可逆性夜盲、結膜 Bitot 斑與點狀周邊白點眼底時。"
         },
         {
@@ -17389,7 +17389,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "人類光轉導（phototransduction）的第一個量子化學步驟，完全仰賴脂溶性「維生素 A（全反式視黃醇 all-trans-retinol）」衍生的發色團：在視網膜色素上皮（RPE）內，全反式視黃醇經 LRAT 酯化後由 RPE65 異構水解酶轉化為 11-順式視黃醇，再氧化為「11-順式視黃醛（11-cis-retinal）」送入光感受器外節，以質子化希夫鹼（Schiff base）共價結合於視蛋白第 296 位離胺酸形成視紫質（rhodopsin）；吸收單一光子後瞬間異構化為全反式視黃醛，活化轉導蛋白（transducin）與磷酸二酯酶（PDE6）分解 cGMP，關閉 cGMP 門控陽離子通道使感光細胞超極化！由於負責暗視覺的視桿細胞完全依賴 RPE 經典視覺循環補充發色團（視錐細胞另有 Müller 細胞輔助高速循環），維生素 A 一旦缺乏，夜盲與暗適應 ERG 下降必定最先登場，同時眼表結膜杯狀細胞喪失視黃酸分化訊號而凋亡，依序出現結膜乾燥、角化泡沫狀 Bitot 斑乃至角膜融解穿孔（keratomalacia）。臨床切記：後天維生素 A 缺乏補充後視覺可迅速逆轉，但對「基因突變型網膜色素變性（尤其 ABCA4 相關 Stargardt 病）」盲目給予高劑量維生素 A 反而會加速有毒雙視黃醇脂褐質 A2E 堆積傷眼！",
+      "explanation": "減重繞道手術後的脂肪吸收不良可導致維生素 A 缺乏。在視覺循環中，RPE65 將全反式視黃酯轉為 11-順式視黃醇，再經氧化生成 11-順式視黃醛。缺乏這種發色團會影響視紫質再生，造成夜盲及暗適應視網膜電圖異常。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -17421,11 +17421,11 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "視網膜神經退化實驗模型顯示，當光感受器或神經節細胞遭遇缺血、高眼壓或光毒性壓力時，一群源自胚胎卵黃囊骨髓譜系（myeloid lineage）、平時呈分枝狀靜息監視突觸的視網膜常駐巨噬細胞系（resident macrophage-related）免疫細胞會迅速轉為變形蟲狀活化吞噬並釋放細胞激素。此細胞為何？",
+      "stem": "視網膜神經退化實驗模型顯示，當光感受器或神經節細胞遭遇缺血、高眼壓或光毒性壓力時，一群源自胚胎卵黃囊髓系前驅細胞（myeloid lineage）、平時呈分枝狀靜息監視突觸的視網膜常駐巨噬細胞系（resident macrophage-related）免疫細胞會迅速轉為變形蟲狀活化吞噬並釋放細胞激素。此細胞為何？",
       "options": [
         {
           "text": "Microglia",
-          "rationale": "微膠質細胞（microglia）是中樞神經系統與視網膜唯一的常駐單核吞噬／巨噬細胞譜系免疫哨兵，平時分佈於內外網狀層與神經纖維層監視微環境，受壓時活化吞噬凋亡碎屑並釋放 TNF-α、IL-1β 與補體。",
+          "rationale": "微膠質細胞是視網膜實質的常駐髓系免疫細胞，平時以分枝狀突起監測微環境，受損時可活化並吞噬碎屑。",
           "whenTrue": "研究視網膜缺血、老年性黃斑部病變（AMD）、青光眼或遺傳性視網膜退化中常駐先天免疫巨噬細胞活化與神經發炎放大迴路時。"
         },
         {
@@ -17445,7 +17445,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "精準區分視網膜內「兩大巨膠質（Müller 細胞、星狀膠質細胞）」、「唯一常駐免疫微膠質（Microglia）」與「血管壁周細胞（Pericytes）」的胚胎起源與病理分工，是近年視覺神經生物學的高頻考點。Müller 細胞（源自視網膜神經外胚層）與星狀膠質細胞共同構成「巨膠質（macroglia）」，主司代謝補給、離子／麩胺酸恆定與血—視網膜屏障維護；周細胞則與微血管內皮以全人體最高的 1:1 比例緊密相擁（大腦皮質亦不及視網膜密集），專門穩定毛細血管壁（糖尿病早期周細胞凋亡即冒出微血管瘤）。唯獨「微膠質細胞（microglia）」源自胚胎早期卵黃囊造血骨髓前驅細胞（myeloid macrophage lineage）：健康狀態下，它們以高度分枝狀（ramified）形態靜駐於內、外網狀層與神經纖維層，伸出動態偽足修剪突觸並清除微量碎片，維持眼內免疫特權低發炎環境；一旦遭遇光損傷、RPE 玻璃膜疣堆積或高眼壓缺血，微膠質細胞便迅速縮回突起轉化為變形蟲狀（amoeboid）巨噬表型，遷移至外核層與視網膜下腔吞噬受損外節，但若過度慢性活化則持續釋放 IL-1β、TNF-α、一氧化氮與補體因子，反過來加速健康旁觀感光細胞與神經節細胞凋亡。",
+      "explanation": "微膠質細胞源自胚胎卵黃囊的髓系前驅細胞，平時監測神經組織，受損時參與吞噬與發炎反應。Müller 細胞和星狀膠質細胞主要提供神經與代謝支持，周細胞則維持微血管穩定。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -17542,12 +17542,12 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "白化症（albinism）病患除了因虹膜與脈絡膜缺乏色素遮光而嚴重畏光外，即使配戴最佳屈光矯正與遮光鏡片，最佳矯正視力與雙眼立體感仍普遍顯著受損，且伴隨黃斑中心凹發育不全與異常視神經交叉。依本卷 RPE 與色素生理，黑色素（melanin）除了吸光與清除自由基外，還直接參與哪一項關鍵生物過程？",
+      "stem": "一名眼皮膚白化症患者配戴適當屈光矯正與遮光鏡片後，畏光有所改善，但最佳矯正視力和立體視仍受限。依本卷說明，除了吸光與清除自由基之外，RPE 黑色素生成途徑還與哪一項生物過程密切相關？",
       "options": [
         {
           "text": "Retinal發育與神經路徑形成",
-          "rationale": "胚胎期視網膜色素上皮（RPE）黑色素合成路徑（含中間產物 L-DOPA 等訊號）直接調控神經視網膜細胞增殖退出時序、中心凹凹陷成熟（foveal maturation）以及顳側視網膜神經節細胞軸突在視交叉的不交叉導向。",
-          "whenTrue": "解釋為何不論全身皮膚毛髮是否缺色（眼皮膚白化症 OCA 或 X 染色體性聯眼白化症 OA1/GPR143），只要胚胎 RPE 黑色素小體異常即必然合併中心凹發育不全與視交叉過度交叉時。"
+          "rationale": "RPE 黑色素生成途徑與神經視網膜發育及視路形成有關。白化症可伴隨中心凹發育不全與視神經纖維異常交叉。",
+          "whenTrue": "解釋白化症患者在改善畏光後，視力與立體視仍可能受限的發育因素時。"
         },
         {
           "text": "Retinoid異構化",
@@ -17566,7 +17566,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "臨床上極易陷入「白化症視力不好只是因為眼球像沒塗黑的暗箱漏光炫光」的片面迷思——事實上，即便在全暗室或配戴針孔遮光隱形眼鏡下，白化症患者的視力依然受限（常介於 20/60 至 20/200），真正決定視力上限的元凶是胚胎期「RPE 黑色素生成路徑對神經視網膜發育與視路佈線的指揮功能」！在正常胚胎發育中，RPE 領先全身最早開始合成黑色素，其合成前驅物（如左旋多巴 L-DOPA 經 GPR143 受體訊號）一方面指揮黃斑中心區內層視網膜神經元向周邊離心遷移並完成錐細胞密集化，塑造正常的中心凹凹陷與無血管區（缺乏時即造成 OCT 可見內層視網膜橫跨中心凹持續存在之「中心凹發育不全 foveal hypoplasia」）；另一方面精準控制顳側視網膜神經節細胞軸突留在同側視束的分子導航——正常人類視交叉約 53%（鼻側）交叉、47%（顳側）不交叉，而白化症患者因缺乏此導向訊號，高達 80%–90% 以上的軸突全數異常跨過中線交叉至對側外側膝狀體（可由單眼圖形誘發電位 VEP 雙枕葉半球反相不對稱確診），徹底瓦解大腦視覺皮質雙眼融像柱，進而導致斜視、立體視喪失與嬰兒期眼球震顫。",
+      "explanation": "黑色素生成異常除了影響遮光，也與神經視網膜發育及視路形成有關。中心凹發育不全可限制最佳矯正視力，視神經纖維異常交叉可影響雙眼視覺。表現因人而異，配鏡或遮光無法矯正這些發育異常。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -17710,7 +17710,7 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "眼藥理學劑量安全演練假設某標準點眼瓶每毫升恰好可滴出 20 滴（20 drops/mL）。若處方濃度為 1% w/v 的硫酸阿托品（atropine sulfate）眼藥水，單滴藥液中所含阿托品的總絕對藥量為多少？（註：本題為藥劑濃度單位換算，並非個別病患建議劑量或全身實際吸收率。）",
+      "stem": "眼藥理學劑量安全演練假設某標準點眼瓶每毫升恰好可滴出 20 滴（20 drops/mL）。若處方濃度為 1% w/v 的硫酸阿托品（atropine sulfate）眼藥水，按標示的硫酸鹽重量計算，每滴含硫酸阿托品多少毫克？（註：本題為藥劑濃度單位換算，並非個別病患建議劑量或全身實際吸收率。）",
       "options": [
         {
           "text": "0.5 mg",
@@ -17734,7 +17734,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "掌握「百分比濃度（% w/v）→ 毫克／毫升（mg/mL）→ 單滴總毫克數」的心算直覺，是預防兒童致命性眼藥水全身中毒的第一道防線！藥劑學標準定義 X% w/v 代表每 100 mL 溶液含有 X 公克溶質，因此只需「將百分比數字乘以 10」即可秒換為 mg/mL：1% atropine = 10 mg/mL；若每毫升為 20 滴（每滴 0.05 mL），單滴總藥量即高達 10 mg/mL × 0.05 mL = 0.5 mg！為何這個數字令人怵目驚心？成人心肺復甦急救靜脈注射阿托品一次標準劑量正是 0.5–1.0 mg——換言之，給一名體重僅數公斤的嬰幼兒雙眼各點一滴 1% 阿托品（合計 1.0 mg），若未壓迫淚囊使藥液經鼻淚管黏膜直接吸收進入體循環（繞過肝臟首渡代謝），其劑量足以引發高燒、皮膚潮紅、口乾、心搏過速、譫妄抽搐等中樞與周邊抗膽鹼中毒（必要時須以能穿透血腦屏障的三級胺膽鹼酯酶抑制劑 physostigmine 解毒）！臨床嬰幼兒睫狀肌麻痺驗光因此務必選用低濃度短效製劑並嚴格執行內眥淚囊壓迫。",
+      "explanation": "1% w/v 的硫酸阿托品溶液每 100 mL 含 1 g 硫酸阿托品，換算為 10 mg/mL。每毫升 20 滴，所以單滴為 0.05 mL，含 10 × 0.05 = 0.5 mg 硫酸阿托品。這是滴出的硫酸鹽重量，不能視為游離阿托品重量或實際全身吸收量。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -17798,7 +17798,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "手術室腎上腺素（epinephrine）的「比例標示（ratio strength）」與「毫克濃度（mg/mL）」混淆，是醫療安全史上最常釀成嚴重用藥事故的高警訊陷阱！換算黃金公式極為直觀：比例濃度「1 : N（w/v）」代表「1 公克（= 1,000 毫克）藥物溶於 N 毫升溶液」——因此「1:1,000」就是 1,000 mg / 1,000 mL = 1.0 mg/mL（0.1%，常用於過敏性休克肌肉注射）；「1:10,000」則是 1,000 mg / 10,000 mL = 0.1 mg/mL（0.01%，常用於心肺復甦靜脈給藥）；而眼瞼局部麻醉合併止血常用的「1:100,000」則是 0.01 mg/mL（0.001%）。在白內障超音波乳化手術中（如處理服用 tamsulosin 所致術中虹膜鬆弛症候群 IFIS 或維持散瞳），若需於前房內（intracameral）灌注或注射稀釋腎上腺素，除了必須再三確認稀釋倍數外，更有一條鐵律：絕對只能選用「不含防腐劑且不含亞硫酸氫鹽（preservative-free, bisulfite-free）」的專用製劑並以平衡鹽溶液（BSS）妥善稀釋！若誤將含高濃度亞硫酸氫鈉抗氧化劑或三氯叔丁醇的心臟急救安瓿直接打入前房，將瞬間毒殺角膜內皮引發毒性前節症候群（TASS）與永久性角膜水腫。",
+      "explanation": "1:10,000 w/v 表示每 10,000 mL 溶液含 1 g 腎上腺素，等於 1,000 mg ÷ 10,000 mL = 0.1 mg/mL。每 100 mL 含 0.01 g，因此是 0.01% w/v。這項換算只描述濃度，不能據此判定某製劑可直接用於眼內。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -17848,7 +17848,7 @@
       "stem": "急性前葡萄膜炎（acute anterior uveitis）患者因劇烈睫狀肌痙攣疼痛與虹膜後沾黏風險，醫師擬開立抗蕈毒鹼類睫狀肌麻痺劑（antimuscarinic cycloplegic），並須事先衛教病患散瞳畏光與近距離閱讀模糊將持續多久。依本卷藥效動力學比較，下列哪一種點眼藥的作用持續時間最長？",
       "options": [
         {
-          "text": "Atropine sulfate",
+          "text": "Atropine sulfate（1% 硫酸阿托品）",
           "rationale": "硫酸阿托品（atropine）對虹膜括約肌與睫狀體蕈毒鹼受體（M3）具極高親和力且與黑色素結合緩慢釋放，單次療程後散瞳與睫狀肌麻痺作用可持續長達 7–14 天，居所有臨床抗膽鹼點眼藥之冠。",
           "whenTrue": "重度前葡萄膜炎控制劇烈睫狀肌疼痛、穩定血—房水屏障或弱視遮蓋替代罰抑療法（penalization）需要超長效睫狀肌麻痺時。"
         },
@@ -17869,7 +17869,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "臨床常用五大抗蕈毒鹼（antimuscarinic / parasympatholytic）點眼藥，藉由競爭性阻斷虹膜括約肌與睫狀體平滑肌上的 M3 蕈毒鹼乙醯膽鹼受體，同時產生「瞳孔散大（mydriasis）」與「調節麻痺（cycloplegia）」雙重效果（此點與僅刺激虹膜開大肌 α1 受體、只散瞳卻完全不麻痺睫狀肌的 phenylephrine 截然不同！）。依本卷藥效持續時間由長至短排序口訣為：「Atropine（7–14 天）＞ Scopolamine（4–7 天）＞ Homatropine（約 3 天）＞ Cyclopentolate（約 1–2 天）＞ Tropicamide（僅 4–6 小時，散瞳強於麻痺，專供門診散瞳眼底檢查）」。在急性前葡萄膜炎中，長效睫狀肌麻痺劑具備三大治療價值：（1）麻痺痙攣收縮的睫狀肌與虹膜括約肌，立即緩解眉稜骨深部痠痛與畏光痛；（2）使瞳孔維持擴大或活動，拉開虹膜後表面與晶狀體前囊接觸以預防或扯斷新生虹膜後沾黏（posterior synechiae，避免瞳孔閉鎖引發虹膜膨隆隅角閉鎖）；（3）減少前葡萄膜血管通透性以協助修復血—房水屏障。處方阿托品前務必先確認非狹窄可關閉隅角，並明確告知病患「未來兩週看近模糊與瞳孔放大屬正常藥效而非中風或腦瘤」，以免病患恐慌奔赴急診做不必要之腦部血管造影！",
+      "explanation": "依本卷比較，1% 硫酸阿托品的散瞳及睫狀肌麻痺作用可持續約 7–14 天，長於 scopolamine、homatropine 和 cyclopentolate。前葡萄膜炎使用這類藥物有助減輕睫狀肌痙攣疼痛及預防虹膜後沾黏，實際恢復時間有個體差異。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -19087,6 +19087,7 @@
     "authorSha256": "808bf0a82a7200db2c37502b7b7a45b0119a6409449b479303aaf4e4d2363357",
     "reviewedAt": "2026-11-01",
     "scope": "Independent source/clinical/numeric review of all 18 chapters (with studyGuides), 78 deepened units (with memoryAids, page-linked imageClues, and calculationChecks), and 40 question explanations against BCSC 2024–2025 BCSC-S02.",
+    "reviewerNotes": "2026-12-26　#226 由 AI 逐題盲答後核對本冊 40 題與 BCSC 2024–2025 原書，修訂 13 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。",
     "unitContentHashes": {
       "bcsc-s02-ch001-u01": "6ce81f916efe50e89454f47b816c5e3f67709e3395538d62250b3362ca709f85",
       "bcsc-s02-ch001-u02": "7a331782c91ed4cea69c219f6d137bb455545c90b0880832625d3ef82a7fdcbd",
@@ -19177,32 +19178,32 @@
       "bcsc-s02-rq007": "c1a27d0a0a0692e34bd48a404b472755f00f3827df477efaaf4e58be61c935c1",
       "bcsc-s02-rq008": "3beb8b229bd5490ad2bd918a8c5b25c90db9949c8889c93504e792368e1c807a",
       "bcsc-s02-rq009": "9b3c681b9fdfaeb7ae670ff22ce9160b87855461adcfefed30263542e66c0961",
-      "bcsc-s02-rq010": "53b60925f23c16505e12d5b37ab3c9e75d6cd811ac02009afbe0a0350414f4bc",
-      "bcsc-s02-rq011": "72129efa75db7e8afb8967e12818e0aaa57ff8d0df6e2acb2ffabdbb1f227c54",
-      "bcsc-s02-rq012": "3967269c3d122db2adb9caf8dac7cdbf018fe85678ea7add9063fd24dfcc8acd",
+      "bcsc-s02-rq010": "db71bb88c6904971b9f89bce85eab8bb23606ca65b02549500bdd82cd9896a21",
+      "bcsc-s02-rq011": "3014364163ab32e53c47925c41eb3c5f2c401adae187759c9c7545d6cf616e2c",
+      "bcsc-s02-rq012": "87b9939fbed47ceb7e638ec9f519b2dea49a02e745253880b5ffe905bca580f7",
       "bcsc-s02-rq013": "6af7de7dadc04cb429d1d12f2917498a5055d8be8443a0e298be65ac9e320ecd",
       "bcsc-s02-rq014": "9ff4c8bf672b51bca01eab00240e263f15d8bd0dd37e0cca43b50c3bc7204409",
       "bcsc-s02-rq015": "a7de3c715d2163750f12c7af9ac0519dafca41a6d676320d0c60a5b0a931af4f",
       "bcsc-s02-rq016": "7dd5f5a531d34087beef3f1d51ddc86cfbb8f9cae9bd8ee3f96697a9e851e482",
       "bcsc-s02-rq017": "b30512f6b34e04f620df94c71acb88144b51d4681ccebb35e08e28879b31054a",
       "bcsc-s02-rq018": "a03911f677782c7a33f2d379dccf18000fd3d97b4d3c26ea9fe5d0081fbbdd18",
-      "bcsc-s02-rq019": "04ac79d191c8b153013480775d77a01338abc3a9e26a0c0a26ca6d729e3c7034",
+      "bcsc-s02-rq019": "d25f50b03f11e340014deea98f4f19b4abcb08bf4920f8c4d9d528bc77cdc130",
       "bcsc-s02-rq020": "35fdddc66902f12eabd39c678d3f3a87bf43ab687aff9731bab52e28d63a1171",
-      "bcsc-s02-rq021": "f8302167d496c243089a40d9e313d1990955a420cd1d3d6476b4b38d40f82396",
+      "bcsc-s02-rq021": "a2f1197529b8534401b334f8147e43414ff0dcf1b3de59328d96b71f553cd5d3",
       "bcsc-s02-rq022": "4fcb29a2f92b7359c26f3b3e585f3d2ed41d6d944395b097fba9e62466a39271",
-      "bcsc-s02-rq023": "de07da6782a3657204fa16f4249179a2945dae78f9429eb8010222b917cc755d",
+      "bcsc-s02-rq023": "38b791222fe33641cd4e9c405df78a427c237cdf55ebdc442ce04dba61245f85",
       "bcsc-s02-rq024": "4df37402b18dfff5adfd0a6d37e47197b8550a43cc8121276ba994f6c58beec1",
       "bcsc-s02-rq025": "7d89817412a0d4789f2f13bebd5866de35617e5af698793263a0c411e624ce6d",
-      "bcsc-s02-rq026": "1aab7fa64820a1c6e283a3b3868ce2bf37de241dbab3fc1d293fbe1c5edcb241",
-      "bcsc-s02-rq027": "9223aa6b4c4bfae49c2c05a9a96f282356eb81ce3084dde4cd9665a200f2d5c6",
-      "bcsc-s02-rq028": "42af041e213e32613937cbb28afa251e977c9f115bb66ed797fcf935ee58cc71",
+      "bcsc-s02-rq026": "0f709d9ee83f3c90d2b30f1cb83c76509784b29a4162454dddbd21e11e014de5",
+      "bcsc-s02-rq027": "3357ff7ca8332bc410cfa5c1f48ff3cbbc9b9b8efd1f9e71992758317a2f7506",
+      "bcsc-s02-rq028": "2e940c9764fe5c658950b186125649a2c043b195e5a157174280dd21860048f4",
       "bcsc-s02-rq029": "440c1e596ae071e9af4c31154da8998fa9fed61bfff1d34ffdd62aa7494ea779",
-      "bcsc-s02-rq030": "537caca6ef319805579f541aff1b7fa9562c6bc4437c62a2b23c51fc11a9d890",
+      "bcsc-s02-rq030": "3b4364237f0025fee33a58eacafb7153401c582e8955124404fc3d80eef6edf7",
       "bcsc-s02-rq031": "a43cc4d91079e0d97e04f405bc19eeea3e91e041d4dc0e90747fe75ded3a4eea",
       "bcsc-s02-rq032": "525eb099de8fac657d3ad57d68f89bccd30a6aca091b032622af26805ac5bfb3",
-      "bcsc-s02-rq033": "bae52f02325176e644134e0bafe358b67e7685f12759ab6c13791713c47aa54e",
-      "bcsc-s02-rq034": "ef0a1039f2656a9e85006e163cf8ef45de6804d7cc66398c30c534c9a770a285",
-      "bcsc-s02-rq035": "71b9f66c02bd1fe7606b062cf67f3ccf3f96c7596cba77c7bb332a9d0f6cd4b0",
+      "bcsc-s02-rq033": "11a3dc66179324929f652dfce362a8749b234da12dd12491f260646fb755f19f",
+      "bcsc-s02-rq034": "5dc5d1eee011ee5b87a2909d12dd12b77041b0f1e0dc95acaee14feadd58d08c",
+      "bcsc-s02-rq035": "e8cd0a73acb64e965a33283beb151661016d7c0bc4d785e17e7ea80b141e1809",
       "bcsc-s02-rq036": "780e5cd592043cde888e58323e689d8c2cbd39ba143334c515621e1532898849",
       "bcsc-s02-rq037": "38c1fd59fbb296037bcaf361ff544be745c50a1a0ffd6772b47feff5bb68e6b6",
       "bcsc-s02-rq038": "225731a5dc1c6b30290739cf6e0f3b2c66e443c04ad1709ab9e827d3bee51283",

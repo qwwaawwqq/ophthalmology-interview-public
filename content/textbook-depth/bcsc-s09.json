@@ -8071,7 +8071,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "免疫球蛋白本身就是大型醣蛋白，在人體內可呈現三種層次的抗原性：（1）同種型（isotype）：區分 IgG、IgA、IgM 等重鏈恆定區類別，跨物種免疫（如把小鼠抗體打入人體）會引發強烈抗同種型反應；（2）同種異型（allotype）：同物種個體間恆定區基因多型性；（3）獨特型／獨特位（idiotype / idiotope）：位於可變區（V 區）的獨特抗原位點，即便全人源化單株抗體仍可能因可變區獨特位誘發抗獨特型抗藥物抗體（ADA）而喪失療效。",
+      "explanation": "抗體可變區上一個能被另一抗體辨識的獨特抗原決定位稱為 idiotope。這些決定位共同構成該抗體的獨特型（idiotype）。同種型（isotype）關乎免疫球蛋白類別，同種異型（allotype）則反映同物種個體間的遺傳差異。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -8101,7 +8101,7 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名非感染性全葡萄膜炎病患最初對某種靜脈輸注型「人鼠嵌合單株抗體（chimeric monoclonal antibody）」療效極佳，但治療數月後眼內發炎再度復燃並伴隨輸注反應，臨床懷疑體內產生抗藥物／抗獨特型抗體（anti-drug antibodies）加速藥物清除。下列哪一種藥物最符合此分子結構與免疫原性情境？",
+      "stem": "一名非感染性全葡萄膜炎病患最初對某種靜脈輸注型「人鼠嵌合單株抗體（chimeric monoclonal antibody）」療效極佳，但治療數月後眼內發炎再度復燃並伴隨輸注反應，臨床懷疑體內產生抗藥物抗體（anti-drug antibodies，可能包括抗獨特型抗體）加速藥物清除。下列哪一種藥物最符合此分子結構與免疫原性情境？",
       "options": [
         {
           "text": "Methotrexate",
@@ -8120,12 +8120,12 @@
         },
         {
           "text": "Infliximab",
-          "rationale": "英夫利昔單抗（infliximab，字尾 -ximab 即代表 chimeric monoclonal antibody）由約 25% 鼠源可變區（Fab V 區）與 75% 人源 IgG1 恆定區拼接而成；因其保留完整鼠源可變區，誘發人體產生人抗嵌合抗體（HACA / 抗藥物抗體）導致繼發性療效喪失與輸注反應的風險顯著高於全人源抗體（如 adalimumab，-mumab），臨床常合併低劑量 methotrexate 或 mycophenolate 減少抗藥抗體產生。",
+          "rationale": "Infliximab 保留鼠源可變區，符合本題的人鼠嵌合結構。治療後若出現抗藥物抗體，可能伴隨藥物濃度降低與輸注反應。",
           "whenTrue": "當非感染性葡萄膜炎使用人鼠嵌合型靜脈抗 TNF-α 單株抗體初期完全緩解、數月後卻發生繼發性失效或急性輸注過敏反應需評估抗藥物抗體時。"
         }
       ],
       "correctIndex": 3,
-      "explanation": "單株抗體生物製劑字尾直接揭示其人源化程度與免疫原性風險：`-omab` 為純鼠源、`-ximab`（如 infliximab、rituximab）為人鼠嵌合抗體、`-zumab`（如 tocilizumab、bevacizumab）為人源化抗體、`-umab`（如 adalimumab）為全人源抗體。Infliximab 因含鼠源可變區最典型會誘發抗藥物抗體；惟臨床遇療效減退時，除抗藥抗體外仍須一併檢視給藥依從性、劑量間隔與潛伏續發感染。",
+      "explanation": "Infliximab 是以鼠源可變區與人源恆定區組成的抗 TNF-α 嵌合抗體。抗藥物抗體可能增加清除、削弱藥效，也可能與輸注反應相關。遇到療效下降還要檢查給藥間隔、劑量及感染等因素。舊命名中的 -ximab 可作為辨識這個藥物的線索，無法單憑抗體名稱估計個別免疫原性。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -8434,7 +8434,7 @@
         },
         {
           "text": "Recurrent",
-          "rationale": "依 SUN 工作組標準定義，復發性（recurrent）專指「多次發作之間，在完全停用所有治療藥物（off treatment）狀態下，夾有至少 ≥3 個月（≥90 天）無活動發炎之緩解期（inactivity without treatment for ≥3 months）」；本例停藥安靜達半年（6 個月 ≥ 3 個月）後再發，完全吻合 recurrent 定義。",
+          "rationale": "兩次發作間停用眼炎治療且維持無活動至少 3 個月，符合復發型。此人停藥後安靜 6 個月再發。",
           "whenTrue": "當葡萄膜炎在完全停用抗發炎藥物後維持至少 3 個月以上無發炎活動，其後再次爆發新一波活動性發炎時。"
         },
         {
@@ -8449,7 +8449,7 @@
         }
       ],
       "correctIndex": 1,
-      "explanation": "SUN（Standardization of Uveitis Nomenclature）分類嚴格區分三個時間維度，考試極常混淆：（1）起病（Onset）：sudden（突發）vs insidious（隱匿）；（2）持續時間（Duration）：limited（≤3 個月）vs persistent（>3 個月）；（3）病程（Course）：acute（突發且有限期）、recurrent（停藥後無活動 ≥3 個月再發）、chronic（持續發炎且停藥後 <3 個月內即復燃）。務必注意評定「緩解（remission / inactivity）」時必須標明「已完全停藥（without treatment）」！",
+      "explanation": "SUN 以發作之間停用眼炎治療後仍無活動至少 3 個月，界定復發型病程（recurrent）。本例間隔 6 個月。持續發炎且停藥後未滿 3 個月便復燃屬慢性病程。用藥中也可能達到無活動（inactive），緩解（remission）則要求停用眼炎治療後至少 3 個月仍無活動。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -8479,12 +8479,12 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名雙側中間葡萄膜炎（pars planitis）合併頑固性黃斑水腫的 32 歲女性，神經內科已由腦部 MRI 與臨床病史確診合併「多發性硬化症（multiple sclerosis, MS）」。團隊正在評估 adalimumab、methylprednisolone、rituximab 與 interferon 等全身治療選項；其中哪一種藥物因可能誘發或顯著惡化中樞神經脫髓鞘病變而最應嚴格避免？",
+      "stem": "一名雙側中間葡萄膜炎合併頑固性黃斑水腫的 32 歲女性，神經內科已由腦部 MRI 與臨床病史確診合併「多發性硬化症（multiple sclerosis, MS）」。團隊正在評估 adalimumab、methylprednisolone、rituximab 與 interferon β 等全身治療選項；其中哪一種藥物因可能誘發或顯著惡化中樞神經脫髓鞘病變而原則上應優先避免？",
       "options": [
         {
           "text": "Adalimumab",
-          "rationale": "阿達木單抗（adalimumab）與 infliximab 等抗腫瘤壞死因子 α（anti-TNF-α）生物製劑雖為非感染性中間／後／全葡萄膜炎極強效的節省類固醇標靶藥，但已知會誘發新發視神經炎與中樞神經脫髓鞘、或使既有 MS 急性惡化，因此確診多發性硬化症或有明確脫髓鞘病史是所有 anti-TNF-α 製劑的絕對／重大禁忌！",
-          "whenTrue": "當葡萄膜炎病患合併多發性硬化症（MS）、視神經炎或脫髓鞘家族／個人病史，需篩選出因會惡化脫髓鞘而禁止使用的抗 TNF-α 藥物類別時。"
+          "rationale": "Adalimumab 抑制 TNF-α。這類藥物曾有新發或加重中樞脫髓鞘病變的報告，對已確診多發性硬化症者通常優先考慮其他方案。",
+          "whenTrue": "已知有多發性硬化症等脫髓鞘疾病，評估眼炎用藥時需特別辨識抗 TNF-α 藥物的風險。"
         },
         {
           "text": "Methylprednisolone",
@@ -8497,13 +8497,13 @@
           "whenTrue": "當病患同時罹患多發性硬化症與難治性中間葡萄膜炎，或罹患 ANCA 相關壞死性鞏膜炎需選擇安全有效之抗 CD20 B 細胞標靶治療時。"
         },
         {
-          "text": "Interferon方案",
-          "rationale": "干擾素 β（interferon beta）為傳統治療多發性硬化症的疾病修飾藥物，干擾素 α 亦曾用於特定難治眼炎，兩者皆不屬於會引發典型 anti-TNF-α 脫髓鞘惡化效應的禁忌類別。",
+          "text": "Interferon β",
+          "rationale": "Interferon β 是部分復發型多發性硬化症的疾病修飾治療選項，與抗 TNF-α 藥物不同。",
           "whenTrue": "當神經內科與眼科跨科協調特定干擾素免疫調節方案（同時留意憂鬱、血球減少與少見視網膜棉絮斑血管病變副作用）時。"
         }
       ],
       "correctIndex": 0,
-      "explanation": "中間葡萄膜炎（pars planitis）與多發性硬化症（MS）具有高度臨床共病重疊（尤其伴隨視網膜靜脈周圍鞘膜炎 Rucker sign 與 HLA-DR15 者）。因此在對任何中間葡萄膜炎病患開立 adalimumab 或 infliximab 等抗 TNF-α 生物製劑前，除了必查潛伏結核（IGRA/TST＋CXR）與 B/C 型肝炎外，務必詳細詢問肢體麻木無力、Lhermitte 徵象或視神經炎病史，有神經疑慮時先做腦部 MRI 排除 MS，改選 mycophenolate mofetil、methotrexate 或抗 CD20 療法。",
+      "explanation": "本例為多發性硬化症相關中間葡萄膜炎。依 SUN 分類，無相關感染或全身性疾病且有雪球或雪堤等表現的特發性中間葡萄膜炎，才稱為 pars planitis。合併多發性硬化症時，抗 TNF-α 治療可能使脫髓鞘惡化，宜由眼科與神經科共同選擇其他抗炎方案。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -8587,7 +8587,7 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "臨床面對鞏膜炎（scleritis）病患時，必須同步將眼睛視為全身免疫血管疾病的警訊窗口。比較下列四種鞏膜炎臨床亞型，哪一種最具局部眼球穿孔破壞力，且與危及生命的全身系統性壞死性血管炎（如 GPA、顯微多血管炎或重度類風濕血管炎）關聯與死亡風險最高？",
+      "stem": "比較下列四種鞏膜炎亞型，哪一種對局部眼球組織破壞最嚴重，尤其需警覺合併危及生命的全身性壞死性血管炎？",
       "options": [
         {
           "text": "Nodular scleritis",
@@ -8611,7 +8611,7 @@
         }
       ],
       "correctIndex": 2,
-      "explanation": "Watson 與 Hayreh 鞏膜炎分類直接對應預後階梯：瀰漫性與結節性前鞏膜炎在排除感染後常可先由口服 NSAIDs 起步；但一旦見到「鞏膜表面無血管區（avascular patch）」或鞏膜變薄溶解之**壞死性鞏膜炎**，口服 NSAID 絕對不足，在排除手術後／外傷後感染性鞏膜炎（如 *Pseudomonas*、真菌、*Nocardia*）後，必須立即啟動高劑量全身皮質類固醇聯合 cyclophosphamide 或 rituximab 等強效全身免疫抑制，並會診風濕免疫與腎臟胸腔科搶救潛在全身血管炎。",
+      "explanation": "壞死性鞏膜炎可造成無血管區、鞏膜融解與穿孔。應緊急評估感染及全身性血管炎，特別注意眼部手術或外傷史。若屬非感染性，需由眼科及風濕免疫科依威脅程度和全身病因規劃全身抗炎及免疫抑制治療。歷史研究的死亡率會受治療年代與共病影響。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -8665,7 +8665,7 @@
         }
       ],
       "correctIndex": 1,
-      "explanation": "決定 JIA 病童慢性無症狀前葡萄膜炎風險與篩檢密度的四大支柱為：**（1）JIA 亞型**（少關節型與 RF 陰性多關節型最高；全身型與 RF 陽性多關節型最低）、**（2）ANA 狀態**（ANA 陽性顯著升高風險）、**（3）關節炎起病年齡**（≤6 歲高於 >6 歲）、**（4）關節炎發病後年數**（前 4 年內最高，滿 4 年與 7 年後遞減）。絕不可依賴有無紅眼決定是否篩檢！",
+      "explanation": "少關節型或 RF 陰性多關節型等 JIA 亞型，若 ANA 陽性、關節炎發病未滿 7 歲且病程不超過 4 年，屬慢性前葡萄膜炎高風險群。即使沒有紅眼、疼痛或畏光，仍應規律接受裂隙燈檢查。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -8695,17 +8695,17 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名 15 歲青少年因雙眼急性非肉芽腫性前葡萄膜炎合併全身倦怠、微燒與輕度體重減輕就診；抽血發現血清肌酸酐（creatinine）升高，尿液檢查顯示無菌性白血球尿與「尿液 β2-微球蛋白（urinary β2-microglobulin）」顯著飆高，排除藥物感染與類肉瘤病後確立為腎小管間質性腎炎合併葡萄膜炎（TINU）症候群。最合理的治療方向為何？",
+      "stem": "一名 15 歲青少年因雙眼急性非肉芽腫性前葡萄膜炎合併全身倦怠、微燒與輕度體重減輕就診；抽血發現血清肌酸酐（creatinine）升高，尿液檢查顯示無菌性白血球尿與「尿液 β2-微球蛋白（urinary β2-microglobulin）」顯著飆高，排除藥物引起的腎炎、感染與類肉瘤病等其他病因後確立為腎小管間質性腎炎合併葡萄膜炎（TINU）症候群。最合理的治療方向為何？",
       "options": [
         {
-          "text": "全身類固醇並視病程加合適IMT",
-          "rationale": "TINU 症候群同時侵犯腎臟間質與雙眼葡萄膜：雖然部分急性間質性腎炎具自限傾向，但為加速腎功能恢復、預防永久腎間質纖維化並壓制常轉為慢性復發的雙側葡萄膜炎，標準處置為與腎臟科共同給予全身口服皮質類固醇，若眼炎或腎炎反覆復發／類固醇依賴則及早加入 mycophenolate mofetil、methotrexate 或 azathioprine 等節省類固醇 IMT（並輔以局部類固醇與散瞳劑護眼）。",
+          "text": "與腎科評估全身類固醇，眼部抗炎並視病程加入免疫調節治療",
+          "rationale": "本例肌酸酐升高，需腎科共同評估腎功能及全身類固醇適應症。前葡萄膜炎通常需局部抗炎，病程遷延、復發或類固醇依賴者再考慮免疫調節治療。",
           "whenTrue": "當患者出現雙側前葡萄膜炎合併血清肌酸酐上升與尿液 β2-微球蛋白顯著升高確診 TINU 症候群，需同步保護腎臟功能與長期控制易復發眼炎時。"
         },
         {
           "text": "只用局部類固醇且不評腎",
           "rationale": "只點局部類固醇藥水完全無法到達腎臟皮質與髓質間質，忽視急性腎小管間質性腎炎而不與腎臟科合作全身治療，可能放任腎功能惡化甚至留下慢性腎病變。",
-          "whenTrue": "絕不適用於合併活動性腎功能異常之新診斷 TINU；僅在腎臟科已確認全身腎炎完全痊癒穩定、日後單純眼部出現極輕微短暫前房閃動時才可能單調局部藥水。"
+          "whenTrue": "腎炎經腎科評估且穩定時，輕度眼炎可能只需局部治療，但仍須追蹤腎功能。"
         },
         {
           "text": "直接抗TB四藥",
@@ -8719,7 +8719,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "TINU（Tubulointerstitial Nephritis and Uveitis syndrome）好發於兒童與年輕女性，且雙側突發前葡萄膜炎可與腎炎「同時出現、先於腎炎或晚於腎炎數月出現」！由於一般常規尿液試紙對輕度腎小管損傷可能漏診，**血清肌酸酐（creatinine）＋尿液 β2-微球蛋白（urinary β2-microglobulin，反映近端腎小管重吸收功能受損的高敏感指標）**是篩查年輕雙側特發性前炎最關鍵的實驗室組合；鑑別診斷務必先排除同樣會同時侵犯腎臟與眼睛的類肉瘤病（sarcoidosis）、乾燥症、SLE 與 GPA。",
+      "explanation": "TINU 的腎炎與眼炎可能不同步。治療時應同步評估腎功能與眼內發炎程度，針對前葡萄膜炎給予局部治療，並與腎科評估全身類固醇。眼炎若遷延或反覆，可能需要節省類固醇的免疫調節治療。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -8807,8 +8807,8 @@
       "options": [
         {
           "text": "每12個月",
-          "rationale": "每 12 個月才檢查一次僅適用於全身型 JIA、RF 陽性多關節型或關節炎發病已超過 7 年以上的極低風險群；若對發病僅 2 年的 4 歲起病 ANA 陽性少關節型高危童拉長至一年一檢，一旦中間發病將累積嚴重不可逆角膜鈣化、白內障與青光眼。",
-          "whenTrue": "當病童屬於全身型 JIA、RF 陽性多關節型，或高風險亞型但關節炎發病已超過 7 年以上且從未發病而降階至低風險追蹤頻率時。"
+          "rationale": "每年一次可見於部分低風險篩檢計畫，對此高風險幼童間隔過長。",
+          "whenTrue": "如全身型或 RF 陽性多關節型 JIA，經個別評估為低風險且未發生眼炎時。"
         },
         {
           "text": "只在出現紅眼時",
@@ -8817,17 +8817,17 @@
         },
         {
           "text": "每3個月",
-          "rationale": "本病童同時符合全部四項最高風險條件：① 少關節型 JIA、② ANA 陽性、③ 關節炎起病年齡 ≤6 歲（4 歲起病）、④ 關節炎發病後病程 ≤4 年（現 6 歲，病程 2 年）；依本卷篩檢表，此「最高風險組（high-risk）」必須嚴格執行「每 3 個月一次」主動細隙燈篩檢。",
-          "whenTrue": "當少關節型或 RF 陰性多關節型 JIA 病童同時具備 ANA 陽性、起病年齡 ≤6 歲且距離關節炎發病尚在 4 年以內之最高風險期程時。"
+          "rationale": "少關節型、ANA 陽性、未滿 7 歲起病且病程不超過 4 年，符合建議每 3 個月篩檢的高風險條件。",
+          "whenTrue": "未發生眼炎且符合上述高風險條件時。"
         },
         {
           "text": "每6個月",
-          "rationale": "每 6 個月篩檢一次適用於中度風險分層（例如少關節型 ANA 陽性 ≤6 歲起病但病程已滿 4–7 年而未發病者，或 >6 歲起病／ANA 陰性之部分前 4 年組合），對本例病程僅 2 年的最高危幼童間隔過長。",
-          "whenTrue": "當原本最高風險之 JIA 病童關節炎病程已順利跨入第 4 至第 7 年仍未發病，或屬於 >6 歲起病／ANA 陰性之中度風險分層時。"
+          "rationale": "每半年可用於部分中等風險組。本例病程僅兩年且符合高風險條件，需更密集篩檢。",
+          "whenTrue": "例如原高風險者病程超過 4 年且無眼炎，由眼科評估後調整為每半年篩檢。"
         }
       ],
       "correctIndex": 2,
-      "explanation": "熟記本卷 JIA（少關節型／RF 陰性多關節型／乾癬性／未分化關節炎）裂隙燈篩檢頻率三階梯：\n- **每 3 個月（最高風險）**：ANA(+) ＋ 起病年齡 ≤6 歲 ＋ 病程 ≤4 年！\n- **每 6 個月（中風險）**：① 上述最高危組病程進入 4–7 年；② ANA(+) ＋ 起病 >6 歲 ＋ 病程 ≤4 年；③ ANA(−) ＋ 起病 ≤6 歲 ＋ 病程 ≤4 年。\n- **每 12 個月（低風險）**：其餘較晚起病／ANA(−) 滿 4 年後、所有滿 7 年以上未發病者、RF(+) 多關節型與全身型 JIA。\n（註：一旦曾經確診發生過 JIA 葡萄膜炎，即脫離『未發病篩檢表』，改依活動度與減藥期程每數日、數週至 ≤3 個月密集個別監測！）",
+      "explanation": "本例為 ANA 陽性的少關節型 JIA，4 歲起病，病程 2 年，屬高風險組。依 ACR／AF 指引，少關節型、RF 陰性多關節型、乾癬性或未分化關節炎合併 ANA 陽性、起病未滿 7 歲且病程不超過 4 年，建議每 3 個月做裂隙燈篩檢。其他風險組依條件每 6–12 個月篩檢。已確診眼炎者按病情與治療調整追蹤。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -9073,7 +9073,7 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "依據 BCSC 2024–2025 本卷針對腎功能正常成人所列之水痘帶狀疱疹病毒急性視網膜壞死（VZV-related ARN）「高劑量口服抗病毒誘導治療選項」數值考點，本卷列出的是下列哪一個處方劑量與頻率？（註：請就本卷教材明列之口服誘導劑量作答；文獻另有其他口服方案，HIV 感染者適用的指引也不同，作答後於詳解說明。）",
+      "stem": "依 BCSC 2024–2025 第 9 冊卷末解析，針對免疫及腎功能正常成人的 VZV 相關急性視網膜壞死（ARN），下列哪個劑量是書中列舉的高劑量口服抗病毒誘導方案？本題只問該版教材的數值。",
       "options": [
         {
           "text": "Valganciclovir 900 mg口服每日2次",
@@ -9082,8 +9082,8 @@
         },
         {
           "text": "Valacyclovir 2 g口服每日3次",
-          "rationale": "由於水痘帶狀疱疹病毒（VZV）對 acyclovir 的半數抑制濃度（IC50）高於單純疱疹病毒，BCSC 2024–2025 本卷明列腎功能正常成人之 ARN 全身誘導可採靜脈 acyclovir 10 mg/kg 每 8 小時一次（10–14 天）或高劑量口服前驅藥「valacyclovir 2 g 口服每日 3 次（共 6 g/day）」以達成接近靜脈給藥的血清藥物暴露量（AUC；峰值與達峰速度仍不及靜脈給藥）（常合併玻璃體內 foscarnet 2.4 mg/0.1 mL 立即雙路夾擊）。",
-          "whenTrue": "在符合 BCSC 2024–2025 本卷所述腎功能正常、服藥依從性可靠且非重度 HIV 免疫不全禁忌之成人 VZV-ARN 教材考點情境下，選用高生體可用率口服誘導劑量時。"
+          "rationale": "本卷 VZV 相關 ARN 的高劑量口服選項是 valacyclovir 每次 2 g，每日 3 次。此高劑量須由醫師依臨床狀況評估，並監測腎功能。",
+          "whenTrue": "本題限定免疫與腎功能正常成人，詢問教材列出的高劑量口服選項。"
         },
         {
           "text": "Valacyclovir 1 g口服每日3次",
@@ -9092,12 +9092,12 @@
         },
         {
           "text": "Acyclovir 800 mg口服每日5次",
-          "rationale": "傳統口服 acyclovir 腸道生體可用率僅約 15%–20%，口服 800 mg 每日 5 次僅適用於一般單純眼部帶狀疱疹（HZO），完全無法在玻璃體腔建立足以遏止閃電般擴散之急性視網膜壞死（ARN）所需的殺病毒濃度！",
+          "rationale": "Acyclovir 800 mg 口服每日 5 次是帶狀疱疹的常見方案，與本卷列舉的 VZV 相關 ARN 高劑量口服誘導方案不同。",
           "whenTrue": "當無視網膜受累之單純急性帶狀疱疹（HZO）在無法取得 valacyclovir 或 famciclovir 時，採用傳統口服 acyclovir 標準每日 5 次方案時。"
         }
       ],
       "correctIndex": 1,
-      "explanation": "掌握 ARN 抗病毒劑量必須同時記住「教材原考點數值」與「臨床實證安全分界」：\n1. **BCSC 2024–2025 教材考點**：傳統標準為住院靜脈注射 **IV acyclovir 10 mg/kg 每 8 小時一次共 10–14 天**；因前驅藥 valacyclovir 口服生體可用率高，本卷對 VZV-ARN 列出高劑量口服誘導選項 **valacyclovir 2 g TID**（之後轉長期維持治療保護對側眼；文獻另有 valacyclovir 1 g TID、famciclovir 500 mg TID 等口服方案的病例系列），並強烈常規搭配**玻璃體內注射 foscarnet（2.4 mg/0.1 mL）或 ganciclovir** 在全身藥效達穩態前立即煞住視網膜壞死。\n2. **臨床更新提醒**：NIH 成人／青少年 HIV 伺機性感染指引明確建議 HIV 合併 ARN 成人應採 **IV acyclovir 10 mg/kg q8h** 誘導且「不建議以口服誘導取代靜脈治療」；所有高劑量 acyclovir / valacyclovir 均須充分水化並依腎絲球過濾率調整劑量以防結晶性急性腎損傷與神經毒性。",
+      "explanation": "本卷列出高劑量口服 valacyclovir 2 g 每日 3 次，亦列靜脈 acyclovir 誘導。口服方案有病例系列支持，實際選擇需緊急由眼科評估免疫狀態、腎功能、嚴重程度與局部治療需求。NIH 對 HIV 感染者的 VZV 相關 ARN 建議靜脈 acyclovir 誘導，不建議口服誘導。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -9137,7 +9137,7 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名曾赴美國西南部乾燥沙漠疫區（亞利桑那州／加州中央谷地）旅遊後發生播散性球孢子菌病（coccidioidomycosis）的患者會診眼科檢查。依據本卷所述，此真菌感染在眼部最常見的表現為何（其發生頻率甚至高於實質眼內葡萄膜受累）？",
+      "stem": "依本卷對球孢子菌病（coccidioidomycosis）的描述，下列哪種眼部表現比葡萄膜受累更常見？",
       "options": [
         {
           "text": "Phlyctenular或granulomatous conjunctivitis",
@@ -9259,8 +9259,8 @@
         },
         {
           "text": "Brain MRI並協調CNS感染評估",
-          "rationale": "在 AIDS 等重度細胞免疫不全宿主中，眼弓漿蟲症絕非像健康人般單純侷限於眼球的孤立再活化——高達顯著比例患者同時合併（或即將爆發）危及生命的「中樞神經系統腦弓漿蟲症（CNS / cerebral toxoplasmosis，典型表現多發性環狀顯影腦病灶 ring-enhancing lesions）」！因此即使當下尚無明顯神經學症狀，一旦在重度免疫低下 HIV 患者確診眼弓漿蟲症，必須立即安排顯影腦部磁振造影（contrast-enhanced Brain MRI）並與感染科／神經科協同處置（且在無有效抗弓漿蟲藥保護下嚴禁單給類固醇）！",
-          "whenTrue": "當晚期 HIV / AIDS 或重度免疫抑制病患確診活動性眼弓漿蟲症，需立即主動排查高共病率且致命之中樞神經腦弓漿蟲感染時。"
+          "rationale": "晚期 HIV 合併活動性眼弓漿蟲症可能同時侵犯中樞神經系統，缺乏頭痛或神經學症狀也應儘速安排神經影像評估，首選腦部 MRI。",
+          "whenTrue": "重度免疫不全者確診活動性眼弓漿蟲症，需排查腦部受累時。"
         },
         {
           "text": "Toxoplasma血清學配舊治療紀錄",
@@ -9269,7 +9269,7 @@
         }
       ],
       "correctIndex": 2,
-      "explanation": "比較「免疫健全 vs 重度免疫不全（AIDS）」之眼弓漿蟲症是臨床救命重點：（1）**免疫健全者**：典型呈現陳舊色素疤邊緣單一衛星病灶伴濃厚『霧中頭燈』玻璃體炎，不常合併腦膿瘍，不需常規排腦 MRI；（2）**AIDS / 重度免疫低下者**：常缺乏舊疤而表現雙側或多發廣泛壞死（極易模仿 CMV 或 ARN！）、玻璃體炎反而較輕，且**高度合併無症狀或早期中樞神經腦弓漿蟲症，強制立即安排顯影 Brain MRI**，治療完成急性期（pyrimethamine + sulfadiazine + folinic acid 或 TMP-SMX）後還必須持續維持二級預防直至 ART 重建免疫穩定！",
+      "explanation": "晚期 HIV 感染者的眼弓漿蟲症可表現為多發性壞死性病灶，未必合併舊疤。中樞感染可能尚無明顯症狀，宜同步會診感染科並儘速安排腦部 MRI。是否使用顯影劑及替代影像由臨床團隊按安全性與可行性評估。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -9299,21 +9299,21 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名 HIV 陽性成人因雙眼視力模糊就診，散瞳見雙側後極部呈現界線柔和、淡黃色大型深層視網膜鱗狀病灶（placoid lesions），伴隨輕中度玻璃體細胞與視盤充血，病原尚未確認。下列哪一組「血清學診斷檢驗＋確診後全身抗生素處方」最符合本卷與現行成人眼梅毒治療標準？",
+      "stem": "一名 HIV 陽性成人因雙眼視力模糊就診，散瞳見雙側後極部呈現界線柔和、淡黃色大型深層視網膜扁平斑塊狀病灶（placoid lesions），伴隨輕中度玻璃體細胞與視盤充血，病原尚未確認。下列哪一組「血清學診斷檢驗＋確診後全身抗生素處方」最符合本卷與現行成人眼梅毒治療標準？",
       "options": [
         {
           "text": "僅檢驗周邊血 CD4 T 淋巴球計數而不作梅毒螺旋體血清篩檢，並直接給予高劑量全身皮質類固醇（prednisone 1 mg/kg/day PO）治療",
-          "rationale": "雙側後極淡黃色鱗狀病灶（ASPPC）高度指向眼梅毒，在未排除梅毒等感染前貿然單給全身高劑量類固醇，會導致眼內梅毒螺旋體爆發性增殖、演變為全層壞死性視網膜炎與視神經萎縮失明！",
+          "rationale": "後極部大型淡黃色斑塊狀病灶伴玻璃體發炎提示眼梅毒。僅檢查 CD4 並單用全身類固醇可能使感染惡化，並延誤抗菌治療。",
           "whenTrue": "唯有在已徹底排除梅毒、結核、皰疹與真菌感染，或於足量靜脈青黴素已啟動覆蓋後為減輕 Jarisch-Herxheimer 反應與嚴重眼內發炎時才可審慎輔助使用。"
         },
         {
           "text": "Treponemal+RPR；眼梅毒確認後aqueous penicillin G 18–24 million units/day IV，10–14天",
-          "rationale": "懷疑眼梅毒時標準檢驗必須同時涵蓋「特異性螺旋體抗體（treponemal test：FTA-ABS / TP-PA / CIA，終生陽性防漏診晚期梅毒）＋非特異性脂質效價檢驗（nontreponemal test：RPR 或 VDRL，定量活動度並作為療效下降 4 倍之追蹤指標）」；一旦確診眼梅毒（包含此典型急性梅毒性後極鱗狀脈絡膜視網膜炎 ASPPC），無論腦脊髓液（CSF）結果正常與否，一律比照神經梅毒標準給予「靜脈注射水溶性結晶青黴素 G（aqueous crystalline penicillin G）每日 1,800 萬至 2,400 萬單位（分次每 4 小時 300–400 萬單位或連續靜脈輸注），療程 10–14 天」！",
-          "whenTrue": "當雙側後極淡黃色鱗狀病灶（ASPPC）或任何葡萄膜炎疑似眼梅毒（尤其合併 HIV），執行雙重梅毒血清學確診並啟動等同神經梅毒層級之靜脈水溶性青黴素 G 標準療程時。"
+          "rationale": "應結合螺旋體試驗與定量 RPR 或 VDRL 判讀。螺旋體試驗治療後常持續陽性，不能單獨判定活動度。眼梅毒按神經梅毒療程處理，即使腦脊髓液正常亦然。",
+          "whenTrue": "當後極部淡黃色斑塊狀病灶或其他葡萄膜炎表現提示眼梅毒時，應合併判讀血清學與眼科所見，確認後按神經梅毒療程治療。"
         },
         {
-          "text": "僅檢驗周邊血 CD4 T 淋巴球計數與 HIV 病毒負荷量，將後極鱗狀病灶視為單純 HIV 視網膜微血管病變而僅啟動抗反轉錄病毒治療（ART 方案）",
-          "rationale": "無感染性HIV微血管病變僅表現零星棉絮斑與小視網膜出血，絕不會形成雙側後極大型淡黃色外層視網膜鱗狀斑塊與玻璃體炎；只抽 CD4 並單給抗反轉錄病毒藥（ART）會完全漏掉隨時致盲的眼梅毒與神經梅毒。",
+          "text": "僅檢驗周邊血 CD4 T 淋巴球計數與 HIV 病毒負荷量，將後極斑塊狀病灶視為單純 HIV 視網膜微血管病變而僅啟動抗反轉錄病毒治療（ART 方案）",
+          "rationale": "HIV 相關視網膜微血管病變可出現棉絮斑與出血。大型淡黃色後極斑塊伴玻璃體炎應另查眼梅毒等感染，單靠 HIV 病毒量和 CD4 計數不足以鑑別。",
           "whenTrue": "當晚期 HIV 患者僅見無症狀視網膜神經纖維層零星棉絮斑、玻璃體清澈且已排除 CMV／梅毒／弓漿蟲等伺機性感染之單純 HIV 視網膜微血管病變時。"
         },
         {
@@ -9323,7 +9323,7 @@
         }
       ],
       "correctIndex": 1,
-      "explanation": "眼梅毒（ocular syphilis）三大鐵律考試必考：\n1. **招牌病灶**：急性梅毒性後極鱗狀脈絡膜視網膜炎（ASPPC）——後極淡黃色深層斑塊，OCT 見外層視網膜橢圓體帶（EZ）局灶消失與 RPE 表面高反射結節顆粒，給予青黴素後解剖與視力常戲劇性完全恢復！\n2. **雙重血清學**：必須同時驗 **Treponemal（如 CIA/TP-PA/FTA-ABS）＋ Nontreponemal（RPR/VDRL）**（只驗 RPR 在晚期梅毒約三成偽陰性，或在極高價 HIV 眼梅毒因前帶現象 prozone phenomenon 偽陰性！），且所有眼梅毒必驗 HIV。\n3. **神經梅毒級靜脈療程**：一律給予 **IV aqueous crystalline penicillin G 18–24 million units/day 共 10–14 天**（絕對不能只打一針 IM benzathine penicillin 2.4 MU 放回家！）。",
+      "explanation": "後極淡黃扁平斑塊提示眼梅毒。血清學應結合螺旋體試驗與非螺旋體試驗，並參照病史及眼科檢查。依 CDC 成人首選方案，水溶性結晶青黴素 G 每日總量 1,800–2,400 萬單位，分每 4 小時靜脈給藥或連續輸注，共 10–14 天。單次肌注長效青黴素 G 不足以治療眼梅毒。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -9426,22 +9426,22 @@
         },
         {
           "text": "無論有無玻璃體炎皆立即施行平坦部玻璃體切除術（PPV）合併玻璃體內抗真菌注射",
-          "rationale": "在病灶僅侷限於周邊脈絡膜視網膜層、完全無玻璃體混濁發炎（no vitritis）且未威脅黃斑部時，立即施行平部玻璃體切除術（PPV）合併眼內注射屬於過度侵入處置，並無額外臨床獲益。",
-          "whenTrue": "當念珠菌病灶已突破內界膜進入玻璃體形成中重度玻璃體炎／珍珠串膿腫、直接威脅黃斑中心，或在適當全身抗真菌治療下仍持續惡化需外科清除菌量時。"
+          "rationale": "本例沒有玻璃體炎且未威脅黃斑，無須一律立即切除玻璃體。",
+          "whenTrue": "出現玻璃體炎時，除全身及眼內抗真菌治療，也應評估玻璃體切除。黃斑受累則應及時評估眼內注射。"
         },
         {
           "text": "單獨給予眼周長效儲存型類固醇（periocular depot steroid）注射",
-          "rationale": "對尚未受控的活動性真菌感染單獨給予眼周長效 depot 皮質類固醇，會徹底摧毀局部吞噬與免疫防線，使原本侷限的小型脈絡膜病灶迅速爆炸為全眼球壞死性真菌眼內炎！",
+          "rationale": "單獨注射眼周長效類固醇無法控制念珠菌血症及眼內感染，還可能使感染惡化。",
           "whenTrue": "在活動性真菌感染未受有效抗真菌藥完全壓制前，眼周長效 depot 類固醇屬絕對禁忌。"
         },
         {
-          "text": "可穿透眼內的全身口服voriconazole等適當抗真菌並密切眼底追蹤",
-          "rationale": "依據本卷與感染科指引之精準解剖分層：當念珠菌血症僅造成「無玻璃體炎且未威脅黃斑之孤立周邊脈絡膜視網膜炎（chorioretinitis without vitritis）」時，因為脈絡膜位於血視網膜屏障外側且血供極豐富，選用「具優異眼內／玻璃體穿透力的全身抗真菌藥（如口服 voriconazole 或對菌株敏感之高劑量 fluconazole；注意必須把穿透極差的 echinocandin 換成可入眼的 azole！）」配合拔除感染導管與每週數次密集散瞳眼底追蹤即可有效治癒；一旦追蹤發現病灶擴大、逼近黃斑或出現玻璃體炎，再立即追加玻璃體內抗真菌注射（voriconazole 或 amphotericin B）及評估 PPV。",
-          "whenTrue": "當念珠菌血症患者僅有遠離黃斑之周邊脈絡膜視網膜炎而無玻璃體炎、菌株對可穿透眼內之全身三唑類（如口服 voriconazole）敏感且能配合嚴密眼底複查時。"
+          "text": "依藥敏選用能穿透眼內的全身抗真菌藥物，處理感染來源並密切追蹤眼底",
+          "rationale": "本例病灶遠離黃斑且無玻璃體炎，適合全身抗真菌治療並密切追蹤。依 IDSA 指引，菌株敏感時可選 fluconazole 或 voriconazole。若用 voriconazole，指引列出先以靜脈給予負荷劑量，再以靜脈或口服續治。",
+          "whenTrue": "念珠菌脈絡膜視網膜炎侷限於周邊，無玻璃體炎且未威脅黃斑，能密切追蹤並及時調整治療時。"
         }
       ],
       "correctIndex": 3,
-      "explanation": "內源性念珠菌眼部感染的治療完全取決於**「是否跨越內界膜進入玻璃體（有無 vitritis）及是否威脅黃斑」**：\n- **第 1 層：單純周邊脈絡膜視網膜炎（無 vitritis、未威脅黃斑）** → 拔除感染中央導管 ＋ **具眼內高穿透力之全身抗真菌藥**（敏感菌株選口服／IV fluconazole 或口服 **voriconazole**；切記單純 echinocandin 如 micafungin/caspofungin 眼內穿透力極差，一旦發現眼底病灶必須換藥或加藥！）＋ 密集散瞳追蹤（療程至少 4–6 週且直至所有眼底病灶完全消退）。\n- **第 2 層：威脅黃斑或合併玻璃體炎（endophthalmitis with vitritis）** → 上述高穿透全身抗真菌藥 ＋ **立即玻璃體內注射 voriconazole（100 μg/0.1 mL）或 amphotericin B（5–10 μg/0.1 mL）**，若玻璃體混濁顯著或反應不佳則積極合併**平部玻璃體切除術（PPV）**。",
+      "explanation": "周邊念珠菌脈絡膜視網膜炎無玻璃體炎且未威脅黃斑時，依藥敏、全身狀態及眼內穿透性選擇全身抗真菌藥，並由眼科與感染科追蹤病灶及處理感染來源。若有黃斑受累或玻璃體炎，需評估合併玻璃體內抗真菌治療，玻璃體受累時也可考慮玻璃體切除。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -9485,7 +9485,7 @@
         },
         {
           "text": "Candida species",
-          "rationale": "念珠菌屬等真菌（Candida species，如 C. parapsilosis / C. albicans，或絲狀黴菌）是慢性遲發型白內障術後眼內炎極關鍵的另一大元兇：雖然 C. acnes 與真菌皆可於術後數週至數月表現慢性反覆眼炎，但一旦出現「實質灰白虹膜表面發炎腫塊、角鞏膜切口壞死性鞏膜炎／角膜炎浸潤，以及前玻璃體蓬鬆棉球／珍珠串樣混濁（fluffy balls / string-of-pearls）」時，強烈指向術後真菌性眼內炎！此時絕不能繼續點類固醇，必須抽樣培養／PCR 並給予玻璃體內＋全身抗真菌（如 voriconazole / amphotericin B），常須合併 PPV 甚至徹底移除人工水晶體與囊袋才能根除生物膜。",
+          "rationale": "念珠菌等真菌可引起慢性術後眼內炎。虹膜灰白結節、角鞏膜切口浸潤或壞死性鞏膜炎及玻璃體珍珠串樣混濁均支持真菌感染。應緊急採檢並啟動抗真菌治療，依受累範圍與病原評估玻璃體內用藥、全身治療、玻璃體切除及移除人工水晶體與囊袋的需要。避免單靠類固醇壓制發炎。已接受適當抗真菌治療者，是否輔以局部類固醇應由專科依病況判斷。",
           "whenTrue": "當白內障術後遲發慢性眼炎除了反覆發作外，額外浮現切口壞死性鞏膜炎、虹膜表面腫塊與玻璃體蓬鬆串珠團塊，需高度警覺外源性真菌術後眼內炎時。"
         },
         {
@@ -9495,7 +9495,7 @@
         }
       ],
       "correctIndex": 2,
-      "explanation": "慢性遲發型白內障術後眼內炎（chronic postoperative endophthalmitis，術後 >6 週發作）臨床必背三大病原鑑別：\n1. ***Cutibacterium acnes***（最常見）：厭氧革蘭氏陽性桿菌（培養需延長觀察至 **14 天**！），招牌為**「囊袋內白色菌斑（intracapsular white plaque）」**，常對類固醇暫時反應後復發；根治常需 PPV＋部分或全囊袋切除＋眼內 vancomycin。\n2. **真菌（*Candida parapsilosis*、*Aspergillus*、*Fusarium* 等）**：招牌為**「角鞏膜切口浸潤／壞死性鞏膜炎＋虹膜灰白腫塊結節＋前玻璃體蓬鬆棉球／珍珠串」**，點類固醇會急遽惡化！\n3. **凝固酶陰性葡萄球菌（CoNS，如 *S. epidermidis*）或非結核分枝桿菌**：低毒力亞急性反覆發炎。",
+      "explanation": "慢性遲發型白內障術後眼內炎（chronic postoperative endophthalmitis，術後 >6 週發作）臨床必背三大病原鑑別：\n1. ***Cutibacterium acnes***（最常見）：厭氧革蘭氏陽性桿菌（培養需延長觀察至 **14 天**！），招牌為**「囊袋內白色菌斑（intracapsular white plaque）」**，常對類固醇暫時反應後復發；根治常需 PPV＋部分或全囊袋切除＋眼內 vancomycin。\n2. **真菌（*Candida parapsilosis*、*Aspergillus*、*Fusarium* 等）**：招牌為**「角鞏膜切口浸潤／壞死性鞏膜炎＋虹膜灰白腫塊結節＋前玻璃體蓬鬆棉球／珍珠串」**，單用類固醇可能掩蓋病情或使感染惡化。\n3. **凝固酶陰性葡萄球菌（CoNS，如 *S. epidermidis*）或非結核分枝桿菌**：低毒力亞急性反覆發炎。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -9579,12 +9579,12 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名 66 歲病患因雙眼慢性玻璃體混濁與 RPE 下浸潤接受診斷性玻璃體切除術，細胞學確診為原發性玻璃體視網膜淋巴瘤（primary vitreoretinal lymphoma, VRL；瀰漫性大 B 細胞型）。病患表示自己完全沒有頭痛、記憶減退或肢體無力，不解為何醫師仍強制要求立即安排顯影腦部 MRI 與腰椎穿刺腦脊髓液分期。依據本卷所列之流行病學數據，原發性 VRL 病患同時或於後續病程中發生中樞神經系統淋巴瘤（CNS lymphoma）的概括比例屬於下列哪一個量級？",
+      "stem": "一名 66 歲患者經玻璃體細胞學確診原發性玻璃體視網膜淋巴瘤（VRL），目前沒有神經學症狀。依本卷所列概括數據，以 VRL 患者為分母，在確診時已有或後續發展出顱內淋巴瘤者約占多少？",
       "options": [
         {
           "text": "超過三分之二",
-          "rationale": "原發性玻璃體視網膜淋巴瘤（VRL）在分類上即隸屬於原發性中樞神經系統淋巴瘤（PCNSL）的眼部表現亞型；依據 BCSC 本卷明確記載，確診 VRL 的病患中有「超過三分之二（more than two-thirds，約 65%–90%）」在診斷當下已經合併或將在後續數月至數年內發展出腦實質／軟腦膜中樞神經系統淋巴瘤（這是決定患者生死存亡的最大死因）！因此無論有無神經學症狀，確診 VRL 當下與後續追蹤皆必須強制執行顯影腦部 MRI 與 CSF 細胞學分期，並交由神經腫瘤科主導全身／全中樞治療規劃。",
-          "whenTrue": "當向原發性玻璃體視網膜淋巴瘤（VRL）病患說明本卷所列同時或後續併發致命性中樞神經系統（CNS）淋巴瘤之群體關聯比例量級（>2/3），支持無症狀亦須強制腦部 MRI 與 CSF 分期時。"
+          "rationale": "本卷將 VRL 確診時已合併及後續新發的顱內疾病一起計算，比例超過三分之二。",
+          "whenTrue": "以 VRL 患者為分母，同時計入初診及後續顱內受累時。"
         },
         {
           "text": "少於十分之一",
@@ -9593,8 +9593,8 @@
         },
         {
           "text": "約三分之一",
-          "rationale": "「約三分之一」較接近反過來的統計方向——亦即『原發於腦部之 PCNSL 病患中約 15%–25% 合併眼內玻璃體視網膜受累』，但若從『已確診原發於眼內之 VRL 病患』出發，最終併發 CNS 淋巴瘤的比例遠高於三分之一而超過三分之二！",
-          "whenTrue": "切勿將『腦部 PCNSL 併發眼內受累比例（約 15%–25%）』與本題所問『眼部 VRL 最終併發腦部 CNS 淋巴瘤比例（>2/3）』方向顛倒混淆。"
+          "rationale": "三分之一低於本卷所列比例。原發中樞神經系統淋巴瘤患者的眼部受累比例使用不同分母。",
+          "whenTrue": "三分之一可作為母群中約每三人有一人的描述，不能套用於本題的顱內受累比例。"
         },
         {
           "text": "約二分之一",
@@ -9603,7 +9603,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "原發性玻璃體視網膜淋巴瘤（VRL）兩組必背不對稱數字千萬不可記反：\n1. **由眼看腦（Primary VRL → CNS lymphoma）**：**超過三分之二（>2/3，約 65%–90%）**會同時或日後發生腦部 CNS 淋巴瘤！因此每位 VRL 病患即使毫無神經症狀，都必須立即做**顯影 Brain MRI ＋ 腰椎穿刺 CSF 細胞學／流式細胞儀**並由神經腫瘤科協同治療。\n2. **由腦看眼（Primary CNS lymphoma → Ocular involvement）**：約 **15%–25%** 的原發腦淋巴瘤病患合併眼內受累，故所有新診斷腦部 PCNSL 患者也必須常規會診眼科做細隙燈與散瞳眼底檢查！\n3. **與原發葡萄膜淋巴瘤（Primary uveal lymphoma）區隔**：葡萄膜淋巴瘤長在脈絡膜基質（多為低惡性度 EMZL/MALT），玻璃體清澈且幾乎不侵犯 CNS。",
+      "explanation": "本卷指出，超過三分之二的 VRL 患者在確診時已有或日後發生顱內病變。即使沒有神經學症狀也應轉介神經腫瘤團隊分期，安排腦部 MRI，並在確認沒有禁忌且安全時評估腰椎穿刺與腦脊髓液檢查。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -10522,6 +10522,7 @@
     "authorSha256": "9f2b266c386d2fa9b809eba40c7f9ead94e787e72acfc0877ecd7b0bbc55f08e",
     "reviewedAt": "2026-11-01",
     "scope": "Independent source/clinical/numeric review of all 16 chapters (with studyGuides), 34 deepened units (with memoryAids, page-linked imageClues, and calculationChecks), and 36 question explanations against BCSC 2024–2025 BCSC-S09.",
+    "reviewerNotes": "2026-12-26　#226 由 AI 逐題盲答後核對本冊 36 題與 BCSC 2024–2025 原書，修訂 15 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。",
     "unitContentHashes": {
       "bcsc-s09-ch001-u01": "057681f0c39429c7207c6cbeaf506e43e54446cfe52fb39ab9f385c5487208a0",
       "bcsc-s09-ch001-u02": "90f223b46d02c69b6f834656536cc48d61dd65b85335b3354d07fa4464825a53",
@@ -10562,35 +10563,35 @@
       "bcsc-s09-rq001": "6d9aa929a66b41003974db9394e34c223e58797c7b4dd783faf522b0223e417a",
       "bcsc-s09-rq002": "163898295a82a88c57618cadb6d35b4ba2dc8ff36af9d54ea412bdc401889a45",
       "bcsc-s09-rq003": "a4c439b49fd196b2f982321f717208d84f4d76320d8081a3e347680a402b1cef",
-      "bcsc-s09-rq004": "9894de8c1a63f0256609d4925f08135cff1886564dd8fbfce6deb00a43b93ab0",
-      "bcsc-s09-rq005": "11ed32ca06b4f15477f8e260bac392fb826ae8ce28e9f2a021d6fd189d0b8b9f",
+      "bcsc-s09-rq004": "944d59fb7ee6afc32ecf56fdc44b0f4bb483889cebbdc922c87f4bec7454d7e3",
+      "bcsc-s09-rq005": "881a50f20331e6fb4b9e23d2d3d3770c806ba1556a05f646f9d1ef1c77bf94e2",
       "bcsc-s09-rq006": "43cf433adf979ce48da9120c43e789f559e5581eb38d559ca3a3aa005c684dd3",
       "bcsc-s09-rq007": "4eed47c56c5d235cc4f1974c65cf95eecc0f6c1602c5f0e9fcc64b1f64423915",
       "bcsc-s09-rq008": "f9eee120e257e36ebb86c57c5a0cabfaed0673e20c1065a1adf8b4c78d931818",
       "bcsc-s09-rq009": "2154c67f70608ba071b2773435c72052133bc3e04444023e1255a9daf91b5694",
       "bcsc-s09-rq010": "9b437454c8c26961c894c89e08d21c07477d27d24a17cb64ac6511e529d60e35",
-      "bcsc-s09-rq011": "45ed8ca38da03c62cc9a078385dea7367c651054a6c961e548bacb001dddff8b",
-      "bcsc-s09-rq012": "d3f1f7734626c7e54100882207e07914e2651e639bacef15d3ce17077eda4448",
+      "bcsc-s09-rq011": "46796b670fafb9f6c8afdd1ac8e8020da76ecfcd6ae88d87dc05e616aab8b860",
+      "bcsc-s09-rq012": "8e454109e3cdcdf93abf6770023656ce5c7d07914c01f936052d728aea8f086f",
       "bcsc-s09-rq013": "b3c8d1182c29d44d81ec7fdb12ac33f7f18d296adcabcfae3a46c7680f04f470",
-      "bcsc-s09-rq014": "d50df342380108a38c8827ae46c2c604d1b798cc0ba9c8e40cfc81f779892ebd",
-      "bcsc-s09-rq015": "0f8caa03715d19f1735063171b80a05563291aa43c4c0af22453f5fa474be217",
-      "bcsc-s09-rq016": "eefa2d60f7c4c5a9110d9fc17c6faa0dce079a163e55aa4a4778f0d4722ac35c",
+      "bcsc-s09-rq014": "1bb11afc1b3910060a3ce737d42e6fb0cbd08227f1ed05ce3ff9bef489c53eaf",
+      "bcsc-s09-rq015": "3255f4efe3c00ac40b1a55d3ee23d2c28b968c40a85beea9c656f08884bf51d9",
+      "bcsc-s09-rq016": "e60ed207087a54b8b1c434902d02c6476b1fc0c13f7bb8d8b6d4e3d2eea0a3d8",
       "bcsc-s09-rq017": "cbd9a2e176f91b35ee410e8752b1131ee9763fb4b4616d485388bec23a593be3",
-      "bcsc-s09-rq018": "d9d71293a5267caacf5fd2384f6b5deb17842238aeca3c0dd8f020f8229dfaf4",
+      "bcsc-s09-rq018": "a46a1a09fb5504415b2c7568c22c092b556ebc98a46a344f4fc5ff19181c1cb6",
       "bcsc-s09-rq019": "8bec5b32706a4b8ae1eb81b205a09cd836d09e8decd60c5163daa3b60aca1cf6",
       "bcsc-s09-rq020": "25e5c6040a7d24266abbdbc35b24247b0cbc64ea0d7cb97947960e75a420019d",
       "bcsc-s09-rq021": "a5f5cfd3ab1db8191f7acfb5fcb772330bd6cd12a2294368afb637f3e2a5e8be",
       "bcsc-s09-rq022": "b12b69b4cd8b74288d62eb2a6f26d9d60ac7d0f56be50ff5765bf94432057860",
-      "bcsc-s09-rq023": "b5b3cca98e9dc5025ac75c169cec079ab18e0d57cb209d1c28e3370f41562924",
-      "bcsc-s09-rq024": "45e5a510e70e9a297eeef4b077f11af3819379c0621c438f489dbc6053a62605",
+      "bcsc-s09-rq023": "aafdaa208e0721df6609e9eea57233e178b8804bb3de76535ae3527ed4dbb014",
+      "bcsc-s09-rq024": "8280985582d9c8942e8f2d242afbef2216ec9979f3b7072427e17e6da88c8d49",
       "bcsc-s09-rq025": "daefbb900e9861b0b6c4b9d0a60aedc98bedcdaae4dff5eeea51fbb6bf2edf65",
-      "bcsc-s09-rq026": "815257d6e974c19625ffb576925eba5260d510ccefe926e723462ce0ac69655c",
-      "bcsc-s09-rq027": "4bb992ab08809c262057825ef82f63d6ab05c0c7c8bd932b36a4c45261f682db",
+      "bcsc-s09-rq026": "206362a0595dfac6578156143b75f44d997008038a4ec97d873178da60622b55",
+      "bcsc-s09-rq027": "a6c95ded1579f48befeb768cb4de65a80b238bae8c662e1adec543424583e0f7",
       "bcsc-s09-rq028": "6a328ed26d9fd15274cf30beed3f07aa4712ebc2743a715b13da09deb1ddc6dc",
-      "bcsc-s09-rq029": "a00a110058611a8492367b41d8b1827de4e583231aa8cac53dd2fedf844d0ebf",
-      "bcsc-s09-rq030": "9c1fc49db7ac0275ad47e9343920cf94b0d2942907a3eec767b40404615bce3f",
+      "bcsc-s09-rq029": "a06e30ab7b9b0072cdde64e138c5f3cee34a0f12200c08b34aadd9b12e80fdbe",
+      "bcsc-s09-rq030": "3dc5a94abb6ebce8cfd7c3069b808b74d17dba80ab68a85b01f099636ca369e6",
       "bcsc-s09-rq031": "b14d57dca026e644aeecdc48f55aab4b06f45ac202b33230dd113b51305a6738",
-      "bcsc-s09-rq032": "7a904b1dc2a2266dc7efbe14fc7982911c903aba325d2123b464149b224b3d1c",
+      "bcsc-s09-rq032": "c89770bed6a2187ca85ccfaf34e8e5780afcbe7757c45ff8b77802368a17fde7",
       "bcsc-s09-rq033": "167e93a30482605e3d73e7a088451f3416024e5c2e77f5731ee6cac8a61f7ed3",
       "bcsc-s09-rq034": "a46f3aac6b0db6dce002d2b5813829b7bfcb35e4babdf893dcbe25f7df5c20d0",
       "bcsc-s09-rq035": "41f5eebb695ffc02ab76ff90f307272ab5960d6fedbbada5815130d3b3ed7106",

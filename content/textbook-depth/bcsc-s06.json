@@ -14992,7 +14992,7 @@
         }
       ],
       "correctIndex": 1,
-      "explanation": "Duane 後退症候群（Duane retraction syndrome, DRS）屬於先天性顱神經異常支配症（congenital cranial dysinnervation disorders, CCDDs）的核心代表，胚胎病機為腦橋第六對腦神經（外展神經）運動核或神經幹發育不全或缺如，導致原本該由外展神經支配的外直肌，改由第三對腦神經（動眼神經）下支的異常分支越界支配。當患者企圖往鼻側內轉時，動眼神經同時興奮內直肌與異常支配的外直肌（直接違反 Sherrington 交互神經支配定律！），兩條水平直肌像拔河一樣同時往後拉，把眼球拽進眼眶深處（globe retraction）並使上下眼瞼貼近導致瞼裂變窄。Huber 依據肌電圖與運動限制將 DRS 分為三型，記憶極簡單：**Type 1 缺外轉（配 ET，占近八成最常見，左眼與女性居多）· Type 2 缺內轉（配 XT，最罕見）· Type 3 內外轉雙缺**。無論哪一型，手術最高鐵律都是「絕對禁止在患眼施行直肌截除加強術（resection）」，否則會急劇惡化眼球後縮與垂直暴衝，一律改採直肌後退（如 Type 2 退外直肌、Type 1 退內直肌）或垂直直肌移位術。",
+      "explanation": "Duane 後退症候群的特徵是內轉時內、外直肌共同收縮，使眼球後縮及瞼裂變窄。Huber 第 1 型以外轉受限為主，第 2 型以內轉受限為主、常合併外斜視，第 3 型內轉及外轉均受限。此例符合第 2 型。是否手術及術式選擇還要考慮第一眼位偏斜、代償頭位、眼球後縮及垂直飄移。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -15184,21 +15184,21 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "依據本卷兒童眼球正視化（emmetropization）與屈光發育常模敘述，一名無症狀、眼位與視力發展完全正常的健康 3 歲幼童，在接受充分睫狀肌麻痺驗光（cycloplegic refraction）後，最常呈現下列哪一種生理性屈光範圍？",
+      "stem": "依 2024–2025 版 BCSC 第 6 卷書末第 19 題解析及第 14 章圖 14-2 的屈光發育示意圖，書中以健康、無症狀的 3 歲幼童為例，睫狀肌麻痺檢影的預期屈光度最接近哪個範圍？本題問該版教材的教學例。",
       "options": [
         {
-          "text": "大致plano或很少遠視",
-          "rationale": "完全零度（plano）或幾近無遠視的屈光狀態，在 3 歲幼童身上其實代表「遠視儲備（hyperopic reserve）過早耗盡」，反而是學齡期極高機率提早爆發近視（early-onset myopia）的臨床預警指標！",
-          "whenTrue": "兒童成長至約 8–10 歲以後逐步完成生理性正視化收斂至接近零度至輕微遠視（約 +0.50 至 +1.00 D）時。"
+          "text": "正視至輕度遠視（0 至 +1.00 D）",
+          "rationale": "這個範圍可見於部分健康幼童，較本版習題採用的教學值低。單一次驗光不足以預測個別兒童必然近視。",
+          "whenTrue": "個別受檢者實測為正視或輕度遠視時，仍須結合年齡、眼位及後續屈光變化判讀。"
         },
         {
           "text": "約+2至+3D遠視",
-          "rationale": "足月健康嬰幼兒出生至 2–3 歲期間普遍保有生理性中低度遠視，本卷明確指出健康無症狀 3 歲幼童經充分散瞳睫狀肌麻痺後，平均典型屈光狀態約落在「+2.00 D 至 +3.00 D 遠視」區間，藉豐沛調節力輕鬆看清遠近而不需配鏡。",
-          "whenTrue": "判讀 3 歲健康正位無弱視幼童之睫狀肌麻痺驗光結果，理解此生理性遠視儲備屬正常發育而不必過度開立眼鏡處方時（若合併調節性內斜視或顯著不等視則另當別論！）。"
+          "rationale": "本版解析以 +2.00 至 +3.00 D 為例說明 3 歲兒童可有生理性遠視。",
+          "whenTrue": "回答本版教材的近似值時。臨床配鏡另需評估視力、眼位及弱視風險。"
         },
         {
-          "text": "約0至−1D近視",
-          "rationale": "雖然少數足月新生兒在剛出生時可暫呈輕微近視，但隨生後角膜與晶狀體屈折力快速變平抵銷眼軸增長，3 歲健康幼兒平均絕非落在 0 至 -1.00 D 近視區間。",
+          "text": "輕度近視（−0.50 至 −1.00 D）",
+          "rationale": "這段負屈光度代表近視，與本版書末第 19 題描述的生理性遠視方向相反。",
           "whenTrue": "學齡兒童開始出現早期軸性近視偏移，需啟動戶外活動增加與近視控制追蹤時。"
         },
         {
@@ -15208,7 +15208,7 @@
         }
       ],
       "correctIndex": 1,
-      "explanation": "掌握兒童眼球從出生到青春期的「眼球尺寸與正視化（emmetropization）三軸協奏曲」是小兒驗光配鏡的根基：足月新生兒平均眼軸長僅約 16.5–17.0 mm（成人約 23.5–24.0 mm），之所以眼軸這麼短卻不會變成 +20.00 D 超高度遠視，是因為新生兒角膜極陡（約 51–52 D，生後半年至一年內迅速變平至約 43–44 D）且晶狀體極厚極凸（屈光力高達 34–40 D 以上，兒童期逐年變薄變平降至約 20 D）！這兩股變平減光效應精巧抵銷了生後前 2–3 年眼軸快速拉長（前兩年長約 4 mm）帶來的近視化推力。在充分點用 cyclopentolate 麻痺兒童強大睫狀肌調節後，健康嬰幼兒在 1–3 歲階段正常都帶有一筆「生理性遠視儲備」：本卷以約 +2.00 D 至 +3.00 D 描述，現代睫狀肌麻痺研究的 3 歲平均則約 +1.2 至 +1.4 D。理解這個常模有兩大實戰價值：第一，對眼位正位、雙眼對稱無弱視的 3 歲 +2.50 D 幼童，切勿當作病態亂開遠視眼鏡（反而阻礙自然正視化退化！）；第二，同樣是 +2.50 D 至 +3.50 D，若該童已出現「調節性內斜視」，則必須給予「全額散瞳遠視度數」配鏡拉正眼位！",
+      "explanation": "本版書末第 19 題解析採用約 +2.00 至 +3.00 D 的生理性遠視，第 14 章圖 14-2 的示意曲線也在相近位置。不同族群及驗光方法可得到不同的屈光分布，這個教學值不能視為所有 3 歲兒童的平均值、正常上下限或配鏡門檻。實際處方須合併判讀視力、雙眼屈光差、眼位、弱視風險及追蹤變化。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -15346,7 +15346,7 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名 1 歲幼兒患有先天性重度右眼上瞼下垂，下垂上瞼已遮蓋大半瞳孔視軸並迫使幼兒仰頭抬下巴視物；以拇指壓住患側眉毛阻斷額肌代償後，測得提上瞼肌收縮功能（levator excursion）極差（<=2 mm），裂隙燈確認角膜保護與 Bell 氏現象尚可接受。欲解除視軸遮蔽預防形覺剝奪性弱視，應優先選擇哪一種手術機轉？",
+      "stem": "一名 1 歲幼兒患有先天性重度右眼上瞼下垂，下垂上瞼已遮蓋大半瞳孔視軸並迫使幼兒仰頭抬下巴視物；以拇指壓住患側眉毛阻斷額肌代償後，測得提上瞼肌收縮功能（levator excursion）極差（<=2 mm），裂隙燈確認角膜保護與 Bell 氏現象尚可接受。欲解除視軸遮蔽預防形覺剝奪性弱視，依本卷的傳統選擇，應優先採用哪一種手術機轉？",
       "options": [
         {
           "text": "Blepharoplasty",
@@ -15360,17 +15360,17 @@
         },
         {
           "text": "Frontalis suspension",
-          "rationale": "當提上瞼肌本身嚴重發育不良（肌纖維被纖維與脂肪組織取代，提瞼功能 <=4 mm）時，必須捨棄失能的提瞼肌，改採「額肌懸吊術（frontalis suspension）」——利用矽膠管、PTFE 膨體聚四氟乙烯／縫線或自體闊筋膜將瞼板直接連結至額肌，借用挑眉力量提起上瞼讓出視軸！",
+          "rationale": "額肌懸吊將上瞼與額肌連結，適合此例提瞼肌功能極差且已有抬眉代償的幼兒。",
           "whenTrue": "先天性重度單純眼瞼下垂、BPES 小瞼裂症候群或第三對腦神經麻痺患者，提上瞼肌功能極差（<=4 mm）且遮擋瞳孔威脅剝奪性弱視時。"
         },
         {
           "text": "單純levator resection",
-          "rationale": "單純提上瞼肌截除縮短術（levator resection）仰賴提上瞼肌本身仍保有足夠的橫紋肌收縮彈性（一般要求提瞼肌功能 >4 mm）；若在提瞼肌功能僅 <=2 mm 的完全纖維化肌肉上硬做大截除，不僅矯正不足易迅速復發下垂，更會變成僵硬繃帶引發嚴重兔眼閉合不全與暴露性角膜潰瘍！",
+          "rationale": "一般提上瞼肌縮短術多用於仍有較佳提瞼功能者。特定病人可考慮改良術式，但本例依教材以額肌懸吊為優先。",
           "whenTrue": "先天性眼瞼下垂患童經壓眉實測提上瞼肌收縮行程尚屬輕中度保留（通常 >4 mm 至 >=5–8 mm 以上）時。"
         }
       ],
       "correctIndex": 2,
-      "explanation": "兒童先天性眼瞼下垂（congenital ptosis，最常見為單純肌源性提上瞼肌發育不良——橫紋肌纖維被無收縮力又無延展性的纖維脂肪組織取代，故向下看時患側上瞼反而降不下來呈現經典「下視眼瞼遲滯 lid lag on downgaze」！）的手術術式選擇，百分之百取決於**「以拇指壓住眉毛阻斷額肌代償後測得之提上瞼肌功能（levator function / excursion）」**：① 若提瞼肌功能極差（**<=4 mm**），肌肉本身已無動力可用，唯一標準正解即為**「額肌懸吊術（frontalis suspension）」**（<3–4 歲幼兒腿部尚未長夠自體闊筋膜 fascia lata，常先用矽膠條 silicone rod 等異體醫材早期懸吊搶救視軸防弱視，矽膠條具彈性利於眨眼閉合且日後可調整）；② 若提瞼肌功能尚可（**>4 mm**），則依下垂幅度選用**提上瞼肌截除術（levator resection）**；③ 若下垂極輕微且提瞼肌功能極佳（>=10 mm 且 phenylephrine 測試陽性），才考慮 Müller 肌結膜切除術。千萬記得：先天性上瞼下垂除了遮擋瞳孔造成剝奪性弱視外，下垂眼瞼壓迫角膜引發「高度順規散光導致屈光不等視性弱視」更常見，術前術後皆須散瞳驗光配鏡與遮蓋並嚴密潤滑保護角膜！",
+      "explanation": "此幼兒視軸已被遮擋，需及早處理弱視風險。提上瞼肌行程僅 2 mm 或更差，依本卷以額肌懸吊借用額肌力量抬高瞼緣最合適。術式與材料仍需評估額肌代償、閉瞼能力、Bell 現象及角膜暴露風險。術後仍應追蹤屈光、視力發育及角膜保護。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -15586,7 +15586,7 @@
         }
       ],
       "correctIndex": 2,
-      "explanation": "新生兒結膜炎（ophthalmia neonatorum，定義為生後首月內發病之結膜炎）雖強調不可僅憑發病天數取代微生物抹片培養，但經典發病時間窗結合臨床猛烈度仍是急診救眼的關鍵指南：**① 生後 <=24 小時：化學性（輕微自限）· ② 生後 2–5 天：淋病雙球菌（超急性濃膿、穿透完整角膜上皮急速穿孔！）· ③ 生後 5–14 天：砂眼披衣菌（最常見感染源，黏膿假膜伴間質肺炎風險）· ④ 生後 1–2 週：單純疱疹病毒 HSV（水泡、樹枝角膜炎伴致命腦炎播散風險）**。唯有**淋病雙球菌（Neisseria gonorrhoeae）**與白喉桿菌等極少數細菌能不靠角膜破皮、直接鑽穿完整角膜上皮層，在 24 小時內把新生兒角膜融穿！因此一旦在生後第 3 天見到噴泉般大量黃膿與角膜浸潤，必須立即做結膜刮片革蘭氏染色（找多形核白血球內革蘭氏陰性雙球菌）與巧克力培養基培養，但**絕對不等培養報告**即刻給予**全身靜脈或肌肉注射第三代頭孢菌素（cefotaxime 或無高膽紅素血症顧慮下單劑／療程 ceftriaxone；單靠局部抗生素眼藥水完全無法阻擋穿孔與敗血腦膜炎！）**，搭配每小時生理食鹽水沖洗排膿，並同步篩治砂眼披衣菌共感染及父母雙方性傳染病！",
+      "explanation": "出生數日後出現大量膿性分泌物、明顯結膜水腫與角膜潰瘍，應高度懷疑淋菌性眼炎。須緊急採檢並立即啟動全身抗生素治療，不應等待培養或只點局部眼藥。應由新生兒、感染及眼科團隊同步評估角膜及播散性感染，並檢查披衣菌共感染。選擇 ceftriaxone 前須確認早產、高膽紅素血症與靜脈含鈣製劑等安全限制，必要時依指引選用替代藥物。若已播散，療程不同。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -15674,7 +15674,7 @@
       "options": [
         {
           "text": "比較pupil大小及明暗變化",
-          "rationale": "仔細在亮室與暗室下比對雙眼瞳孔大小變化（pupillary size in light vs dark）：若右眼合併縮瞳（miosis），且「關暗燈後最初 5 秒內雙眼瞳孔大小差距（anisocoria）顯著擴大（患側擴張遲緩 dilation lag）」，即當場鎖定右側 Horner 症候群，在兒童後天新發病例中必須緊急排除頸胸腹部神經母細胞瘤（neuroblastoma）！",
+          "rationale": "右瞳偏小且暗處散大遲緩會提高右側 Horner 症候群的可能性，需進一步尋找交感神經路徑的病因。",
           "whenTrue": "面對任何兒童新發不明原因單側輕度上瞼下垂（伴或不伴下瞼微升 upside-down ptosis 與虹膜異色），在點散瞳藥破壞瞳孔原始狀態前優先完成明暗瞳孔動態測量時。"
         },
         {
@@ -15694,7 +15694,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "在兒科門診遇到「原本對稱、近期新發作（acquired）」的單側上瞼下垂，第一條保命守則是**絕對不能在還沒看瞳孔與眼球運動前就點散瞳藥水，更不能隨口當成先天性提瞼肌發育不良叫家屬等上小學再開刀**！床邊只需觀察「眼球運動」加「亮暗室雙眼瞳孔比對」即可瞬間鎖定三大神經肌肉急症：① 若下垂眼合併「散大瞳孔（亮處雙瞳差更大）」或上、下、內轉受限 → 鎖定**第三對腦神經（動眼神經）麻痺**；② 若下垂程度早輕晚重、持續往上看疲勞下沉或冰敷試驗改善 → 鎖定**兒童重症肌無力（juvenile myasthenia gravis）**；③ 若下垂幅度輕微（約 1–2 mm，因交感神經支配之 Müller 肌失能，且常伴隨下瞼板肌失能使下瞼微升之顛倒性下垂 upside-down ptosis），且合併**同側小瞳孔、關燈轉暗處最初數秒雙眼瞳孔差明顯變大（開大肌無力致散大遲滯 dilation lag）** → 當場確診 **Horner 症候群**（門診可用 apraclonidine 輔助測試，但切記 **<6 個月甚至 <1–2 歲嬰幼兒嚴禁點 apraclonidine／brimonidine 以免中樞呼吸抑制窒息**，嬰兒如需藥理測試僅能改用低濃度 cocaine！）。一旦兒童出現無產傷心胸手術史之新發 Horner 症候群，必須緊急安排**腦、頸、胸部至上腹部含顯影劑 MRI（加上尿液兒茶酚胺）**，徹底排除沿交感神經鏈生長的**神經母細胞瘤（neuroblastoma）**！",
+      "explanation": "先在明暗環境比較兩眼瞳孔，記錄暗處最初幾秒的擴大速度。輕度上瞼下垂伴同側縮瞳、暗處瞳徑差擴大或患側散大遲滯，支持 Horner 症候群。這些是重要線索，仍須尋找病因。後天新發且原因不明者需儘速安排小兒專科評估，依病史與檢查規劃交感神經路徑影像及神經母細胞瘤相關檢查。嬰幼兒的藥理試驗有全身副作用風險，應由專科判斷。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -15832,7 +15832,7 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名足月順產、生長發育完全健康的 2 個月大嬰兒，經兒科與眼科詳查確診為「單眼孤立性先天性白內障（isolated unilateral congenital cataract）」，對側眼完全清澈正常，無家族白內障史亦無小眼球以外之任何全身畸形或代謝異常線索。針對此患嬰，最符合實證效益的全身實驗室檢驗策略為何？",
+      "stem": "一名足月順產、生長發育完全健康的 2 個月大嬰兒，經兒科與眼科詳查確診為「單眼孤立性先天性白內障（isolated unilateral congenital cataract）」，對側眼完全清澈正常，無家族白內障史亦無小眼球、其他眼部或全身畸形及代謝異常線索。針對此患嬰，最符合實證效益的全身實驗室檢驗策略為何？",
       "options": [
         {
           "text": "先作尿胺基酸等代謝篩檢",
@@ -15886,11 +15886,11 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名因雙眼先天性視神經發育不全（optic nerve hypoplasia, ONH）伴眼球震顫的嬰兒接受腦部與腦下垂體高解析度磁振造影（MRI）。下列哪一項神經影像發現最直接對應「下視丘—腦下垂體內分泌激素缺乏（hypopituitarism）」的高風險警訊？",
+      "stem": "一名因雙眼先天性視神經發育不全（optic nerve hypoplasia, ONH）伴眼球震顫的嬰兒接受腦部與腦下垂體高解析度磁振造影（MRI）。下列哪一項最直接顯示腦下垂體先天發育異常，並提示「下視丘—腦下垂體內分泌激素缺乏（hypopituitarism）」的高風險警訊？",
       "options": [
         {
           "text": "Ectopic posterior pituitary bright spot",
-          "rationale": "腦下垂體後葉在 T1 加權 MRI 原應位於蝶鞍內呈高訊號亮點；若出現「腦下垂體後葉異位亮點（ectopic posterior pituitary bright spot）」或漏斗柄（infundibulum）變細缺如，為視神經發育不全合併腦下垂體前／後葉激素缺乏（高達 70%–80% 以上具內分泌異常！）最具預測力的結構影像標記。",
+          "rationale": "後葉高訊號亮點位於正常蝶鞍位置以外，提示下視丘與腦下垂體發育異常，需進一步檢查內分泌功能。",
           "whenTrue": "所有雙側（甚至單側）視神經發育不全嬰幼兒無論透明中隔是否缺如，皆須安排腦部／蝶鞍 MRI 並轉介小兒內分泌科篩檢生長激素、甲狀腺素、皮質醇（防壓力期腎上腺危象猝死！）與抗利尿激素時。"
         },
         {
@@ -15899,7 +15899,7 @@
           "whenTrue": "腦部偶發解剖變異（如透明中隔腔 cavum septi pellucidi 或雙層變異）但蝶鞍漏斗柄與後葉亮點完全正常、無視神經發育不全時。"
         },
         {
-          "text": "常見於特發性顱高壓之蛛網膜下腔疝入空蝶鞍表現（secondary empty sella）",
+          "text": "顱內壓升高相關的部分空蝶鞍（partial empty sella）",
           "rationale": "空蝶鞍（empty sella，蛛網膜下腔疝入蝶鞍壓扁腦下垂體）常見於慢性特發性顱內高壓（IIH）患者，並非先天性視神經發育不全嬰兒預測腦下垂體發育障礙之核心特異影像徵象。",
           "whenTrue": "青春期或肥胖病患因頭痛與雙側視乳頭水腫接受腦部 MRI，評估慢性特發性顱內高壓之次發影像佐證（含空蝶鞍、眼球後壁壓平、視神經鞘擴張與橫竇狹窄）時。"
         },
@@ -15910,7 +15910,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "視神經發育不全（optic nerve hypoplasia, ONH）是兒童先天性視力障礙的頭號常見原因之一，眼底典型見極小視盤外圍環繞黃白色鞏膜與色素上皮構成之 **「雙環徵（double-ring sign）」** 搭配視網膜血管扭曲。在全身安全層面，ONH 最致命的隱藏危機並非中線透明中隔缺如（過去狹義稱 de Morsier 症候群／視隔發育不良），而是 **下視丘—腦下垂體軸內分泌功能低下（hypopituitarism）**！高解析度腦部與蝶鞍 MRI 若顯示 **「腦下垂體後葉高訊號亮點異位（ectopic posterior pituitary bright spot，常停留在第三腦室底部正中隆起處）」、腦下垂體柄（infundibular stalk）纖細斷裂或腦下垂體前葉發育不良**，與生長激素缺乏、中樞性甲狀腺功能低下、促腎上腺皮質素（ACTH）缺乏及中樞性尿崩症高度相關。臨床必須牢記兩大鐵律：① **即使透明中隔完全存在、甚至僅單眼 ONH，仍可能合併嚴重腦下垂體激素缺乏**；② **ACTH／皮質醇缺乏患童在發燒感染或全身麻醉手術壓力下，可能突發致命性低血糖、休克與腎上腺危象猝死**，因此所有新診斷 ONH 嬰幼兒一律須常規接受腦部／腦下垂體 MRI 與小兒內分泌科完整荷爾蒙追蹤！",
+      "explanation": "視神經發育不全合併腦下垂體後葉異位亮點、漏斗柄異常或前葉發育不全時，要高度留意腦下垂體激素缺乏。即使 MRI 的腦下垂體與透明中隔外觀正常，也不能排除內分泌異常，應安排小兒內分泌評估及持續追蹤。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -16048,7 +16048,7 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名極低出生體重早產兒接受早產兒視網膜病變（ROP）散瞳篩檢，眼底確認為「第一區第三期病變，但後極部血管無明顯擴張扭曲（Zone I, stage 3 ROP without plus disease）」。若嚴格依據早期治療早產兒視網膜病變隨機試驗（ETROP trial）對「第一型高風險閾值前病變（Type 1 ROP）」之原始研究處置規範作答，應採取下列哪一項策略？",
+      "stem": "早產兒篩檢發現第一區第三期視網膜病變，沒有 plus disease。依 ETROP 研究衍生的臨床分類，此例屬於需及早介入的第 1 型病變。原 ETROP 試驗的早期治療組，主要採用下列哪種方式消融周邊無血管視網膜？",
       "options": [
         {
           "text": "BEAT-ROP試驗建立之玻璃體內注射Intravitreal anti-VEGF",
@@ -16057,7 +16057,7 @@
         },
         {
           "text": "Peripheral avascular retina laser",
-          "rationale": "根據 ETROP 里程碑研究定義，Zone I 只要出現「任何期別合併 plus disease（Zone I, any stage with plus）」或「第三期即使沒有 plus disease（Zone I, stage 3 without plus）」，即直接歸入「Type 1 ROP」！ETROP 原始方案規定一旦達 Type 1 ROP，須於 48–72 小時內對「周邊無血管視網膜全面施行間接眼底鏡雷射光凝固術（peripheral avascular retina laser photocoagulation）」，可顯著降低不良視力與視網膜結構脫離率。",
+          "rationale": "ETROP 早期治療組主要使用雷射消融周邊無血管視網膜，本例也符合研究衍生的第 1 型治療標準。",
           "whenTrue": "依 ETROP 標準判讀達 Type 1 ROP（含：① Zone I 任何期別伴 plus；② Zone I 第三期無 plus；③ Zone II 第二或第三期伴 plus），於屈光介質清澈可視下即刻安排周邊無血管視網膜融合性雷射光凝固治療時。"
         },
         {
@@ -16067,12 +16067,12 @@
         },
         {
           "text": "CRYO-ROP世代使用之經鞏膜周邊視網膜冷凍術（cryotherapy）",
-          "rationale": "經鞏膜冷凍治療（cryotherapy）雖在更早期的 CRYO-ROP 試驗證實對舊制閾值病變（threshold ROP）有效，但會造成嚴重眼瞼結膜水腫、鞏膜損傷、高比率高度近視與較差視力預後，在 ETROP 時代已被雙眼間接眼底鏡經瞳孔雷射光凝固術全面取代。",
-          "whenTrue": "僅在極罕見特殊歷史或緊急情境（無抗 VEGF 可用且重度角膜／水晶體／玻璃體混濁導致雷射光束完全無法穿透至周邊視網膜）下作為替代消融手段時。"
+          "rationale": "ETROP 有記錄使用冷凍治療，包括初次治療時的補充冷凍，但早期消融主要採用雷射。",
+          "whenTrue": "問及 CRYO-ROP 試驗的主要治療方式，或 ETROP 中部分病眼的補充消融手段時。"
         }
       ],
       "correctIndex": 1,
-      "explanation": "早產兒視網膜病變（ROP）的治療門檻由 **ETROP（Early Treatment for Retinopathy of Prematurity）隨機臨床試驗** 奠定核心分水嶺——證明在傳統 CRYO-ROP「閾值期（threshold）」之前，提早於高風險閾值前期即介入消融周邊缺血無血管視網膜，能將不良視覺結果自 19.8% 顯著降至 14.3%、不良眼底結構結果自 15.6% 腰斬至 9.0%！必背 **ETROP Type 1 vs Type 2 ROP 精準定義**：\n- **Type 1 ROP（必須在 48–72 小時內治療！）**：① **Zone I，任何期別（stage 1/2/3）＋ 有 plus disease**；② **Zone I，stage 3（即使沒有 plus disease！）**——正是本題考點！；③ **Zone II，stage 2 或 stage 3 ＋ 有 plus disease**。\n- **Type 2 ROP（嚴密追蹤觀察，轉為 Type 1 才治療）**：① **Zone I，stage 1 或 stage 2 ＋ 無 plus disease**；② **Zone II，stage 3 ＋ 無 plus disease**。\n在原始 ETROP 試驗架構中，Type 1 ROP 的標準治療為對**周邊整個無血管視網膜（avascular retina）施行近融合性間接眼底鏡雷射光凝固術（laser photocoagulation）**，藉消除缺氧視網膜分泌過量 VEGF 來促使嵴上新生血管退行。至於後續 BEAT-ROP 與 RAINBOW 試驗引入的玻璃體內抗 VEGF 注射，雖已成為當代 Zone I Type 1 ROP 與侵襲性 ROP（A-ROP）的重要首選利器，但作答時若題幹明確限定「依 ETROP 原試驗 Type 1 策略」，唯一正確答案即為**周邊無血管視網膜雷射光凝固術**。",
+      "explanation": "第一區第三期即使沒有 plus disease，也符合第 1 型 ROP，需儘速安排治療。ETROP 比較高風險閾值前病變早期消融與傳統處置，主要採用周邊無血管視網膜雷射光凝，部分眼另有冷凍治療。試驗並未比較雷射與玻璃體內抗 VEGF 注射。現今第一區病變的治療選擇仍須由專科評估。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -16264,7 +16264,7 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名 9 歲學童被彈力球擊中右眼導致外傷性前房出血（traumatic hyphema，血塊高度占前房約四分之一），初診視力與眼壓尚穩定並開始配戴硬式眼罩、抬高床頭與點用睫狀肌麻痺劑及局部類固醇。向家長衛教「為何受傷後第一週內必須極度限制跑跳並每日或隔日密集回診」時，外傷性前房出血發生「次發性再出血（rebleeding）」的最高危險峰值落在哪一個時段？",
+      "stem": "一名 9 歲學童遭球擊中右眼後有外傷性前房出血，初診視力與眼壓尚穩定。眼科安排首週密切追蹤。依 2024–2025 版 BCSC 第 6 卷書末習題解析，次發性再出血常見於下列哪個時段？",
       "options": [
         {
           "text": "主要第二到第三週",
@@ -16273,8 +16273,8 @@
         },
         {
           "text": "傷後3–7日",
-          "rationale": "外傷性前房出血最危險的「次發性再出血（secondary hemorrhage / rebleed）」高峰精準落在「受傷後第 3 至第 7 天（尤其第 3–5 天）」！機轉為受損虹膜／睫狀體血管口原本封堵的初級纖維蛋白血塊在此時段啟動自然血栓回縮與纖維蛋白溶解（clot retraction and fibrinolysis），一旦再出血往往血量比初次更猛烈，大幅拉高頑固高眼壓、角膜血染（corneal blood staining）與必須手術前房沖洗的風險！",
-          "whenTrue": "受傷首週內強制限制劇烈活動、配戴硬式保護眼罩、床頭抬高 30–45 度、禁用阿斯匹靈／NSAIDs 抗血小板止痛藥，且對所有非裔／地中海／拉丁裔或家族史不明患童必驗「鐮刀型紅血球篩檢（sickle cell prep / hemoglobin electrophoresis）」並每日嚴密監測眼壓與角膜清澈度時！"
+          "rationale": "第 3 至 7 天是本卷採用的常見時段，不能當作再出血的絕對起訖。",
+          "whenTrue": "衛教外傷性前房出血患者首週再出血風險及追蹤重要性時。"
         },
         {
           "text": "在最初數小時",
@@ -16288,7 +16288,7 @@
         }
       ],
       "correctIndex": 1,
-      "explanation": "兒童外傷性前房出血（traumatic hyphema）多源於鈍挫傷瞬間前後壓縮眼球、赤道部橫向擴張撕裂 **睫狀體前表面與虹膜根部大動脈環血管**。為何首診看似只有少量積血，眼科醫師卻對「受傷後第一週」如臨大敵？核心關鍵就在 **「受傷後第 3 至第 7 天」的次發性再出血（rebleeding）高峰**！受傷當下靠血管痙攣與纖維蛋白血小板栓塞暫時止血，但到了第 3–7 天，內源性纖溶系統開始進行血塊回縮與溶解，若患童跑跳碰撞或用力揉眼，尚未完全癒合的血管壁極易再度爆裂——**再出血通常比初發出血更大量（甚至灌滿整個前房形成紫黑色八號球出血 eight-ball hyphema），使青光眼、角膜血染（corneal blood staining，在幼兒更會迅速釀成不可逆遮蔽性弱視！）與視神經萎縮風險倍增**！臨床處置必考三大重點：① **全身與藥物守則**：硬眼罩保護、抬高床頭 30 度讓紅血球沉降下方離開瞳孔視軸、長效睫狀肌麻痺劑（atropine 固定虹膜減少拉扯並防後沾黏）、局部類固醇減輕前房發炎與穩定血房水屏障（部分中心併用抗纖溶劑 aminocaproic acid 或 tranexamic acid 防再出血），**絕對禁用含阿斯匹靈或 NSAIDs 止痛藥**；② **必篩鐮刀型紅血球特徵／疾病（sickle cell trait / disease）**：即使只是隱性帶因（HbAS），低氧微酸的前房也會讓紅血球鐮刀化硬卡小梁網，**禁用碳酸酐酶抑制劑（尤其全身 acetazolamide 會酸化血液與濃縮房水惡化鐮刀化，腎上腺素類亦避用）**；③ **更嚴格的手術前房沖洗門檻**：一般患者眼壓 >50 mmHg 達 5 天或 >35 mmHg 達 7 天需手術，但 **鐮刀型紅血球陽性患童只要平均眼壓 >24 mmHg 持續超過 24 小時（或反覆衝破 >30 mmHg）即有中央視網膜動脈阻塞與視神經梗塞失明危險，必須提早手術沖洗前房！**",
+      "explanation": "本版習題採傷後第 3 至 7 天。初期血塊逐漸溶解時，受損血管可能再次出血，並造成眼壓升高或角膜血染。實際時間有差異，第一週都需留意，不能等到第 3 天才開始追蹤。眼部保護、活動調整與回診密度應依積血、眼壓及個別風險決定，視力或疼痛惡化須立即評估。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -17535,6 +17535,7 @@
     "authorSha256": "aa49622f8ab7b73d93e80cc9c97c5ecbb716e7900d3f445c39aa27320fade8f2",
     "reviewedAt": "2026-11-01",
     "scope": "Independent source/clinical/numeric review of all 28 chapters (with studyGuides), 72 deepened units (with memoryAids, page-linked imageClues, and calculationChecks), and 44 question explanations against BCSC 2024–2025 BCSC-S06.",
+    "reviewerNotes": "2026-12-26　#226 由 AI 逐題盲答後核對本冊 44 題與 BCSC 2024–2025 原書，修訂 9 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。",
     "unitContentHashes": {
       "bcsc-s06-ch001-u01": "b4986f20f792322145fc99ed2b10a259773ceb68f1e5b9f79a95f39171573969",
       "bcsc-s06-ch001-u02": "fcdd61af747f9d49667a268388cf9697be1fda5baf2af4e4404feaac1c1d6838",
@@ -17624,31 +17625,31 @@
       "bcsc-s06-rq012": "a5eec142c7c045861ad575c44979cb12cc4e2059d2860adda1260163a39a40c6",
       "bcsc-s06-rq013": "887c8a16a452526b71887acaa59b1d485809afc61fe509cb5a7d107b6b6b7d59",
       "bcsc-s06-rq014": "5831a541812a59a6cfd4b82f65543f2dde5d0c0479f78b48adc63b3fd4b1ef23",
-      "bcsc-s06-rq015": "4ac7aaef68b68dac93216ec81a29069ecf2f4348c88af08b250ae07a5df92c61",
+      "bcsc-s06-rq015": "cd916032258abed36556931d27a2ae91f778074a91b5c8281fbf46538ae33ca6",
       "bcsc-s06-rq016": "cb026035fb82351d3b175854c7670a5202e04d977bc64d56a0591912aea6cf96",
       "bcsc-s06-rq017": "c8b1537dae796556134fb424401076c5f1ac0fe60f60654b138429167d01c75b",
       "bcsc-s06-rq018": "bc78014e77d9c7241bd702fc6b65dda224707a2da9dfdb1a56bbcf4edc5c14fb",
-      "bcsc-s06-rq019": "d39844028714933f6f16982806e956082b57aee965726c8e2978e0c1c7fea4c4",
+      "bcsc-s06-rq019": "2757195deee2f48502aefc05d64bc175e5a304547edf4b4eaff7d3ecc80889c5",
       "bcsc-s06-rq020": "92bf57c04fe8e73c0d35cac4b838c9fb532e5b749b3ce2a5c66254d70f0f8bf3",
       "bcsc-s06-rq021": "f3f2eb9838da9ae1fe0c03198c2ee7dbdd417e2238656c88f855de964ee92a9f",
-      "bcsc-s06-rq022": "36fcb3271fdc65eb8eb51ebda817fb26fb1dc55d1ac490d9cf9b349203f0bdaa",
+      "bcsc-s06-rq022": "868ce7137c8bbf9dee8a3aab63bb4805fbe4a9f1c8e1884d2a00df8cebcace6a",
       "bcsc-s06-rq023": "b1ad61b74822c99b2ac56c5ed4cd6a3d3842f0ac611e777fa979ca2a309de3df",
       "bcsc-s06-rq024": "3919cedc042338ab55e4153fb9f0123005304cb5d261b35dea2dbf4d40aa8aa0",
       "bcsc-s06-rq025": "62bba1cfe038d3ef16d1745b7bbdbcfe07a40e28faf437daf9bc8d51193fadd3",
-      "bcsc-s06-rq026": "5f27fc619b16666bd11a573670d782eb3fcd64dbf0b33f8c911cd5d7e743d7e5",
+      "bcsc-s06-rq026": "13c619ae8689b0143cbf80da223a4090857d2794173ae8dc1bacf894f341a68c",
       "bcsc-s06-rq027": "1c20b9874853449811d355a2a91da5e17c199fbb32ba0982b9dd6eac4adbff78",
-      "bcsc-s06-rq028": "27a4190c02976382c11895c5d627371ab798cc4e55cebecaad40241634ee50d5",
+      "bcsc-s06-rq028": "5a00a059a3b9be8535e75f8fd57544d255380b37487ce89016fef6e7e25da27f",
       "bcsc-s06-rq029": "e4187cc21931cba59e618d66df9966d4295fdcdf6f8166ae2f5c79ebb768e27f",
       "bcsc-s06-rq030": "71eeea2dbac8a18e65ea0001e04354b54e1d9adefa6b06a7c0d80a31bd9d84da",
-      "bcsc-s06-rq031": "cabd176d0b09f6642297916fa5f40ff57d39addf2340bbec5810f68b65fd0e8a",
-      "bcsc-s06-rq032": "d7a71e41c09e258d9f8dd99b698c57b83a1fae3a07320dce5db5675522af305a",
+      "bcsc-s06-rq031": "28766629bd165bd58c387e04a43cf7e6110adc2555c16e9dd2416e7b195549cd",
+      "bcsc-s06-rq032": "7902494147dfa1e55703ae9d566dea0581295be5bf8bc83d15eb059d0fb4139a",
       "bcsc-s06-rq033": "eaaa44c8e72356cb7933f2bb0352fc1f579bffaada5cfe80d8aa3425d563f8c5",
       "bcsc-s06-rq034": "8195d88bdb444f5b81464b486f493665d6367441e8fd4fb61b1326392cd511c7",
-      "bcsc-s06-rq035": "4a9a1c83de6a7ee46750fa8e08243efddaf667a86baf97dea676acdfe72fdf3f",
+      "bcsc-s06-rq035": "6431e229e740673dafc7f97fc174caef912a070000f70e3155eed3d26f0d999c",
       "bcsc-s06-rq036": "9dafcaa798f5cb4eeca568e70259b8b27d572806e0fb35d27e416e82ee8769a4",
       "bcsc-s06-rq037": "5ca21935b049be9eb2e8cf09322adbb8a43812a98d8f3a9e0c31ff6e3f80d708",
       "bcsc-s06-rq038": "c7cd8742ee2841ae45e4d75d7b913b17e0efa817c774ea2c7b320642c571b1cb",
-      "bcsc-s06-rq039": "497de0bc74eb84949a082b2998f6907526cb7a999a610afa9be1ac361d7883a4",
+      "bcsc-s06-rq039": "74467ced29d56dbf31b5fb40021b0b15e11ba9bad74c086f1eae7f0d58aa2b9b",
       "bcsc-s06-rq040": "686c5eddba7cc46410c734f37bcfc8564e99463f1ecfef67649e1a96f81cf2f7",
       "bcsc-s06-rq041": "2f914147f648a645fabc15501843a3e6ae0000bc20ede5db399db8d201577392",
       "bcsc-s06-rq042": "bd95dc92075dace55eb27b4e9bdf95544013a674958fcaffb64c4cd64f7a9019",
