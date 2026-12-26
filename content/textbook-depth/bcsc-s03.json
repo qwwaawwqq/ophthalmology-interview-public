@@ -9370,7 +9370,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "原考點是景深，不是無限清晰；小孔同時犧牲光量並在太小時受繞射限制。 由幾何光學觀之，無透鏡針孔相機（pinhole camera）依靠極小孔徑攔截離軸邊緣光束，使物距遠近改變時屏幕上的模糊圓（blur circle）直徑維持極小，因而獲得極廣景深（depth of field），臨床小孔視力測試（pinhole acuity，常用孔徑約 1.0–1.5 mm）亦藉此區辨約 3–4 D 以內的單純屈光不正與器質性病變。然而孔徑過小時，一是光通量隨面積平方驟降而降低網膜照度，二是圓孔繞射使 Airy 盤（d = 2.44·λ·f / D）顯著擴大反而劣化解析度；且來自上方物點的光線直線穿孔落於屏幕下方，所成必為倒立實像。",
+      "explanation": "小孔限制各物點到達屏幕的光束，使不同物距的離焦模糊都較小，因而增加景深。相同入射照度下，通過圓孔的光通量正比於孔面積，也就是孔徑直徑的平方。孔徑過小會增加繞射，因此無法靠一直縮小孔徑來提高解析度。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -9637,22 +9637,22 @@
       "stem": "正柱鏡細修時將柱鏡減少0.50D，希望等效球面不變。球鏡怎樣補？",
       "options": [
         {
-          "text": "加+0.25D",
+          "text": "球鏡變化量 +0.25 D",
           "rationale": "ΔS=−ΔC/2，所以減.5柱鏡要加.25球鏡。 套用恆定等效球面條件 ΔS = −ΔC / 2，正柱鏡調降 0.50 D 時球鏡須加 +0.25 D 以鎖定最小彌散圓。",
           "whenTrue": null
         },
         {
-          "text": "減−0.25D",
-          "rationale": "方向相同會把最小彌散圓再移動。 若球鏡再減 −0.25 D，等效球面總共改變 −0.50 D，使最小彌散圓偏離視網膜而刺激調節。",
+          "text": "球鏡變化量 −0.25 D",
+          "rationale": "若球鏡也往負方向調整 0.25 D，等效球面合計會減少 0.50 D，無法維持原值。",
           "whenTrue": "正柱鏡增加.5D時才補−.25D。"
         },
         {
-          "text": "加+0.50D",
+          "text": "球鏡變化量 +0.50 D",
           "rationale": "方向對但補太多，應半量。 球鏡加 +0.50 D 屬全量補償而非半量補償，會使等效球面淨增 +0.25 D 造成霧視偏移。",
           "whenTrue": "若正柱鏡一口氣減少 1.00 D（ΔC = −1.00 D），球鏡才需加 +0.50 D。"
         },
         {
-          "text": "完全不動球鏡",
+          "text": "球鏡變化量 0 D",
           "rationale": "等效球面S+C/2會改變，混入球鏡比較。 完全不調球鏡會令等效球面下降 0.25 D，導致散光細修混入球面離焦誤差。",
           "whenTrue": null
         }
@@ -9770,7 +9770,7 @@
         },
         {
           "text": "+3.00 +1.00 ×90",
-          "rationale": "方向對但未扣50cm的2D。 +3.00 +1.00 × 90 為尚未扣除 50 cm 工作距離（+2.00 D）的毛檢影度數，直接配鏡會造成 2.00 D 近視過矯。",
+          "rationale": "這是未扣工作距的毛檢影值。50 cm 對應 2.00 D，若直接配鏡，兩個子午線都會多出 2.00 D 的正屈光力。",
           "whenTrue": "唯有假設檢查者在無限遠處進行檢影（工作距趨近無限大、工作距鏡 = 0 D）時毛值才等於淨值。"
         },
         {
@@ -9883,16 +9883,16 @@
           "chapterHeading": "Study Questions and Answers"
         }
       ],
-      "stem": "規則散光只允許加球鏡，調到主觀最清楚時，Sturm光錐哪部分最接近視網膜？",
+      "stem": "規則散光眼在調節放鬆時，若只加球鏡，使兩主子午線的離焦屈光度等量、符號相反，Sturm 光錐的哪一部分最接近視網膜？",
       "options": [
         {
           "text": "最小彌散圓",
-          "rationale": "等效球面對應兩主子午線間的折衷模糊位置。 球鏡調至等效球面（SE）時，兩主焦線一前一後等距夾擊視網膜，最小彌散圓落於網膜使全方向模糊最均衡。",
+          "rationale": "以等效球面矯正時，兩主子午線的離焦屈光度大小相等、方向相反，最小彌散圓落在視網膜上。",
           "whenTrue": null
         },
         {
           "text": "一定是水平焦線",
-          "rationale": "單一焦線仍讓另一方向明顯模糊，不是最佳球鏡一般終點。 若將水平焦線移上視網膜，垂直方向的筆畫雖銳利，水平方向卻承受全額散光離焦而嚴重拉長模糊。",
+          "rationale": "若只讓水平焦線落在視網膜上，另一子午線仍有整個散光量的離焦，兩方向不平衡。",
           "whenTrue": "操作散光鐘面圖（astigmatic dial）進行霧視法驗光時，才會刻意用球鏡先將單一焦線推向視網膜。"
         },
         {
@@ -9907,7 +9907,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "最佳球鏡不等於全矯散光；柱鏡細修仍須改變兩主子午線之差。 規則散光眼因兩正交主子午線屈光力不同，點光源經眼屈光系統後不會聚成單一焦點，而是形成前後兩條互相垂直的焦線與其間的 Sturm 散光圓錐（conoid of Sturm）。當臨床僅允許添加球面鏡片（spherical lens）調整時，球鏡在所有子午線提供均等聚散度變化，只能將兩條焦線連同整個 Sturm 間距等距前後平移，無法縮短兩焦線間的屈光力差（散光度）。此時主觀視力最清晰的最佳折衷點，是讓前後焦線在聚散度空間的正中點——即橫截面呈圓形且整體模糊面積最小的最小彌散圓（CLC）——精準落於視網膜上。",
+      "explanation": "在理想近軸模型中，球鏡等量改變兩主子午線的屈光度，不能消除兩者差值。以等效球面矯正時，最小彌散圓落在視網膜上。所謂中點指的是聚散度的中點，並非兩焦線實際距離的中點。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -10012,12 +10012,12 @@
         },
         {
           "text": "成像於凸面鏡後2.0m處的直立放大虛像",
-          "rationale": "忽略物聚散度與反射力，亦不符凸鏡縮像。 實物置於凸面鏡前時 |V| = |U| + |P| > |U|，放大率 m = −U / V 必介於 0 與 +1 之間，不會放大。",
+          "rationale": "凸面鏡對實物形成直立縮小的虛像。本題 U 和 V 皆為負值且 |V| > |U|，因此 0 < U/V < 1。",
           "whenTrue": "近物在凹鏡焦內可有放大虛像。"
         }
       ],
       "correctIndex": 0,
-      "explanation": "鏡的像空間已反向，負v代表虛像在鏡後；算式須與真實反射方向及像大小一起核。 球面反射鏡成像須嚴守 BCSC「反射後正向像空間反轉向左」的符號慣例：入射光由左向右行進，凸面鏡曲率中心位於鏡後右側（r = +1.0 m），反射屈光力 P = −2 / r = −2.0 D（發散鏡）。物在鏡前 4 m，物距 u = −4.0 m，物聚散度 U = 1 / u = −0.25 D；代入反射聚散度式 V = U + P = −0.25 + (−2.0) = −2.25 D。因反射光真實向左返回鏡前，正向像空間定義在鏡前，故負值 v = 1 / V = −1 / 2.25 ≈ −0.444 m 代表光線向鏡後延伸交會之虛像（距頂點 0.444 m）；橫向放大率 m = −U / V = −(−0.25) / (−2.25) = +1/9 ≈ +0.111，正號代表直立、小於 1 代表縮小，這正是角膜前表面形成直立縮小 Purkinje 第一反射像（角膜弧度計原理）的物理基礎。",
+      "explanation": "鏡面反射力 P = −2/r = −2 D，物聚散度 U = −0.25 D，故 V = U + P = −2.25 D。反射光朝鏡前行進，像距 v = 1/V ≈ −0.444 m 表示虛像位於鏡後約 0.444 m。依題設反射後像空間的方向，橫向放大率 m = U/V = (−0.25)/(−2.25) = +1/9，故影像直立且縮小。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -10071,12 +10071,12 @@
         },
         {
           "text": "與原物同大，倒立",
-          "rationale": "未將兩段放大率相乘。 誤將 m1 與 m2 絕對值相加或忽略距離衰減，未依串聯光學系統規則執行帶號連乘。",
+          "rationale": "若兩段橫向放大率的乘積為 −1，才會得到同大的倒像。本例為 (+0.50) × (−0.50) = −0.25。",
           "whenTrue": null
         },
         {
           "text": "兩倍，直立",
-          "rationale": "將負鏡中間像與第二鏡物距/力混淆。 誤把中間像距算成第二鏡左 1.0 m（而非 0.5 + 1.5 = 2.0 m），導致第二段聚散度與放大率全盤算錯。",
+          "rationale": "兩倍直立像需要總放大率 +2。本例第一片形成縮小直立虛像，第二片又使其縮小並倒立，總放大率為 −0.25。",
           "whenTrue": null
         }
       ],
@@ -10243,7 +10243,7 @@
           "chapterHeading": "Study Questions and Answers"
         }
       ],
-      "stem": "簡化眼節點至網膜17mm，視標直徑6mm、離眼300mm。近軸估計網膜像直徑？",
+      "stem": "簡化眼的節點至視網膜為 17 mm，直徑 6 mm 的視標距節點 300 mm。近軸估計的視網膜像直徑為多少？",
       "options": [
         {
           "text": "約0.34mm",
@@ -10267,7 +10267,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "與原Goldmann題相同概念，但更換數值；17mm是簡化模型，不是所有眼的精密像距。 Gullstrand 簡化模型眼（reduced schematic eye）將複雜角膜與水晶體濃縮為單一折射面，其節點（nodal point N）位於視網膜前方約 17.0 mm 處。凡通過節點 N 的主光線（chief ray）皆不發生角度偏折而直達視網膜，因此物空間三角形（物高 h_o、物至節點距離 d_o）與眼內像空間三角形（網膜像高 h_i、節點至網膜距離 17 mm）完全幾何相似：h_i / 17 mm = h_o / d_o。將 h_o = 6 mm、d_o = 300 mm 代入，得網膜像直徑 h_i = 6 × 17 / 300 = 102 / 300 = 0.34 mm（340 μm），此相似三角形法是快速換算視標、Goldmann 視野光點與眼底病灶尺寸的核心工具。",
+      "explanation": "簡化模型中，以通過節點的光線作相似三角形。視網膜像直徑 = 6 mm × (17 mm / 300 mm) = 0.34 mm，亦即 340 µm。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -10303,7 +10303,7 @@
           "chapterHeading": "Study Questions and Answers"
         }
       ],
-      "stem": "視角最小可辨細節由原來變成兩倍，例如視力由20/30到20/60，logMAR約改變多少？",
+      "stem": "最小可辨視角（MAR）變為原來的兩倍，例如視力由 20/30 變為 20/60，logMAR 約改變多少？",
       "options": [
         {
           "text": "+0.30",
@@ -10327,7 +10327,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "logMAR比較比例而非Snellen分母的絕對差，三個0.1 logMAR階可對應約兩倍視角。 最小可辨視角（minimum angle of resolution, MAR，以角分 arcmin 為單位）等於 Snellen 視力分數的倒數：20/20 對應 MAR = 1.0′，20/30 對應 MAR = 1.5′，20/60 對應 MAR = 3.0′。logMAR 視力定義為 log10(MAR)：當最小可辨視角擴大為原來的 2 倍（例如由 20/30 退步至 20/60，或由 20/20 退步至 20/40），logMAR 變化量 ΔlogMAR = log10(2·MAR) − log10(MAR) = log10(2) ≈ +0.301 ≈ +0.30。ETDRS 視力表每行固定間隔 0.1 logMAR（視標尺寸每行相差 10^0.1 ≈ 1.2589 倍），因此視力退步 3 行即精確對應視角加倍（+0.30 logMAR），統計均值運算遠優於不等距的 Snellen 分數。",
+      "explanation": "MAR 由 1.5 角分升至 3 角分，logMAR 變化為 log₁₀(3/1.5) = log₁₀(2) ≈ +0.301。ETDRS 每行間隔為 0.1 logMAR，故相當於視力約退步 3 行。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -10587,13 +10587,13 @@
           "whenTrue": null
         },
         {
-          "text": "−6.96D",
-          "rationale": "這接近把−8D眼鏡移到角膜平面的方向，轉換反了。 −6.96 D（= −8 / 1.15）是把「眼鏡 −8.00 D 往角膜面推近 15 mm 換成隱形眼鏡」的反向答案。",
-          "whenTrue": "若題目反過來問「原戴 15 mm 頂點距 −8.00 D 眼鏡改配角膜面隱形眼鏡」，理論度數才是 −6.96 D。"
+          "text": "−7.14D",
+          "rationale": "−7.14 D 是反向換算。把頂點距 15 mm 的 −8.00 D 眼鏡改成接觸鏡，理論鏡力為 −8/(1 + 0.015 × 8) ≈ −7.14 D。",
+          "whenTrue": "原配戴 −8.00 D、頂點距 15 mm 的眼鏡，欲換為角膜平面接觸鏡時。"
         },
         {
           "text": "−8.00D",
-          "rationale": "忽略高屈光力頂點距效應。 高度屈光不正（通常 |D| > 4.00 D）時 15 mm 頂點距已造成逾 1.0 D 誤差，絕不可忽略不計。",
+          "rationale": "本例由接觸鏡改配頂點距 15 mm 的眼鏡，所需鏡力相差約 1.09 D，不能沿用 −8.00 D。",
           "whenTrue": null
         },
         {
@@ -10835,7 +10835,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "3.3%/°僅小角近似。此題假設原量與IOL力匹配；真病例還需總角膜、SIA及實際軸完整向量。 散光屬於具備方向性但 180° 週期對稱的二階張量（在雙倍角向量空間中以 2θ 表示方向）。當原本大小為 C 的角膜散光配上一片矯正力亦為 C 的 toric IOL，卻偏離目標軸向 θ 度時，兩等長反向散光向量在雙倍角空間（夾角 2θ）合成後的殘餘散光大小精確公式為 C_res = 2·C·|sin(θ)|。在小角度（θ ≤ 15°）下，2·sin(10°) ≈ 0.347，衍生出臨床「每旋轉 1° 約損失 3.3% 散光矯正效益」的經驗法則；而當旋轉達 θ = 30° 時，雙倍角夾角為 60° 構成正三角形，C_res = 2·C·sin(30°) = 2·C·0.5 = C！此時術後殘餘散光「絕對量」與術前完全相同（淨消減效益歸零），但殘餘散光主軸已偏移 30°（通式 45° − θ/2），若超過 30° 甚至會使總散光大於術前。",
+      "explanation": "將目標矯正與實際矯正表示成雙角向量，兩者長度都是 C，夾角是旋轉角 θ 的兩倍。兩向量相減後，殘餘散光量為 2C |sin θ|。偏轉 30° 時，殘餘量等於 C，與未矯正時相同，但軸向可改變。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -10895,7 +10895,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "此題限定雙凸IOL及留油條件；實際補償仍取決於鏡片形狀、介質與後續取油計畫。 人工水晶體在眼內的真實屈光力取決於鏡片材質折射率 n_IOL（例如丙烯酸約 1.47–1.55）與前後接觸介質折射率之差：單面屈光力 D = (n_IOL − n_medium) / |r|。正常玻璃體與房水折射率約 1.336；當玻璃體切除術後腔內填充矽油（silicone oil，折射率 n_SO ≈ 1.403–1.405，顯著高於玻璃體的 1.336）且接觸雙凸（biconvex）IOL 後表面時，後表面的折射率落差 (n_IOL − n_SO) 比原本 (n_IOL − 1.336) 大幅縮小，導致後凸面的正會聚力銳減，整片 IOL 總有效屈光力降低約 3–5 D，使患者在留油期間呈現明顯遠視偏移（hyperopic shift）。因此預計長期留油者應選用平凸型（plano-convex，平面朝後使後表面屈光力恆為 0）IOL 或在計算時預加 +3 至 +5 D。",
+      "explanation": "矽油的折射率比玻璃體高。當矽油直接接觸雙凸 IOL 後表面時，該界面的折射率差縮小，正屈光力下降，可能導致遠視偏移。實際變化取決於鏡片設計、眼球生物測量及是否長期留油，不能套用固定補償度數。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -11121,7 +11121,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "同一儀器可同時發生多種光現象，題目要求區分訊號返回與層深解析。 光學同調斷層掃描（optical coherence tomography, OCT）的核心物理基礎是「低同調干涉術（low-coherence interferometry，基於 Michelson 干涉儀架構）」：由於光速極快（c ≈ 3 × 10⁸ m/s），視網膜各層僅數微米（μm）的間距對應飛秒級（10⁻¹⁵ s）回波時間差，任何電子計時器皆無法像超音波 A/B-scan 那樣直接計時。OCT 將寬頻近紅外光源（如 840 nm 或 1050 nm）分為參考臂（reference arm）與進入眼內的樣本臂（sample arm）；唯有兩臂光程差落在光源極短的同調長度（coherence length，與光源頻寬 Δλ 成反比，決定 3–7 μm 軸向解析度）之內時，返回光才會產生建設性與破壞性干涉條紋（在傅立葉域 FD-OCT 中經光譜或掃頻傅立葉轉換一次解出全深度軸向剖面）。",
+      "explanation": "OCT 比較參考光與組織回返光，利用干涉將微小光程差編碼為可量測訊號。時域 OCT 掃描參考光程，以低同調干涉包絡定位深度。頻域 OCT 量測光譜干涉訊號，再經傅立葉轉換取得不同深度的反射分布。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -11230,7 +11230,7 @@
         },
         {
           "text": "30°自動視野的MD達指定disability程度",
-          "rationale": "其他SSA disability條件不能一概當statutory blindness。 自動視野計平均缺損（MD ≤ −22 dB）屬 SSA 另一類視覺失能評估指標，不等同核心 statutory blindness 定義。",
+          "rationale": "SSA 2.03B 另以中央 30° 自動靜態閾值視野的平均缺損量達 22 dB 作為視覺失能判定條件。此項不能直接取代法定失明所用的最寬直徑條件。",
           "whenTrue": null
         }
       ],
@@ -11274,12 +11274,12 @@
         },
         {
           "text": "+6D，BI共8Δ分兩眼",
-          "rationale": "將指引每眼誤解為雙眼總量。 誤將「每眼 8 Δ BI」拆成雙眼共 8 Δ（每眼僅 4 Δ BI），在 16.7 cm 極短工作距下不足以支撐雙眼單一融像。",
+          "rationale": "依題設估計每眼為 8Δ BI。若雙眼共 8Δ，平均每眼只有 4Δ，與題設算法不符。",
           "whenTrue": null
         },
         {
           "text": "+3D，BI約5Δ每眼",
-          "rationale": "視力分數倒數算錯，不能直接把120/40當本題。 +3 D 配 5 Δ BI 每眼對應的是遠視力 20/60（60 / 20 = +3 D，且通常 > +4 D 才常規加稜鏡）的算錯結果。",
+          "rationale": "Kestenbaum 倒數應為 120/20 = 6，不能將 20/120 的起始加光估為 +3 D。",
           "whenTrue": null
         },
         {
@@ -11289,7 +11289,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "算例教原題的兩步與單位。Kestenbaum是起點，高加成與稜鏡不應不試戴就成個人最終處方。 低視能高加光閱讀眼鏡（high-plus reading spectacles）的處方評估分為經典兩階段：① Kestenbaum 法則（Kestenbaum rule）：以患者雙眼較佳最佳矯正遠視力 Snellen 分數之「倒數（分母除以分子）」估算在對應極短焦距閱讀標準報紙 1M 字體（約 20/50 等效）所需的起始近用附加度數 Add，本題視力 20/120，故起始 Add = 120 / 20 = +6.00 D（等效工作距離僅 1 / 6 ≈ 16.7 cm！）；② 雙眼融像稜鏡補償：當雙眼皆有殘餘視力且同時閱讀如此近距離（Add > +4.00 D）時，正常人無法長期維持高達 36 Δ 以上的劇烈內聚，依 BCSC 指引，每眼須搭配「數值等於 Add 度數再加 2」的基底朝內（base-in, BI）稜鏡，故每眼應給予 6 + 2 = 8 Δ BI（雙眼合計 16 Δ BI），最後務必讓患者手持實際報章試讀微調。",
+      "explanation": "Kestenbaum 倒數估計為 120/20 = 6，故起始近用加光約 +6 D，對應工作距離約 16.7 cm。依題設高加光指引，每眼基底朝內稜鏡約為 6 + 2 = 8Δ，雙眼合計 16Δ。仍須實測閱讀距離、字體可辨度和融像能力。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -11556,7 +11556,7 @@
         },
         {
           "text": "螢光",
-          "rationale": "需吸收後再發光，是不同深度編碼原理。 螢光涉及電子躍遷與 Stokes 波長紅移，沒有相位參考臂，無法提供微米級軸向斷層深度定位。",
+          "rationale": "螢光成像使用分子吸收光後再發出的訊號。一般結構 OCT 則利用回返光與參考光干涉。",
           "whenTrue": null
         },
         {
@@ -11571,7 +11571,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "這個章內題與末Q31有相同concept身分，兩筆來源仍各自追蹤，不能合併丟號。 本題再次強化 OCT 的底層波動光學核心——干涉（interference）。光波為具振幅與相位的橫電磁波；當同一寬頻低同調光源分出的參考光束與從眼底各層界面背向散射回來的樣本光束重新匯合時，唯有兩光路的光程差（optical path difference, OPD = Δ(n·z)）小於光源同調長度 l_c ≈ (2·ln2 / π)·(λ₀² / Δλ) 時，電場振幅疊加才會產生顯著干涉調變訊號。藉此相位與光程比對機制，OCT 能達到 3–7 μm 的超高軸向解析度（比 10 MHz 眼科超音波的 ~150 μm 精細數十倍），且軸向解析度取決於光源頻寬 Δλ，橫向解析度則獨立取決於眼屈光孔徑聚焦光斑大小。",
+      "explanation": "OCT 將組織回返光與參考光重新疊合，兩者的干涉訊號反映光程差。頻域系統可從干涉光譜重建各深度的反射分布，因而分辨相鄰的視網膜層次。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -11793,7 +11793,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "原考點是全字5個細節單位與MAR分清；不能看到20/40就不分題目問字高還是細節。 Snellen 與 ETDRS 標準視力表字母（optotypes）遵循嚴格的「5×5 網格幾何定義」：在標定距離（calibration distance，即分數之分母距離）下，字母最小可辨細節（筆畫粗細或開口間隙 = 1 MAR）對眼睛節點張角為 1 角分（1 arcmin = 1/60°），而「整顆字母的全高與全寬」皆為 5 個細節單位，即張角 5 角分！因此對一顆標號 20/40 的字母而言：① 若放在 40 ft 處觀看，最小筆畫張角 1′、全字角高 5′；② 現將這顆 20/40 字母搬近一半距離至標準 20 ft 檢查距離測量，因距離減半使張角加倍（40 / 20 = 2 倍），故在 20 ft 處其最小筆畫張角為 2 角分（MAR = 2′），而題目明確詢問的「整顆標準字母全高」即為 5′ × 2 = 10 角分！",
+      "explanation": "標準 20/40 視標在 40 ft 處的全字角高為 5 角分。在 20 ft 處，距離減半，角高約為 10 角分。此時單一最小細節的角度是 2 角分。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -11853,7 +11853,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "此題用距離比估大小，不是在說視野目標知覺大小必然縮成病人主觀的1/20。 標準 Goldmann 半球型視野計（bowl perimeter）的投射圓頂曲率半徑設計為約 300–330 mm（教材此題採節點至圓頂距離 d_o = 330 mm），而 Gullstrand 簡化模型眼的節點至視網膜距離為 d_i = 17 mm。由於通過節點的主光線張角在物空間與眼內像空間相等，圓頂上刺激光點（或暗點投射區）的線性直徑 h_o 與其在視網膜上對應成像直徑 h_i 之比值，即等於兩側距離比：h_o / h_i = d_o / d_i = 330 mm / 17 mm ≈ 19.41 ≈ 20 倍！這項 20:1 比例在臨床極具實用價值：例如直徑約 1.5 mm 的視神經盤（生理盲點）投射到 330 mm 視野碗上，會形成直徑約 1.5 × 20 ≈ 30 mm 的橢圓形暗點區。",
+      "explanation": "以節點作近軸相似三角形估計，外界光點直徑與視網膜像直徑之比約為 330/17 ≈ 19.4，所以最接近 20 倍。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -12467,7 +12467,7 @@
         },
         {
           "text": "仍為−10.00D，維持與原試鏡架相同之負透鏡度數",
-          "rationale": "高負鏡距離改變會影響有效矯正。 在 −10.00 D 高度近視下，僅 4 mm 的鏡框頂點距外移就會造成近 0.50 D 欠矯而使遠視力退步一至兩行。",
+          "rationale": "鏡框由 10 mm 移到 14 mm 後，維持原遠點所需的鏡力約為 −10.42 D。若仍用 −10.00 D，會略為欠矯。",
           "whenTrue": null
         },
         {
@@ -12764,7 +12764,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "原考點是由接觸鏡改高正眼鏡後近用會聚差異；實際還可透過中心位置或獨立近鏡等方案試戴。 雙眼近距離閱讀時的內聚（convergence）需求深受鏡片位置與正負號影響：① 當無水晶體眼（aphakia，例如 +12.00 D）配戴角膜接觸鏡時，鏡片隨眼球內轉而同步移動，視線始終通過接觸鏡光學中心，不產生額外眼鏡稜鏡；② 一旦改戴架於角膜前 12–14 mm 且按遠用瞳距（distance PD）裝配的 +12.00 D 高正度數眼鏡，雙眼向內匯聚看近時，視線必然穿過兩片高正鏡光學中心的「鼻側（nasal side）」。因為凸透鏡為兩片基底相對（base-to-base）的稜鏡組合，光學中心鼻側對應的是強烈的「基底朝外（base-out, BO）稜鏡」（光線被往外折向光學中心，迫使眼球必須更劇烈向內轉才能對準近標）！為減輕此沉重外加內聚負擔，處方或專用近用鏡應加入「基底朝內（base-in, BI）稜鏡」（或將近用鏡光學中心充分向鼻側內移 decentration in）加以中和。",
+      "explanation": "使用高正度數遠用眼鏡看近時，視線通過光學中心鼻側，產生基底朝外（BO）稜鏡效應，增加近用會聚需求。基底朝內（BI）的稜鏡可抵銷部分負擔。實際配鏡還須確認頂點距、光學中心位置及近用融像能力。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -12848,7 +12848,7 @@
           "chapterHeading": "Chapter Exercises and Answers"
         }
       ],
-      "stem": "兩眼遠用力−4D與−1D且add相同，段頂在遠用光學中心下3mm，閱讀視線再落在段頂下4mm。相對垂直不平衡量？",
+      "stem": "右眼與左眼的遠用球鏡分別為 −4.00 D 與 −1.00 D，雙焦鏡的近用段設計、加光與相對位置均相同。段頂位於各眼遠用光學中心下方 3 mm，閱讀時視線通過段頂下方 4 mm。兩眼的相對垂直稜鏡不平衡量及方向為何？",
       "options": [
         {
           "text": "2.1Δ，較負眼base-down較多",
@@ -12856,7 +12856,7 @@
           "whenTrue": null
         },
         {
-          "text": "0.9Δ，誤僅計入遠用中心至段頂之3mm距離",
+          "text": "0.9Δ，較負眼的基底朝下稜鏡較多",
           "rationale": "誤只用部分下看距離，而非到遠用中心全距。 0.9 Δ（= 3 D × 0.3 cm）誤只乘了遠用中心至段頂的 3 mm，漏加進入子片後繼續下移的 4 mm。",
           "whenTrue": null
         },
@@ -12867,7 +12867,7 @@
         },
         {
           "text": "0Δ，因兩眼子片add度數相同故完全抵消遠用差",
-          "rationale": "遠用力差仍有稜鏡，不會被相同add消除。 相同 Add 僅代表「子片本身」不額外製造新的兩眼差，但遠用母片 −4 D 與 −1 D 的 3 D 落差仍在全鏡片持續作用。",
+          "rationale": "兩眼近用段設計、加光與視線相對位置相同，因此近用段的稜鏡效應可相抵，但兩眼遠用鏡力的差異仍在。",
           "whenTrue": null
         }
       ],
@@ -12962,10 +12962,10 @@
           "chapterHeading": "Chapter Exercises and Answers"
         }
       ],
-      "stem": "破損軟鏡刮傷角膜後，沒有證據可直接當單純低風險擦傷。哪個初期路徑合理？",
+      "stem": "一名軟式隱形眼鏡配戴者被破損鏡片刮傷角膜。下列哪一項是適當的初期評估與處置？",
       "options": [
         {
-          "text": "停止一般接觸鏡，檢查感染並給合適潤滑/抗菌處置及密切追蹤",
+          "text": "立即停戴並檢查有無感染。單純擦傷選用涵蓋綠膿桿菌的局部抗生素，輔以潤滑並密切複查。疑有感染性角膜炎須緊急處理",
           "rationale": "接觸鏡相關缺損有微生物風險，不宜盲換新片。 立即停戴、細隙燈排除感染浸潤、給予抗綠膿桿菌覆蓋之局部抗菌與潤滑並隔日密集回診，符合安全準則。",
           "whenTrue": null
         },
@@ -12986,7 +12986,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "治療性繃帶鏡有特定適應與專業監控，不能用來合理化自行持續一般戴鏡。 隱形眼鏡配戴者一旦發生角膜上皮缺損或擦傷（contact lens-related corneal abrasion），其臨床風險等級與一般指甲或紙張刮傷截然不同：鏡片表面生物膜與保存盒極易潛藏綠膿桿菌（Pseudomonas aeruginosa）等高毒力革蘭氏陰性菌或棘阿米巴原蟲，可在數小時至一天內演變為猛爆性角膜潰瘍穿孔！標準處置鐵律為：① 立即停戴一般隱形眼鏡；② 細隙燈螢光素染色仔細排查有無角膜基質浸潤（infiltrate）、前房反應或潰瘍；③ 給予具抗綠膿桿菌覆蓋力之局部廣效抗生素點眼（如 fluoroquinolones）與無防腐劑潤滑；④ 絕對禁止加壓包紮（never patch a contact lens wearer's eye，因閉眼溫暖缺氧環境會加速細菌繁殖）且不可自行換戴另一片舊鏡遮痛，並須於 24 小時內密切回診追蹤上皮癒合。",
+      "explanation": "隱形眼鏡相關角膜擦傷有較高的微生物性角膜炎風險。應停戴，做裂隙燈及螢光素染色檢查。若有角膜浸潤、潰瘍或前房反應，須緊急評估感染性角膜炎。單純擦傷仍應考慮綠膿桿菌風險，選用適當的局部抗生素並輔以潤滑，避免加壓包紮，安排隔日複查。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -13190,7 +13190,7 @@
           "chapterHeading": "Chapter Exercises and Answers"
         }
       ],
-      "stem": "軟式散光鏡配適穩定，從檢查者視角反覆見右轉20°。所需屈光目標軸170°，依LARS應先訂哪個軸？",
+      "stem": "一片軟式散光隱形眼鏡配適穩定。檢查者正面觀察，原應位於 6 點鐘的下方標記每次都向檢查者右側偏移 20°。屈光目標軸為 170°，依 LARS 原則應先訂哪個軸？",
       "options": [
         {
           "text": "150°",
@@ -13214,7 +13214,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "題目已定觀察方向與穩定性。若旋轉不穩先改配適，不能用平均軸掩蓋。 軟式散光隱形眼鏡（soft toric contact lens）因鏡片本身貼合角膜而無法靠淚液鏡中和散光，必須內建稜鏡垂重（prism ballast）或上下削薄穩定設計，並在鏡片下方（6 點鐘）或水平（3、9 點鐘）刻有雷射定位標記（laser scribe marks）。當細隙燈正面觀察（observer's view）發現定位標記隨每次眨眼後皆「穩定且可重複地偏轉固定角度」時，即套用經典 LARS 口訣（Left Add, Right Subtract，亦等同順時針加、逆時針減）：從檢查者視角看過去，若標記底部向檢查者的「右側」偏轉（即逆時針旋轉，例如 6 點鐘標記轉向 5 點鐘方向）20°，就從驗光目標散光軸 170°「減去（Right → Subtract）」20°，訂購軸度 = 170° − 20° = 150°！如此新鏡片戴上眼再右轉 20° 後，其真實柱鏡軸就會剛好停在 170° 目標軸上。",
+      "explanation": "LARS 以檢查者看到的下方定位標記偏移方向為準。向左偏就加，向右偏就減。本題標記穩定向右偏 20°，訂片軸度為 170° − 20° = 150°。若每次偏移方向或幅度不一，應先重新評估配適。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -13314,7 +13314,7 @@
       "options": [
         {
           "text": "遠距對比傳遞下降",
-          "rationale": "多視程設計的能量與焦點分配可影響對比；高對比遠視力佳仍不代表相同光學品質。 將有限入射光能分配給多個焦點或拉長焦深，依能量守恆必然壓低遠距焦點的峰值 MTF（對比傳遞下降）。",
+          "rationale": "多焦點設計將光能分配至不同焦點，焦深延長設計則擴大可用焦距範圍。與單焦鏡片相比，可能犧牲部分遠距峰值對比傳遞。",
           "whenTrue": null
         },
         {
@@ -13334,7 +13334,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "讀視力表、對比敏感度及光暈等應分別評估，不把相同遠視力當成相同成像品質。 光學系統的影像傳遞品質最完整地由調變傳遞函數（modulation transfer function, MTF，描繪不同空間頻率下影像對比度相對原物的保留比例）刻畫。單焦點（monofocal）非球面 IOL 將幾乎 100% 的入射光能集中於單一遠距焦點，因此在遠焦平面擁有最高的峰值 MTF 與最佳暗處對比敏感度；相對地，繞射型或折射型多焦點（multifocal / trifocal）IOL 必須將入射光能拆分至遠、中、近多個焦點（並伴隨約 12%–18% 高階繞射散失），而焦深延長型（EDOF）IOL 則將軸向點擴散函數拉長為焦線，依光能量守恆定律，兩者為換取脫鏡視程（range of focus）所必然付出的共同光學代價，就是「遠距峰值對比傳遞（MTF / contrast sensitivity）低於單焦點 IOL」——儘管在明亮診間測 100% 高對比 Snellen 視力表時三者都可能讀到 20/20！",
+      "explanation": "依本卷的光學比較，取得多視程的代價主要在於遠距對比傳遞。明亮環境下的高對比遠視力仍可良好，不能單靠視力表推論對比表現。實際差異與鏡片設計、空間頻率及照明條件有關。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -13368,7 +13368,7 @@
       "options": [
         {
           "text": "增加視程，可能降低特定焦點影像品質與對比",
-          "rationale": "光能分配及多焦疊像產生取捨。 多焦 IOL 藉分光與同時成像擴大可用視程，但必然伴隨單一焦點對比度下降與潛在光暈／眩光之光學交換。",
+          "rationale": "多焦 IOL 藉由分光擴大可用視程，可能犧牲部分對比並增加光暈或眩光。",
           "whenTrue": null
         },
         {
@@ -13383,7 +13383,7 @@
         },
         {
           "text": "等同完全恢復年輕天然晶狀體100%光能聚焦之動態調節",
-          "rationale": "靜態多焦與真調節不同。 年輕天然水晶體在看遠時 100% 光能聚於遠點、看近時動態變凸 100% 聚於近點，與多焦 IOL 靜態分光截然不同。",
+          "rationale": "年輕天然晶狀體可以改變形狀與屈光力來調節。多焦 IOL 依靠多個焦點同時成像，無法藉此恢復天然的動態調節。",
           "whenTrue": null
         }
       ],
@@ -13590,7 +13590,7 @@
           "chapterHeading": "Chapter Exercises and Answers"
         }
       ],
-      "stem": "同樣CCT520μm、最大矯正12D，改PRK並依題設扣上皮58μm、要求床至少300μm。最大直徑的正確解讀？",
+      "stem": "在簡化的 PRK 估算中，中央角膜厚度為 520 µm，上皮厚 58 µm，最大主子午線矯正量為 12 D，要求殘餘基質床至少 300 µm。依 Munnerlyn 近似式 t = S²D/3（t 為消融深度，單位 µm，S 為光學區直徑，單位 mm），最大直徑如何解讀？",
       "options": [
         {
           "text": "約6.364mm；書約6.4是四捨五入，不能向上當硬界線",
@@ -13614,7 +13614,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "保留原題及獨立計算揭示的約數陷阱；Munnerlyn也未含所有實際平台與過渡區因素。 延續上題同一雙眼（CCT = 520 μm，最大主子午線矯正量 D = 12 D，同樣要求術後殘餘基質床 RSB ≥ 300 μm），當術式由 LASIK 改為無瓣表層切削術（PRK）時，不再消耗 120 μm 角膜瓣，僅需扣除被刮除（日後會再生）的角膜上皮層厚度 58 μm：① 可供準分子雷射消融的基質預算提升為 t_max = 520 − 58 − 300 = 162 μm；② 代入 Munnerlyn 公式 162 = S² × 12 / 3 = 4·S² ⇒ S² = 40.5 ⇒ S = √40.5 ≈ 6.36396 mm！教材正文中簡記為「約 6.4 mm」，但若機械式將 6.4 mm 向上四捨五入直接輸入雷射儀器，實際消融深度將變成 6.4² × 4 = 163.84 μm，使剩餘基質床降至 520 − 58 − 163.84 = 298.16 μm < 300 μm 而違反硬性安全下限（且現代非球面波前導引切削每 D 消耗往往比傳統 Munnerlyn 略深，實務上更須保守向下取整）。",
+      "explanation": "基質可消融深度為 520 − 58 − 300 = 162 µm。代入 162 = 4S²，得到 S = √40.5 ≈ 6.36396 mm。原書將結果寫為約 6.4 mm，但若直接以 6.40 mm 代回，預估殘餘基質床為 298.16 µm，低於題設限制。這是理想模型的估算，實際手術仍需完整評估。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -13766,7 +13766,7 @@
           "chapterHeading": "Chapter Exercises and Answers"
         }
       ],
-      "stem": "僅依此章題設經驗式ΔK=.8×RE，K為46/42D，限制最陡<50、最平>33。從上界/下界推的正、負球面矯正幅度約為？",
+      "stem": "依本章近似式 ΔK = 0.8 × RE，兩主子午線 K 值為 46 D 和 42 D。要求術後最陡 K < 50 D、最平 K > 33 D。若只作球面矯正，RE 可取範圍的正、負邊界值分別為何？兩個邊界本身不計入可取範圍。",
       "options": [
         {
           "text": "+5D與−11.25D",
@@ -13775,22 +13775,22 @@
         },
         {
           "text": "+8.75D與−11.25D",
-          "rationale": "原答案前綴確有此誤植，但與同頁選項a及算式不一致。 +8.75 D 源於原書某版解答前綴誤用 43 D 代入 (50 − 43) / 0.8 的勘誤筆誤，與題幹 46/42 D 及正確選項 a 不符。",
+          "rationale": "原書解答開頭的 +8.75 D 與同頁算式不符。代回本題可得最陡 K = 46 + 0.8 × 8.75 = 53 D，已越過 50 D 上界。",
           "whenTrue": null
         },
         {
           "text": "+5D與−6.25D",
-          "rationale": "後半算式用錯原K或差值。 −6.25 D 是誤拿較陡的 46 D（甚至 38 D）算下限，忽略 42 D 子午線在 −6.25 D 時早非唯一瓶頸或算錯差值。",
+          "rationale": "若 RE = −6.25 D，最平 K = 42 − 5 = 37 D，仍高於 33 D，因此尚未到負向邊界。",
           "whenTrue": null
         },
         {
           "text": "+3D與−11.25D",
-          "rationale": "前半未依明示.8算式求解。 +3.0 D 未將 (50 − 46 = 4 D) 除以 0.8 比例因子（或誤算差值）。",
+          "rationale": "若 RE = +3 D，最陡 K = 46 + 2.4 = 48.4 D，尚未到正向邊界。",
           "whenTrue": null
         }
       ],
       "correctIndex": 0,
-      "explanation": "原書答案文字前綴誤寫+8.75，獨立核原PDF亦如此；依選項與算式為+5。末題另描述遠視約1:1，故保留版內近似差異，不把本式變所有手術的普遍常數。+5與−11.25是邊界近似；取等號不代表滿足題設的嚴格不等式，實際容許值須留在界內。 本題考核將經驗角膜曲率變化式 ΔK = 0.8 × RE 應用於「原本即帶有散光（雙主子午線 K = 46.0 D 與 42.0 D）」之角膜上下安全邊界估算：① 若考慮遠視正向消融（RE > 0，使整體角膜變陡），最容易先撞到「最陡不得達 50 D（K_max < 50 D）」天花板的是原本就比較陡的 46.0 D 子午線！令 46.0 + 0.8 × RE_plus = 50.0 ⇒ 0.8 × RE_plus = 4.0 ⇒ RE_plus = +5.0 D（原英文版解答文字曾有一處把 50 − 43 = 7 除以 0.8 誤寫成 +8.75 D 的印刷筆誤，但依本題 46 D 最陡軸算式明確為 +5.0 D）；② 若考慮近視負向消融（RE < 0，使整體角膜變平），最容易先跌破「最平不得低於 33 D（K_min > 33 D）」地板的則是原本就比較平的 42.0 D 子午線！令 42.0 + 0.8 × RE_minus = 33.0 ⇒ 0.8 × RE_minus = −9.0 ⇒ RE_minus = −11.25 D。",
+      "explanation": "正向受最陡的 46 D 子午線限制，邊界為 (50 − 46)/0.8 = +5 D。負向受最平的 42 D 子午線限制，邊界為 (33 − 42)/0.8 = −11.25 D。題設採嚴格不等式，可取範圍為 −11.25 D < RE < +5 D。原書第 299 頁解答開頭的 +8.75 D 與第 298 頁選項及解答算式不一致，應依題設計算。這是本題近似模型，不能直接用於手術決策。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -14222,22 +14222,22 @@
         },
         {
           "text": "8Δ BI雙眼共用",
-          "rationale": "把add數值當稜鏡且漏掉每眼規則。 雙眼共 8 Δ BI（每眼僅 4 Δ BI）遠不足以緩解 12.5 cm 極近工作距離下高達近 50 Δ 的非調節性內聚需求。",
+          "rationale": "雙眼合計 8Δ 若平均分配，每眼只有 4Δ，與題設起始指引不符。",
           "whenTrue": null
         },
         {
           "text": "10Δ BI只加一眼",
-          "rationale": "教材給的是每眼約10Δ；只放單眼並不等於這個雙眼起始組合。 單眼放 10 Δ BI 僅抵銷總需求一半且造成雙眼鏡片重量、厚度與空間畸變嚴重不對稱，應對稱分配於雙眼（每眼 10 Δ BI）。",
+          "rationale": "只給一眼 10Δ BI 時，雙眼合計為 10Δ。題設估算為每眼 10Δ BI，雙眼合計 20Δ。",
           "whenTrue": null
         },
         {
           "text": "10Δ BO每眼",
-          "rationale": "方向相反，增加而非減輕會聚需求。 基底朝外（base-out, BO）稜鏡會把物像往鼻側拉，迫使雙眼額外再多內聚 20 Δ，瞬間誘發嚴重外斜性複視！",
+          "rationale": "基底朝外（BO）會增加會聚需求，與高加光近用鏡欲減輕會聚負擔的目的相反。",
           "whenTrue": null
         }
       ],
       "correctIndex": 0,
-      "explanation": "這是起始配鏡指引，不是自動個人處方；高add短工作距、可讀範圍與融合要實際驗證。 當低視能患者雙眼視力相近且欲維持雙眼單一閱讀（binocular reading）時，配戴高正度數閱讀眼鏡（high-plus spectacles，通常指 Add > +4.00 D，常見 +5 D 至 +12 D 半框稜鏡眼鏡 half-eye prism spectacles）會將焦平面強迫拉近至 f = 1 / Add 的極短工作距離：以本題 +8.00 D Add 為例，清晰焦距僅 1 / 8 = 0.125 m = 12.5 cm！以平均瞳距 PD = 6.0 cm 計算，雙眼在 12.5 cm 處注視同一字體所需的總幾何內聚量高達 6.0 / 0.125 = 48 Δ，且因老花患者已無調節性內聚（accommodative convergence = 0），若不加稜鏡勢必立即複視或被迫閉上一眼。依 BCSC 經典經驗配鏡公式：對 Add > +4 D 的雙眼高加光眼鏡，每隻眼睛配置數值為「(Add + 2) Δ」的基底朝內（base-in, BI）稜鏡；故 +8 D Add 應配置每眼 8 + 2 = 10 Δ BI（雙眼總計 20 Δ BI，成套成品常標為 +8 D with 10 Δ BI OU）。",
+      "explanation": "依本卷對高加光雙眼閱讀鏡的起始估計，每眼 BI 稜鏡數值約等於加光度數的數值加 2。加光為 +8 D 時，每眼約 10Δ BI，雙眼合計 20Δ。實際處方仍須依閱讀距離、雙眼融合及試讀結果調整。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -15635,7 +15635,7 @@
     "authorSha256": "eb3b0d212f04163a4d5c5344c86d27d84c014215a0d2c67eeda2458fb2b0dd49",
     "reviewedAt": "2026-11-01",
     "scope": "Independent source/clinical/numeric review of all 10 chapters (with studyGuides), 45 deepened units (with memoryAids, page-linked imageClues, and calculationChecks), and 87 question explanations against BCSC 2024–2025 BCSC-S03.",
-    "reviewerNotes": "2026-12-26 追加獨立 Codex AI 複核，僅涵蓋 bcsc-s03-rq009。先盲答，再對照原書第 363、370 頁及第 59 頁圖 1-2，核對題幹、四個選項與解析。改以同一池底上的水平距離作比較，保留原正解。保留原整卷審核紀錄的 reviewedAt 與 authorSha256。",
+    "reviewerNotes": "2026-12-26 追加獨立 Codex AI 複核，僅涵蓋 bcsc-s03-rq009。先盲答，再對照原書第 363、370 頁及第 59 頁圖 1-2，核對題幹、四個選項與解析。改以同一池底上的水平距離作比較，保留原正解。保留原整卷審核紀錄的 reviewedAt 與 authorSha256。 2026-12-26　#226 由 AI 逐題盲答後核對本冊 87 題與 BCSC 2024–2025 原書，修訂 27 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。",
     "unitContentHashes": {
       "bcsc-s03-ch001-u01": "2d4b34aa4601657bb36fa0c7d5a9e42499cf2349cae705f8befcf76659323107",
       "bcsc-s03-ch001-u02": "e37bf753280653fc41e7aa911b46fd05f1453db4f6de4818ce0b37ddf3603aee",
@@ -15684,50 +15684,50 @@
       "bcsc-s03-ch010-u04": "ff80e2b896d155df36c5d0520cd59a735bb57e705c89b9211d67b7dd0584004f"
     },
     "questionContentHashes": {
-      "bcsc-s03-rq001": "294eb2c9f9ce4d9a8a54e205e6c175382e5f2f118ef2022c2da48716b379e738",
+      "bcsc-s03-rq001": "eb98c3be496801bebcfc8a4b65316265c20183ce2bb7a8c53d60a480ea411aff",
       "bcsc-s03-rq002": "0aa80fad2d4099f996b4407952a0809e8df93df2906c237aa2ba471be7af4662",
       "bcsc-s03-rq003": "a2f249f67e08dd64e563655e6e86eca64b127c03ebcc6e9e250b1a5e4098899a",
       "bcsc-s03-rq004": "6917fbfd6276a33682bd05af33f00d804276aa5eb8982906894cd70da9bf5e37",
       "bcsc-s03-rq005": "c5b7c70713f9c6c31a80f8479c20675e003060151f7db8abd1f23f6d9f4279b7",
-      "bcsc-s03-rq006": "bad638d2806c65180093729637f20b71c641ea82934fb0c5afa06644ffed86ed",
+      "bcsc-s03-rq006": "854699f374848aa2c2b88201d04f80018fafbe71c7d5608a13bf48abb2304baa",
       "bcsc-s03-rq007": "3c19fc91200e7c4ed055160ceac4b7324cf9126811f1d25b0f98cb980bacbe49",
-      "bcsc-s03-rq008": "3f83f3b77124fa326b831969a53cfd8558d912d22d6abf1d6677404f8fee7626",
+      "bcsc-s03-rq008": "a875da66de9d055b4827f0feeba7f739cf8dcb322a2af83f5dacbfa41738e44f",
       "bcsc-s03-rq009": "139138681204ea223b6c3b7787f3bc7ceef3059377d427a98321029ff17196a9",
-      "bcsc-s03-rq010": "4e8d16a67f971015aad6b45db7923cb9b7eb7dd46a5b19139cf31418848f1571",
+      "bcsc-s03-rq010": "963065f4de39577e424c801ea9cb615c4287951df558b2ca28aae0c8d574caf0",
       "bcsc-s03-rq011": "7f6b259c9f44e7fe2204c5fcf7d925f22bf2769e6eb8dbb9b5a36aabf605f2d4",
-      "bcsc-s03-rq012": "c755740ecf05b35818549c4686289f1c137f502bb93a716835db71fc344fbcbc",
-      "bcsc-s03-rq013": "f12a0556974ef742ecf342c6d1af3d68e58ed16349c7fdbbea771c1a343aef77",
+      "bcsc-s03-rq012": "6b37fbbe365265eeacbaf0a0988d7b31c8008df119b8b1c501c3abb91d7e3b83",
+      "bcsc-s03-rq013": "1165eb1a338d52a5a300f5dc8d1abdffc34c2c7d49d8acdfcf9a74082ea31cbf",
       "bcsc-s03-rq014": "29fed1b2ac5f3952f7f828d8468f0ef338cae3a078476939633e3abb4aa10c40",
       "bcsc-s03-rq015": "95bde8bd457f0f1f13b7f472ea0481c694aba84d555de1cbec412bedd5ead145",
-      "bcsc-s03-rq016": "a5a787b8a921d453f51cf03e9c7eec0e9b033816772f7f20028781cb13464579",
-      "bcsc-s03-rq017": "105b3a5edfdcd27193241ddc45734a6185699892961a9cb7a168e82442617f09",
+      "bcsc-s03-rq016": "7b8cfdb3ebd61120e8e43f327d8f4ac82591534f0680cba2ec8b389e32c38595",
+      "bcsc-s03-rq017": "8a18b6b6269f2445a2b8f50a2ef18ada571ad4c95915ffe8be5e46590907a5ae",
       "bcsc-s03-rq018": "e49c4c211b10ebc4673e448e5cb1c7d4d2bf95adb86ec1cfa467b338b15c339b",
       "bcsc-s03-rq019": "b94f9889866604e72efe78d5a74d3244c5be23bf0349a0a9c5ea0e29b1108f5e",
       "bcsc-s03-rq020": "5b21a1e41e16638a59f33d226796125fdd99d63ba0fdbbd51cce1c5ba72a2b14",
       "bcsc-s03-rq021": "95e6ce130bf852ce1616eb2b4d414a2302e44a350813f5ed18bb3359d449f99a",
-      "bcsc-s03-rq022": "0b94fa31cd786753aff590f1b0e8c565117ad8865608eec716611e0955cfd18b",
+      "bcsc-s03-rq022": "8ae41d890f667263ab432574a68ac2d487daf32e19cfdd29709055a3a7f3da0f",
       "bcsc-s03-rq023": "73f45eca4326eb03d42bf0dd2fbc4cb2da21b1d14868dbcdeb65e3834c49606d",
       "bcsc-s03-rq024": "a5c158661003bb5388e0c5bd05c4f7ea1370c772e99451f327ae41b6c8287d5d",
       "bcsc-s03-rq025": "096a00bb0c2fc15f21a4789fc61de5ef8f48cd13b9195c40c1ccf0d98c7cb9ae",
-      "bcsc-s03-rq026": "7059c984f7157b557eda730d3bd7baa5dea8a17f64c6ccf4fb37470f0db9ca89",
-      "bcsc-s03-rq027": "78cadcade24e531756edd425c2d0ca30d4616a1c949a20e5d78c37b2ed5c8390",
+      "bcsc-s03-rq026": "9ffa2f230f91eab1714d6961a8568a849c26fe775ee1eb51ad0496674d6f512b",
+      "bcsc-s03-rq027": "ae6ac941fb1b2e7fe03cc462f17f4da4745ff1f33919385da0b9d71c193b2756",
       "bcsc-s03-rq028": "7f3645d24551db1b9e487127b6d790e45ef86a19c1931f51502fd94e3dcf2acc",
       "bcsc-s03-rq029": "6b6a7b8fcf9177a2ad0987fe04c6507d517dd8755fe40f4218039ec56561c9b1",
       "bcsc-s03-rq030": "63ab33b0e3fa2e16d7e7bc5c46b8f6ef5caab23fb0e91173a6a549617cb3e78a",
-      "bcsc-s03-rq031": "b883889f71369e47552367c162939823844b459483c2010a8477ce3fe1781b13",
+      "bcsc-s03-rq031": "7a0342d0fdcf13cd89cb5f6d651f749ac8688d30c799b58cfc5497405ccc19f6",
       "bcsc-s03-rq032": "838eaa53490f68e889aec143bd082b547a84e9d2b1657001e429b40a6732ad67",
-      "bcsc-s03-rq033": "bf0a06f00c59a5455dba32d074f675cd73dc16f74d487ea3cabc499c2e57ecf5",
-      "bcsc-s03-rq034": "a69c4659e53c1b90b013503636e3d27de37111357e282682409e956e863bc0cf",
+      "bcsc-s03-rq033": "3dfb6a7e883283baebfccdf9dec4347d2600dfb51b449111d177616f01fd152b",
+      "bcsc-s03-rq034": "dcb5de89c8c74a32895cb4992e76382a377fe3838812da9e1edf464737edad77",
       "bcsc-s03-rq035": "7e84facdc1e8177dd0c3166ecb72e069ec36028224e2270cde0014aa6719ea2a",
       "bcsc-s03-ch002-iq001": "55192c1be9a322f43682ce31b53868163c0be7d9b5bb83d1aa3e2eeceb908460",
       "bcsc-s03-ch002-iq002": "bf1a5bed5f6a881fc8748410328ba76baf139d92c6aa70b737acbed299751c37",
       "bcsc-s03-ch002-iq003": "92eae988e5dd38a2346789b9d3aaded653f8cf07abffa847562bda910372e0fe",
-      "bcsc-s03-ch002-iq004": "1853b20ca2d82d760529199f0a58402bbea3b4245c535f86ee7fa3d2aa9adeed",
+      "bcsc-s03-ch002-iq004": "c568e6889c9bb2bf4ebe2f715f8a8d191c66daa0123b1f45e2af5f6260d5b76f",
       "bcsc-s03-ch002-iq005": "915fd1121a6d6b2cf20245f7177019d7df1d8beb83965a859230ab8d01c24245",
       "bcsc-s03-ch002-iq006": "b683d67a19b572ec8728342ee7268360bf9ccab2a3f47042dcbff3cabc189ec2",
       "bcsc-s03-ch003-iq001": "81fa8d8fd0bbdd880b9511d0396b8eb275299dc5efd9fb2d4265e5d058a3aac1",
-      "bcsc-s03-ch003-iq002": "1d350c935ba406d55cf67b9295d10298adf3ba98f65845877bb3b61f1be68d9b",
-      "bcsc-s03-ch003-iq003": "ef81015d250094e43a71882c86c4be723b07686bb3870dce260a0653e01258e6",
+      "bcsc-s03-ch003-iq002": "c6cbec305750f365ee017b719948f9e70beef020070237e45573fa204e0cc8fc",
+      "bcsc-s03-ch003-iq003": "cae838cb7ae4ba5258774f0bd4e16432323e37c9eace62830e00a249d219f24c",
       "bcsc-s03-ch003-iq004": "466247552bb0032797585cc249899b77918ef41e167f44f3d1850b301bbd895c",
       "bcsc-s03-ch003-iq005": "fd9e27312129f45dd5568fa5ad0f87b24d003fcd385c963fc111c624a75da5fb",
       "bcsc-s03-ch003-iq006": "826d032dc430150418ea83ced6dc77228e6a29f6fb7ff804e288d7d29bff5188",
@@ -15738,30 +15738,30 @@
       "bcsc-s03-ch005-iq002": "f5818d590fba157d8b42842017eac138d4b478c448b1b895978314fee20a032c",
       "bcsc-s03-ch005-iq003": "ccb5ff798a2efd2d8c89e7a7b73fb4246d5bf781017c2fbf093640cba51d9066",
       "bcsc-s03-ch005-iq004": "425e7c705b941843af855e7177785bf17e46baa7328df2d743c7fe507dc5dce9",
-      "bcsc-s03-ch005-iq005": "b003d2b8b6c336a479978ad5f2ff774e540216dd70ec1512688377728f48f54e",
+      "bcsc-s03-ch005-iq005": "797d5676701596a8a1e24f02c44dacd627f84931e1dc1fe6e89056ceba28d002",
       "bcsc-s03-ch005-iq006": "3b2952dc93a47f5529d888fe428500490fbf60ab1893ad77e9dfa3a4d25d8e20",
       "bcsc-s03-ch005-iq007": "0d90ec57c6ebfcdc0d4fcb867ee3bfb8d111444ebf3bca676b4c30c354662855",
       "bcsc-s03-ch005-iq008": "0fd13746055adc946422b24ba9ba5b69327c3c28fe58f24988fc01e47e2c9acb",
       "bcsc-s03-ch005-iq009": "4bf86d1bb373e86110cf17c5a63ff62ee27c43e739e11e140490ebe84fe4725a",
-      "bcsc-s03-ch005-iq010": "dc153f33ab8751f2e05a2ab0cfa12aa1300493b8a5510cccaa15c9e507c4aa6a",
+      "bcsc-s03-ch005-iq010": "ff253e8bebdd53559158543809bbdd284267feba774248e471940edfb685ac3e",
       "bcsc-s03-ch005-iq011": "5c8817ff99e750f39586b386fc2df6c7339096c9d9705bb641c17e884353f1be",
-      "bcsc-s03-ch005-iq012": "6a595a609511af640ecf0ea17279ac39fffae373d15acaa9ab6736013bd00393",
+      "bcsc-s03-ch005-iq012": "7f4c36fddb7ebaeefcf64324f7eaab5d50e1019ccbc98dd727d3025edd5e2996",
       "bcsc-s03-ch006-iq001": "44ceb424f91cf998626748a9312160ccc5237f27d614c52e22f6938634e9aade",
-      "bcsc-s03-ch006-iq002": "8434cde9b1190d1feaacebc14cb3436bdd90a7c92ccb5987e7f9d7daad93355b",
+      "bcsc-s03-ch006-iq002": "ac22426d2ecc3af3bf635b732e15a76b42486958ac29f27762fb2c12b462c59c",
       "bcsc-s03-ch006-iq003": "741ef1a405e68f57bd7ebe9c8c7e9c2495f26b67ff44dc5f9bbcaeeed82b64c9",
       "bcsc-s03-ch006-iq004": "bb5a598c3ae1eaee55cfb4e109aacfe8df0a6947dae2bb909447cf5875792c02",
       "bcsc-s03-ch006-iq005": "57d131556c913bf9c1b21693f71e6d0224b2201946868edb1cd24064ab4b1dcc",
-      "bcsc-s03-ch006-iq006": "1c8abe6a15180d90f51309c25318c00c7ada2d83f4a8450fa34b77421f5874a1",
+      "bcsc-s03-ch006-iq006": "044ef630ef704a5135011086a6129ff0e558a993d48ff2637818a57b1329d708",
       "bcsc-s03-ch007-iq001": "0a1550a927d53af11dbc09278fd48360426edb86ff597fcc05df04bfcb433c5b",
-      "bcsc-s03-ch007-iq002": "b4d965bc48a5762e529e6f8c2393cbba060f7990c431b36ab8e2e028a5304e18",
-      "bcsc-s03-ch007-iq003": "4b1583785b6384ce5c74aaa035d13583104184c15a6d2195534c3691913747cc",
+      "bcsc-s03-ch007-iq002": "be55e9a631b294b01d9d4058b484744628e06b232f049c6df209dddbb3a97ed0",
+      "bcsc-s03-ch007-iq003": "f6d744c593de54c0e750dd0c2d290537c2caa28b74a6b2db802f8a610fba70b3",
       "bcsc-s03-ch007-iq004": "8f90f56ca63db143d51397821e10632889f6197ff22a7c676fb9faa8d4e88553",
       "bcsc-s03-ch007-iq005": "a4fc59e083b1167f525d187bb940a9d698a0432ae59f14002bf3f71fc381e831",
       "bcsc-s03-ch008-iq001": "a4167bf6cfa68b9672cb946bef68efd00f3fc8a07aea890b09bd37eff91235f7",
-      "bcsc-s03-ch008-iq002": "30ee30c7e1dd01d3a432d4e0bb1ba47cfb0ec1fed5dcf220bb8292d3b930f1f4",
+      "bcsc-s03-ch008-iq002": "a96767b057c798b2238603a3531b29b5e662f64944b56dbd7143dccb8efd6a5e",
       "bcsc-s03-ch008-iq003": "6d3854e801e839a8cdc5577c62b5982c2f3a6338178de7b5982a6de1bf3ef59b",
       "bcsc-s03-ch008-iq004": "f76c76e7299a1cf514d55ea04bc43624ba45df19574c81ef6746281122f5d239",
-      "bcsc-s03-ch008-iq005": "a88ae824c5ac163e2eef475152dfdf488f9cf9ab94d59c835af94630f354eb2c",
+      "bcsc-s03-ch008-iq005": "b3a312f72018b445faf8e1d9a2221449884089deb4e389f11cf7bc4c3bcaa674",
       "bcsc-s03-ch009-iq001": "d7e468cf25ba3929939d1f77af757450dffee4b6722e45e9c3c4b2ee33248124",
       "bcsc-s03-ch009-iq002": "339455e268b9e327b61c7a437dfbe05d14f53b1c94e80ac3056082593f9918eb",
       "bcsc-s03-ch009-iq003": "84f3fee223fe98ee42904386a932105118ee88c27ef051ccedbbb89173b2571e",
@@ -15769,7 +15769,7 @@
       "bcsc-s03-ch009-iq005": "a29838daf81f146de131ebd465320a74e3eccdf4303dc272ee48f4a7c09c53ca",
       "bcsc-s03-ch009-iq006": "41ef5ac26534d5e141f9995c1f4fafb934ef4ad036780466bef503c5fdecc4a6",
       "bcsc-s03-ch010-iq001": "e57201f8dc40d8e25f6a64f05bcff0ba46060a407a90d8c7303429909519ba36",
-      "bcsc-s03-ch010-iq002": "ba80f179e758b43d58bdedbb8cd5158f3ef3df90e289e9e62388d56815b3b9c2",
+      "bcsc-s03-ch010-iq002": "70baefe5868ed9d1b268592b3d8982d92f56fd7d015861e73954b99ccded3165",
       "bcsc-s03-ch010-iq003": "1891de904d2a474870820eaaff08b8616e8e139ec0ea458fe07a149e33ea1ec9"
     },
     "chapterCoverageIds": [

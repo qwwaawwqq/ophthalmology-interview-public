@@ -16043,11 +16043,11 @@
           "chapterHeading": "Study Questions and Answers"
         }
       ],
-      "stem": "依據正常成人視網膜感光細胞的拓撲分布曲線，若自中央凹注視點向外沿離心角度測量，桿細胞（rod）密度達到最高峰的位置最接近下列何處？",
+      "stem": "依 BCSC 2024–2025 第 12 冊卷末解析對成人桿細胞分布的近似描述，若自中央凹注視點向外沿離心角度測量，桿細胞（rod）密度達到最高峰的位置最接近下列何處？",
       "options": [
         {
           "text": "距固定點約12°",
-          "rationale": "桿細胞密度在離中心凹約12°至20°（距中心約4至5 mm，約略與視神經盤離心度相當的環狀帶）達到每平方毫米約15萬顆的峰值。",
+          "rationale": "教材以離注視點約 12° 概括桿細胞密度高峰的位置，在四個選項中最接近。",
           "whenTrue": "考題詢問正常人類視網膜桿細胞最高密度環（rod ring）離注視中心的近似視角或解剖離心距離時為正解。"
         },
         {
@@ -16067,7 +16067,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "人類視網膜約含1億1千萬至1億2千萬顆桿細胞與約600萬顆錐細胞，兩者的空間拓撲分布截然不同且直接對應視覺生理功能。在固定點0°的中央小凹（foveola，直徑約0.35 mm、視角約1.25°範圍）完全沒有桿細胞（rod-free zone），同時亦缺乏短波長藍光S錐細胞，全由緊密六角形排列的長中波長（L/M）錐細胞構成，錐細胞峰值密度高達約15萬至20萬顆/mm²，搭配一對一私密雙極與神經節細胞迴路以實現20/20高解析中心視力。一旦離開中央凹，錐細胞密度便陡峭下降；相對地，桿細胞自無桿區邊緣迅速攀升，並在距注視點約12°至20°（約4至5 mm離心距離，恰好構成環繞視神經盤離心度的橢圓形高密度環帶）達到每平方毫米約15萬顆的最高峰，再往45°至90°周邊推進時緩步遞減。臨床珠璣：暗室微光環境下錐細胞未達閾值，正盯目標反而會落入中央小凹生理性中心暗點，稍微偏離注視中心約10°至15°運用桿細胞密度峰值環觀察微弱光點最為敏銳。",
+      "explanation": "中央小凹主要是錐細胞。桿細胞密度向外增加，在環形區域達到高峰，再向周邊逐漸下降。本卷以約 12° 作答。峰值位置可隨測量方向及個體不同，無須把它當成固定角度。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -16177,7 +16177,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "玻璃體內注射（IVI）後電話分流的核心關鍵在於區分「注射當下即出現、隨後逐時改善的眼表或微量氣泡現象」與「注射後24小時以上新發或持續惡化的眼內警訊」。優碘（povidone-iodine）是唯一具確切證據能降低IVI後眼內炎的核心無菌步驟，但常引起注射後數小時角膜上皮點狀刺激與異物感，通常隔日即明顯緩解；針筒殘留微小氣泡則在注射瞬間即見於下方視野（對應上方玻璃體腔）並逐日縮小。反之，術後1至5天出現「飛蚊持續增多、視力漸進模糊、深部眼痛加劇或畏光紅眼」，正是鏈球菌或表皮葡萄球菌等急性眼內炎（發生率約0.02%至0.05%）的典型軌跡，甚至部分無菌性發炎或眼內炎早期未必劇痛，絕不可因無劇痛而在電話中延誤當日散瞳檢查與必要的玻璃體抽吸及抗生素注射。",
+      "explanation": "注射後飛蚊持續增加且視力愈來愈霧，應立即聯絡眼科並於當日緊急評估，排除眼內炎、視網膜裂孔或剝離等併發症。即使尚未滿 24 小時或沒有劇痛也不能延誤。輕微異物感逐漸改善且視力穩定，則較符合一般眼表刺激。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -16513,7 +16513,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "Coats disease屬於非遺傳性（與體細胞NDP基因突變致Norrin血管發育訊號異常相關）、逾八至九成發生於男性且約九成五為單眼的特發性視網膜毛細血管擴張症，好發於10歲以下男童（成人晚發型亦偶見但較輕微）。其核心病生理為視網膜微血管內皮異常與周細胞缺失，導致毛細血管及小動靜脈出現梭形或經典「燈泡樣（light-bulb）」動脈瘤擴張，內血視網膜屏障嚴重崩潰使大量富含脂蛋白的血漿漏入視網膜外層與視網膜下腔；水分經RPE主動吸收後，高濃度黃色脂質吸引巨噬細胞浸潤吞噬，在組織病理切片上形成最具代表性的「泡沫狀吞脂組織細胞（foamy lipid-laden histiocytes）」與針狀「膽固醇結晶裂隙（cholesterol crystals/clefts）」，並伴隨外層視網膜缺血退化與周邊無灌流。臨床保命鐵律：兒童單眼黃白瞳合併全滲出性視網膜剝離，在施行FA引導雷射光凝、冷凍消融或視網膜下液外引流手術前，務必先以B-scan超音波及必要時眼眶MRI確認無眼內鈣化腫塊，徹底排除外生型視網膜母細胞瘤（exophytic retinoblastoma），且嚴禁在未排除腫瘤前貿然穿刺引流以免造成腫瘤眼外擴散！",
+      "explanation": "Coats 病的視網膜毛細血管異常擴張並滲漏，脂質沉積可引起組織球反應。組織切片常見吞噬脂質的泡沫狀組織球及膽固醇結晶裂隙。幼童白瞳或滲出性視網膜剝離須由專科排除視網膜母細胞瘤，不能只憑影像未見鈣化作結論。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -16621,7 +16621,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "嬰幼兒白瞳（leukocoria）四大核心鑑別中，「患眼軸長／角膜橫徑大小」與「前節睫狀突解剖變化」是最具一錘定音價值的臨床線索：永存胎兒血管症（persistent fetal vasculature, PFV，舊稱永存原始玻璃體增生症PHPV）源於胚胎期原始玻璃體動脈（hyaloid artery）與水晶體血管膜（tunica vasculosa lentis）未能於妊娠晚期正常凋亡退縮，高達90%至95%為足月健康嬰兒單眼散發。前節型或混合型PFV因晶體後緻密纖維血管膜向中心收縮牽扯，會將原本隱藏在虹膜後方的周邊睫狀突拉向瞳孔區，散瞳後清晰可見「放射狀拉長的睫狀突（elongated ciliary processes）」嵌入白色晶體後斑塊，並典型合併先天性小眼球（microphthalmia）、晶體後囊破裂使皮質吸水急遽膨脹頂淺前房、進而引發繼發性閉角型青光眼與眼內出血；後節型PFV則可見自視盤延伸向前的玻璃體纖維血管莖伴牽引視網膜皺褶。反之，視網膜母細胞瘤（RB）眼球大小正常或因青光眼擴大成牛眼，且B-scan具特徵性腫瘤內高反射鈣化；Coats病與犬貓蛔蟲肉芽腫眼球大小亦正常。若罕見遇到「雙眼」PFV樣小眼球白瞳，則須警覺Norrie病（NDP基因）或第13對染色體三體症。臨床鐵律：任何PFV擬行手術前，皆必須先以B-scan超音波確認無鈣化病灶以百分之百排除視網膜母細胞瘤。",
+      "explanation": "單眼白瞳合併小眼球、晶狀體後纖維血管膜及被向心拉長的睫狀突，最支持持續性胎兒血管（PFV）。後節受累可見連向視盤的纖維血管莖。白瞳仍須緊急排查視網膜母細胞瘤。超音波未見鈣化無法單獨排除腫瘤，須綜合眼底檢查及影像，必要時安排 MRI 與眼腫瘤專科評估。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -16675,7 +16675,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "掌握早產兒視網膜病變（ROP）治療演進史，必須清楚切分「CRYO-ROP歷史閾值定義」與「現代ETROP現行治療適應症」兩個里程碑世代：在1980年代開創性的CRYO-ROP隨機試驗中，研究者將「閾值病變（threshold ROP，自然病程高達約50%惡化為後極部牽引皺褶或視網膜剝離）」嚴格定義為位於第一區（zone I）或第二區（zone II）、合併後極部至少兩象限動靜脈擴張迂曲（plus disease），且第三期視網膜外纖維血管增殖跨度達「連續至少5個鐘點，或非連續累積至少8個鐘點」；當年證實周邊無血管視網膜冷凍消融可將不良結構結果大幅減半。然而後續關鍵的ETROP試驗證實，若苦等病變累積滿5或8鐘點才介入已嫌太遲，遂改立「第一型閾值前病變（Type 1 prethreshold ROP）」為現代黃金治療門檻——完全不看鐘點數多寡，凡符合：（1）第一區任何期別合併plus、（2）第一區第三期即使無plus、或（3）第二區第二或第三期合併plus，連同急進型ROP（A-ROP），皆須於48至72小時內緊急施行周邊雷射光凝或玻璃體內抗VEGF注射（如BEAT-ROP、RAINBOW、FIREFLEYE實證）；抗VEGF術後因周邊無血管視網膜可能於數十週後晚期復發，務必延長密集散瞳追蹤至完全血管化或補行雷射為止。",
+      "explanation": "CRYO-ROP 歷史閾值要求第 I 或 II 區、第 3 期、合併 plus disease，且範圍至少連續 5 個鐘點或累積 8 個鐘點。後續 ETROP 研究支持部分高風險病例更早介入。臨床照護應依目前分型與病程規劃，不宜為了等滿歷史鐘點數而延誤。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -16714,11 +16714,11 @@
           "chapterHeading": "Study Questions and Answers"
         }
       ],
-      "stem": "青壯年患者首次出現單眼輕微中心視霧與相對小視症，OCT顯示中心凹下局限性漿液性視網膜下積液（SRF）伴隨厚脈絡膜（pachychoroid）特徵，眼底無出血、無玻璃體發炎亦無新生血管證據，日常功能影響輕微且可穩定回診。最合理的起始處置為何？",
+      "stem": "青壯年患者一週前首次出現單眼輕微中心視霧與相對小視症，OCT顯示中心凹下局限性漿液性視網膜下積液（SRF）伴隨厚脈絡膜（pachychoroid）特徵，眼底無出血、無玻璃體發炎亦無新生血管證據，日常功能影響輕微且可穩定回診。最合理的起始處置為何？",
       "options": [
         {
           "text": "安排觀察與風險/類固醇暴露檢視",
-          "rationale": "急性初發中心性漿液性脈絡膜視網膜病變（CSC）多於3個月內自行吸收，首重觀察追蹤並全面盤查停減外源性各途徑類固醇暴露。",
+          "rationale": "本例為近期首發、症狀輕微且可追蹤的中心性漿液性脈絡膜視網膜病變，宜先觀察並檢視類固醇暴露，需調藥時與原處方醫師協調。",
           "whenTrue": "首次發作、病程未滿3個月、無MNV且無特殊雙眼精細職業急迫需求的典型急性CSC患者，作為標準第一線起始策略。"
         },
         {
@@ -16846,7 +16846,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "葡萄膜炎四大經典HLA配對是專科考試必背題庫：HLA-B51對應Behçet disease；HLA-A29對應Birdshot chorioretinopathy（臨床醫學中關聯最強的HLA標記之一）；HLA-B27對應脊椎關節炎相關急性非肉芽腫性前葡萄膜炎；HLA-DR4（DRB1*0405）對應VKH病與交感性眼炎。Behçet disease本質為全身性多系統血管炎，眼部典型表現為復發緩解型非肉芽腫性全葡萄膜炎、無纖維素凝塊故隨頭位轉動而改變液面的「移動性前房蓄膿（shifting hypopyon）」、以及同時侵犯視網膜動脈與靜脈的閉塞性壞死性血管炎伴視網膜浸潤灶。臨床兩大鐵律：第一，Behçet屬純臨床診斷（依據國際Behçet診斷標準：反覆口腔潰瘍加上生殖器潰瘍、典型眼病變、結節性紅斑等皮膚病灶或pathergy試驗），HLA-B51陽性既非必要亦非充分條件；第二，一旦確立Behçet後段或全葡萄膜炎，除急性期全身類固醇外，指引強烈建議及早啟用抗TNF-α生物製劑（如infliximab或adalimumab）合併azathioprine以挽救視網膜免於永久缺血萎縮，並避免使用cyclosporine於合併中樞神經Behçet患者。",
+      "explanation": "反覆口腔及生殖器潰瘍合併閉塞性視網膜血管炎，提示 Behçet 病。典型關聯為 HLA-B51，但陽性無法單獨確診，陰性也無法排除。後段發炎可威脅視力，需緊急由眼科與相關專科依病情規劃全身性治療。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -16934,8 +16934,8 @@
       "options": [
         {
           "text": "APMPPE",
-          "rationale": "急性後極部多發性鱗狀色素上皮病變（APMPPE）典型呈雙眼同時或數日內先後急性發病，隨脈絡膜微血管灌流恢復，多數患者中心視力可大幅回升。",
-          "whenTrue": "青壯年於類流感前驅後雙眼急性出現奶油色後極部鱗狀病灶、FA早暗晚染，且自然病程多在數週至數月顯著恢復視力時為正解。"
+          "rationale": "急性後極部多灶性斑塊狀色素上皮病變（APMPPE）典型呈雙眼同時或數日內先後急性發病，隨脈絡膜微血管灌流恢復，多數患者中心視力可大幅回升。",
+          "whenTrue": "青壯年於類流感前驅後雙眼急性出現奶油色後極部斑塊狀病灶、FA早暗晚染，且自然病程多在數週至數月顯著恢復視力時為正解。"
         },
         {
           "text": "Birdshot",
@@ -16954,7 +16954,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "白點症候群（white dot syndromes）的自然病程與單雙眼分布是臨床鑑別的快速座標軸：（1）單眼急性發作且高度自限恢復者首推MEWDS；（2）雙眼急性發作（同時或數日內一前一後）且多數可在數週至數月顯著恢復中心視力者即為APMPPE；（3）雙眼慢性隱匿進展、需長期全身免疫調節劑控制者則包括Birdshot chorioretinopathy、Multifocal choroiditis with panuveitis（MCP）及反覆偽足樣擴張致瘢痕萎縮的Serpiginous choroiditis。APMPPE病生理主戰場位於內層脈絡膜與脈絡膜微血管層（choriocapillaris）急性發炎性低灌流，繼發上方RPE與外層感光細胞缺血水腫；隨微循環重通，中心視力多可恢復至20/40或更佳，僅遺留眼底鹽椒樣RPE色素斑駁而不易復發（若反覆發作持續惡化，則須改考慮relentless placoid chorioretinitis或serpiginous）。重要保命警訊：APMPPE罕見可合併致命性「中樞神經系統腦血管炎（cerebral vasculitis）」，凡伴隨劇烈頭痛、感覺運動異常或意識改變者，必須緊急安排腦部MRI/MRA並給予全身高劑量類固醇治療；此外所有鱗狀病灶皆須先做梅毒（syphilitic placoid chorioretinitis）與結核血清篩檢。",
+      "explanation": "APMPPE 常雙眼同時或先後急性發病，視力多在數週至數月內明顯改善。MEWDS 較常單眼發病，birdshot 與蛇行性脈絡膜炎的病程則常較久或反覆。若合併劇烈頭痛或局部神經學症狀，應立即就醫評估中樞神經受累。須依病史與表現排除感染性模仿疾病，再決定治療。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -16993,21 +16993,21 @@
           "chapterHeading": "Study Questions and Answers"
         }
       ],
-      "stem": "針對免疫功能正常且腎功能無異常之成人水痘帶狀皰疹病毒（VZV）相關急性視網膜壞死（ARN），依據BCSC教材所列全身性「口服誘導治療（induction therapy）」方案，應選擇下列哪一個劑量規格？",
+      "stem": "依 BCSC 2024–2025 第 12 冊卷末解析，針對免疫及腎功能正常成人的 VZV 相關急性視網膜壞死（ARN），下列哪一項是該解析列出的高劑量口服誘導方案？",
       "options": [
         {
           "text": "Valacyclovir 2g，每日3次",
-          "rationale": "高劑量口服valacyclovir 2 g每日3次可利用腸道纈胺酸前驅藥主動運輸達成媲美靜脈注射acyclovir的全身血中曲線下面積（AUC），為BCSC明列口服誘導方案。",
-          "whenTrue": "考題詢問BCSC針對腎功能正常成人VZV/HSV急性視網膜壞死（ARN），足以替代傳統住院IV acyclovir的高劑量口服誘導規格時必選。"
+          "rationale": "該版列出 valacyclovir 每次 2 g，口服每日 3 次作為口服誘導選項。",
+          "whenTrue": "限定本卷所列免疫與腎功能正常成人 VZV 相關 ARN 的高劑量口服選項時。"
         },
         {
           "text": "Valacyclovir 1g，每日3次",
-          "rationale": "Valacyclovir 1 g每日3次為一般帶狀皰疹眼症（HZO）標準療程或ARN完成誘導後的降階維持劑量，血中濃度不足以單獨作為BCSC之ARN誘導方案。",
+          "rationale": "本卷末題解析將口服 valacyclovir 1 g 每日 3 次列為誘導後維持劑量。其他文獻可能使用不同方案。",
           "whenTrue": "單純眼部帶狀皰疹（HZO）急性期抗病毒治療，或ARN經高劑量誘導穩定後轉入長達數週至數月保護對側眼的口服維持期時適用。"
         },
         {
           "text": "Acyclovir 800mg，每日5次",
-          "rationale": "口服acyclovir腸道生體可用率僅約15%至20%，800 mg每日5次僅達HZO治療或ARN後續維持強度，無法達到急性視網膜壞死所需的全身誘導血藥濃度。",
+          "rationale": "本卷末題解析將口服 acyclovir 800 mg 每日 5 次列為誘導後維持劑量。",
           "whenTrue": "免疫正常成人發生無視網膜壞死之急性皮膚／角膜帶狀皰疹（HZO），或ARN誘導期結束後的長程降階維持預防時才採用此劑量。"
         },
         {
@@ -17017,7 +17017,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "急性視網膜壞死（ARN）主要由VZV（最常見）及HSV-1/HSV-2引起，臨床表現為前房與玻璃體顯著發炎、周邊境界鮮明的黃白色全層壞死性視網膜炎迅速向圓周融合擴展、以及以動脈為主的閉塞性視網膜血管炎。緊急全身抗病毒治療不僅加速同側病灶消退，更是將「對側眼受累風險（fellow-eye involvement）」由高達三分之二大幅壓低至一成以下的關鍵！傳統誘導標準為靜脈注射acyclovir 10 mg/kg每8小時一次共7至14天；而BCSC明確指出，在腎功能正常且順從性可靠的成人患者，高生體可用率前驅藥「口服valacyclovir 2 g每日3次」（或famciclovir 500 mg每日3次）可達等效全身暴露量作為門診誘導選項，臨床常同步追加玻璃體內注射foscarnet（2.4 mg/0.1 mL）或ganciclovir以即刻提升眼內藥物濃度，並於抗病毒給藥24至48小時後審慎加上口服類固醇減輕玻璃體牽引。務必注意：針對HIV感染等重度免疫不全族群，NIH機會感染指引仍建議住院靜脈acyclovir誘導而不建議口服誘導；此外ARN後期逾半數至七成五在壞死萎縮交界處發生複雜裂孔性視網膜剝離，需密切監測。",
+      "explanation": "本卷列出的高劑量口服誘導選項為 valacyclovir 2 g 每日 3 次，並另列靜脈 acyclovir 誘導。實際疑似 ARN 需緊急由眼科評估，依病情、免疫狀態及腎功能選擇方案與監測。NIH 對 HIV 感染者的 VZV 相關 ARN 建議靜脈 acyclovir 誘導，不建議口服誘導。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -17279,7 +17279,7 @@
       "options": [
         {
           "text": "Autosomal dominant",
-          "rationale": "典型Best卵黃樣黃斑失養症由第11號染色體長臂（11q12）BEST1基因單一等位顯性負向錯義突變引起，具高度可變表現度之體染色體顯性遺傳。",
+          "rationale": "典型 Best 卵黃樣黃斑失養症通常由一個 BEST1 致病變異引起，主要為體染色體顯性遺傳，表現度可不同。",
           "whenTrue": "確診典型單一中心凹蛋黃樣病灶、ffERG正常且EOG低落之Best病，進行家族顯性遺傳與無症狀帶因父母評估時為正解。"
         },
         {
@@ -17299,7 +17299,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "分子遺傳學進入新世代後，眼科專科考試極重視「同一基因（BEST1）因不同突變機制而產生不同遺傳模式與表型譜系（bestrophinopathies）」的精準辨識：位於11q12的BEST1基因若發生單一等位基因錯義突變（常透過dominant-negative效應干擾五聚體氯離子通道功能），會產生經典的「體染色體顯性（autosomal dominant）」Best vitelliform macular dystrophy，依序經歷卵黃前期、卵黃期（egg-yolk）、假蓄膿期（pseudohypopyon）、炒蛋崩解期（vitelliruptive）與萎縮／纖維瘢痕期，另可見體染色體顯性玻璃體視網膜脈絡膜病變（ADVIRC）。值得注意的是，顯性Best病具顯著「表現度差異（variable expressivity）」與不完全外顯——帶因父母眼底可能毫無卵黃病灶，卻仍常帶有異常低落的EOG Arden比值！反之，若患者承襲來自無症狀父母雙方的雙等位基因無義或截斷型突變，則表現為「體染色體隱性bestrophinopathy（ARB）」，此時無經典單一大蛋黃，改呈後極部多發黃白沉積點、頑固視網膜內／下積液、遠視短眼軸合併閉角型青光眼高風險，且EOG與ffERG皆異常。",
+      "explanation": "典型 Best 卵黃樣黃斑失養症多為體染色體顯性遺傳。家族成員即使帶有同一變異，眼底表現仍可不同。雙等位 BEST1 致病變異可造成隱性 bestrophinopathy，表型及電生理表現有別。遺傳諮詢需綜合變異判讀、家系及臨床表現。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -17427,7 +17427,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "色素失禁症（incontinentia pigmenti，又稱Bloch–Sulzberger症候群）是由Xq28上的IKBKG（舊稱NEMO，調控NF-κB存活訊號）基因突變引起的「X染色體性聯顯性（X-linked dominant）」多系統疾病；因缺乏正常等位基因的XY男性胚胎通常在子宮內即流產致死，臨床存活患者幾乎清一色為女性（罕見例外為Klinefelter 47,XXY或體細胞嵌合男嬰）。皮膚病變典型沿胚胎外胚層遷移之Blaschko線經歷四個階段：（1）出生至數週之紅斑水疱期（富含嗜伊紅性白血球）；（2）疣狀角化期；（3）大理石蛋糕／漩渦狀色素沉著期；（4）消退萎縮低色素期，並常伴隨錐形缺牙、禿髮與中樞神經微血管閉塞致癲癇或發展遲緩。眼部受累見於約三分之一患者，核心機轉為類似ROP與FEVR的「視網膜微血管內皮閉塞與周邊無灌流缺血」，進而誘發動靜脈吻合、新生血管、玻璃體出血、牽引性視網膜剝離甚至晶體後纖維血管團塊（白瞳）。臨床鐵律：確診或疑似女嬰即使初診眼底看似平靜，仍須於嬰兒期密集安排全麻下眼底與廣角FA檢查，一旦發現周邊無灌流與新血管即刻施行雷射光凝以預防不可逆牽引剝離。",
+      "explanation": "沿 Blaschko 線演變的水疱、疣狀皮疹與漩渦狀色素沉著，符合色素失禁症（incontinentia pigmenti）。本病常與 IKBKG 變異有關，呈 X 連鎖顯性遺傳。周邊視網膜無灌流可導致新生血管、出血及牽引性剝離。應儘早轉介兒童眼科並密切追蹤，依眼底所見及檢查可行性決定是否需麻醉下檢查、血管攝影或雷射治療。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -18366,7 +18366,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "脈絡膜上腔出血（suprachoroidal hemorrhage, SCH）源於睫狀後長動脈或後短動脈在眼壓驟降（hypotony）或高血壓用力（Valsalva）時破裂，血液湧入鞏膜與脈絡膜之間的潛在空間。當屈光介質混濁或高聳暗紅棕色脈絡膜隆起遮蔽眼底時，「B-scan結合A-scan超音波」是無可取代的診斷與手術決策中樞：（1）解剖鑑別：脈絡膜剝離／出血在B-scan呈光滑厚壁圓頂凸起（dome-shaped）、動態測試幾乎不晃動，前緣可一路延伸越過鋸齒緣至睫狀體，向後則受「渦狀靜脈壺腹（vortex vein ampullae）釘住鞏膜」限制而止步於赤道後方，通常不會連到視神經盤（反觀視網膜剝離RD則連於視盤與鋸齒緣之間），A-scan呈現陡峭滿格雙峰（steeply rising double-peaked spike）；（2）引流時機判讀：急性期（前幾天）脈絡膜上腔為果凍狀固態凝血塊（B-scan呈高內部回音且不流動），此時貿然切開鞏膜根本擠不出血液！必須先以局部／全身類固醇、睫狀體麻痺劑（atropine後移虹膜晶體隔膜）與降眼壓藥保守控制，並每數日以B-scan追蹤，待術後約「7至14天」血塊纖溶酶溶解轉為「低內部回音且隨眼動 swirling 流動的暗液態血水」時，再行後方鞏膜切開引流（posterior sclerotomy drainage）合併PPV（尤其出現難以控制的劇痛高眼壓、視網膜剝離嵌頓或長期中心kissing choroidals時）。",
+      "explanation": "眼底無法直視時，B 型超音波可評估脈絡膜隆起、是否互相貼合及是否併發視網膜剝離。序列影像可追蹤血塊的內部回音及流動性。術後約 7–14 天常見液化，但是否引流及時機仍須結合疼痛、眼壓、解剖狀態與超音波所見判斷。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -19460,6 +19460,7 @@
     "authorSha256": "3018385232d5a5e9b4afe13957890294eb658224a1496d9675709a8146793154",
     "reviewedAt": "2026-11-01",
     "scope": "Independent source/clinical/numeric review of all 20 chapters (with studyGuides), 79 deepened units (with memoryAids, page-linked imageClues, and calculationChecks), and 46 question explanations against BCSC 2024–2025 BCSC-S12.",
+    "reviewerNotes": "2026-12-26　#226 由 AI 逐題盲答後核對本冊 46 題與 BCSC 2024–2025 原書，修訂 12 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。",
     "unitContentHashes": {
       "bcsc-s12-ch001-u01": "eff02698d43673ca4e0d6bc71bda3a99533dc6d1dcd55eddf977ae7aa8e1690c",
       "bcsc-s12-ch001-u02": "704f08abd6e0f83be63a14d1fd46a8829115fd976aa8de7e6074de3174d30ff2",
@@ -19543,31 +19544,31 @@
     },
     "questionContentHashes": {
       "bcsc-s12-rq001": "d557f00aad1bf05de4459db173cec4369773050c5de0710353c6c1fdaf97e23e",
-      "bcsc-s12-rq002": "3de25ba335e8f7f6b0f1c140d3bb6cc8644365f48a5401d36b50556dba6d0474",
+      "bcsc-s12-rq002": "3af4bb60b61f16b8ecb9e5021107ab01048eed169cd57ca29a47ec59883d39ff",
       "bcsc-s12-rq003": "212f7f3e937cf78376b2d3a3c930525612175b4922d058b275946e4c8631d803",
-      "bcsc-s12-rq004": "4ae63af88ce314dec38f10b42ff8d715be1ea5efba8623eadbac9c0f41bc48a5",
+      "bcsc-s12-rq004": "41892b11d4a1ae6e486b6607eb04d3bacc7a7b4252d91a6edd4703b0e6a92590",
       "bcsc-s12-rq005": "72528666e5334ccd7dc0cea98bd404524ba443ade35051897b24af9fbc4ad320",
       "bcsc-s12-rq006": "91f345f9efef351539bd393eec5a90ad6d877b23551a94ba212acb5b3f97b07d",
       "bcsc-s12-rq007": "cead9113a7cd10f1365eb188a2c5beeadebee5b950681916f8909e9565bcc1aa",
       "bcsc-s12-rq008": "f6bd93acbf3260d3a2972b3e2485b7b840bdeeca0433fd18756c6627b3ed15d6",
       "bcsc-s12-rq009": "aac6d7a950ed8a3966836886b55d7784de755068a1e6f70354b62c8b4d3d3583",
-      "bcsc-s12-rq010": "b4a53a50b34d544b35d1408d0dbf4d6f180567402760462de524eb00d52939b6",
+      "bcsc-s12-rq010": "a5baf26bc1b92352ebc82f648f9cf023ec0022447d4f920520a721c4dfb20018",
       "bcsc-s12-rq011": "1697bc04b02fe072ff4f15733d8fb96fc7eb02351c6a8350289b7aa273dd9e95",
-      "bcsc-s12-rq012": "66af936ab0e92b3b0233a964b2fbcde07e02b269fcc11024af54a8d828ce82ea",
-      "bcsc-s12-rq013": "d78badb3a909cd3e780b99007a97652777af5e53eb3a506b1094cf1843c8ae26",
-      "bcsc-s12-rq014": "606ecc70cf8c43ea181326c237b3f4db041d8d0716e5f6d2dd080ecd2c7a4a22",
+      "bcsc-s12-rq012": "c35766f1fd2497891a08e746117387ca07b4e054af52f585e229a5ddcbec4c8b",
+      "bcsc-s12-rq013": "7993ebb7d09cde13a952c3359a4facc14be0e479850a4b07990beb3da69d1625",
+      "bcsc-s12-rq014": "9662cf63a62ba25914ef44d02ce4defee95ce9f442d9ef3bde793dc6f709587a",
       "bcsc-s12-rq015": "cd81a0b6ad76e230d2e0e1b39e13d0683d2fd9691f4bd0ab63138b2322b01fb2",
-      "bcsc-s12-rq016": "3f2dfe7dd1989ab246ff4f8419eb9526b619645b356ba4f0e76e7ccd8ddc3e63",
+      "bcsc-s12-rq016": "e723c0dd73e210fc493dae8c367edd72ce9cc2170f3762f95e9c5116e0f50c68",
       "bcsc-s12-rq017": "edd8edc1a039732adc61d4b578a04796db118eb63efbace3fa270f5468568db9",
-      "bcsc-s12-rq018": "aad14c73a247fa0c61a50b8e979867f0d051d06426e6055f39acb093018d01ad",
-      "bcsc-s12-rq019": "ef2163164b0f4317c98bbb49ea676bd15f3e125cc9811cd374d371840f131154",
+      "bcsc-s12-rq018": "95dfbf074c1709ba4bab09401df36938743e8cddb72ac8eb9aea75efb084c87e",
+      "bcsc-s12-rq019": "93b33e15f6be05c16f08b6ab089ce737d37146ca8be54bc25f155f3ed6d7a0f7",
       "bcsc-s12-rq020": "59f1018400d891f69af3b0969e20c06c53f0534306666106a3b430b043d3846c",
       "bcsc-s12-rq021": "757715a359d690f6d92a58855919cb7f85d9e6101cdefcf258b81d7a3da8118b",
       "bcsc-s12-rq022": "d317699b936a70a697fab3b7b4665db41bf3104c902460278621081c19e0650a",
       "bcsc-s12-rq023": "72f8e80431085c9e534b35cae3e3196fbf0fbb765cf2f70175988b93619f7d45",
-      "bcsc-s12-rq024": "30791dbc870cddf3313ac273467344bf167d5b63c62f66045b4f91239a4583ee",
+      "bcsc-s12-rq024": "224a4d4a95308d65eacebb6e81c48af601638a9129209a470a9432ca12f1018e",
       "bcsc-s12-rq025": "d28ebd27598994fbdf755036160d9c2070e1fe022674b4f666a4095c5010f330",
-      "bcsc-s12-rq026": "230f4d61421dcf62b40e024c77364f0d4cf83715418cff8a28e9ddec20dc1200",
+      "bcsc-s12-rq026": "b31bddafd50c282cc5a044b48015046d05a15349c5f076a96ed10a009829042b",
       "bcsc-s12-rq027": "bbbc9f36dbb0b704b9e09fb5a88a810669cc0182c7e6aaa6360fa87ba012162d",
       "bcsc-s12-rq028": "7e3c9360fee6366ecbbc436ac91ef152176f9ee3d92320a38475539d394d2196",
       "bcsc-s12-rq029": "cdd6156c4c6a5c311efca5ece15288c2721b94cacae8e984ccc957cc4257a83a",
@@ -19584,7 +19585,7 @@
       "bcsc-s12-rq040": "164235f505136732555662b07e2f85d74a31498c211b3c2eec02117ffc524ba1",
       "bcsc-s12-rq041": "47dfdce4e83be58faf2c598570d6b89a0ea766fcc779994125b08d011b631b57",
       "bcsc-s12-rq042": "46235bfde516079584dd7715ca818c2245ab171cf145b5923d26f4b1ab41886b",
-      "bcsc-s12-rq043": "6191ddce7dc3e730a8fdf5274a18c2b847b4a50da6f77fd40920f4301c28338f",
+      "bcsc-s12-rq043": "23af6e6935ea3df3cc49ce6039b25fa3054cdba6c2fc273858811e8f26ceaf92",
       "bcsc-s12-rq044": "6fce739aee949bab8e95c781edc4338550f18ffb413be0961de0b206fc7ba12e",
       "bcsc-s12-rq045": "e9204df793adf6cd769a4ea6034990d62514f149f24041e6d72ee89d70d03aba",
       "bcsc-s12-rq046": "913dc430fadd745fd4681d5b98af97c737663de4abdfffd7073b086524e26649"

@@ -99,6 +99,38 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   assert(b.root.innerHTML.includes('瞄準點是作圖的交點，不能當成虛像的位置'));
   for(const o of q.options)assert(b.root.innerHTML.includes(o.rationale));
  });
+ await test('BCSC answer feedback uses the same reviewed question and source option in both banks',async()=>{
+  const all=new Map();
+  for(const book of manifest.books){
+   const full=JSON.parse(fs.readFileSync(path.join(__dirname,'..',book.file),'utf8'));
+   const quiz=JSON.parse(fs.readFileSync(path.join(__dirname,'../content/quiz',book.bookId+'.json'),'utf8'));
+   assert.deepEqual(quiz.questions,full.questions,book.bookId);
+   for(const item of full.questions){
+    assert(!all.has(item.id),item.id);
+    all.set(item.id,item);
+    // Preserve the signs in optical prescriptions when checking for duplicate options.
+    const distinct=new Set(item.options.map(o=>o.text.normalize('NFKC').replace(/\s+/g,'').replace(/−/g,'-')));
+    assert.equal(distinct.size,4,item.id);
+    assert.equal(typeof item.options[item.correctIndex]?.text,'string',item.id);
+   }
+  }
+  assert.equal(all.size,540);
+  const answer=id=>{const q=all.get(id);return q.options[q.correctIndex].text;};
+  const drop=all.get('bcsc-s02-rq033');
+  assert.match(drop.stem,/硫酸阿托品/);
+  assert.equal(Number.parseFloat(answer(drop.id)),(1000/100)/20);
+  const growth=all.get('bcsc-s04-rq034');
+  assert.match(answer(growth.id),/exophytic/i);
+  assert.match(growth.explanation,/外生型/);
+  const asymmetry=all.get('bcsc-s10-rq008');
+  assert.match(asymmetry.stem,/大於\s*0\.2/);
+  assert.match(answer(asymmetry.id),/少於\s*1%/);
+  const survey=all.get('bcsc-s10-rq013');
+  assert.match(survey.stem,/低於\s*22/);
+  assert.match(answer(survey.id),/30%.*50%/);
+  assert(survey.options.some(o=>/超過\s*50%/.test(o.text)));
+ });
+
  await test('book editorial difficulty appears only after confirming an answer and clears on retry',async()=>{
   const q=fixture.questions[0],b=moduleBoot(new Map(),'#textbook-'+q.id);
   const note='<p>編輯難度：測試</p>';

@@ -13376,7 +13376,7 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名木工遭乾淨玻璃片淺層劃傷中央角膜，數週後裂隙燈見角膜表面已重新覆蓋完整光滑的多層鱗狀上皮，但前基質頂端留下一道永久性灰白薄霧狀混濁。組織學上，下列哪一層正常無細胞角膜結構一旦遭破壞便「無法再生原構造」，只能由纖維母細胞瘢痕取代？",
+      "stem": "一名木工遭乾淨玻璃片淺層劃傷中央角膜，數週後裂隙燈見角膜表面已重新覆蓋完整光滑的多層鱗狀上皮，但前基質頂端殘留一道灰白薄霧狀混濁。組織學上，下列哪一層正常無細胞角膜結構一旦遭破壞便「無法再生原構造」，較深的缺損可伴隨前基質瘢痕？",
       "options": [
         {
           "text": "Bowman layer",
@@ -13400,7 +13400,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "角膜五大解剖層次在創傷癒合（wound healing）中的再生潛能差異，是解釋臨床角膜擦傷為何透明痊癒、深層外傷為何遺留白斑以及內皮切口如何封閉的病理基石：（1）角膜上皮具強大再生力，由角膜緣柵欄（palisades of Vogt）幹細胞供應新細胞，單純上皮缺損癒合後零瘢痕；（2）Bowman 氏層是前基質高度濃縮的無細胞膠原網（並非上皮分泌的真性基底膜），一旦斷裂或消融便「永久無法再生」，缺口僅能由上皮增生栓（epithelial facet）或不規則纖維瘢痕填補，組織切片中「Bowman 氏層中斷」遂成為既往外傷、潰瘍或 PRK 手術的鐵證；（3）角膜基質受傷時，角膜基質細胞轉化為纖維母細胞合成直徑與間距不均的膠原纖維，破壞晶格干涉而形成混濁瘢痕；（4）角膜內皮細胞在人類體內幾乎無有絲分裂再生力，靠細胞肥大延展（polymegathism／pleomorphism）填補缺口，但作為內皮真性基底膜的 Descemet 氏膜卻能由移行後的內皮細胞重新分泌鋪設。",
+      "explanation": "角膜五大解剖層次在創傷癒合（wound healing）中的再生潛能差異，是解釋臨床角膜擦傷為何透明痊癒、深層外傷為何遺留白斑以及內皮切口如何封閉的病理基石：（1）角膜上皮具強大再生力，由角膜緣柵欄（palisades of Vogt）幹細胞供應新細胞，單純上皮缺損癒合後零瘢痕；（2）Bowman 氏層是前基質高度濃縮的無細胞膠原網（並非上皮分泌的真性基底膜），一旦斷裂或消融便「永久無法再生」，缺口僅能由上皮增生栓（epithelial facet）或不規則纖維瘢痕填補，組織切片中「Bowman 氏層中斷」可見於既往外傷、角膜疾病或 PRK 手術之後；（3）角膜基質受傷時，角膜基質細胞轉化為纖維母細胞合成直徑與間距不均的膠原纖維，破壞晶格干涉而形成混濁瘢痕；（4）角膜內皮細胞在人類體內幾乎無有絲分裂再生力，靠細胞肥大延展（polymegathism／pleomorphism）填補缺口，但作為內皮真性基底膜的 Descemet 氏膜卻能由移行後的內皮細胞重新分泌鋪設。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -13610,11 +13610,11 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名長期於沙漠地區戶外工作的高齡患者，雙眼瞼裂暴露區表淺角膜基質與鄰近球結膜出現多發半透明金黃棕色油滴樣球狀沉積物（臨床診斷為球狀變性 spheroidal degeneration／climatic droplet keratopathy）。此沉積物的本質材料與最對應的特殊組織化學染色配對為何？",
+      "stem": "一名長期於沙漠地區戶外工作的高齡患者，雙眼瞼裂暴露區表淺角膜基質與鄰近球結膜出現多發半透明金黃棕色油滴樣球狀沉積物（臨床診斷為球狀變性 spheroidal degeneration／climatic droplet keratopathy）。依本卷描述，哪一組最符合這些球狀沉積物的組織化學特性及特殊染色反應？",
       "options": [
         {
-          "text": "Elastotic material—Verhoeff–van Gieson",
-          "rationale": "球狀變性的金棕色油滴小體本質為紫外線誘導之細胞外蛋白質／彈性組織樣變性物質（elastotic proteinaceous material），在 Verhoeff-van Gieson（VVG）彈性纖維染色下呈現鮮明深黑褐色陽性並具自發螢光。",
+          "text": "彈性組織樣染色反應（elastotic material）—Verhoeff–van Gieson",
+          "rationale": "球狀變性的蛋白性小球可經彈性纖維特殊染色呈黑色，這裡辨識的是組織化學反應。",
           "whenTrue": "慢性強日照、風沙或乾冷氣候暴露者於瞼裂區 Bowman 氏層及淺基質出現琥珀油滴狀沉積，需以特殊染色確認彈性樣蛋白變性時。"
         },
         {
@@ -13634,7 +13634,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "角膜基質沉積物特殊染色配對是眼科專科與眼病理考試的「必拿鐵分題」！球狀變性（spheroidal degeneration，又稱 Labrador keratopathy、actinic keratopathy 或 climatic droplet keratopathy）好發於長期受強烈紫外線、風沙或極端氣候曝露之戶外工作者（或繼發於慢性角膜疾病），裂隙燈下於水平瞼裂區表淺角膜基質、Bowman 氏層與鄰近結膜呈現半透明金黃琥珀色「蛙卵／油滴狀（oil-droplet）」球體；H&E 切片下呈紫藍色至嗜伊紅均質圓球，本質為血漿蛋白經紫外線光化學交聯產生之彈性組織樣變性蛋白（elastotic material），故「Verhoeff-van Gieson（VVG）彈性染色強陽性＋紫外線自發螢光」為其黃金病理標記。務必與經典角膜失養症染色口訣一併串記：顆粒狀失養症（granular＝透明蛋白 hyaline → Masson trichrome 鮮紅）、格子狀失養症（lattice＝類澱粉 amyloid → Congo red 蘋果綠雙折射）、斑狀失養症（macular＝黏多醣 GAGs → Alcian blue／colloidal iron 藍色）、帶狀角膜病變（鈣鹽 calcium → von Kossa 黑／Alizarin red 紅）。",
+      "explanation": "球狀退化在 Bowman 層附近及前基質形成金棕色、半透明的蛋白性小球。這些沉積物可呈彈性組織樣染色反應，Verhoeff–van Gieson 染色可使其呈黑色。這項特性與第 8 卷所述的蛋白性成分並不衝突，也不能單憑染色斷定沉積物全由成熟彈性蛋白構成。類澱粉、鈣鹽與酸性黏多醣則分別對應 Congo red、von Kossa 及 Alcian blue。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -13722,7 +13722,7 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名高齡患者裂隙燈散瞳見水晶體前囊呈現「中央盤—中間透明帶—周邊顆粒環」三環靶心樣灰白皮屑沉積（圖示睫狀懸韌帶鬆弛震顫），伴隨小樑網深色素沉積與高眼壓，確診為假性落屑症候群（pseudoexfoliation syndrome, PEX）。此全身性細胞外基質纖維病變與下列哪一個基因的多型性變異關聯最為密切？",
+      "stem": "一名高齡患者裂隙燈散瞳見水晶體前囊呈現「中央盤—中間透明帶—周邊顆粒環」三環靶心樣灰白皮屑沉積，另見水晶體震顫，提示懸韌帶鬆弛，伴隨小樑網深色素沉積與高眼壓，確診為假性落屑症候群（pseudoexfoliation syndrome, PEX）。此全身性細胞外基質纖維病變與下列哪一個基因的多型性變異關聯最為密切？",
       "options": [
         {
           "text": "LOXL1",
@@ -13746,7 +13746,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "假性落屑症候群（pseudoexfoliation syndrome, PEX）絕非單純水晶體表面的局部老化皮屑，而是一種與「LOXL1（lysyl oxidase-like 1）基因變異」及紫外線／氧化壓力交互作用密切相關的全身性彈性微原纖維病變（systemic elastosis／fibrillopathy）。在組織病理學上，嗜伊紅纖維顆粒狀 PEX 物質（PAS 染色陽性）呈現極具辨識度的「灌木叢或鐵屑吸附磁鐵樣（iron filings on a magnet）」垂直排列於水晶體前囊、虹膜色素上皮（切面呈經典鋸齒狀 sawtooth 皺褶並掉落色素形成瞳孔緣透光缺損與隅角 Sampaolesi 線）、睫狀突無色素上皮及睫狀懸韌帶表面（蛋白分解酵素與機械浸潤削弱懸韌帶導致白內障術中晶體脫位與囊袋破裂高風險！），甚至可在結膜、皮膚與內臟血管壁檢出。臨床務必釐清遺傳詮釋邊界：雖然逾九成 PEX 患者帶有 LOXL1 高風險等位基因，但一般健康高齡族群帶因率亦相當高，代表「LOXL1 變異是重要易感必要因子但非充分致病條件」，臨床診斷仍以裂隙燈散瞳檢查為準，無須常規做基因篩檢。",
+      "explanation": "假性落屑症候群與 LOXL1 的多型性有關。該基因編碼參與細胞外基質交聯的酵素。前囊表面沉積、隅角色素增加與懸韌帶鬆弛是重要臨床線索，後者會增加白內障手術難度。相關變異在無病者也可見，不能單靠帶因與否判斷有無本病。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -13833,7 +13833,7 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "在追蹤正常人類水晶體終身持續生長的組織切片中，若欲觀察單層立方狀水晶體上皮細胞有絲分裂、拉長脫去細胞核與胞器並分化加入新生皮質水晶體纖維（new lens fibers）的確切解剖轉換區，應將顯微鏡聚焦於哪一個部位？",
+      "stem": "在追蹤正常人類水晶體終身持續生長的組織切片中，若欲觀察單層立方狀水晶體上皮細胞完成分裂後，開始拉長並逐步分化為新生皮質水晶體纖維（new lens fibers）的確切解剖轉換區，應將顯微鏡聚焦於哪一個部位？",
       "options": [
         {
           "text": "Equator的bow region",
@@ -14229,12 +14229,12 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名具大腸息肉病家族史的年輕患者接受散瞳篩檢，雙眼眼底周邊與赤道部發現多發（雙眼合計 >4 處）、雙側性、橢圓梭形且邊緣帶不規則無色素尾端（「魚尾／熊掌印」外觀）之色素病灶，高度指向家族性腺瘤性息肉症（FAP／Gardner 症候群）。組織病理學上，此症候群相關多發色素病灶最關鍵的細胞變化為何？",
+      "stem": "一名有大腸息肉病家族史的年輕患者，雙眼不同象限可見多發梭形眼底色素病灶，帶不規則脫色素魚尾。病理顯示色素上皮局部形成多層結節。相較於一般單發性先天性視網膜色素上皮肥大，這種家族性腺瘤性息肉症（FAP／Gardner 症候群）相關病灶較符合哪一種細胞變化？",
       "options": [
         {
           "text": "RPE hyperplasia",
           "rationale": "FAP（APC 基因胚系突變）相關之眼底色素病灶並非單純單層細胞變肥大，組織切片顯示多層次、結節狀甚至跨越全視網膜錯構瘤樣之「RPE 細胞數目實質增生（RPE hyperplasia／hamartomatous proliferation）」。",
-          "whenTrue": "患者雙眼出現多發（≥4 顆）或雙側性帶脫色素尾端之不典型類 CHRPE 病灶，提示 APC 突變與近乎 100% 終身結直腸腺癌風險需轉介大腸鏡篩查時。"
+          "whenTrue": "雙眼多發、不規則且帶有脫色素尾端的病灶，組織呈結節狀多層化，需結合家族史與全身評估。"
         },
         {
           "text": "RPE hypertrophy",
@@ -14253,7 +14253,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "這道題直擊眼病理與臨床遺傳學極易混淆的命名陷阱！臨床醫師習慣把家族性腺瘤性息肉症（familial adenomatous polyposis, FAP；合併骨瘤、皮脂囊腫與纖維瘤時稱 Gardner 症候群，皆源於第 5 號染色體 APC 抑癌基因體顯性突變）的眼底表現籠統俗稱為「多發性 CHRPE」，但組織病理學早已證實兩者截然不同：（1）散發型典型「先天性視網膜色素上皮肥大（solitary CHRPE）」為單側單發圓盤狀深黑病灶（常伴邊緣光暈與內部脫色素裂隙 lacunae；多發扇形排列者則稱熊足跡 bear tracks），切片為「單層 RPE 細胞體積肥大（hypertrophy）」且胞質塞滿大型球形黑色素顆粒，與大腸癌毫無關聯；（2）FAP／Gardner 相關病灶（精確名稱應為 FAP-associated multifocal pigmented ocular fundus lesions）臨床呈「雙側、多發（雙眼 ≥4 處或單眼多處分跨不同象限）、小橢圓彗星／魚尾狀伴一端脫色素尾巴」，病理切片實為「多層結節狀 RPE 增生（RPE hyperplasia）甚至視網膜內錯構瘤樣遷移」，絕非單純單層肥大！辨識出此雙側魚尾狀病灶能比腸道息肉癌變早數十年救回整個家族性命。",
+      "explanation": "FAP 相關眼底色素病灶可雙側、多發且分布於不同象限，形狀常不規則，帶脫色素尾端。此例局部多層化代表 RPE 細胞數目增加，即增生。一般孤立型 CHRPE 以單層細胞肥大為主。單眼局部扇形群聚的「熊足印」是另一種眼底表現，不宜與 FAP 的魚尾狀病灶混稱。可疑眼底表現合併家族史時，應轉介進一步評估。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -14479,7 +14479,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "「葡萄膜黑色素瘤（uveal melanoma）」與「皮膚及結膜黑色素瘤（cutaneous & conjunctival melanoma）」雖然名字都叫黑色素瘤，卻是分子驅動基因、播散路徑與全身藥物反應完全不同的兩種癌症！（1）解剖與播散路徑：眼表結膜富含淋巴管，故結膜黑色素瘤如同皮膚黑色素瘤（常帶 BRAF／NRAS 突變），優先走區域淋巴結（耳前與頷下淋巴結）再轉移至肺、腦、肝等多器官；反之，眼球內葡萄膜（虹膜、睫狀體、脈絡膜）缺乏淋巴管（唯有腫瘤穿破鞏膜侵犯球結膜時才會轉移至區域淋巴結！），幾乎 100% 走渦狀靜脈血行播散，且展現極強烈的「嗜肝性（hepatotropism）」——高達約 85%–90% 轉移病例以肝臟為首發甚至唯一轉移器官！（2）分子預後決定一切：葡萄膜黑色素瘤早期由 GNAQ 或 GNA11 突變啟動，其轉移生死則由後期分子事件決定——帶有 SF3B1／EIF1AX 突變與 GEP Class 1 者轉移率低；一旦發生「第 3 號染色體單體缺失（monosomy 3）＋ 3p21 上 BAP1 抑癌基因失活（核染色消失）＋ 8q 增益（GEP Class 2）」或組織學富含核仁明顯之「上皮樣細胞（epithelioid cells，Callender 分類預後最差）＋閉鎖血管環＋侵犯睫狀體」，即使眼球在第一天就摘除，早已潛伏於肝臟的微轉移仍可能在數年後爆發（近年 HLA-A*02:01 陽性轉移患者已有雙特異性融合蛋白 tebentafusp 改善存活）。",
+      "explanation": "葡萄膜黑色素瘤主要經血行播散，肝臟是最常見的遠端轉移器官。眼內腫瘤控制良好後仍可能發生全身轉移，追蹤計畫需納入肝臟並依風險分層。腫瘤大小、睫狀體侵犯及分子特徵均影響預後。BAP1 失活常與較高的轉移風險相關，SF3B1 變異可見較晚發生的轉移，不能一概視為低風險。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -14629,11 +14629,11 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名 70 歲長者下眼瞼皮膚在短短 3 至 6 週內迅速隆起一顆圓頂狀淡紅肉色結節，正中央凹陷塞滿堅硬角質栓（central keratin-filled crater），臨床診斷為角化棘皮瘤（keratoacanthoma, KA）。儘管部分病例歷史上曾觀察到自發退縮現象，現行眼病理學將角化棘皮瘤歸類於哪一個腫瘤光譜並建議積極完整處理？",
+      "stem": "一名 70 歲長者下眼瞼皮膚在短短 3 至 6 週內迅速隆起一顆圓頂狀淡紅肉色結節，正中央凹陷塞滿堅硬角質栓（central keratin-filled crater），臨床診斷為角化棘皮瘤（keratoacanthoma, KA）。這類病灶有時會自行退縮，但臨床外觀可能與下列哪種惡性腫瘤高度相似，因而需要充分取樣評估？",
       "options": [
         {
           "text": "Well-differentiated squamous cell carcinoma",
-          "rationale": "現代皮膚與眼病理學已將角化棘皮瘤視為「高分化鱗狀細胞癌（well-differentiated squamous cell carcinoma, KA-type SCC）」亞型或其緊密連續光譜，具局部破壞甚至神經周圍侵犯潛能，絕不可消極等待退縮。",
+          "rationale": "高分化鱗狀細胞癌也能呈現中央角質栓及火山口樣外觀，須評估整體構造與浸潤。",
           "whenTrue": "眼瞼數週內爆發火山口樣角質栓結節（或多發於 Muir-Torre 症候群／免疫抑制／BRAF 抑制劑使用者），需行包含基底與雙側唇緣（lateral lip）之完整切除送病理評估浸潤深度時。"
         },
         {
@@ -14653,7 +14653,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "角化棘皮瘤（keratoacanthoma, KA）是眼瞼腫瘤臨床處置觀念翻轉的代表案例！過去舊教科書曾將 KA 當成「一定會自己消退的良性假惡性病灶」，但大量臨床病理追蹤證實，眼瞼部位的 KA 在組織學與生物行為上與「高分化鱗狀細胞癌（well-differentiated SCC）」極難切割，部分病灶不僅不會退縮，反而會快速侵蝕眼瞼板、沿神經周圍侵犯（perineural invasion）甚至偶發轉移，且就算自發退縮也會在纖薄眼瞼留下嚴重缺損與瞼外翻疤痕。因此現行 WHO 與 BCSC 明確將其納入「鱗狀細胞癌光譜（KA-like well-differentiated SCC）」，標準處置為「完整手術切除並控制切緣（complete surgical excision）」，而非觀察等待！此外還有一個極關鍵的手術取樣技術考點：KA 的診斷高度仰賴低倍鏡下整體「對稱杯口／火山口架構（cup-shaped architecture，兩側正常表皮如嘴唇 overhanging epithelial lips 包夾中央角質火山口，底部為大顆毛玻璃樣嗜伊紅鱗狀細胞）」；若只用夾子隨便削頂部一點角質或淺層組織（shave／superficial punch biopsy），病理醫師根本看不見基底浸潤邊界，完全無法區分良惡深淺，故切片至少須跨越正常皮膚邊緣直達病灶中心與深部基質！",
+      "explanation": "角化棘皮瘤常在數週內形成中央充滿角質的火山口樣結節。本卷討論其與高分化鱗狀細胞癌的密切關係。兩者在臨床與部分病理表現上重疊，分類仍有討論，不能只靠生長速度或可能退縮就排除惡性。評估眼瞼病灶時應讓病理醫師看到邊緣、整體結構與深部基底，必要時完整切除。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -14695,8 +14695,8 @@
           "whenTrue": "依循本版 BCSC 眼病理章節傳統偏好，確保永久石蠟切片清晰辨識周邊切緣與眼表上皮內散在異型泡沫細胞，以決定切除與重建範圍時。"
         },
         {
-          "text": "單純依賴標準冷凍切片Mohs顯微描記手術（standard frozen-section Mohs surgery）控邊而不排mapping",
-          "rationale": "在本版 BCSC 傳統題目設計中，一般標準冷凍切片 Mohs 手術因冷凍冰晶空泡假影可能干擾單顆 pagetoid 皮脂細胞判讀而未被列為首選（惟須結合當代臨床更新：2019／2024 跨專科指引已認可經驗團隊採石蠟慢速 Mohs 或輔助免疫染色之 Mohs 控邊策略）。",
+          "text": "只做標準冷凍切片 Mohs 手術，省略所有針對疑似結膜上皮內擴散的評估",
+          "rationale": "即便採取顯微切緣控制，仍須另行評估本例疑似的結膜上皮內擴散。",
           "whenTrue": "眼瞼結節型或硬斑病樣基底細胞癌（BCC）與一般鱗狀細胞癌需要最高組織保留率之即時全周切緣顯微描記控制，或於現代專科指引下搭配永久切片／IHC 執行改良式 Mohs 手術時。"
         },
         {
@@ -14711,7 +14711,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "眼瞼皮脂腺癌（sebaceous carcinoma，最常源自上眼瞼瞼板內巨大的 Meibomian 腺，次為睫毛 Zeis 腺與淚阜皮脂腺）是眼附屬器腫瘤中最惡名昭彰的「雙重偽裝殺手」：臨床既常偽裝成「反覆發作的單側上瞼霰粒腫（recurrent chalazion）」或「單側頑固慢性眼瞼結膜炎（unilateral blepharoconjunctivitis）伴睫毛脫落」，組織學上更有高達近半數病例展現凶險的「上皮內帕杰氏樣擴散（pagetoid intraepithelial spread）」——惡性泡沫皮脂細胞不一定要連成一線，而是像跳島一樣單顆或成群潛伏爬進遠處看似正常的眼瞼表皮、瞼結膜甚至角膜上皮內！本題在應試與實務上需掌握兩層認知：（1）BCSC 原書傳統考點強調冷凍切片冰晶空泡易掩蓋脂滴空泡與單顆 pagetoid 細胞，故首選「廣泛切除＋永久石蠟切片（permanent sections）切緣確認＋結膜地圖式切片（map biopsies）」（病理免疫染色常用 adipophilin、EMA、androgen receptor 陽性；新鮮冷凍組織未過酒精時則可用 Oil Red O 染紅脂滴）；（2）對照 2019／2024 最新國際專科共識（詳見本題 clinicalUpdates），無論採用改良慢速石蠟 Mohs 或廣泛切除，真正核心都是「100% 嚴密全周與深部切緣控制＋徹底清查眼表 pagetoid 範圍」，若廣泛瀰漫侵犯眼眶或全眼表無法保眼則需考慮眼眶內容物剜除術並追蹤耳前／頷下與腮腺淋巴結。",
+      "explanation": "本卷採廣泛局部切除並以永久石蠟切片確認切緣。眼瞼皮脂腺癌可沿上皮呈跳躍式擴散，本例既然懷疑結膜受累，還應評估結膜，依病灶範圍安排定位切片。不同團隊也可採用合適的顯微切緣控制術式，重點是確認周邊及深部切緣並評估上皮內病變範圍。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -14879,7 +14879,7 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名患者右眼下方虹膜出現一顆隆起深褐色色素腫塊並拉扯瞳孔變形（ectropion uveae），前房隅角鏡（gonioscopy）見腫瘤色素延伸入下方房角結構。為精確確認虹膜遮擋的後方是否合併「隱匿性睫狀體侵犯或虹膜後囊腫」，下列哪一項檢查最具直接穿透解析優勢？",
+      "stem": "一名患者右眼下方虹膜出現一顆隆起深褐色色素腫塊並拉扯瞳孔變形，瞳孔緣可見虹膜色素上皮外翻（ectropion uveae），前房隅角鏡（gonioscopy）見腫瘤色素延伸入下方房角結構。為精確確認虹膜遮擋的後方是否合併「隱匿性睫狀體侵犯或虹膜後囊腫」，下列哪一項檢查最具直接穿透解析優勢？",
       "options": [
         {
           "text": "High-frequency UBM",
@@ -15074,7 +15074,7 @@
         }
       ],
       "correctIndex": 0,
-      "explanation": "【含版次勘誤說明】本題考測視網膜母細胞瘤（RB）四大巨觀生長型態與臨床偽裝鑑別的一對一映射：（1）外生型（exophytic）：腫瘤自視網膜向「外（視網膜下腔／脈絡膜側）」生長，大量滲出液推起全層視網膜形成大泡狀漿液性視網膜剝離（serous RD）並脫落形成「視網膜下種籽（subretinal seeds）」，既常遮蔽深層腫塊使臨床誤診為 Coats 病（須靠 B-scan 鈣化與對比 MRI 強化實質腫塊鑑別），也因貼近 Bruch 氏膜而較易發生脈絡膜侵犯；（2）內生型（endophytic）：向「內（玻璃體腔）」生長，最易脫落產生無血管抗藥性之「玻璃體種籽（vitreous seeds）」；（3）晚期大腫瘤常呈混合型（mixed）；（4）瀰漫浸潤型（diffuse infiltrating）：>5 歲單側扁平無腫塊無鈣化伴假蓄膿模仿葡萄膜炎。特別提醒版次勘誤核實：2024–2025 英文原書題庫 RQ34（印頁 408／PDF 427）選項 c 為 endophytic、選項 d 為 exophytic，書末解答頁（印頁 416／PDF 435）誤植字母為 c，但同一段解答文字與正文（印頁 355／PDF 374）皆白紙黑字明載「exophytic 生長引發廣泛漿液性視網膜剝離與視網膜下種籽」；本題嚴守正確醫學病理實證判讀為 Exophytic，切勿死背原書印刷誤植字母。",
+      "explanation": "本例以廣泛漿液性視網膜剝離及視網膜下種植為主，符合向視網膜下腔生長的外生型（exophytic）。向玻璃體腔生長的內生型（endophytic）較常造成玻璃體種植。大型病灶也可能有混合生長。2024–2025 版第 4 卷第 408 頁的第 34 題，選項 c 為內生型，d 為外生型。第 416 頁答案字母列 c，但該頁解析與第 355 頁正文均支持外生型。此處按病理機轉判讀。",
       "requiresImage": false,
       "imageStatus": "not-applicable",
       "status": "source-checked",
@@ -16079,6 +16079,7 @@
     "authorSha256": "c0dd197c226bc956f4aa987fb9fb7f368c494d04762777c3dde759d0d3cd6efa",
     "reviewedAt": "2026-11-01",
     "scope": "Independent source/clinical/numeric review of all 19 chapters (with studyGuides), 71 deepened units (with memoryAids, page-linked imageClues, and calculationChecks), and 36 question explanations against BCSC 2024–2025 BCSC-S04.",
+    "reviewerNotes": "2026-12-26　#226 由 AI 逐題盲答後核對本冊 36 題與 BCSC 2024–2025 原書，修訂 10 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。",
     "unitContentHashes": {
       "bcsc-s04-ch001-u01": "948aec3adfe7e29c7ba900446343e3e2e23cc6facd196e925094ecf10384f604",
       "bcsc-s04-ch001-u02": "97cefc58f8cee23d989800665ba0c45afd5f3fc1a181c2ef1420cafc8a2a65dc",
@@ -16157,36 +16158,36 @@
       "bcsc-s04-rq002": "7e82d19e0fabb58501ab63f76f750d3073b434c45d77f154c025f6541876b381",
       "bcsc-s04-rq003": "8439b08c799754e1facbf9ad330d7a8edadbb11f3ad824e1718feb735e0aceca",
       "bcsc-s04-rq004": "d235de7d1b6090df3fb97c15d067a598465c5cea794c8ccdb5ab4deffa19e8ed",
-      "bcsc-s04-rq005": "e3d764ef18826826f4384b5e1382824ddf39e7a98df267ca9552c38dee93a148",
+      "bcsc-s04-rq005": "21da4a124c5cec59e1d8183faf44a010c7e1a409ece7b7eb276755ab3924129c",
       "bcsc-s04-rq006": "cb81998d8d9ab264c8941d1405a77dc9455a27892814c490c2395acf8908d915",
       "bcsc-s04-rq007": "7ed21537d7d8ea4a6e95e77aece9ec92f3385028b884de831d0c24a09c0ad5a5",
       "bcsc-s04-rq008": "b38b80a8d601a4cdbfa436a6961ef7faf95a3595e9b46a6c5f11fa1b63abe554",
-      "bcsc-s04-rq009": "105dc12c2b9ab86c3f42b6e003037ab194c57547fc0a31e7738ff201f3a3a290",
+      "bcsc-s04-rq009": "d63159c0c58a3870dc7a575c6fdde299c2403c0f602276ee89474778baa591e3",
       "bcsc-s04-rq010": "c1de62cb0eded776c77efa6c0fcea22a470fdab1efacaf69c329f63ecedabc2e",
-      "bcsc-s04-rq011": "9798ffb1b8b07a38ca28d87d3962b80950341dbcd88c4f64df871f32d3643a77",
+      "bcsc-s04-rq011": "feb7a17873eb1ba7b1158bf861e0a1ae7703ae65dce0e9e494948c848615d41d",
       "bcsc-s04-rq012": "94e446ed6c748646da2c76355bbbf28b9f602c25ba9dae1d7f00c87b550a58f3",
-      "bcsc-s04-rq013": "1be6b0c4b80c42c90239ed0cbc30faea6ba1db9188d2fab6711b9d3c298f7656",
+      "bcsc-s04-rq013": "a7ce94f0cac2120ab34ca73283aed11c444c0b55e68bbc66e58cbb65637cce68",
       "bcsc-s04-rq014": "bc61082e0a05ec3d3d6563de84b10e443081cdcf89113952f136ebb1711f6e48",
       "bcsc-s04-rq015": "d8fb6704d1787f6abd50d071de02f9ec3e306a9d6744a607a7df9f29c0393313",
       "bcsc-s04-rq016": "47796d38e76236b0eca20d6a2d83582acbab7dccd7e5fda5eac2d66d10397aa2",
       "bcsc-s04-rq017": "26bac685be795873fa5732fe3a1837213e6f3f1d7a7e44a8c61f9bd3dc822fc3",
       "bcsc-s04-rq018": "1d09efa18c1c8c673b2bcf57627bc291222dc693e64cee18e9477fc892ac4e69",
       "bcsc-s04-rq019": "dbbc48dbea1153150f33e0b012979050acf9299964ac5657b93e337db91ffb53",
-      "bcsc-s04-rq020": "4f39bf5fa50a64a9e7332f5266d4fbd4ad390a5e61be46f7ddee004dad32c791",
+      "bcsc-s04-rq020": "fe4cf52f60d41f07d99f360bc5ef08fcefbb7c4e33340edf2b3f7ab147e503f2",
       "bcsc-s04-rq021": "6908fdf007ee0ccaabe6e76199feea83ef579b77c6c7b15932a63523ba13af4a",
       "bcsc-s04-rq022": "cec39fda8e9a8af2af442cd23f9790e18eaa014926f25190942cb2671aedf146",
       "bcsc-s04-rq023": "40b830e28aaa7052890d2f13ea6198ccab4f286841d1656f2fcaf41a8c3b0d35",
-      "bcsc-s04-rq024": "78153ee9e864e04233af82c44a6553e3c603b8152f962384500a055fac887910",
+      "bcsc-s04-rq024": "584e59f8e242d35e37af3c961f8afe8da34c2c0a6603337fc3ba2039785192af",
       "bcsc-s04-rq025": "1dc90a744b45d97243bffcb7e2e8ae3b85865cf4f21dd1ae81224e654f6712aa",
       "bcsc-s04-rq026": "aee9af968855365a88f81fd6b098b07738eee17ad9c7f2397e3d7f1545d9ff77",
-      "bcsc-s04-rq027": "e52bf0a8b75ff8165071712b110b0bb0053b42a4d06760f4a370c0c21144d3de",
-      "bcsc-s04-rq028": "1124125c3a46c9109afaa42202a97283eefb12110788d50f6b9edfa6b326b85e",
+      "bcsc-s04-rq027": "5c6d103159a8e5712dd6dc76e0278f2e8bee53307da92c7b1958c0a0d696a2df",
+      "bcsc-s04-rq028": "fb4e33208a681c8165b074bee4b7743d52f95bc0de36a4bb5ee1bb50c2c13ce5",
       "bcsc-s04-rq029": "5e1c3b77747d32d59e8475b400e8942329ceaa652d8efa567c9c3ac5bfce76d5",
       "bcsc-s04-rq030": "5aefcdef56d12269d7fcae1c6a72df6f906bbda58408024458e4afefafb2c88c",
-      "bcsc-s04-rq031": "745f943665a372a6deacee57cc1456ad4e0114a09c73bb2488216e667e3b295a",
+      "bcsc-s04-rq031": "dfeaaa9e323f5ec1f3749c483c066c70b977d3731f35cc8350a564b5c6db5e9d",
       "bcsc-s04-rq032": "848a51585fefd5fdd2575970678ced83e2a4165bab9e08aa789a6dd626d01571",
       "bcsc-s04-rq033": "c1fb010a94e7c04720fde85a175b75aa3f2ad2e1378062b753cef9b67bc027af",
-      "bcsc-s04-rq034": "109daab07d3eaf855f4795d21fba741de8e90456e5dddbcefb6e8570f697b8ff",
+      "bcsc-s04-rq034": "cea61696509b4b86ec430e37819886ae9bd2eecf90b770e8977253fecd98eebd",
       "bcsc-s04-rq035": "aa0135d514be98b1fb0686c56fc60b61262f94e2c63965e5deabcf4cc52c4878",
       "bcsc-s04-rq036": "27b90f58117a6240a3fdd2601aa8fdfeb4aa04ae09197627257f54962a2dc5b0"
     },
