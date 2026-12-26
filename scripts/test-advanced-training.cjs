@@ -43,6 +43,37 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
  await test('daily queue preserves legacy due first, then uses hard new items ahead of old new items',()=>{
   const due={pool:'shared',id:'q1',record:{attempt:{correct:false},plan:{dueAt:new Date(now-1).toISOString()}}},old={pool:'book',id:'old'},hard={pool:'extra',id:'hard',difficulty:'advanced'};assert.deepEqual(L.queue([old,hard,due],now,15).chosen.map(q=>q.id),['q1','hard','old']);
  });
+ await test('Hard and textbook practice revalidate each pack on first load, then share the same 264 questions',async()=>{
+  const calls=[],ctx={window:{OphAdvancedCore:C},URL,document:{currentScript:{src:'https://example.test/scripts/advanced-practice.js'}},
+   fetch:async(url,opts)=>{calls.push([url.pathname,opts?.cache]);return {ok:true,json:async()=>read(url.pathname.slice(1))};}};
+  vm.runInNewContext(fs.readFileSync(path.join(here,'advanced-practice.js'),'utf8'),ctx);
+  const cat=ctx.window.OphAdvancedCatalog,hard=await cat.load(),merged=await cat.extra();
+  assert.equal(hard.questions.length,144);
+  assert.equal(merged.questions.length,264);
+  assert(hard.questions.every(q=>cat.get(q.id)===q&&merged.questions.includes(q)));
+  assert.deepEqual((await cat.extra()).questions,merged.questions);
+  assert.deepEqual(calls,[['/content/textbook-depth/advanced-practice.json','no-cache'],['/content/textbook-depth/additional-practice.json','no-cache']]);
+ });
+ await test('Hard calculations distinguish example inputs from measured values, especially non-simultaneous pressures',()=>{
+  const questions=read('content/textbook-depth/advanced-practice.json').questions;
+  const item=n=>questions.find(q=>q.id==='extra-20261022-q'+n);
+  const [refractive]=item(132).calculationAudit;
+  assert.match(refractive.label,/示例|假設/);
+  assert.equal(refractive.expected,-0.75+0.75);
+  for(const [n,baseline,fraction] of [[140,25,0.20],[141,15,0.30]]){
+   const [target]=item(n).calculationAudit;
+   assert.match(target.label,/未治療基線/);
+   assert.equal(target.inputs.iop_base,baseline);
+   assert.equal(target.inputs.reduction_frac,fraction);
+   assert.equal(target.expected,baseline*(1-fraction));
+  }
+  const ntg=item(141),perfusion=ntg.calculationAudit[1];
+  assert.match(perfusion.label,/假設.*同步/);
+  assert.match(perfusion.label,/非實測/);
+  assert.equal(perfusion.expected,46-15);
+  assert.match(ntg.reasoningSteps.join(' '),/未.{0,5}同步.{0,4}眼壓/);
+  assert.doesNotMatch(ntg.explanation,/僅31\s*mmHg|驟降41%/);
+ });
  await test('catalog union is order independent and does not duplicate either date namespace',async()=>{
   for(const reverse of [false,true]){const callbacks={},ctx={window:{OphAdvancedCore:C},URL,document:{currentScript:{src:'https://example.test/scripts/advanced-practice.js'}},fetch:url=>new Promise(resolve=>{callbacks[String(url).endsWith('advanced-practice.json')?'hard':'old']=()=>resolve({ok:true,json:async()=>plain(String(url).endsWith('advanced-practice.json')?fixture(9):read('content/textbook-depth/additional-practice.json'))});})};vm.runInNewContext(fs.readFileSync(path.join(here,'advanced-practice.js'),'utf8'),ctx);const catalog=ctx.window.OphAdvancedCatalog,p=catalog.extra();for(const k of reverse?['hard','old']:['old','hard']){callbacks[k]();await Promise.resolve();}const all=await p;assert.equal(all.questions.length,129);assert.equal(new Set(all.questions.map(q=>q.id)).size,129);assert(catalog.get('extra-20261020-q001'));assert(catalog.get('extra-20261022-q001'));assert.equal((await catalog.extra()).questions.length,129);}
  });

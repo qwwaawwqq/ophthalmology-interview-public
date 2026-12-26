@@ -29,11 +29,20 @@
     },
     {
       "id": "extra-20261022-q017",
-      "contentSha256": "35ee994316e1a9b56adb9434b3b3108036a4f9942ab7bef21f5bc1bc55514f1b",
+      "contentSha256": "9b21393ca4343df1874368937beabcc0b54ddf12fa24b7b31d8a563f0658f8ad",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
-      "numbers": "pass"
+      "numbers": "pass",
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q017",
+        "contentSha256": "35ee994316e1a9b56adb9434b3b3108036a4f9942ab7bef21f5bc1bc55514f1b",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass"
+      }
     },
     {
       "id": "extra-20261022-q018",
@@ -45,11 +54,20 @@
     },
     {
       "id": "extra-20261022-q019",
-      "contentSha256": "4552a84734bf752d2ef43cd8efc42cb854d054a876203dc8fc3a367c1824e830",
+      "contentSha256": "24003b72efcb95feed51bc18217418d3d1d6ecb2801ca5bc3174c1bc71297e0d",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
-      "numbers": "pass"
+      "numbers": "pass",
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q019",
+        "contentSha256": "4552a84734bf752d2ef43cd8efc42cb854d054a876203dc8fc3a367c1824e830",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass"
+      }
     },
     {
       "id": "extra-20261022-q021",
@@ -69,19 +87,37 @@
     },
     {
       "id": "extra-20261022-q027",
-      "contentSha256": "03f1602f1d92ee0b819444e0d4f07537b722882c7f217e9035d238ef72ab8818",
+      "contentSha256": "d5faec443a0f3503a664504ccd604c767f3534288ea96e408a9ec2200ccee0f4",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
-      "numbers": "not-applicable"
+      "numbers": "not-applicable",
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q027",
+        "contentSha256": "03f1602f1d92ee0b819444e0d4f07537b722882c7f217e9035d238ef72ab8818",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable"
+      }
     },
     {
       "id": "extra-20261022-q028",
-      "contentSha256": "21d95ed94ee5774483cd397b35cca4d0961bdda7a3c34f4f018d10cb30c6485e",
+      "contentSha256": "543fe23503874b0f36fc06790754aa4d34e37c7e30093d4b52e0a3eeb2385d5d",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
-      "numbers": "pass"
+      "numbers": "pass",
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q028",
+        "contentSha256": "21d95ed94ee5774483cd397b35cca4d0961bdda7a3c34f4f018d10cb30c6485e",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass"
+      }
     },
     {
       "id": "extra-20261022-q029",
@@ -101,11 +137,20 @@
     },
     {
       "id": "extra-20261022-q024",
-      "contentSha256": "5622c0f722bac6bed9d8c9c19f4be23d9ef88254154d8223a01449ba8f8577f0",
+      "contentSha256": "6eb67d608ed6e98ffbe39c3c30c4233fa9e76d192ca0f31fd3d593e751c62bd6",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
-      "numbers": "not-applicable"
+      "numbers": "not-applicable",
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q024",
+        "contentSha256": "5622c0f722bac6bed9d8c9c19f4be23d9ef88254154d8223a01449ba8f8577f0",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable"
+      }
     },
     {
       "id": "extra-20261022-q025",
@@ -133,11 +178,20 @@
     },
     {
       "id": "extra-20261022-q034",
-      "contentSha256": "13d7f0f2f545917c76f479f81ecb1b201c7cc1bdfe1a76f8750cbb8538831c0b",
+      "contentSha256": "bebf487bf7cf4ac483a2983c09ee0aae9e6146bc62188555896321ad4a6db1db",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
-      "numbers": "not-applicable"
+      "numbers": "not-applicable",
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q034",
+        "contentSha256": "13d7f0f2f545917c76f479f81ecb1b201c7cc1bdfe1a76f8750cbb8538831c0b",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable"
+      }
     },
     {
       "id": "extra-20261022-q037",
@@ -149,27 +203,54 @@
     },
     {
       "id": "extra-20261022-q032",
-      "contentSha256": "deedb157aa6485132f475f527d680fa37d157a7139bebcec5f2b59040b376603",
+      "contentSha256": "9d084797afe2f7d3d67d59125dac2e86600d83630376af254376fb5fb7716920",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
-      "numbers": "pass"
+      "numbers": "pass",
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q032",
+        "contentSha256": "deedb157aa6485132f475f527d680fa37d157a7139bebcec5f2b59040b376603",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass"
+      }
     },
     {
       "id": "extra-20261022-q039",
-      "contentSha256": "a689bf254f122f0ab55eb3d3f269ac5c298cab49551e5bdf5f2e94b9333437ae",
+      "contentSha256": "d32f48d1dea2a447c36d4b545823ae83910b529ff751853082dcba6d966c6e24",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
-      "numbers": "pass"
+      "numbers": "pass",
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q039",
+        "contentSha256": "a689bf254f122f0ab55eb3d3f269ac5c298cab49551e5bdf5f2e94b9333437ae",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass"
+      }
     },
     {
       "id": "extra-20261022-q040",
-      "contentSha256": "e63166f1e5e956e6bbaf2adc835cacf7a42be1eebdb1743fec7bf68364581c15",
+      "contentSha256": "8d6245030f4a8c6f0e0de75cfa9a8005e2b9cc7dfdce4e65ba4f1ed0995e6f99",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
-      "numbers": "pass"
+      "numbers": "pass",
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q040",
+        "contentSha256": "e63166f1e5e956e6bbaf2adc835cacf7a42be1eebdb1743fec7bf68364581c15",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass"
+      }
     },
     {
       "id": "extra-20261022-q041",
@@ -181,11 +262,20 @@
     },
     {
       "id": "extra-20261022-q042",
-      "contentSha256": "8ea024c17ce1a4f66418c5f9cc1825a32f4087ff05ffecfcc16582a7c916829d",
+      "contentSha256": "a779badc78fb59867af804d3c3fac59471cfd9382d1324adacebb62e0d57ccb9",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
-      "numbers": "pass"
+      "numbers": "pass",
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q042",
+        "contentSha256": "8ea024c17ce1a4f66418c5f9cc1825a32f4087ff05ffecfcc16582a7c916829d",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass"
+      }
     },
     {
       "id": "extra-20261022-q043",
@@ -197,27 +287,54 @@
     },
     {
       "id": "extra-20261022-q044",
-      "contentSha256": "859c69eb9afeb40ca17f789ffb48af50bc7f519964f77dc890eff855a57cf514",
+      "contentSha256": "aed546989a93a97f4f8ae4ea3218bb831d86af52f68204be455126017823d131",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
-      "numbers": "pass"
+      "numbers": "pass",
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q044",
+        "contentSha256": "859c69eb9afeb40ca17f789ffb48af50bc7f519964f77dc890eff855a57cf514",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass"
+      }
     },
     {
       "id": "extra-20261022-q045",
-      "contentSha256": "de1ad1f5954faa49d2edc9652d4244161b8d98a083a227630a76585f5f84298b",
+      "contentSha256": "387de200b83ec45d3b30593070ddd0a6bd59860e87cd69a8b7a2d00f7414d70f",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
-      "numbers": "pass"
+      "numbers": "pass",
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q045",
+        "contentSha256": "de1ad1f5954faa49d2edc9652d4244161b8d98a083a227630a76585f5f84298b",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass"
+      }
     },
     {
       "id": "extra-20261022-q046",
-      "contentSha256": "db6002fda55643b05e8012b66d14d6bf11bb54eb4f15065bc0873d209297f007",
+      "contentSha256": "54f5da548fb445d5183e9de8e391981094e20ac3dcb345c107ca76a7fe683a27",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
-      "numbers": "pass"
+      "numbers": "pass",
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q046",
+        "contentSha256": "db6002fda55643b05e8012b66d14d6bf11bb54eb4f15065bc0873d209297f007",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass"
+      }
     },
     {
       "id": "extra-20261022-q047",
@@ -229,19 +346,37 @@
     },
     {
       "id": "extra-20261022-q048",
-      "contentSha256": "04667cdea9dedf3001a0e2464a6d82a0418b7d72e853b5ab0f889b50968231c1",
+      "contentSha256": "c27ef0fc7417a66b79a8e8351f4b644145e325aee0fde66fc885e814cb9bef08",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
-      "numbers": "pass"
+      "numbers": "pass",
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q048",
+        "contentSha256": "04667cdea9dedf3001a0e2464a6d82a0418b7d72e853b5ab0f889b50968231c1",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass"
+      }
     },
     {
       "id": "extra-20261022-q049",
-      "contentSha256": "c591114408f3a363faf42307a2f3bc6e3241ae94c00eddf01b6455e6e689e385",
+      "contentSha256": "78507a9134d304b41f07895158b7d18b31d2194d6671ba8243a94ec889543651",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
-      "numbers": "pass"
+      "numbers": "pass",
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q049",
+        "contentSha256": "c591114408f3a363faf42307a2f3bc6e3241ae94c00eddf01b6455e6e689e385",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass"
+      }
     },
     {
       "id": "extra-20261022-q050",
@@ -261,11 +396,20 @@
     },
     {
       "id": "extra-20261022-q052",
-      "contentSha256": "2d8c115e8bf1b34b2ba40cd6e5ec15c27c37ea884f0469357f640c745e2e2e02",
+      "contentSha256": "2cc6d6765c48fc4b80e442034c04e401512cbb61ded2a1dbf04eca298c3246d3",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
-      "numbers": "pass"
+      "numbers": "pass",
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q052",
+        "contentSha256": "2d8c115e8bf1b34b2ba40cd6e5ec15c27c37ea884f0469357f640c745e2e2e02",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass"
+      }
     },
     {
       "id": "extra-20261022-q053",
@@ -293,652 +437,1201 @@
     },
     {
       "id": "extra-20261022-q056",
-      "contentSha256": "b9ef10a245706a7145362e8ff9b064b10f80d01032d90f4a676c63cf5f1f66c7",
+      "contentSha256": "682f7780f14084b6f25ec6c3e1c268b6fb72e9b84293af2ef5633ec6a4dd167d",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s01 bcsc-s01-ch016 (圍術期抗栓管理與生物製劑選藥需分別依據手術出血等級、支架時窗與藥物特異性) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q056",
+        "contentSha256": "b9ef10a245706a7145362e8ff9b064b10f80d01032d90f4a676c63cf5f1f66c7",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s01 bcsc-s01-ch016 (圍術期抗栓管理與生物製劑選藥需分別依據手術出血等級、支架時窗與藥物特異性) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q057",
-      "contentSha256": "ad18eb4892f595b26081135945ac7a863d0fe0ae6542ef692f92f9c28c2a328d",
+      "contentSha256": "ef7f888dab8eba648a04025311e9f9d75912b442efdd185f30b0fa013c3f6a2a",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s01 bcsc-s01-ch004 (瀰漫型全身性硬化症併發惡性高血壓視網膜病變與腎危機時，須啟動ACE抑制劑) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q057",
+        "contentSha256": "ad18eb4892f595b26081135945ac7a863d0fe0ae6542ef692f92f9c28c2a328d",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s01 bcsc-s01-ch004 (瀰漫型全身性硬化症併發惡性高血壓視網膜病變與腎危機時，須啟動ACE抑制劑) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q058",
-      "contentSha256": "e41e28f866adbb650593fadfd058595cec532ace7d3990d46561cbc2be24969d",
+      "contentSha256": "afce35f8d516b0809bd670a1cc0da72146318aad55b797d0c980fa9b24c7e1f8",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewSummary": "Verified bcsc-s02 bcsc-s02-ch009 (以Goldmann眼壓方程式量化上鞏膜靜脈壓（EVP）對眼壓地板值的限制) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q058",
+        "contentSha256": "e41e28f866adbb650593fadfd058595cec532ace7d3990d46561cbc2be24969d",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewSummary": "Verified bcsc-s02 bcsc-s02-ch009 (以Goldmann眼壓方程式量化上鞏膜靜脈壓（EVP）對眼壓地板值的限制) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q059",
-      "contentSha256": "8154e9880e86f74d065793685ea84d8a7ec4aee2de0ba9be2c0d81dfdabce5a7",
+      "contentSha256": "aca8ed68f2ede251386adea2f68c6a6fac694956ae5c35f9e3354bb31d8f5ac2",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewSummary": "Verified bcsc-s02 bcsc-s02-ch006 (以明確父傳子排除粒線體與X連鎖遺傳並計算不完全外顯率之子代發病風險，同時) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q059",
+        "contentSha256": "8154e9880e86f74d065793685ea84d8a7ec4aee2de0ba9be2c0d81dfdabce5a7",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewSummary": "Verified bcsc-s02 bcsc-s02-ch006 (以明確父傳子排除粒線體與X連鎖遺傳並計算不完全外顯率之子代發病風險，同時) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q060",
-      "contentSha256": "79ed77872c4fb0ba038b818111ce5931cee471f8b08670ad44bbb8f44a76b6a0",
+      "contentSha256": "6da907ea60db7e6e0d64c63e5f8e2aba5dae9be53e717ce2177a9b4fa80be0d4",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewSummary": "Verified bcsc-s03 bcsc-s03-ch004 (結合Toric IOL旋轉30度之倍角向量幾何（殘餘散光大小等於原散光但) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q060",
+        "contentSha256": "79ed77872c4fb0ba038b818111ce5931cee471f8b08670ad44bbb8f44a76b6a0",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewSummary": "Verified bcsc-s03 bcsc-s03-ch004 (結合Toric IOL旋轉30度之倍角向量幾何（殘餘散光大小等於原散光但) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q061",
-      "contentSha256": "1a0f3ad4dc2e99dab0e03c8e1ae091fef66944e2e8abd9936188c683e7733580",
+      "contentSha256": "4c0d64aa4c46f1176d88a424a8f147e8970311e5b2d8f08a694d347f75f0a691",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewSummary": "Verified bcsc-s03 bcsc-s03-ch005 (在異號屈光參差（antimetropia）含散光處方中，先擷取垂直90度) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q061",
+        "contentSha256": "1a0f3ad4dc2e99dab0e03c8e1ae091fef66944e2e8abd9936188c683e7733580",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewSummary": "Verified bcsc-s03 bcsc-s03-ch005 (在異號屈光參差（antimetropia）含散光處方中，先擷取垂直90度) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q062",
-      "contentSha256": "253b9156a0beb7c73a03903504e1b9f259e4c8958ced64f8ec36952561ba01af",
+      "contentSha256": "89eba1030242304f3135c1cfc7bad91b3a9315ad681676ef62b2c3c0c5e9cfd5",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s03 bcsc-s03-ch007 (區分遠視LASIK術後（中央陡峭hyperprolate、負球差）與近視) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q062",
+        "contentSha256": "253b9156a0beb7c73a03903504e1b9f259e4c8958ced64f8ec36952561ba01af",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s03 bcsc-s03-ch007 (區分遠視LASIK術後（中央陡峭hyperprolate、負球差）與近視) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q063",
-      "contentSha256": "79f988b0be75fa0db9bb95c4c912b8a9c0045e171557df6b55ca98c60c5d94be",
+      "contentSha256": "0314e6a44bce31ef768f18c386d18bdbe72524a778df3006a3a856a4fe4d8649",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s04 bcsc-s04-ch011 (區分COMS中型脈絡膜黑色素瘤保眼近接放療與眼球摘除之等效存活實證、GE) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q063",
+        "contentSha256": "79f988b0be75fa0db9bb95c4c912b8a9c0045e171557df6b55ca98c60c5d94be",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s04 bcsc-s04-ch011 (區分COMS中型脈絡膜黑色素瘤保眼近接放療與眼球摘除之等效存活實證、GE) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q064",
-      "contentSha256": "3419b92fc9a357eb6da583714aeda41156426a068b7729a5e694bf8bb4101698",
+      "contentSha256": "38e5b582048950afa7bc9cc897bb4679d959842d9d5be857842e905509842f5b",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s04 bcsc-s04-ch002 (辨識皮脂腺癌之頁狀上皮內跳躍蔓延（pagetoid spread）、FF) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q064",
+        "contentSha256": "3419b92fc9a357eb6da583714aeda41156426a068b7729a5e694bf8bb4101698",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s04 bcsc-s04-ch002 (辨識皮脂腺癌之頁狀上皮內跳躍蔓延（pagetoid spread）、FF) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q065",
-      "contentSha256": "b846814c741a5144dd02ca2da85efea611e6e841d6de4256b29700339021a6cc",
+      "contentSha256": "2abe9bb649d106404410e550f16b4bc4d8992f01f5edb3d0419907f15cf8e20b",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch008 (垂直複視合併水平內收跳視遲滯時，利用高眼內旋（incyclotorsio) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q065",
+        "contentSha256": "b846814c741a5144dd02ca2da85efea611e6e841d6de4256b29700339021a6cc",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch008 (垂直複視合併水平內收跳視遲滯時，利用高眼內旋（incyclotorsio) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q066",
-      "contentSha256": "d149690835c4953df50db30bf18caac7272761c5b6e58ac592a64a19f1dd6751",
+      "contentSha256": "4c6f5ef65e7395653d415e59bace2fc21549512131175f51feb51aea978a4a38",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch004 (辨識ESR正常之巨細胞動脈炎（GCA）所致動脈炎性前部缺血性視神經病變（) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q066",
+        "contentSha256": "d149690835c4953df50db30bf18caac7272761c5b6e58ac592a64a19f1dd6751",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch004 (辨識ESR正常之巨細胞動脈炎（GCA）所致動脈炎性前部缺血性視神經病變（) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q067",
-      "contentSha256": "dbe4d5970fd4403501e33192315f1a51efa30d866983ea65b504ecf123887adf",
+      "contentSha256": "6d87495b272b97b6242de010d91c29740a9f267a6492a24b71f64462b6f531fb",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch008 (單側外展神經麻痺合併同側節後Horner氏症候群（Parkinson s) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q067",
+        "contentSha256": "dbe4d5970fd4403501e33192315f1a51efa30d866983ea65b504ecf123887adf",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch008 (單側外展神經麻痺合併同側節後Horner氏症候群（Parkinson s) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q068",
-      "contentSha256": "bb420b2c93f46b8a93d1df0ff879a0ab2bcc7d10dd5d1a17043224968f00b571",
+      "contentSha256": "3ac6b12452a4aad1ff0b913eedeee57b4c364e802a518a5797a1e9bc7a8f49bf",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewSummary": "Verified bcsc-s06 bcsc-s06-ch006 (閉鎖性頭部外傷後垂直與旋轉複視：以左右側視/歪頭垂直斜視反轉、雙馬氏桿外) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q068",
+        "contentSha256": "bb420b2c93f46b8a93d1df0ff879a0ab2bcc7d10dd5d1a17043224968f00b571",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewSummary": "Verified bcsc-s06 bcsc-s06-ch006 (閉鎖性頭部外傷後垂直與旋轉複視：以左右側視/歪頭垂直斜視反轉、雙馬氏桿外) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q069",
-      "contentSha256": "3f571db6dd3773dea72f70c1e1bf7786c6c94a4a7e6e7c776e476a0ec08d38a2",
+      "contentSha256": "7532068784fcee2db6ee235b2697024721b68bd210e053ffa591cd4403566d27",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewSummary": "Verified bcsc-s06 bcsc-s06-ch007 (定量計算高AC/A比值調節性內斜視（梯度法與遠近距法），並掌握兒童平頂雙) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q069",
+        "contentSha256": "3f571db6dd3773dea72f70c1e1bf7786c6c94a4a7e6e7c776e476a0ec08d38a2",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewSummary": "Verified bcsc-s06 bcsc-s06-ch007 (定量計算高AC/A比值調節性內斜視（梯度法與遠近距法），並掌握兒童平頂雙) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q070",
-      "contentSha256": "3c1053562ba588cf0f723d3010b8fb1a8f56afc8699cc08bb7e2ff2574f1b182",
+      "contentSha256": "f97ac65bce1dd64ca8936031e49e0d98af388eee3205d7c53c735ccb58bb580d",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s06 bcsc-s06-ch024 (辨識ETROP指引中Zone I Stage 3即使無plus dise) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q070",
+        "contentSha256": "3c1053562ba588cf0f723d3010b8fb1a8f56afc8699cc08bb7e2ff2574f1b182",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s06 bcsc-s06-ch024 (辨識ETROP指引中Zone I Stage 3即使無plus dise) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q071",
-      "contentSha256": "cb3fc7c1ea5ce90fb0b9d9d46d656a30b1673e8ff444fa13445b61b92a522122",
+      "contentSha256": "0a5a1e682d6c2ee38fec9d50a498530eb67fcf501eb56277f2db5e72d1821f6d",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s07 bcsc-s07-ch006 (眼眶外傷出現突眼與RAPD時，若同時發現水滴狀瞳孔、前房異常加深與360) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q071",
+        "contentSha256": "cb3fc7c1ea5ce90fb0b9d9d46d656a30b1673e8ff444fa13445b61b92a522122",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s07 bcsc-s07-ch006 (眼眶外傷出現突眼與RAPD時，若同時發現水滴狀瞳孔、前房異常加深與360) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q072",
-      "contentSha256": "a5201633884e3a1f9829180db3cdebb363967f29744b4bdc754d91124d73e8c0",
+      "contentSha256": "bd08b954d010550f8aef4cb4631d0e132c199e7a7a537fa7e2940bc102a8b335",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s07 bcsc-s07-ch006 (小兒白眼活門型眼窩底骨折（white-eyed trapdoor fra) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q072",
+        "contentSha256": "a5201633884e3a1f9829180db3cdebb363967f29744b4bdc754d91124d73e8c0",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s07 bcsc-s07-ch006 (小兒白眼活門型眼窩底骨折（white-eyed trapdoor fra) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q073",
-      "contentSha256": "95ea0b6c65e8136f53fe4f4e7222895f9d96158bff9d187cdbcac8dda590cff0",
+      "contentSha256": "806a3e457c0f3261981908638527623f909d0b9419486c1a7b67175b1a908263",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewSummary": "Verified bcsc-s07 bcsc-s07-ch012 (重度先天性肌源性眼瞼下垂（下視眼瞼遲滯、按壓眉毛後真實提眼瞼肌功能≤4 ) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q073",
+        "contentSha256": "95ea0b6c65e8136f53fe4f4e7222895f9d96158bff9d187cdbcac8dda590cff0",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewSummary": "Verified bcsc-s07 bcsc-s07-ch012 (重度先天性肌源性眼瞼下垂（下視眼瞼遲滯、按壓眉毛後真實提眼瞼肌功能≤4 ) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q074",
-      "contentSha256": "0488d8504db64119a80e951bd6c47331004743f25371eacdfb44640c632af820",
+      "contentSha256": "d60b70689b8832233b0cfaae28afeaf41e2e62f8bf8d65e01d774ac695060f9d",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s08 bcsc-s08-ch012 (假樹枝上皮病變與基質水腫對抗病毒藥無反應且伴隨不成比例劇痛時，須先排除棘) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q074",
+        "contentSha256": "0488d8504db64119a80e951bd6c47331004743f25371eacdfb44640c632af820",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s08 bcsc-s08-ch012 (假樹枝上皮病變與基質水腫對抗病毒藥無反應且伴隨不成比例劇痛時，須先排除棘) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q075",
-      "contentSha256": "18ad5d505adf1c6e44b3a0cb8aef59bffd9e7f20a917ad9aa3aeea1499debf9e",
+      "contentSha256": "1f0ffd79646d26ea17830cf099034662b0aa2d167466341d8549c89c6d792118",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s08 bcsc-s08-ch004 (疱疹後無痛性平滑捲邊持續上皮缺損屬Mackie第2期神經營養性角膜病變，) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q075",
+        "contentSha256": "18ad5d505adf1c6e44b3a0cb8aef59bffd9e7f20a917ad9aa3aeea1499debf9e",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s08 bcsc-s08-ch004 (疱疹後無痛性平滑捲邊持續上皮缺損屬Mackie第2期神經營養性角膜病變，) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q076",
-      "contentSha256": "7d3ed81e1cf15969499bc0135d8ed4d6f0fb305b3e9e9bb6a4f078d9cb456cc2",
+      "contentSha256": "45c5e0a96582cdd07136a2d6d39f0ecd56b6635835d61be5a7a551fbe5da257c",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s08 bcsc-s08-ch016 (DMEK／DSAEK術後準備重打氣（rebubbling）前須先核對植片) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q076",
+        "contentSha256": "7d3ed81e1cf15969499bc0135d8ed4d6f0fb305b3e9e9bb6a4f078d9cb456cc2",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s08 bcsc-s08-ch016 (DMEK／DSAEK術後準備重打氣（rebubbling）前須先核對植片) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q077",
-      "contentSha256": "62926b500ddea3181997524ce0deecaf6beef791e375daa87a2f87fa3ed796b2",
+      "contentSha256": "f53e4a905222b8b84c5820d55a4dc0a369e0bc2162d3e9f189a0920c34b29cdd",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s09 bcsc-s09-ch009 (散彈狀脈絡膜視網膜病變（Birdshot）中心視力常在病程晚期前維持20) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q077",
+        "contentSha256": "62926b500ddea3181997524ce0deecaf6beef791e375daa87a2f87fa3ed796b2",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s09 bcsc-s09-ch009 (散彈狀脈絡膜視網膜病變（Birdshot）中心視力常在病程晚期前維持20) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q078",
-      "contentSha256": "d9bf6a8514eed2ffcc408b9227fd715b75437616634e74f2a00c380dcab64f73",
+      "contentSha256": "f47286f1f40df7320770db10cfa242c8f8e5bcb2c9da167d641f6c028c8f356a",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s09 bcsc-s09-ch010 (交感性眼炎（sympathetic ophthalmia）一旦發病，免疫) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q078",
+        "contentSha256": "d9bf6a8514eed2ffcc408b9227fd715b75437616634e74f2a00c380dcab64f73",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s09 bcsc-s09-ch010 (交感性眼炎（sympathetic ophthalmia）一旦發病，免疫) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q079",
-      "contentSha256": "089bf47d067f567c856a2b9e1bb2a410a1d4402d18db29e3579e25adf32d2daf",
+      "contentSha256": "7527249c59f971349a7f8f8fe3c8925ecfacd7fd18db44d60b8aa00ed1cffa31",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s09 bcsc-s09-ch012 (急性視網膜壞死（ARN）須立即啟動高劑量全身抗病毒（口服valacycl) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q079",
+        "contentSha256": "089bf47d067f567c856a2b9e1bb2a410a1d4402d18db29e3579e25adf32d2daf",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s09 bcsc-s09-ch012 (急性視網膜壞死（ARN）須立即啟動高劑量全身抗病毒（口服valacycl) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q080",
-      "contentSha256": "c3a2332a3e5217bb49c605a5de2bb4a4dd4b9776dc8e91539acd7638994d506c",
+      "contentSha256": "c9d3ef5f5928c6efbb95a4be86f5464e1d1d67e01dc3978d3e02287cab504272",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s10 bcsc-s10-ch010 (小樑切除術後出現中央與周邊均勻極淺前房且周邊虹膜切除孔（PI）暢通時，即) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q080",
+        "contentSha256": "c3a2332a3e5217bb49c605a5de2bb4a4dd4b9776dc8e91539acd7638994d506c",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s10 bcsc-s10-ch010 (小樑切除術後出現中央與周邊均勻極淺前房且周邊虹膜切除孔（PI）暢通時，即) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q081",
-      "contentSha256": "c9a5fa19a7c8ca8e126ad72240aefe9eaebc7821ada4b55fdace3bb7be0fa581",
+      "contentSha256": "1da339f43a4bd9da3f1d294496a88a95eabce8fb54f42c55a704a914ff8ed304",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s10 bcsc-s10-ch010 (新生血管性青光眼（NVG）進入廣泛器質性虹膜前黏連（PAS）第3期閉角後) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q081",
+        "contentSha256": "c9a5fa19a7c8ca8e126ad72240aefe9eaebc7821ada4b55fdace3bb7be0fa581",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s10 bcsc-s10-ch010 (新生血管性青光眼（NVG）進入廣泛器質性虹膜前黏連（PAS）第3期閉角後) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q082",
-      "contentSha256": "b61121ba54b8de50f6dc7027f87ea863d00dce801a8b623196de69da39d73581",
+      "contentSha256": "dc5cc506dfa2a17e82c22070319537b063da1bd9c857a920770d2fef5c3abafb",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s10 bcsc-s10-ch005 (晚期青光眼盤周OCT RNFL在約45–50 µm即觸及底限效應（flo) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q082",
+        "contentSha256": "b61121ba54b8de50f6dc7027f87ea863d00dce801a8b623196de69da39d73581",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s10 bcsc-s10-ch005 (晚期青光眼盤周OCT RNFL在約45–50 µm即觸及底限效應（flo) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q083",
-      "contentSha256": "09f53a4d9f455335c0ad6b3141c5188c7d3ceb8bb33a1adef8ebf0f4d479d07c",
+      "contentSha256": "a543d4a9699839cea8e5dd671fc634dc6ea248023740c740bb0e6fb814b14946",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s11 bcsc-s11-ch012 (假性落屑症候群（PXF）術中出現超過4個鐘點（>120度）廣泛進行性懸韌) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q083",
+        "contentSha256": "09f53a4d9f455335c0ad6b3141c5188c7d3ceb8bb33a1adef8ebf0f4d479d07c",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s11 bcsc-s11-ch012 (假性落屑症候群（PXF）術中出現超過4個鐘點（>120度）廣泛進行性懸韌) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q084",
-      "contentSha256": "768932ad8c7cbe5ba4198c99b90ab22cff594a3c3918c4e40f9cfd9f78ebd8cf",
+      "contentSha256": "2d9902dccfc6b3449690252cce589284571ea09a5a657f9ee53584fd1e8275b8",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s11 bcsc-s11-ch011 (急性白內障術後眼內炎約25%患者完全無痛，不可因無痛誤判為TASS；且E) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q084",
+        "contentSha256": "768932ad8c7cbe5ba4198c99b90ab22cff594a3c3918c4e40f9cfd9f78ebd8cf",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s11 bcsc-s11-ch011 (急性白內障術後眼內炎約25%患者完全無痛，不可因無痛誤判為TASS；且E) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q085",
-      "contentSha256": "49da57252b5838896a5c40f00d07092a88024ad9ea34a5275c678bbc7f1cbd94",
+      "contentSha256": "c0be84100eaae536849d58381487840f30a31606a35d92405a14c0a7e032fe65",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s11 bcsc-s11-ch007 (親水性壓克力（hydrophilic acrylic）IOL在DMEK／) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q085",
+        "contentSha256": "49da57252b5838896a5c40f00d07092a88024ad9ea34a5275c678bbc7f1cbd94",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s11 bcsc-s11-ch007 (親水性壓克力（hydrophilic acrylic）IOL在DMEK／) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q086",
-      "contentSha256": "17fd2bc54e7f5ae2c1a93e622a833a1749cb55a13f4305dafb72308727c5c8e7",
+      "contentSha256": "b414fd0b0656ebecf4bd727ff8689635428b4a5e716bc501527bc0c228021347",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch004 (黃斑大出血必須先以OCT區分「感覺神經視網膜下積血（subretinal) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q086",
+        "contentSha256": "17fd2bc54e7f5ae2c1a93e622a833a1749cb55a13f4305dafb72308727c5c8e7",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch004 (黃斑大出血必須先以OCT區分「感覺神經視網膜下積血（subretinal) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q087",
-      "contentSha256": "8d0a33f6482a5c758da6d25f5916f6cdd64bf3b4aee2275f9140dc3bb0984ed2",
+      "contentSha256": "510c361a80ddcd1149e125671a949f4758521169baa4981385d251ec0558a937",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch005 (糖尿病牽引性視網膜剝離（TRD）術前輔助玻璃體內抗VEGF必須嚴格鎖定在) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q087",
+        "contentSha256": "8d0a33f6482a5c758da6d25f5916f6cdd64bf3b4aee2275f9140dc3bb0984ed2",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch005 (糖尿病牽引性視網膜剝離（TRD）術前輔助玻璃體內抗VEGF必須嚴格鎖定在) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q088",
-      "contentSha256": "7284d75ebcebdc31c410d1ef6d7dc2b8d2b9c9f746b834564acbb4dd48211815",
+      "contentSha256": "056f3ea033b4cd44e0a2a79eb977c783f47fb1a73437237278c0616ab4931e50",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch014 (羥氯奎寧（HCQ）安全劑量上限必須以「實際體重（actual body ) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q088",
+        "contentSha256": "7284d75ebcebdc31c410d1ef6d7dc2b8d2b9c9f746b834564acbb4dd48211815",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch014 (羥氯奎寧（HCQ）安全劑量上限必須以「實際體重（actual body ) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q089",
-      "contentSha256": "981ca4928239747e3e7fa93bfe7b48594d923d074a565485343ba79f19d5f9de",
+      "contentSha256": "5345f2a3c7a67148bbf8df6d31244d31f0db572f76fabc588f690a4dfe7b9519",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewSummary": "Verified bcsc-s13 bcsc-s13-ch002 (LASIK術前組織改變百分比（PTA = [瓣厚 + 消融深度] / 中) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q089",
+        "contentSha256": "981ca4928239747e3e7fa93bfe7b48594d923d074a565485343ba79f19d5f9de",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewSummary": "Verified bcsc-s13 bcsc-s13-ch002 (LASIK術前組織改變百分比（PTA = [瓣厚 + 消融深度] / 中) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q090",
-      "contentSha256": "bc506456b430636ebba0ec703c94bd7f3376c49c92431d145d4e9c3c690bb73e",
+      "contentSha256": "391b767fcf784d466874ab2db4189b3d564cb1efd0782e66363a26b9feb15c30",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s13 bcsc-s13-ch005 (LASIK術後必須精準區分「第2–3天侷限於層間之Stage 3瀰漫性層) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q090",
+        "contentSha256": "bc506456b430636ebba0ec703c94bd7f3376c49c92431d145d4e9c3c690bb73e",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s13 bcsc-s13-ch005 (LASIK術後必須精準區分「第2–3天侷限於層間之Stage 3瀰漫性層) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q091",
-      "contentSha256": "bbbd375d3e4a04fc21acc05e65af7b380664d9ab21c5c46929076ee4c7b1363b",
+      "contentSha256": "7db25537c2efdb94051b1730972232f8d0883fa3565e12a0288d77b872e939c6",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewSummary": "Verified bcsc-s13 bcsc-s13-ch009 (繞射型多焦點／三焦點IOL會分割入射光能並降低對比敏感度，在大Kappa) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q091",
+        "contentSha256": "bbbd375d3e4a04fc21acc05e65af7b380664d9ab21c5c46929076ee4c7b1363b",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewSummary": "Verified bcsc-s13 bcsc-s13-ch009 (繞射型多焦點／三焦點IOL會分割入射光能並降低對比敏感度，在大Kappa) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q092",
-      "contentSha256": "9de8e6ede3b88bd527a92257a7fd8991fdaee79ba95a26bfebd53f2cde758189",
+      "contentSha256": "8900a38d611e09bb0b38951fe22c6cd37084d7facebf86ffe2247e0c5c666a60",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s01 bcsc-s01-ch014 (區分免疫檢查點抑制劑誘發之VKH樣全葡萄膜炎（需暫停免疫治療並積極局部／) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q092",
+        "contentSha256": "9de8e6ede3b88bd527a92257a7fd8991fdaee79ba95a26bfebd53f2cde758189",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s01 bcsc-s01-ch014 (區分免疫檢查點抑制劑誘發之VKH樣全葡萄膜炎（需暫停免疫治療並積極局部／) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q093",
-      "contentSha256": "8211bf903eed6e3f1985a6523bcb6e3dd0a7d7d358feaa4d0feca3f6a775745b",
+      "contentSha256": "8d1f6a04ba9c4a0104cbc669817fda61f9d2b5d6bd589ae38d2fd4590919f1ed",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s01 bcsc-s01-ch016 (妊娠不同孕期與哺乳期之眼科藥物風險轉換：停用晚期妊娠／哺乳期可致新生兒中) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q093",
+        "contentSha256": "8211bf903eed6e3f1985a6523bcb6e3dd0a7d7d358feaa4d0feca3f6a775745b",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s01 bcsc-s01-ch016 (妊娠不同孕期與哺乳期之眼科藥物風險轉換：停用晚期妊娠／哺乳期可致新生兒中) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q094",
-      "contentSha256": "ac974b366785e54423888f2933c9d3f4ae4e68ac25bab2b82f22b2b073cb8fc6",
+      "contentSha256": "176482edea33cdde918fb12f8767ddba6a026f521a7c7fbf0a06edcd63cf0c72",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s01 bcsc-s01-ch006 (內源性細菌性眼內炎（Klebsiella肝膿瘍／感染性心內膜炎）嚴禁外推) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q094",
+        "contentSha256": "ac974b366785e54423888f2933c9d3f4ae4e68ac25bab2b82f22b2b073cb8fc6",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s01 bcsc-s01-ch006 (內源性細菌性眼內炎（Klebsiella肝膿瘍／感染性心內膜炎）嚴禁外推) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q095",
-      "contentSha256": "77ce01ec99b127b7a66fa6bb5e2b99f149e61c88f27ab4ae434135f81100fdc1",
+      "contentSha256": "7da46cc32e4ae5231fc1463eef8723ba42bb3fac0d5af2d63e1420c456ed6bda",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s01 bcsc-s01-ch010 (全身性紅斑性狼瘡合併抗磷脂症候群之重度血管閉塞性視網膜病變須同步升級全身) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q095",
+        "contentSha256": "77ce01ec99b127b7a66fa6bb5e2b99f149e61c88f27ab4ae434135f81100fdc1",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s01 bcsc-s01-ch010 (全身性紅斑性狼瘡合併抗磷脂症候群之重度血管閉塞性視網膜病變須同步升級全身) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q096",
-      "contentSha256": "2f39176d354582c27b61ac0506bb13b863a4e32e8f0797542730f65eedfb2dce",
+      "contentSha256": "347ce4172f6c308d0c83f8ac53b49fd7ffbb8bb6529d3fc23aac90d69a473150",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s02 bcsc-s02-ch008 (結合角膜內皮Na+/K+-ATPase幫浦—滲漏（pump-leak）生) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q096",
+        "contentSha256": "2f39176d354582c27b61ac0506bb13b863a4e32e8f0797542730f65eedfb2dce",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s02 bcsc-s02-ch008 (結合角膜內皮Na+/K+-ATPase幫浦—滲漏（pump-leak）生) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q097",
-      "contentSha256": "5c391fdeb33f9457421f0e0e9dd4c1593478f780c720049d9b94d1c82a672a42",
+      "contentSha256": "a248a419539e53c35110f5662e27a37a903dc9e61efe94d9adf0dda4308f3466",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s02 bcsc-s02-ch005 (雙等位基因RPE65視網膜營養不良接受voretigene neparv) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q097",
+        "contentSha256": "5c391fdeb33f9457421f0e0e9dd4c1593478f780c720049d9b94d1c82a672a42",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s02 bcsc-s02-ch005 (雙等位基因RPE65視網膜營養不良接受voretigene neparv) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q098",
-      "contentSha256": "72292eb028f0bd1e63ed7f58c9dd0c784189e83f3f8f73d55df75e2312477571",
+      "contentSha256": "1af55afc9415db6ea94eeb18cd8c5f066313580b47c9b4bb385109579bddc5eb",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s02 bcsc-s02-ch015 (玻璃體切除術後眼內可溶性單次注射藥物（抗VEGF／游離懸浮藥物）一階清除) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q098",
+        "contentSha256": "72292eb028f0bd1e63ed7f58c9dd0c784189e83f3f8f73d55df75e2312477571",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s02 bcsc-s02-ch015 (玻璃體切除術後眼內可溶性單次注射藥物（抗VEGF／游離懸浮藥物）一階清除) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q099",
-      "contentSha256": "7469d35fcd404f798160ee694e8abd34e0277ebd000b0e4f6230796370fc7e6f",
+      "contentSha256": "c39795d35a087bfbbc9d51650ca29b8498cf5fdee05a3f9fb314fa623c8e6663",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s02 bcsc-s02-ch007 (高滲透壓與MMP-9陽性之混合型Sjögren乾眼症：先停BAK防腐劑並) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q099",
+        "contentSha256": "7469d35fcd404f798160ee694e8abd34e0277ebd000b0e4f6230796370fc7e6f",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s02 bcsc-s02-ch007 (高滲透壓與MMP-9陽性之混合型Sjögren乾眼症：先停BAK防腐劑並) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q100",
-      "contentSha256": "c1fb776d432a66737c93df5b6ce967bf07d1b1901142b9a14e76e489ae2237cc",
+      "contentSha256": "1e6a427de1ce524ccec113039c60b209ef7b622aafb1a08f35656901d600cdea",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s03 bcsc-s03-ch003 (結合頂點距離屈光度換算、純軸性與屈光性不等視之Knapp前主焦點（15.) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q100",
+        "contentSha256": "c1fb776d432a66737c93df5b6ce967bf07d1b1901142b9a14e76e489ae2237cc",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s03 bcsc-s03-ch003 (結合頂點距離屈光度換算、純軸性與屈光性不等視之Knapp前主焦點（15.) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q101",
-      "contentSha256": "280c10ccb084926c1d51c914a2f8474fc5e6f95312709f6bd72893f28e7a5a6c",
+      "contentSha256": "d0cf5b860a90be25c0a90cce67b82636768338abdcbc96c5ad6c6a7baeeacf6b",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s03 bcsc-s03-ch001 (雙馬氏桿（Double Maddox Rod）高正圓柱鏡陣列與光帶垂直9) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q101",
+        "contentSha256": "280c10ccb084926c1d51c914a2f8474fc5e6f95312709f6bd72893f28e7a5a6c",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s03 bcsc-s03-ch001 (雙馬氏桿（Double Maddox Rod）高正圓柱鏡陣列與光帶垂直9) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q102",
-      "contentSha256": "06b953bc87b60de639393a38b6b5516ed07ad1b5e0928ed5b0ffe163a1587f07",
+      "contentSha256": "e1483b5984dca5741e1747ed9612748daa62cbff30a85c94662a4e03772f4a68",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s03 bcsc-s03-ch010 (中心地圖狀萎縮低視能復健：整合Kestenbaum倒數起始Add與工作距) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q102",
+        "contentSha256": "06b953bc87b60de639393a38b6b5516ed07ad1b5e0928ed5b0ffe163a1587f07",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s03 bcsc-s03-ch010 (中心地圖狀萎縮低視能復健：整合Kestenbaum倒數起始Add與工作距) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q103",
-      "contentSha256": "6ae2691578e0218b4c3f954f33a38da7c5034fc69a876c73b43d65a459f3dd77",
+      "contentSha256": "a39023012f0085090d057cde4b0b8536161e78bacaabc90e5c9eec56b026bcc0",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s03 bcsc-s03-ch003 (以散瞳驗光揭露潛伏性遠視（latent hyperopia）所偽裝之早發) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q103",
+        "contentSha256": "6ae2691578e0218b4c3f954f33a38da7c5034fc69a876c73b43d65a459f3dd77",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s03 bcsc-s03-ch003 (以散瞳驗光揭露潛伏性遠視（latent hyperopia）所偽裝之早發) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q104",
-      "contentSha256": "2e1f065ef11376a7fbb6bc7d7a5c01346283086d983c6b9327bf327147deac83",
+      "contentSha256": "761055782c39587bc7f3b561349bf9a71681ab0b17a0d68089ddd7610b612c5a",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s04 bcsc-s04-ch010 (單側IIRC Group E視網膜母細胞瘤初級眼球摘除後，須依篩板後視神) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q104",
+        "contentSha256": "2e1f065ef11376a7fbb6bc7d7a5c01346283086d983c6b9327bf327147deac83",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s04 bcsc-s04-ch010 (單側IIRC Group E視網膜母細胞瘤初級眼球摘除後，須依篩板後視神) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q105",
-      "contentSha256": "e89ffe86af28eeec09ef63388659624677e188c75ae07cdc4681c9e561c72518",
+      "contentSha256": "074a4f200b42c2ab2a92d31afb0146ff6884dd22254a5c2440f831a298c69c1d",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s04 bcsc-s04-ch002 (原發性玻璃體視網膜淋巴瘤（PVRL）偽裝症候群須於診斷性玻璃體切除前停用) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q105",
+        "contentSha256": "e89ffe86af28eeec09ef63388659624677e188c75ae07cdc4681c9e561c72518",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s04 bcsc-s04-ch002 (原發性玻璃體視網膜淋巴瘤（PVRL）偽裝症候群須於診斷性玻璃體切除前停用) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q106",
-      "contentSha256": "36efc04db16740ca741e7f26604359f34dbc4fb7c8b2049a969e48d86c62c2d1",
+      "contentSha256": "046a49640e75d35a638d0dda14103718f5381a88178c21f1c02a894dda8ee3b8",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s04 bcsc-s04-ch004 (眼表鱗狀上皮腫瘤（OSSN）須區分基底膜完整之CIN（適用局部5-FU／) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q106",
+        "contentSha256": "36efc04db16740ca741e7f26604359f34dbc4fb7c8b2049a969e48d86c62c2d1",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s04 bcsc-s04-ch004 (眼表鱗狀上皮腫瘤（OSSN）須區分基底膜完整之CIN（適用局部5-FU／) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q107",
-      "contentSha256": "374d6f5de47124e9f98070d309933a413ccbe9010c565b82a8a6e0889899613d",
+      "contentSha256": "fb5a6ba03952ac8c35d3e01a873f9e46c8fe4fa7e85904d5ed54c46fd183c508",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s04 bcsc-s04-ch016 (以雙側多灶分布、EDI-OCT脈絡膜波浪表面（lumpy-bumpy）與) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q107",
+        "contentSha256": "374d6f5de47124e9f98070d309933a413ccbe9010c565b82a8a6e0889899613d",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s04 bcsc-s04-ch016 (以雙側多灶分布、EDI-OCT脈絡膜波浪表面（lumpy-bumpy）與) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q108",
-      "contentSha256": "b1a711401e1c7b41e4e0777090d887d1be1649d8ba621c594b78653fe15857fd",
+      "contentSha256": "630b952581904109eb4b49ccaecce45c8df99aa46479b0f16c122b439000057b",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s04 bcsc-s04-ch004 (單側中老年≥2個鐘點或波及穹窿／瞼結膜之原發獲得性黑色素沉著伴重度異型（) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q108",
+        "contentSha256": "b1a711401e1c7b41e4e0777090d887d1be1649d8ba621c594b78653fe15857fd",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s04 bcsc-s04-ch004 (單側中老年≥2個鐘點或波及穹窿／瞼結膜之原發獲得性黑色素沉著伴重度異型（) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q109",
-      "contentSha256": "c86d5ae5d3cd962aab4d27967fcb62ab711ae31867910aca11f19e6f983065e1",
+      "contentSha256": "74e685bdc65d3f0269cbf9b496974190337eb98018a1217760098b0ab2005578",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch002 (發病<48–72小時之急性痛性Horner症候群因突觸後α1受體去神經超) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q109",
+        "contentSha256": "c86d5ae5d3cd962aab4d27967fcb62ab711ae31867910aca11f19e6f983065e1",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch002 (發病<48–72小時之急性痛性Horner症候群因突觸後α1受體去神經超) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q110",
-      "contentSha256": "7205b5b4a544f96f488988ec844fc21b8110bb6d76ef9f4dce5802b206c47b38",
+      "contentSha256": "a937c419d1d05e58d9a4a38c470fa943709305c5f7da38d0ebe4f4f7a33d7689",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch002 (猛爆型特發性顱內高壓（fulminant IIH：發病4週內快速重度視野) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q110",
+        "contentSha256": "7205b5b4a544f96f488988ec844fc21b8110bb6d76ef9f4dce5802b206c47b38",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch002 (猛爆型特發性顱內高壓（fulminant IIH：發病4週內快速重度視野) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q111",
-      "contentSha256": "90e86222b9831c6082dad8c0ae7cfbdb4b7038ada848f3f0a26e5c62dec4caa0",
+      "contentSha256": "b915317cc2b7c098493611e1901c4fd6f609428a063e9bbcb81bf9509d00a5a9",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch008 (以日內疲勞變異、Cogan眼瞼抽動、眼輪匝肌閉眼無力與2分鐘冰敷測試改善) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q111",
+        "contentSha256": "90e86222b9831c6082dad8c0ae7cfbdb4b7038ada848f3f0a26e5c62dec4caa0",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch008 (以日內疲勞變異、Cogan眼瞼抽動、眼輪匝肌閉眼無力與2分鐘冰敷測試改善) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q112",
-      "contentSha256": "c675615929a973ecde6c7dd192350ced484dbf1c4e229dd8c4ee6933bf604293",
+      "contentSha256": "7b554448cdeb27ecb1f52281a367fa0dbf898dc54fcfdca9d00e27e787d9a2ec",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch004 (AQP4-IgG陽性視神經脊髓炎譜系疾病（NMOSD）併發雙側後段／視交) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q112",
+        "contentSha256": "c675615929a973ecde6c7dd192350ced484dbf1c4e229dd8c4ee6933bf604293",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch004 (AQP4-IgG陽性視神經脊髓炎譜系疾病（NMOSD）併發雙側後段／視交) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q113",
-      "contentSha256": "c69d60ae933c90a0a6b1ea8c7eeaf57a5df7600e06cb46b64ddd66fbaec88ae7",
+      "contentSha256": "70ccc320435885e6d9dd825d053dd5d32f76a479394a20ffe3aca94dd9397ea5",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch001 (區分外傷後高流量直接型Barrow A型與停經後自發低流量硬腦膜Barr) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q113",
+        "contentSha256": "c69d60ae933c90a0a6b1ea8c7eeaf57a5df7600e06cb46b64ddd66fbaec88ae7",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch001 (區分外傷後高流量直接型Barrow A型與停經後自發低流量硬腦膜Barr) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q114",
-      "contentSha256": "5e6fe100bc5bf484337e0e3b0e743f40b66def30921607640ab52ba66f9925fd",
+      "contentSha256": "e8cf60a3fe6ded4a0ec212b77ead5d62e02f000d845ba013b0dd1d65f624b828",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch004 (雷伯氏遺傳性視神經病變（LHON）表現為青年男性母系遺傳、雙眼先後無痛亞) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q114",
+        "contentSha256": "5e6fe100bc5bf484337e0e3b0e743f40b66def30921607640ab52ba66f9925fd",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch004 (雷伯氏遺傳性視神經病變（LHON）表現為青年男性母系遺傳、雙眼先後無痛亞) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q115",
-      "contentSha256": "05d4131e1b9f5a9fda24cdcd33ce33d094a4830a4207e7551a70aaa5816988d3",
+      "contentSha256": "651f4680a704d00ddd6eca0b6d3e535641528af8c5c92f7f765cbb5ea6a67e68",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch004 (急性腦下垂體中風（pituitary apoplexy）以突發雷擊頭痛合) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q115",
+        "contentSha256": "05d4131e1b9f5a9fda24cdcd33ce33d094a4830a4207e7551a70aaa5816988d3",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s05 bcsc-s05-ch004 (急性腦下垂體中風（pituitary apoplexy）以突發雷擊頭痛合) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q116",
-      "contentSha256": "0c7cdd62ba6f08a8dd358a1b05c3ffe9061b852f060ad854989e7ba14ef6ef2d",
+      "contentSha256": "4852f8866dd504828f6a4da487ad9c00e790f190d804faa58bab9a3ead8774a8",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s06 bcsc-s06-ch011 (以原位小角度內斜與外展嚴重受限的不成比例關係及內收眼球後縮確診第一型Du) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q116",
+        "contentSha256": "0c7cdd62ba6f08a8dd358a1b05c3ffe9061b852f060ad854989e7ba14ef6ef2d",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s06 bcsc-s06-ch011 (以原位小角度內斜與外展嚴重受限的不成比例關係及內收眼球後縮確診第一型Du) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q117",
@@ -955,107 +1648,179 @@
     },
     {
       "id": "extra-20261022-q118",
-      "contentSha256": "d9b0e8e63c7006ad855f4ff4ada856a3b6863a3ff436e47a826380cada94f502",
+      "contentSha256": "71808bca8b65358402c97cd284763c6228e04d9d6893096167bba800571b7e7c",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s06 bcsc-s06-ch022 (單側緻密先天性白內障須精準卡位生後4至6週手術黃金窗以平衡剝奪性弱視與無) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q118",
+        "contentSha256": "d9b0e8e63c7006ad855f4ff4ada856a3b6863a3ff436e47a826380cada94f502",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s06 bcsc-s06-ch022 (單側緻密先天性白內障須精準卡位生後4至6週手術黃金窗以平衡剝奪性弱視與無) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q119",
-      "contentSha256": "6dc7d9cda98d22f12c8489d2299157fe9d4bd961737d435747ab1f4c3a32476e",
+      "contentSha256": "ea97c68dc93fb651201c5ea463e2acbe88f972b4d0f35a9ea28c78ea8439b581",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s06 bcsc-s06-ch024 (以正常眼軸、燈泡樣毛細血管擴張與黃色視網膜下脂質滲出鑑別Coats病與P) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q119",
+        "contentSha256": "6dc7d9cda98d22f12c8489d2299157fe9d4bd961737d435747ab1f4c3a32476e",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s06 bcsc-s06-ch024 (以正常眼軸、燈泡樣毛細血管擴張與黃色視網膜下脂質滲出鑑別Coats病與P) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q120",
-      "contentSha256": "9f47da5b3ce188940a4d65e8e7a44b43ee37736ed74488d90c25f0cff0180ee9",
+      "contentSha256": "47de2111a22e413d1e42f0813247ccae6c1fa5374a5cc728b152b225d7996965",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s06 bcsc-s06-ch018 (辨識新生兒內眥腱下方先天性淚囊囊腫合併下鼻道黏液囊腫在絕對經鼻呼吸期引發) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q120",
+        "contentSha256": "9f47da5b3ce188940a4d65e8e7a44b43ee37736ed74488d90c25f0cff0180ee9",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s06 bcsc-s06-ch018 (辨識新生兒內眥腱下方先天性淚囊囊腫合併下鼻道黏液囊腫在絕對經鼻呼吸期引發) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q121",
-      "contentSha256": "2d32af027d356e779f88e99cea7df9cac438328740c727674cf08352dfa02a43",
+      "contentSha256": "74cd5d67bf9ddaf66f7398ee65d8745281748bd65063ace14d68b83d356f6440",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s06 bcsc-s06-ch013 (斜視術後早期大角度連續性外斜伴內收受限與內收瞼裂撐寬時，辨識內直肌囊內滑) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q121",
+        "contentSha256": "2d32af027d356e779f88e99cea7df9cac438328740c727674cf08352dfa02a43",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s06 bcsc-s06-ch013 (斜視術後早期大角度連續性外斜伴內收受限與內收瞼裂撐寬時，辨識內直肌囊內滑) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q122",
-      "contentSha256": "2854255e4495e366daf64ead025743d3109b34583f7a7b02666f7458df38d002",
+      "contentSha256": "1daeab3e5ec63e7fd9f6255e453be3a536800bf45b7c8e460489b0ba380a7e43",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s07 bcsc-s07-ch004 (非活動期甲狀腺眼病復健手術須嚴守「眼眶減壓→斜視後退→眼瞼退縮矯正→眼瞼) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q122",
+        "contentSha256": "2854255e4495e366daf64ead025743d3109b34583f7a7b02666f7458df38d002",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s07 bcsc-s07-ch004 (非活動期甲狀腺眼病復健手術須嚴守「眼眶減壓→斜視後退→眼瞼退縮矯正→眼瞼) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q123",
-      "contentSha256": "a55c1360bc293cb92000fb24d0f39641c23f39d4786c4d8207c1e3122553de4d",
+      "contentSha256": "1f799dd9e5ac213c148bfa37b9e613d2fd43a49044e0610db8c75cc86a07b58f",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s07 bcsc-s07-ch002 (辨識無痛進行性眼球內陷、下移與上溝加深合併上頷竇塌陷及鉤突外移之無聲鼻竇) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q123",
+        "contentSha256": "a55c1360bc293cb92000fb24d0f39641c23f39d4786c4d8207c1e3122553de4d",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s07 bcsc-s07-ch002 (辨識無痛進行性眼球內陷、下移與上溝加深合併上頷竇塌陷及鉤突外移之無聲鼻竇) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q124",
-      "contentSha256": "e3e6f732ab0b822a359eea51d1610f56b86930c117c39022bdfd5f7535ee79c5",
+      "contentSha256": "5fe4f9dad961cae657f297ea7e61791fff6d8dde41ae689e52bcc1c42f591d2a",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s07 bcsc-s07-ch004 (依據Garcia-Harris年齡與解剖微生物分層準則，辨識13歲青少年) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q124",
+        "contentSha256": "e3e6f732ab0b822a359eea51d1610f56b86930c117c39022bdfd5f7535ee79c5",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s07 bcsc-s07-ch004 (依據Garcia-Harris年齡與解剖微生物分層準則，辨識13歲青少年) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q125",
-      "contentSha256": "acc04d7e9033fede15740ceb782ac4663935213b7f0a5cd127d5fce83fea3eb6",
+      "contentSha256": "585577eac01042d76db43c34e5cdc90da0cff8ec7dc3fb68b2e970fa459e6dd5",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s07 bcsc-s07-ch005 (以超過12個月無痛性病程、淚腺眼眶葉包膜完整腫塊與淚腺窩平滑骨重塑無骨破) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q125",
+        "contentSha256": "acc04d7e9033fede15740ceb782ac4663935213b7f0a5cd127d5fce83fea3eb6",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s07 bcsc-s07-ch005 (以超過12個月無痛性病程、淚腺眼眶葉包膜完整腫塊與淚腺窩平滑骨重塑無骨破) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q126",
@@ -1072,224 +1837,377 @@
     },
     {
       "id": "extra-20261022-q127",
-      "contentSha256": "e908470f803f1681418d7ca0c7ed18a57a7c0a2372f25ba58b7b973fedd4a689",
+      "contentSha256": "69c96c5dce39e34566c72485dfa85c7ddca65d34350877627d110dda3ae7db60",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s07 bcsc-s07-ch010 (辨識鬆弛眼瞼症候群（橡皮樣上瞼板易外翻、睫毛下垂、慢性乳突結膜炎與圓錐角) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q127",
+        "contentSha256": "e908470f803f1681418d7ca0c7ed18a57a7c0a2372f25ba58b7b973fedd4a689",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s07 bcsc-s07-ch010 (辨識鬆弛眼瞼症候群（橡皮樣上瞼板易外翻、睫毛下垂、慢性乳突結膜炎與圓錐角) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q128",
-      "contentSha256": "d3817fc5cfb2f77199683321537a93a084c9c5f57e6775b2c80d3c077217e053",
+      "contentSha256": "9fa5d022982ef1553788c605ada4afc85d46c7d2dbd256bc824656bbd1d403e4",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s08 bcsc-s08-ch013 (合併壞死性鞏膜炎之周邊潰瘍性角膜炎排除Mooren潰瘍，須急查系統血管炎) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q128",
+        "contentSha256": "d3817fc5cfb2f77199683321537a93a084c9c5f57e6775b2c80d3c077217e053",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s08 bcsc-s08-ch013 (合併壞死性鞏膜炎之周邊潰瘍性角膜炎排除Mooren潰瘍，須急查系統血管炎) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q129",
-      "contentSha256": "d06d7fdb46989394bb37ec8fd870007bbd48973a11a795161e7e4f515888cc86",
+      "contentSha256": "48f4db36113e881d2e8807951f7233f46c2d8d159b34b29a88f58821a23a55cf",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s08 bcsc-s08-ch012 (植物外傷致Fusarium絲狀真菌角膜炎時，依MUTT I／II實證首選) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q129",
+        "contentSha256": "d06d7fdb46989394bb37ec8fd870007bbd48973a11a795161e7e4f515888cc86",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s08 bcsc-s08-ch012 (植物外傷致Fusarium絲狀真菌角膜炎時，依MUTT I／II實證首選) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q130",
-      "contentSha256": "cb5c675f965e812805f15c7dc7ab9e4216f68f851c1949d5db41542b822a1695",
+      "contentSha256": "fde81bdcb5ce624bec651ba4c874b7f46f266fac5b93afae608ce8d433646f93",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s08 bcsc-s08-ch015 (重度生石灰鹼灼傷須徹底清除穹窿殘留顆粒並灌洗至中性pH，搭配抗膠原酶與a) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q130",
+        "contentSha256": "cb5c675f965e812805f15c7dc7ab9e4216f68f851c1949d5db41542b822a1695",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s08 bcsc-s08-ch015 (重度生石灰鹼灼傷須徹底清除穹窿殘留顆粒並灌洗至中性pH，搭配抗膠原酶與a) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q131",
-      "contentSha256": "402c6f58482eb3f693976cb69347118216954c3063a086422ff02c21884ee72c",
+      "contentSha256": "ba83f5d317f1eb10b6cebdde19838891648d9328afaaef863926e422eee7ab1a",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s08 bcsc-s08-ch009 (去上皮角膜膠原交聯術（CXL）照射標準3 mW/cm² UV-A前，去上) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q131",
+        "contentSha256": "402c6f58482eb3f693976cb69347118216954c3063a086422ff02c21884ee72c",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s08 bcsc-s08-ch009 (去上皮角膜膠原交聯術（CXL）照射標準3 mW/cm² UV-A前，去上) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q132",
-      "contentSha256": "1e545ee12b3a8d97cc412d495194bc06de6c8c16604ef5363bad24a603ef6046",
+      "contentSha256": "3bce5cf0ac2435fc17255235c5631331358a4a5bf269655e212404498d3bdd1e",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s08 bcsc-s08-ch008 (FECD合併晨間霧視與Scheimpflug三項亞臨床水腫徵象（≥2/3) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q132",
+        "contentSha256": "1e545ee12b3a8d97cc412d495194bc06de6c8c16604ef5363bad24a603ef6046",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s08 bcsc-s08-ch008 (FECD合併晨間霧視與Scheimpflug三項亞臨床水腫徵象（≥2/3) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q133",
-      "contentSha256": "c94c55be4abedb297f290b5331ee93371633b7011652297ecc4541e1226dfff3",
+      "contentSha256": "9c14ad287444d6c734b02625db67f70d4706dcae990ff403f7e3a9653766b9a5",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s08 bcsc-s08-ch013 (眼部黏膜類天疱瘡（MMP）直接免疫螢光敏感度僅約40%–50%，陰性切片) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q133",
+        "contentSha256": "c94c55be4abedb297f290b5331ee93371633b7011652297ecc4541e1226dfff3",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s08 bcsc-s08-ch013 (眼部黏膜類天疱瘡（MMP）直接免疫螢光敏感度僅約40%–50%，陰性切片) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q134",
-      "contentSha256": "9a3888caefb7ecfd86b78ac943799ebf8dbb90fe84cc4e434284c7952f1ad3f5",
+      "contentSha256": "7c7323991badd15b9f84b41ab16d9a68c5efbe63977eb0525ce89e8e9aee12e7",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s09 bcsc-s09-ch012 (威脅黃斑之Zone 1眼弓漿蟲症併發高眼壓性小樑炎時，必須先啟動或同步給) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q134",
+        "contentSha256": "9a3888caefb7ecfd86b78ac943799ebf8dbb90fe84cc4e434284c7952f1ad3f5",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s09 bcsc-s09-ch012 (威脅黃斑之Zone 1眼弓漿蟲症併發高眼壓性小樑炎時，必須先啟動或同步給) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q135",
-      "contentSha256": "6a56883cfe2a90a4f84ef146b51eda2e91d373ffeefefee4de119ce50947751b",
+      "contentSha256": "87e69b66f4520d590503e546e4308fed8c7c78309d8f1478e1780e052a2c5f93",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s09 bcsc-s09-ch010 (Behçet病爆發閉塞性視網膜血管炎合併腦幹實質型neuro-Behçe) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q135",
+        "contentSha256": "6a56883cfe2a90a4f84ef146b51eda2e91d373ffeefefee4de119ce50947751b",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s09 bcsc-s09-ch010 (Behçet病爆發閉塞性視網膜血管炎合併腦幹實質型neuro-Behçe) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q136",
-      "contentSha256": "22040312e20cb2abab837c0fc7998067a250aa01c510ba22ac741b2f16f3a565",
+      "contentSha256": "ae9a9664cc890014496554e80563aa3877e2714444d665722ced341965df8f38",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s09 bcsc-s09-ch008 (年輕成人中間型葡萄膜炎（pars planitis）合併既往視神經炎或腦) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q136",
+        "contentSha256": "22040312e20cb2abab837c0fc7998067a250aa01c510ba22ac741b2f16f3a565",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s09 bcsc-s09-ch008 (年輕成人中間型葡萄膜炎（pars planitis）合併既往視神經炎或腦) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q137",
-      "contentSha256": "79bfec2fde64d4eb71c2c272676b459bfa5b4b49ad2b62aae54a5b74fe7b759a",
+      "contentSha256": "f0894fb281ed331b0e88abb141f71e4cbfb246d48eac8db830d08c791b4d4870",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s09 bcsc-s09-ch011 (急性梅毒性後極鱗狀脈絡膜視網膜炎（ASPPC）即使CSF-VDRL為陰性) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q137",
+        "contentSha256": "79bfec2fde64d4eb71c2c272676b459bfa5b4b49ad2b62aae54a5b74fe7b759a",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s09 bcsc-s09-ch011 (急性梅毒性後極鱗狀脈絡膜視網膜炎（ASPPC）即使CSF-VDRL為陰性) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q138",
-      "contentSha256": "3eb0a44d0a21ba85e391bcaf5ebf0b958de25205e346cd80bd2f5ee5c0da2bd2",
+      "contentSha256": "3408d65de970564c8d99621817c149dc48e111a9115e5f0c16795f0c0ce99967",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s09 bcsc-s09-ch011 (結核相關類匐行性脈絡膜炎（TB-SLC）啟動四合一抗結核治療（ATT）後) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q138",
+        "contentSha256": "3eb0a44d0a21ba85e391bcaf5ebf0b958de25205e346cd80bd2f5ee5c0da2bd2",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s09 bcsc-s09-ch011 (結核相關類匐行性脈絡膜炎（TB-SLC）啟動四合一抗結核治療（ATT）後) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q139",
-      "contentSha256": "ea44294954e748db16d9d90fffbbbe0a43349c402f452c76554827b3cae4c199",
+      "contentSha256": "51500d00741f5f5d2fdca9b5b0f9dda9f63b01eb8046da48eef3311efdc6771f",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s09 bcsc-s09-ch008 (高危少關節型ANA陽性JIA慢性白眼前房炎在methotrexate下仍) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q139",
+        "contentSha256": "ea44294954e748db16d9d90fffbbbe0a43349c402f452c76554827b3cae4c199",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s09 bcsc-s09-ch008 (高危少關節型ANA陽性JIA慢性白眼前房炎在methotrexate下仍) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q140",
-      "contentSha256": "182411ae1c222dd8737af1e3a929b3034a22047460510be55b76a7ae39c6c510",
+      "contentSha256": "72ed33088673d0fe019ee3fd04b8b297999b5151c6d5e87386c5a82a320bed34",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s10 bcsc-s10-ch002 (薄中央角膜兼具GAT低估真實眼壓與獨立結構生物力學風險雙重機轉，應捨棄線) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q140",
+        "contentSha256": "182411ae1c222dd8737af1e3a929b3034a22047460510be55b76a7ae39c6c510",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s10 bcsc-s10-ch002 (薄中央角膜兼具GAT低估真實眼壓與獨立結構生物力學風險雙重機轉，應捨棄線) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q141",
-      "contentSha256": "5ca157c3f77ac689ebfc3b5d5487bae7f25fe1855c30823f8c5d634bfe027ac4",
+      "contentSha256": "01c4f46fce082cd6a775c433a47f01899325f345e7922b75cbe513757ccf79c1",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s10 bcsc-s10-ch007 (正常眼壓性青光眼伴盤緣出血、中心旁暗點與夜間血壓過度下降時，須依CNTG) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q141",
+        "contentSha256": "5ca157c3f77ac689ebfc3b5d5487bae7f25fe1855c30823f8c5d634bfe027ac4",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s10 bcsc-s10-ch007 (正常眼壓性青光眼伴盤緣出血、中心旁暗點與夜間血壓過度下降時，須依CNTG) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q142",
-      "contentSha256": "8f9b885e3fd622aa9bce1699ea193f789517ba22cd655d2dd8ac8427c8a6156d",
+      "contentSha256": "21421d8bdce9cad2a49df7966f3260d1f8b2afad4026f52adfd47efec280f3be",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s10 bcsc-s10-ch008 (色素性青光眼一旦建立器質性小樑受損與視神經病變，單做LPI無法逆轉高眼壓) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q142",
+        "contentSha256": "8f9b885e3fd622aa9bce1699ea193f789517ba22cd655d2dd8ac8427c8a6156d",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s10 bcsc-s10-ch008 (色素性青光眼一旦建立器質性小樑受損與視神經病變，單做LPI無法逆轉高眼壓) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q143",
-      "contentSha256": "72423597c129e76c0ce5c2e28ed7bb84c656e19ad7cffa340df872b7b4066ada",
+      "contentSha256": "828b02ea440ee080bb0146d39ec7b03a52672a9ac60aa52018454a19b2e6fd52",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s10 bcsc-s10-ch011 (原發性先天性青光眼須於吸入麻醉初期深麻降壓前判讀眼壓與大角膜／Haab紋) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q143",
+        "contentSha256": "72423597c129e76c0ce5c2e28ed7bb84c656e19ad7cffa340df872b7b4066ada",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s10 bcsc-s10-ch011 (原發性先天性青光眼須於吸入麻醉初期深麻降壓前判讀眼壓與大角膜／Haab紋) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q144",
@@ -1306,29 +2224,47 @@
     },
     {
       "id": "extra-20261022-q145",
-      "contentSha256": "1e65f27746a3c10bd5e1b09df9ebe2c5557c0eab629ae9eebf2b4a365a06ade2",
+      "contentSha256": "c3ba1d8a78cbf7f49d74447a7060f7a7853806079f4afdfb76902626a5a9aa32",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s10 bcsc-s10-ch013 (小樑切除併用MMC術後出現高聳濾泡、Seidel陰性、淺前房與低眼壓性黃) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q145",
+        "contentSha256": "1e65f27746a3c10bd5e1b09df9ebe2c5557c0eab629ae9eebf2b4a365a06ade2",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s10 bcsc-s10-ch013 (小樑切除併用MMC術後出現高聳濾泡、Seidel陰性、淺前房與低眼壓性黃) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q146",
-      "contentSha256": "155b2eed649f606640720b8a978536ef9ffd37559edeea7a4fc2a5418935231b",
+      "contentSha256": "1d6ec82c91f17ab4b8b71e524da73ca135659aed644db0af2cf21382c8572539",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s11 bcsc-s11-ch008 (後極性白內障合併25%–36%先天後囊極薄或缺損風險，絕對禁止皮質分離水) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q146",
+        "contentSha256": "155b2eed649f606640720b8a978536ef9ffd37559edeea7a4fc2a5418935231b",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s11 bcsc-s11-ch008 (後極性白內障合併25%–36%先天後囊極薄或缺損風險，絕對禁止皮質分離水) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q147",
@@ -1345,211 +2281,355 @@
     },
     {
       "id": "extra-20261022-q148",
-      "contentSha256": "0c249414f413c121d73089de1b9f52395cb7d78f2a727be83cf92e1cfdd25895",
+      "contentSha256": "648001b81a717ef3a43f9cf55d0f3f19f0c044cadab7f8c8765411422e52dcf1",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s11 bcsc-s11-ch007 (真性小眼球（nanophthalmos）兼具極高IOL度數之ELP敏感性) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q148",
+        "contentSha256": "0c249414f413c121d73089de1b9f52395cb7d78f2a727be83cf92e1cfdd25895",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s11 bcsc-s11-ch007 (真性小眼球（nanophthalmos）兼具極高IOL度數之ELP敏感性) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q149",
-      "contentSha256": "ae1faa0ae9b311f019742f4a2d328331918f1118af285be41353ff5f72b36735",
+      "contentSha256": "1eefe92c7e5c413d3a0127c1602e90e9eadadfef1026d7cac467efc37de3720b",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s11 bcsc-s11-ch010 (術中後囊破裂合併晶體核墜入深層後玻璃體腔時，絕對禁止以超音波探頭或晶體圈) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q149",
+        "contentSha256": "ae1faa0ae9b311f019742f4a2d328331918f1118af285be41353ff5f72b36735",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s11 bcsc-s11-ch010 (術中後囊破裂合併晶體核墜入深層後玻璃體腔時，絕對禁止以超音波探頭或晶體圈) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q150",
-      "contentSha256": "bf53665d186801a0475c40e73ba60505d9d706368b4b60e7d21049b01fe091d3",
+      "contentSha256": "1ca7b300d5eeb53a98508126220389ff7158938ce7c9b76b93b29b43f8bed11b",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s11 bcsc-s11-ch004 (Marfan症候群典型表現為顳上方晶狀體異位且麻醉前須先以心臟超音波篩檢) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q150",
+        "contentSha256": "bf53665d186801a0475c40e73ba60505d9d706368b4b60e7d21049b01fe091d3",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s11 bcsc-s11-ch004 (Marfan症候群典型表現為顳上方晶狀體異位且麻醉前須先以心臟超音波篩檢) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q151",
-      "contentSha256": "f10bee0f810c1c8081d4f3ec828647ee73378ccaeff1e6103fa744fe7c0b38fb",
+      "contentSha256": "baa4a8963d106db1e2821456d9fc899d0f444c04651a9167bc3ebaa57f32ccc2",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s11 bcsc-s11-ch011 (糖尿病患白內障術後6週出現中心凹花瓣狀FA滲漏合併晚期視神經盤高螢光（h) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q151",
+        "contentSha256": "f10bee0f810c1c8081d4f3ec828647ee73378ccaeff1e6103fa744fe7c0b38fb",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s11 bcsc-s11-ch011 (糖尿病患白內障術後6週出現中心凹花瓣狀FA滲漏合併晚期視神經盤高螢光（h) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q152",
-      "contentSha256": "d5cc231f8fe8660f8fd58e3f229b259ba672469027ad1b40238d8812480883f4",
+      "contentSha256": "1caa9db7037bfbbb0d5d5a854916366c61332b871a72768dd502c62b83417dda",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch005 (結合DRCR Protocol V與Protocol T：中心侵犯型糖尿) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q152",
+        "contentSha256": "d5cc231f8fe8660f8fd58e3f229b259ba672469027ad1b40238d8812480883f4",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch005 (結合DRCR Protocol V與Protocol T：中心侵犯型糖尿) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q153",
-      "contentSha256": "8a86974db4e7ee19eb87b0f5244d3f45ac9b118ce53b82101ccc3a0eb3355a5a",
+      "contentSha256": "f7d9e750352ec6cc1552f253da44798bbbb33f7112d186b4db28e4afe4355baf",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch016 (充氣性視網膜固定術（PnR／PIVOT試驗）嚴格排除下方4個鐘點剝離區裂) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q153",
+        "contentSha256": "8a86974db4e7ee19eb87b0f5244d3f45ac9b118ce53b82101ccc3a0eb3355a5a",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch016 (充氣性視網膜固定術（PnR／PIVOT試驗）嚴格排除下方4個鐘點剝離區裂) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q154",
-      "contentSha256": "ed8cd967e81a0c4d9be7316a46432a1bf64bf20df7aa796899f4502f56e2ec36",
+      "contentSha256": "2434aa83bd6716919ce88c1139411f08deca9f03061fb989d6fa0e47472fb432",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch006 (急性非動脈炎性中央視網膜動脈阻塞（CRAO）屬視網膜中風急症：須先急驗E) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q154",
+        "contentSha256": "ed8cd967e81a0c4d9be7316a46432a1bf64bf20df7aa796899f4502f56e2ec36",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch006 (急性非動脈炎性中央視網膜動脈阻塞（CRAO）屬視網膜中風急症：須先急驗E) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q155",
-      "contentSha256": "e7a09795da3d1aae1f792d0e97826dc9f0f7cac126cb3f717f060708b160f359",
+      "contentSha256": "7e96960a122c600ded3996a4aa9054f887e05343dcb0eab33bc9803b00010171",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch006 (缺血型中央視網膜靜脈阻塞（CRVO）結合SCORE2與CVOS實證：以每) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q155",
+        "contentSha256": "e7a09795da3d1aae1f792d0e97826dc9f0f7cac126cb3f717f060708b160f359",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch006 (缺血型中央視網膜靜脈阻塞（CRVO）結合SCORE2與CVOS實證：以每) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q156",
-      "contentSha256": "fe854df725580f00cacde417e2d5e48abd4bc4631985e3685795e7b6de61492c",
+      "contentSha256": "741777d2ae7541d690742d80d824e5c81a1fbac2e7e0855106feb01da8bd4119",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch008 (早產兒視網膜病變（ROP）ETROP雙眼非對稱分流（Zone II合併p) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q156",
+        "contentSha256": "fe854df725580f00cacde417e2d5e48abd4bc4631985e3685795e7b6de61492c",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch008 (早產兒視網膜病變（ROP）ETROP雙眼非對稱分流（Zone II合併p) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q157",
-      "contentSha256": "8032f6f4dd19478ee31f25f56591af34ce941caec166a910b6ba0d5f63a2bd2e",
+      "contentSha256": "74a6a6580b406b225a3bbb916cb0790ceab6d2a8d63c7acf62bd2a1fb78695a3",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch015 (大型第4期全層黃斑部裂孔（最小線性直徑560 µm）與對側輕症局部玻璃體) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q157",
+        "contentSha256": "8032f6f4dd19478ee31f25f56591af34ce941caec166a910b6ba0d5f63a2bd2e",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch015 (大型第4期全層黃斑部裂孔（最小線性直徑560 µm）與對側輕症局部玻璃體) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q158",
-      "contentSha256": "3fdd0a4470bdc03c555740fb3f44d5a8254e5f0d5e3444ad0003733328c80872",
+      "contentSha256": "07d53f3386e9e21f246f567ebe4906736e096c54b36489e7102d20b1f5774313",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch014 (Pentosan polysulfate sodium（PPS）色素性黃) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q158",
+        "contentSha256": "3fdd0a4470bdc03c555740fb3f44d5a8254e5f0d5e3444ad0003733328c80872",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s12 bcsc-s12-ch014 (Pentosan polysulfate sodium（PPS）色素性黃) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q159",
-      "contentSha256": "64dd25fc2bfbb0b45db25f468f6d592d3255f4c24ba8338cabfd661f4820538d",
+      "contentSha256": "9347d331d419d72eb72c21f10454a699905e515c437956d44533efd697112a07",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s13 bcsc-s13-ch003 (既往8刀放射狀角膜切開術（RK）後白內障手術：晨間遠視／傍晚近視之日夜波) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q159",
+        "contentSha256": "64dd25fc2bfbb0b45db25f468f6d592d3255f4c24ba8338cabfd661f4820538d",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s13 bcsc-s13-ch003 (既往8刀放射狀角膜切開術（RK）後白內障手術：晨間遠視／傍晚近視之日夜波) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q160",
-      "contentSha256": "d95e19207f621bdbfeabe3d0276e1181a261ac568ad6b5dcc4907e3bba1da3f4",
+      "contentSha256": "6deb168df59746e3e0f79ec1aadec75056bb204a1b658237d10e4b4c39ae8a39",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s13 bcsc-s13-ch006 (微創飛秒透鏡取出術（SMILE）術中負壓吸附脫失（suction los) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q160",
+        "contentSha256": "d95e19207f621bdbfeabe3d0276e1181a261ac568ad6b5dcc4907e3bba1da3f4",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s13 bcsc-s13-ch006 (微創飛秒透鏡取出術（SMILE）術中負壓吸附脫失（suction los) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q161",
-      "contentSha256": "be85524bd8c0a8b4bf832f92c6a333589242cc1117a7045df24733e7a6ebbdfb",
+      "contentSha256": "237126fa0553aa5a7d1e75204ba524cd275cc5dd8b05b63f4943a5c8beb0a3da",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s13 bcsc-s13-ch005 (LASIK掀瓣增強術後角膜上皮長入（epithelial ingrowt) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q161",
+        "contentSha256": "be85524bd8c0a8b4bf832f92c6a333589242cc1117a7045df24733e7a6ebbdfb",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s13 bcsc-s13-ch005 (LASIK掀瓣增強術後角膜上皮長入（epithelial ingrowt) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q162",
-      "contentSha256": "884f24e0c58ebcfe58609da0d5c3869bb03ee58d0b09b1c10f7326d3e13df17c",
+      "contentSha256": "504707f156579ef697a44f034fe8fd37bdce048bde0ec2e97777e39950f60fd7",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "not-applicable",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s13 bcsc-s13-ch005 (高度近視PRK未用絲裂黴素C（MMC）之遲發性上皮下角膜混濁（late ) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q162",
+        "contentSha256": "884f24e0c58ebcfe58609da0d5c3869bb03ee58d0b09b1c10f7326d3e13df17c",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "not-applicable",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s13 bcsc-s13-ch005 (高度近視PRK未用絲裂黴素C（MMC）之遲發性上皮下角膜混濁（late ) against BCSC page anchors and clinical discriminators."
+      }
     },
     {
       "id": "extra-20261022-q163",
-      "contentSha256": "04766086e177f31baeefbddf0ab92b315bad0110538532a20b42881f1716aaa8",
+      "contentSha256": "955a9b37032748db6de338e69e2840ae07d37da05b5bea9baa08573e40ca7524",
       "medical": "pass",
       "hardness": "pass",
       "source": "pass",
       "numbers": "pass",
-      "reviewerPass1": "antigravity-wave2-author",
-      "reviewerPass2": "wave-auditor-ro-blind-100pct",
-      "blindAgreement": true,
-      "status": "approved",
-      "reviewSummary": "Verified bcsc-s13 bcsc-s13-ch009 (中央孔型後房有晶狀體眼人工水晶體（EVO ICL）術後AS-OCT拱高（) against BCSC page anchors and clinical discriminators."
+      "reviewIssue": 230,
+      "previousReview": {
+        "id": "extra-20261022-q163",
+        "contentSha256": "04766086e177f31baeefbddf0ab92b315bad0110538532a20b42881f1716aaa8",
+        "medical": "pass",
+        "hardness": "pass",
+        "source": "pass",
+        "numbers": "pass",
+        "reviewerPass1": "antigravity-wave2-author",
+        "reviewerPass2": "wave-auditor-ro-blind-100pct",
+        "blindAgreement": true,
+        "status": "approved",
+        "reviewSummary": "Verified bcsc-s13 bcsc-s13-ch009 (中央孔型後房有晶狀體眼人工水晶體（EVO ICL）術後AS-OCT拱高（) against BCSC page anchors and clinical discriminators."
+      }
     }
   ],
   "deepDives": [
@@ -1620,5 +2700,14 @@
   ],
   "deepDiveReviewedOn": "2026-10-28",
   "deepDiveReviewScope": "16 original cases and 8 deep-dive modules; independent medical, reasoning, source and numeric-scope review matched canonical content hashes.",
-  "reviewedQuestionCount": 144
+  "reviewedQuestionCount": 144,
+  "revisionReview": {
+    "issue": 230,
+    "reviewedOn": "2026-12-27",
+    "scope": "本題庫 144 題經 AI 盲答及來源核對，修訂的 120 題另經獨立 AI 醫學複核。課程頁為教材定位，延伸主張另參照專業來源。保留原編輯難度，未經醫師逐題簽核或實測難度校準。",
+    "revisedCount": 120,
+    "blindReportSha256": "8e67baec180959042ad77c2132c5a9c71747c3332f2aa8746a0e1021f932f39a",
+    "medicalReportSha256": "9f13e3da67007562ce4f248272f538541cfd3ec39d63a418ceb099cb4abb35ac",
+    "hardnessScope": "檢查推理步驟、相近干擾項與反轉欄位，保留編輯分級。"
+  }
 }

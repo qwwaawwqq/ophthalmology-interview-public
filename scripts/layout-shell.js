@@ -481,8 +481,21 @@ function quizCoreAdvBannerMarkup(){
   const doneCore=st.answered>=500;
   return `<section class="card quiz-adv-banner${doneCore?' is-complete':''}" data-quiz-adv-banner aria-label="進階題庫直通車"><div class="quiz-adv-banner-body"><div><p class="eyebrow">${doneCore?`基礎題庫已完成 ${st.answered} / ${D.questions.length} 題 · 進階挑戰`:'進階題庫直通車 · 免離開筆試練習'}</p><h2>${doneCore?'恭喜刷完基礎題庫！立即進入 BCSC 540 題與 Hard 多步臨床推理':'隨時切換 BCSC 第 1–13 卷、Hard 多步推理與自編陌生病例'}</h2><p class="small">BCSC 1–13 卷已練 ${bSt.answered} / ${bSt.total} 題 · Hard 多步推理已練 ${hSt.answered} / ${hSt.total} 題 · 自編陌生病例已練 ${eSt.answered} / ${eSt.total} 題</p></div><div class="quiz-adv-banner-actions">${btn('練 BCSC 540 題','quiz-bank','bcsc','primary small')}${btn('練 Hard 多步推理','quiz-bank','hard','small')}${btn('練自編陌生病例 120 題','quiz-bank','extra','small')}${btn('練手寫問答題','quiz-bank','written','small')}${btn('進階 804 題全混合','quiz-bank','all-advanced','small subtle')}</div></div></section>`;
 }
+function quizAdvRefSection(q,ref){
+  const id=ref.bookId||q.bookId;
+  return BCSC_VOLUMES.find(v=>v[0]===id)?.[1]||id||q.bookSection;
+}
 function quizAdvPdfBadge(q){
   const refs=q.sourceRefs||[];
+  if(q.bankKind!=='bcsc'&&refs.length){
+    const volumes=new Map();
+    for(const ref of refs){
+      const code=quizAdvRefSection(q,ref);
+      if(!volumes.has(code))volumes.set(code,new Set());
+      for(const page of ref.pdfPages||[])volumes.get(code).add(page);
+    }
+    return 'BCSC '+[...volumes].map(([code,pages])=>pages.size?code+' PDF p.'+[...pages].sort((a,b)=>a-b).join(', '):code).join('；');
+  }
   const pages=[...new Set(refs.flatMap(r=>r.pdfPages||[]))].filter(Boolean);
   const sec=q.bookSection||'BCSC';
   return pages.length?`BCSC ${sec} PDF p.${pages.join(', ')}`:`BCSC ${sec}`;
@@ -490,6 +503,7 @@ function quizAdvPdfBadge(q){
 function quizAdvSourceText(q){
   const refs=q.sourceRefs||[];
   if(!refs.length)return `${q.bookSection||''} ${q.bookTitle||''}`.trim();
+  if(q.bankKind!=='bcsc')return refs.map(r=>quizAdvRefSection(q,r)+(r.pdfPages?.length?' PDF p.'+r.pdfPages.join(', '):'')+(r.chapterHeading?' · '+r.chapterHeading:'')).join('；');
   return refs.map(r=>`${q.bookSection||r.bookId||''}${r.chapterHeading?' · '+r.chapterHeading:''}${(r.pdfPages||[]).length?' · PDF p.'+r.pdfPages.join('、'):''}`).join('；');
 }
 function quizAdvOptionOrder(q){
@@ -538,7 +552,7 @@ function quizAdvCardMarkup(q,idx,total){
   const bankLabel=q.bankKind==='hard'?`Hard 多步推理 · ${q.domainLabel||q.bookSection}`:q.bankKind==='extra'?`自編病例 · ${q.bookSection} ${q.bookTitle}`:`BCSC ${q.bookSection} · ${q.bookTitle}`;
   const diffLabel=q.bankKind==='bcsc'?'':q.bankKind==='hard'?'Hard 多步臨床推理':'BCSC 二至三階';
   const difficultyNote=q.bankKind==='bcsc'&&rec?.revealed?window.OphTextbookBridge.difficultyNote(q.id):'';
-  const concept=q.testConcept||q.chapterTitle||(q.sourceNumber?`原書題號 #${q.sourceNumber}`:'');
+  const concept=(q.bankKind==='bcsc'||isRevealed)?(q.testConcept||q.chapterTitle||(q.sourceNumber?`原書題號 #${q.sourceNumber}`:'')):'';
   const hasSteps=q.decisiveDiscriminator||q.counterfactual||(Array.isArray(q.reasoningSteps)&&q.reasoningSteps.length);
   const expText=hasSteps?quizAdvCoreExplanation(q):String(q.explanation||'').trim();
   const closestOpt=Number.isInteger(q.closestDistractorIndex)&&q.options?.[q.closestDistractorIndex];
