@@ -72,11 +72,11 @@
     "options": [
       "角膜內皮細胞鏡（specular microscopy）",
       "Fluorescein 染色",
-      "前眼部光學同調斷層掃描（AS-OCT）",
+      "高解析前眼部 OCT（AS-OCT）",
       "角膜曲率計（keratometry）"
     ],
     "correctIndex": 2,
-    "explanation": "考點：AS-OCT 用於角膜病灶的層次定位。\n\nAS-OCT 提供角膜橫斷面影像，可由外而內分辨上皮、Bowman's layer（上皮下的薄層高反射帶）、stroma、Descemet membrane 與內皮，因此能指出沉積物位於哪一層。曲率計、內皮細胞鏡與 fluorescein 染色皆無法定位深度。\n\n常見陷阱：以為裂隙燈或染色即可判斷層次；它們是平面觀察，層次細節仍需 OCT。\n\n原題註記：原題依賴不清晰的角膜 AS-OCT 圖；共筆答案＝Bowman's layer（簡答標問號，共筆自承不確定）。本題不沿用該層次答案，改出純文字概念題（以 AS-OCT 做層次定位），採用＝AS-OCT，理由：此為標準教科書觀念，且與共筆詳解的考點（角膜 OCT 判讀）一致。",
+    "explanation": "考點：裂隙燈可用窄光束觀察角膜光學切面。若沉積很淺、深度難辨，高解析 AS-OCT 可顯示橫斷面，幫助判斷沉積與 Bowman 層及前基質的相對位置。\n\n常見陷阱：判讀仍受儀器解析度、病灶遮蔽及影像品質影響。",
     "refs": [],
     "sourceType": "考古題考點改寫（111-1），原題缺圖或答案待考，改為同考點文字題，非原題",
     "sourceId": "01-k04",
@@ -142,7 +142,7 @@
       "視網膜下積液（subretinal fluid）"
     ],
     "correctIndex": 1,
-    "explanation": "考點：黃斑部 OCT 判讀，用空腔相對於 RPE 的位置分辨 PED 與 SRF。\n\nRPE 呈高反射帶；空腔在 RPE 之下（與 Bruch's membrane 之間）是 RPE detachment，常見於 AMD；若空腔在 RPE 之上、光感受器之下，則是 subretinal fluid。\n\n常見陷阱：兩者都是「黃斑下的空腔」，差別只在位於 RPE 的哪一側。\n\n原題註記：原文無答案（簡答欄只寫問號）、圖缺，且一題含三小題；共筆僅描述參考圖『看起來有 RPE detachment』（撰稿者推論，非官方答案）。本題改出純概念題（空腔位置 → RPE detachment vs subretinal fluid），答案依標準 OCT 判讀。",
+    "explanation": "考點：色素上皮剝離（PED）是 RPE 與下方 Bruch 膜分離，斷面可見 RPE 向上隆起。\n\n常見陷阱：若液體在光感受器與 RPE 之間，則屬視網膜下積液。",
     "refs": [],
     "sourceType": "考古題考點改寫（109），原題缺圖或答案待考，改為同考點文字題，非原題",
     "sourceId": "01-k07",
@@ -156,7 +156,7 @@
   {
     "id": "notes-02-k01",
     "topicId": "notes-02",
-    "stem": "某近視患者先接受以 femtosecond 雷射製作角膜瓣、再以 excimer 雷射切削基質的 LASIK，數年後因後囊混濁又接受 Nd:YAG 後囊切開術。這兩次雷射手術合計涉及哪些雷射效應？",
+    "stem": "患者曾以飛秒雷射製作角膜瓣、再以準分子雷射切削基質，完成 LASIK。數年後另接受白內障手術，術後因後囊混濁接受 Nd:YAG 後囊切開。僅計 LASIK 和後囊切開，涉及哪些雷射效應？",
     "options": [
       "只有 photodisruption 一種",
       "photodisruption、photocoagulation 與 photoablation 三種",
@@ -164,7 +164,7 @@
       "photodisruption 與 photoablation 兩種"
     ],
     "correctIndex": 3,
-    "explanation": "考點：辨認各雷射手術所用的雷射效應。\n\nFemtosecond 製作角膜瓣與 Nd:YAG 後囊切開都是 photodisruption（高能脈衝使組織微爆裂）；excimer 切削基質屬 photoablation（紫外光打斷分子鍵）。全程沒有熱凝固的 photocoagulation，所以合計是 photodisruption 加 photoablation。\n\n常見陷阱：漏掉 excimer 切削步驟而選單一效應，或把 LASIK、囊切開誤當成 photocoagulation。\n\n原題註記（字母指共筆原題選項）：共筆答案＝B，原考古題官方答案＝E（只有 photodisruption）。本題採用 B：femtosecond 與 Nd:YAG 屬 photodisruption，excimer 切削屬 photoablation，E 漏掉 excimer 步驟。",
+    "explanation": "考點：飛秒雷射製作角膜瓣與 Nd:YAG 後囊切開均利用光破裂（photodisruption）。準分子雷射切削角膜基質利用光切削（photoablation）。\n\n常見陷阱：這兩項處置均未使用視網膜光凝固的熱效應。",
     "refs": [],
     "sourceType": "考古題考點改寫（111-10），非原題",
     "sourceId": "02-k01",
@@ -186,7 +186,7 @@
       "angle kappa：optical axis 與 pupillary axis 之間的夾角"
     ],
     "correctIndex": 2,
-    "explanation": "考點：angle alpha 與 angle kappa 所夾的軸線不同。\n\nAngle alpha 是 optical axis（過角膜與水晶體曲率中心）與 visual axis（注視點到 fovea）的夾角；angle kappa 是 pupillary axis（過入射瞳孔中心並垂直角膜）與 visual axis 的夾角。兩者過大時不宜置入多焦點人工水晶體。\n\n常見陷阱：把 pupillary axis 與 visual axis 的夾角當成 angle alpha，那其實是 angle kappa。",
+    "explanation": "考點：Angle alpha 指光軸（optical axis）與視軸（visual axis）的夾角。Angle kappa 指瞳孔軸（pupillary axis）與視軸的夾角。\n\n常見陷阱：以毫米表示的平面偏移量與角度屬不同物理量。",
     "refs": [],
     "sourceType": "考古題考點改寫（110），非原題",
     "sourceId": "02-k02",
@@ -203,12 +203,12 @@
     "stem": "下列哪一種雷射手術同時用到兩種不同的雷射效應（photodisruption、photoablation、photocoagulation）？",
     "options": [
       "Nd:YAG 雷射後囊切開術",
-      "femtosecond 雷射輔助的 LASIK 近視矯正",
+      "飛秒雷射輔助 LASIK",
       "單純以 excimer 雷射進行的 PRK",
       "全視網膜光凝術（PRP）"
     ],
     "correctIndex": 1,
-    "explanation": "考點：分辨各雷射手術涉及的雷射效應數目。\n\nFemtosecond 製作角膜瓣屬 photodisruption，excimer 切削基質屬 photoablation，合計兩種。Nd:YAG 後囊切開只有 photodisruption，PRP 只有 photocoagulation，單純 PRK 只有 photoablation。\n\n常見陷阱：忽略 femtosecond 的製瓣步驟，把 LASIK 全當成 photoablation 一種效應。\n\n原題註記（字母指共筆原題選項）：共筆答案＝C（本版共筆作者見解），前一屆共筆曾認為 E（四者各只有一種效應）。本題採用 C：femtosecond 輔助 LASIK 兼具 photodisruption（製瓣）與 photoablation（切削），E 把製瓣步驟漏掉。",
+    "explanation": "考點：飛秒雷射以光破裂製瓣，準分子雷射以光切削修整角膜基質。\n\n常見陷阱：單純 PRK、全視網膜光凝術及 Nd:YAG 後囊切開各主要使用一種效應。",
     "refs": [],
     "sourceType": "考古題考點改寫（110），非原題",
     "sourceId": "02-k03",
@@ -252,7 +252,7 @@
       "25–67 cm"
     ],
     "correctIndex": 1,
-    "explanation": "考點：裸視清晰範圍的計算——遠點與近點。\n\n遠點 = 100 / 2.5 = 40 cm；近點 = 100 / (2.5 + 1.5) = 25 cm，所以清晰範圍是 25–40 cm。近視者看不清遠點以外的物體，範圍不會延伸到無限遠。\n\n常見陷阱：以為近視者仍可看到無限遠，或只用調節幅度算近點（100 / 1.5 ≈ 67 cm）。\n\n原題註記（字母指共筆原題選項）：共筆答案＝B（16.7–25 cm），但共筆詳解算式（遠點 20 cm、近點 10 cm，即 10–20 cm）與 B 對不上，選項中也沒有 10–20 cm，原題答案不可信。本題改出同公式的純計算題：遠點 = 100/近視度數，近點 = 100/(近視度數+調節幅度)。",
+    "explanation": "考點：遠點距離為 100 ÷ 2.50＝40 cm。最大調節時，近點距離為 100 ÷（2.50＋1.50）＝25 cm。因此裸視清晰範圍約 25–40 cm。\n\n常見陷阱：只用調節幅度計算近點，會漏掉裸眼近視本身的影響。",
     "refs": [],
     "sourceType": "考古題考點改寫（110s），原題缺圖或答案待考，改為同考點文字題，非原題",
     "sourceId": "02-k05",
@@ -384,7 +384,7 @@
       "Middle cerebral artery（MCA，大腦中動脈主幹）"
     ],
     "correctIndex": 2,
-    "explanation": "考點：枕葉視覺皮質的血液供應。\n\n枕葉 calcarine cortex 的主要血流來自 PCA 的 calcarine 分支，PCA 梗塞會造成病灶對側的 homonymous hemianopia。MCA 只供應枕葉極（occipital pole）的一小部分，對應中心黃斑區的視野，所以 PCA 梗塞常有黃斑迴避。\n\n常見陷阱：MCA 是「部分供應」而非「主要供應」；anterior choroidal artery 供應 optic tract 與外側膝狀核，不是視覺皮質。",
+    "explanation": "考點：距狀溝周圍的初級視覺皮質主要由大腦後動脈（PCA）供血。PCA 供血區梗塞可造成對側同向偏盲。\n\n常見陷阱：部分人的枕極可經大腦中動脈（MCA）分支獲得側枝供血，並不改變主要供血動脈的判斷。",
     "refs": [],
     "sourceType": "考古題考點改寫（111），非原題",
     "sourceId": "03-k01",
@@ -398,7 +398,7 @@
   {
     "id": "notes-03-k02",
     "topicId": "notes-03",
-    "stem": "視乳突水腫（papilledema）的眼底可見 disc 明顯隆起，並有視盤周圍火焰狀出血與 cotton wool spots，這屬於哪一個分期？",
+    "stem": "依傳統病程分類，顱壓升高所致視盤水腫（papilledema）若有明顯視盤隆起、盤周火焰狀出血及棉絮斑，最符合哪個時期？",
     "options": [
       "Early papilledema",
       "Atrophic papilledema",
@@ -406,7 +406,7 @@
       "Chronic papilledema"
     ],
     "correctIndex": 2,
-    "explanation": "考點：papilledema 的分期與眼底表現。\n\nEstablished 期因軸漿流阻滯與缺血，出現明顯 disc 隆起、視網膜出血與 cotton wool spots（局部缺血造成的軸突漿堆積）。early 期只有 disc 充血與邊界模糊，通常尚無出血；chronic 期出血與 cotton wool spots 多已消退，disc 呈圓頂狀；atrophic 期視盤蒼白、血管變細。\n\n常見陷阱：把 early 與 established 混淆；出現出血與 cotton wool spots 就已超過 early 期。",
+    "explanation": "考點：明顯視盤腫脹合併盤周出血與棉絮斑，最符合發展完全期（established papilledema）。\n\n常見陷阱：早期變化可很輕微，慢性期出血與棉絮斑常已消退。要綜合眼底所見與病程，不能只憑單一出血點分期。",
     "refs": [],
     "sourceType": "考古題考點改寫（111），非原題",
     "sourceId": "03-k02",
@@ -428,7 +428,7 @@
       "眼球轉動時疼痛（pain on eye movement）"
     ],
     "correctIndex": 3,
-    "explanation": "考點：optic neuritis 的典型症狀。\n\nIdiopathic（脫髓鞘性）optic neuritis 多為單側、亞急性視力下降，約九成病人伴有眼球轉動時的疼痛，並有色覺下降與 RAPD。發燒、全身倦怠等全身症狀並非其特徵。\n\n常見陷阱：photopsia 伴簾幕狀遮蔽是 retinal detachment 的表現；transient visual obscuration 是 papilledema 的特色，兩者都不是 optic neuritis 的症狀。",
+    "explanation": "考點：典型視神經炎多為單側、亞急性視力下降，疼痛常在眼球轉動時加重。也可有色覺變差或相對傳入性瞳孔缺損。\n\n常見陷阱：閃光合併布幕般遮蔽須緊急排除視網膜剝離，數秒的反覆黑矇則可見於顱壓升高所致視盤水腫。",
     "refs": [],
     "sourceType": "考古題考點改寫（110-20），非原題",
     "sourceId": "03-k03",
@@ -442,7 +442,7 @@
   {
     "id": "notes-03-k04",
     "topicId": "notes-03",
-    "stem": "一位病人單眼出現 inferior altitudinal 視野缺損，最常見的病因為下列何者？",
+    "stem": "一名 68 歲患者單眼突然無痛性視力下降，視野檢查呈下半部缺損（inferior altitudinal defect），同眼視盤上半部腫脹。下列哪一項最符合？",
     "options": [
       "Optic neuritis",
       "Occipital lobe infarction",
@@ -450,7 +450,7 @@
       "Anterior ischemic optic neuropathy（AION）"
     ],
     "correctIndex": 3,
-    "explanation": "考點：altitudinal（以水平中線為界的上半或下半）視野缺損的病因。\n\nAltitudinal defect 反映視神經頭部上、下半血供的相對獨立，最常見於 AION（尤其是 NAION），表現為突發、無痛的上半或下半視野缺損。pituitary adenoma 造成 bitemporal 缺損，occipital 梗塞則造成雙眼 homonymous 缺損。\n\n常見陷阱：optic neuritis 也是視神經病變，但缺損型態是中心型（central／cecocentral scotoma），且多伴眼球轉動痛。",
+    "explanation": "考點：突然、無痛的單眼視力下降，合併下半視野缺損及上半視盤腫脹，符合前部缺血性視神經病變（AION）。\n\n常見陷阱：視野型態有重疊。高齡患者還要緊急評估有無巨細胞動脈炎，不能僅憑視野認定為非動脈炎型。",
     "refs": [],
     "sourceType": "考古題考點改寫（110-21），非原題",
     "sourceId": "03-k04",
@@ -464,7 +464,7 @@
   {
     "id": "notes-03-k05",
     "topicId": "notes-03",
-    "stem": "疑似 giant cell arteritis 引起 arteritic AION 的病人，下列哪一項檢查被視為確診的依據？",
+    "stem": "疑似巨細胞動脈炎引起動脈炎性 AION 時，下列哪項檢查可直接提供動脈壁發炎的組織學證據？",
     "options": [
       "OCT 顯示視盤周圍 RNFL 增厚",
       "Fluorescein angiography 顯示 choroidal filling delay",
@@ -472,7 +472,7 @@
       "ESR 與 CRP 升高"
     ],
     "correctIndex": 2,
-    "explanation": "考點：arteritic AION（giant cell arteritis）的確診方法。\n\n確診仰賴 temporal artery biopsy，典型為肉芽腫性發炎、giant cell 與內彈性層破壞。ESR、CRP 升高與 FA 的脈絡膜充盈延遲只能支持診斷；而且臨床高度懷疑時應立刻給高劑量類固醇，不可等切片結果，因為對側眼可能在短時間內受累。\n\n常見陷阱：ESR、CRP 很敏感，容易被當成確診依據，但不具特異性，無法取代組織學證據。",
+    "explanation": "考點：顳動脈切片可顯示動脈壁肉芽腫性發炎及內彈性層破壞。ESR 與 CRP 上升或脈絡膜充盈延遲僅提供支持線索。\n\n常見陷阱：切片陰性不能單獨排除巨細胞動脈炎。臨床高度懷疑且視力受威脅時，應立即治療並同步安排評估，不能等待切片結果。",
     "refs": [],
     "sourceType": "考古題考點改寫（109），非原題",
     "sourceId": "03-k05",
@@ -516,7 +516,7 @@
       "Ophthalmic artery"
     ],
     "correctIndex": 1,
-    "explanation": "考點：macular-sparing homonymous hemianopia 的血管定位。\n\nPCA 梗塞使枕葉 calcarine cortex 缺血而造成 homonymous hemianopia，但枕葉極（代表中心黃斑區）同時有 MCA 終末分支的供應，所以黃斑區視野常被保留。\n\n常見陷阱：選 MCA 是把「保留黃斑的副供應血管」誤認為病變血管；ophthalmic artery 阻塞造成的是單眼視力喪失，不會產生 hemianopia。",
+    "explanation": "考點：大腦後動脈（PCA）供應距狀溝周圍的視覺皮質。該區梗塞可造成對側同向偏盲。部分患者的枕極仍有灌流，因而保留中心視野。\n\n常見陷阱：大腦中動脈分支可能提供枕極側枝灌流，不代表它就是此題最可能阻塞的血管。",
     "refs": [],
     "sourceType": "考古題考點改寫（108s），非原題",
     "sourceId": "03-k07",
@@ -534,11 +534,11 @@
     "options": [
       "局部點 timolol 降眼壓",
       "與 NAION 相同，不需特別治療、僅觀察",
-      "立即給予高劑量全身性類固醇（如 IV methylprednisolone）",
+      "立即給予高劑量全身性類固醇",
       "只口服 aspirin 並觀察"
     ],
     "correctIndex": 2,
-    "explanation": "考點：arteritic AION 的治療。\n\nGiant cell arteritis 引起的 AION 屬眼科急症，需立即高劑量全身性類固醇，目的是保護尚存視力並預防對側眼受累，已喪失的視力多半難以恢復。相對地，NAION 目前沒有證實有效的藥物治療。\n\n常見陷阱：把 arteritic 與 non-arteritic 混為一談而選擇觀察；二者處理截然不同，延誤類固醇可能使對側眼也失明。",
+    "explanation": "考點：疑似巨細胞動脈炎合併動脈炎性 AION 是急症。立即給予高劑量全身性類固醇並緊急會診，可保護殘存視力及對側眼。視力受威脅時可考慮靜脈脈衝治療。\n\n常見陷阱：不應先等待切片，也不能用單獨 aspirin 或局部降眼壓藥替代全身治療。",
     "refs": [],
     "sourceType": "考古題考點改寫（108s），非原題",
     "sourceId": "03-k08",
@@ -576,13 +576,13 @@
     "topicId": "notes-03",
     "stem": "懷疑 arteritic AION 的病人，下列何者「不是」其典型的身體或實驗室發現？",
     "options": [
-      "血清 NMO-IgG（aquaporin-4 抗體）陽性",
+      "AQP4-IgG 陽性",
       "顳動脈壓痛、搏動減弱",
       "ESR 與 CRP 升高",
       "血小板增多"
     ],
     "correctIndex": 0,
-    "explanation": "考點：arteritic AION（giant cell arteritis）的支持證據。\n\n典型線索包括高齡、顳動脈壓痛或搏動減弱、ESR 與 CRP 升高、血小板增多，確診靠 temporal artery biopsy。NMO-IgG（aquaporin-4 抗體）是 neuromyelitis optica 的生物標記，與 giant cell arteritis 無關。\n\n常見陷阱：血小板增多看似與視神經無關，但它是 giant cell arteritis 的急性期反應之一，不應被排除。",
+    "explanation": "考點：巨細胞動脈炎可有顳動脈壓痛或搏動減弱、血小板增多及發炎指標升高。AQP4-IgG 是視神經脊髓炎譜系疾病的相關抗體。\n\n常見陷阱：血小板增多可以是發炎反應的一部分。發炎指標與血球計數都需配合臨床評估。",
     "refs": [],
     "sourceType": "考古題考點改寫（108），非原題",
     "sourceId": "03-k10",
@@ -618,15 +618,15 @@
   {
     "id": "notes-03-k12",
     "topicId": "notes-03",
-    "stem": "疑似 giant cell arteritis 的病人，下列哪一項才屬於「確診」層級的證據，而非僅是支持診斷的線索？",
+    "stem": "下列哪一項可直接提供巨細胞動脈炎（GCA）的組織學診斷證據？",
     "options": [
       "血小板增多",
       "頭皮壓痛",
-      "顳動脈切片見 giant cell 與肉芽腫性發炎",
+      "顳動脈切片見肉芽腫性動脈炎及巨細胞",
       "ESR 升至 70 mm/hr"
     ],
     "correctIndex": 2,
-    "explanation": "考點：giant cell arteritis 中「支持」與「確診」證據的區別。\n\nESR 或 CRP 升高、血小板增多、頭皮壓痛、咀嚼痛都是臨床與實驗室線索，敏感但缺乏特異性；唯有 temporal artery biopsy 的組織學結果（giant cell、肉芽腫性發炎、內彈性層破壞）才能確診。\n\n常見陷阱：ESR 70 mm/hr 這種明顯升高的數值最容易被誤當成確診標準，但它只提高驗前機率，仍需切片佐證。",
+    "explanation": "考點：顳動脈切片顯示肉芽腫性動脈炎及巨細胞，可提供組織學證據。頭皮壓痛、血小板增多及 ESR 升高均缺乏特異性。\n\n常見陷阱：組織學證據與臨床確診途徑要分清。依 EULAR 建議，臨床高度懷疑且由有經驗團隊取得明確陽性血管影像時，可不另做切片而診斷。",
     "refs": [],
     "sourceType": "考古題考點改寫（107），非原題",
     "sourceId": "03-k12",
@@ -662,15 +662,15 @@
   {
     "id": "notes-03-k14",
     "topicId": "notes-03",
-    "stem": "男性主訴視力模糊，視野檢查呈左側 homonymous hemianopia，且兩眼的缺損形狀高度一致（congruous）。最可能的病灶為何？",
+    "stem": "患者突然出現左側不完全同向偏盲（incomplete homonymous hemianopia），兩眼缺損的形狀與範圍高度一致，最可能的病灶為何？",
     "options": [
       "Left occipital lobe infarction（左側枕葉皮質梗塞）",
       "Pituitary macroadenoma",
-      "Right optic tract lesion（右側視徑傳導路徑病灶）",
-      "Right occipital lobe infarction"
+      "Right optic tract lesion（右側視束病灶）",
+      "Right occipital lobe infarction（右側枕葉梗塞）"
     ],
     "correctIndex": 3,
-    "explanation": "考點：homonymous hemianopia 的側別與 congruity 定位。\n\n左側視野缺損代表病灶在右側視覺通路；缺損愈 congruous 愈靠近後方，因此 occipital cortex 病灶最符合（右側 occipital infarct）。Optic tract 病灶雖也造成左側偏盲，但兩眼纖維尚未完全對應，缺損多為 incongruous。\n\n常見陷阱：只看「左側偏盲就是右側病灶」而選 right optic tract，忽略題目的 congruous，它才是把病灶推向後方皮質的關鍵。",
+    "explanation": "考點：左側同向視野缺損定位於右側視交叉後通路。不完全偏盲若兩眼形狀高度一致，較支持後方視路病灶，選項中最符合右側枕葉梗塞。\n\n常見陷阱：視束與視放射病灶也可能造成高度一致的缺損，不能以一致性單獨確診部位。突發缺損應緊急評估中風。",
     "refs": [],
     "sourceType": "考古題考點改寫（105），非原題",
     "sourceId": "03-k14",
@@ -816,7 +816,7 @@
   {
     "id": "notes-03-k21",
     "topicId": "notes-03",
-    "stem": "水平側向凝視時，abducens nucleus 內的 internuclear neuron 其軸突經由下列哪一個結構交叉並上行，以支配對側的 medial rectus？",
+    "stem": "水平共軛側視時，外展神經核的核間神經元（internuclear neuron）軸突越過中線後，沿哪一構造上行至對側動眼神經核的內直肌亞核？",
     "options": [
       "Medial longitudinal fasciculus（MLF）",
       "Posterior commissure",
@@ -846,7 +846,7 @@
       "Optic nerve（CN2）"
     ],
     "correctIndex": 1,
-    "explanation": "考點：CN4 的解剖特色與外傷易損性。\n\nTrochlear nerve 是最細的顱神經，顱內走行最長（由腦幹背側出、繞到腹側，再向前經海綿竇進入眼眶），在 closed head trauma 時容易被拉扯或被 tentorium 邊緣壓傷，造成 superior oblique palsy。\n\n常見陷阱：CN6 路徑也長，常見於顱內壓升高時出現麻痺，但它的管徑較粗，不是最細的那一條。\n\n原題註記：共筆原題問「哪條顱神經最易受外傷」（選項含 CN2、CN5），答案＝CN4；一般腦神經外傷其實以 CN1 最常見，原題措辭不精確。本題改以「最細且顱內路徑最長」限定，採用＝CN4，與共筆答案相同。",
+    "explanation": "考點：滑車神經由腦幹背側穿出，神經細且顱內路徑長，頭部外傷時容易受到牽拉而造成上斜肌麻痺。\n\n常見陷阱：外展神經的顱內路徑也長，顱壓升高時可受牽拉。此題還要結合神經粗細判斷。",
     "refs": [],
     "sourceType": "考古題考點改寫（109.1），非原題",
     "sourceId": "03-k22",
@@ -956,7 +956,7 @@
       "雙眼度數差距過大之高度屈光參差（anisometropic amblyopia）"
     ],
     "correctIndex": 2,
-    "explanation": "考點：弱視的主要病因類別。\n\n弱視的成因可歸納為四類：斜視、屈光參差（anisometropia）、高度屈光不正（ametropia，如雙側高度散光或遠視），以及形覺剝奪（屈光介質混濁，如先天性白內障、角膜混濁）。鼻淚管阻塞只造成溢淚與分泌物，不影響視軸成像；眼瞼贅皮（epiblepharon）同樣不在這四類之中。\n\n常見陷阱：把小兒常見的眼瞼、淚道問題全當成弱視病因；要看的是有沒有造成視網膜影像模糊、不等或斜視。\n\n原題註記：共筆答案＝Epiblepharon 與 Nasal lacrimal duct obstruction（複選，兩者皆非主要病因），本題採用＝Nasal lacrimal duct obstruction 單選。理由：epiblepharon 可因睫毛刺激角膜而造成散光、偶有弱視風險，與 NLDO 並列為單一最佳解有爭議，故未放入選項（解析中仍說明它不屬四大成因）。原題中的「Cornea pouncing」疑為 Corneal opacity 的誤植，亦未採用。",
+    "explanation": "考點：常見弱視機制包括斜視、屈光參差、雙眼高度屈光不正及形覺剝奪。先天性白內障或嚴重眼瞼下垂可因遮蔽視軸而影響視覺發育。\n\n常見陷阱：單純鼻淚管阻塞以流淚及分泌物為主，並非典型的弱視機制。若視力不佳，仍須檢查屈光與視軸。",
     "refs": [],
     "sourceType": "考古題考點改寫，非原題",
     "sourceId": "04-k01",
@@ -972,13 +972,13 @@
     "topicId": "notes-04",
     "stem": "下列關於弱視（amblyopia）診治的敘述，何者錯誤？",
     "options": [
-      "視覺可塑性期（critical period）約從出生到 8 歲左右",
+      "兒童視覺發育早期可塑性較高，較大兒童仍可能因治療而改善",
       "應先矯正顯著的屈光不正",
-      "病童無法耐受遮蓋時，可改用 atropine penalization 或 over-plus lens",
+      "無法耐受遮蓋時，可由眼科醫師評估以 atropine 模糊較好眼",
       "Occlusion therapy 是遮蓋弱視眼，避免它被過度使用"
     ],
     "correctIndex": 3,
-    "explanation": "考點：弱視治療原則（occlusion 要遮好眼）。\n\n弱視治療的順序是先矯正屈光不正，再遮蓋或 penalization「視力較好的眼」，迫使大腦使用弱視眼；若病童不耐遮蓋，可改用 atropine 或 over-plus lens 模糊好眼。弱視通常定義為兩眼最佳矯正視力相差 2 條 Snellen 線以上，視覺可塑性期約到 8 歲，愈早治療效果愈好。\n\n常見陷阱：望文生義以為「遮弱視眼」；正確是遮住健側眼，才能刺激弱視眼。",
+    "explanation": "考點：遮蓋療法通常遮住視力較好的眼，促使弱視眼參與視覺活動。應先適當矯正屈光不正，再依病情考慮遮蓋或阿托品壓抑療法。\n\n常見陷阱：雙眼高度屈光不正也可能造成弱視，兩眼視力差距不一定明顯。較大兒童仍可能受益，不能單用年齡判定無效。",
     "refs": [],
     "sourceType": "考古題考點改寫，非原題",
     "sourceId": "04-k02",
@@ -1022,7 +1022,7 @@
       "Worth 4-dot test 可分辨 suppression 與 diplopia"
     ],
     "correctIndex": 1,
-    "explanation": "考點：forced duction test（FDT）的意義與常見斜視檢查。\n\nFDT 以鑷子被動牽動眼球：遇到阻力（陽性）代表肌肉有收縮力但被機械性 restriction 卡住（如 thyroid eye disease、orbital floor fracture）；沒有阻力（陰性）才是神經麻痺或肌無力。Double Maddox rod 測 cyclodeviation，Worth 4-dot 分辨 suppression 與 diplopia。\n\n常見陷阱：把 FDT 陽性誤認為神經麻痺，正好說反；陽性＝restriction，陰性＝palsy。",
+    "explanation": "考點：被動牽拉試驗（FDT）有阻力，提示機械性限制，例如甲狀腺眼病變或眶底骨折夾困。Double Maddox rod 測旋轉偏斜，Worth 四點檢查可評估抑制與複視。\n\n常見陷阱：FDT 測的是被動活動度。陽性不能證明肌肉主動收縮正常，陰性也不能單獨確診神經麻痺。",
     "refs": [],
     "sourceType": "考古題考點改寫（109-23），非原題",
     "sourceId": "04-k04",
@@ -1041,10 +1041,10 @@
       "Forced duction test 呈陰性（被動牽動眼球沒有阻力），代表眼球不能動是因為機械性 restriction",
       "Double Maddox rod test 可評估斜視眼的 cyclodeviation",
       "Binocular sensory cooperation 的檢查包括 Worth 4-dot test 與 stereoacuity test",
-      "正常人的 near point of convergence 通常小於 8–10 cm"
+      "測量輻輳近點可用來評估雙眼維持近距離集合的能力"
     ],
     "correctIndex": 0,
-    "explanation": "考點：FDT 結果的判讀、輻輳近點與雙眼感覺合作檢查。\n\nFDT 陰性（無阻力）代表眼球動不了是因為神經麻痺或肌無力；陽性（有阻力）才是 restriction。正常人的輻輳近點約在 8–10 cm 內，超過可能有輻輳不足；Worth 4-dot 與 stereoacuity 屬於雙眼感覺合作檢查；Double Maddox rod 測 cyclodeviation。\n\n常見陷阱：把陽性、陰性的意義記反；記法是卡住（有阻力）＝陽性＝restriction。",
+    "explanation": "考點：FDT 陰性表示眼球被動移動時未測得明顯阻力，不支持機械性限制。Double Maddox rod 用來測旋轉偏斜，Worth 四點與立體視測試可評估雙眼感覺功能。\n\n常見陷阱：被動活動正常並不等於已確診神經麻痺。若主動運動仍受限，需進一步檢查肌力與神經功能。",
     "refs": [],
     "sourceType": "考古題考點改寫（111-16），非原題",
     "sourceId": "04-k05",
@@ -1080,7 +1080,7 @@
   {
     "id": "notes-04-k07",
     "topicId": "notes-04",
-    "stem": "下列哪一種斜視較常合併神經學異常或顱顏骨發育異常？",
+    "stem": "嬰兒自出生後數月即有持續性明顯外偏，並發現顱顏發育異常。下列哪一類斜視最符合？",
     "options": [
       "Infantile esotropia",
       "Intermittent exotropia",
@@ -1088,7 +1088,7 @@
       "Infantile exotropia"
     ],
     "correctIndex": 3,
-    "explanation": "考點：infantile exotropia 與 infantile esotropia 的鑑別。\n\nInfantile exotropia 少見，常合併神經學異常或顱顏骨發育異常；infantile esotropia 除斜視外通常沒有其他問題。Intermittent exotropia 與 refractive accommodative esotropia 的病童多半神經發育正常，後者的調節性集合／調節比值正常，戴足量遠視眼鏡即可改善。\n\n常見陷阱：這是「內斜／外斜」對調的陷阱，以為早發型斜視都與中樞問題有關而選 infantile esotropia。",
+    "explanation": "考點：持續性嬰兒型外斜視（infantile exotropia）可合併神經發育、眼部或顱顏異常，需要完整評估。\n\n常見陷阱：早發內斜也可能伴隨其他疾病。辨識此題的關鍵是發病年齡、持續性及眼位外偏。",
     "refs": [],
     "sourceType": "考古題考點改寫（109-24），非原題",
     "sourceId": "04-k07",
@@ -1126,13 +1126,13 @@
     "topicId": "notes-04",
     "stem": "一位幼兒因寬扁鼻樑與明顯的內眥贅皮（epicanthal folds）看起來像內斜視（pseudoesotropia），其 Hirschberg test 的結果最可能為何？",
     "options": [
-      "兩眼角膜反光位置對稱，落在瞳孔中央附近",
+      "兩眼反光對稱、接近瞳孔中心",
       "斜視眼的角膜反光偏向瞳孔鼻側",
       "斜視眼的角膜反光偏向瞳孔顳側",
       "角膜反光消失，無法判讀"
     ],
     "correctIndex": 0,
-    "explanation": "考點：pseudoesotropia 的鑑別。\n\nPseudoesotropia 是寬鼻樑、epicanthal folds 使鞏膜露出不對稱而「看起來」內斜，眼位其實正位，所以 Hirschberg test 的角膜反光對稱，cover test 也沒有移動。真正的內斜視，偏斜眼的反光會偏向瞳孔顳側。（另：infantile esotropia 常有 cross-fixation，一般建議在約 24 個月前手術。）\n\n常見陷阱：以為外觀像內斜就會有異常反光；pseudoesotropia 的 Hirschberg test 是正常的。",
+    "explanation": "考點：寬扁鼻樑與內眥贅皮可使鼻側鞏膜露出較少。假性內斜時，角膜反光通常對稱，遮眼也不出現矯正性重新固視。\n\n常見陷阱：真正內斜時，偏斜眼的角膜反光常相對偏向瞳孔顳側。不能僅憑外觀判定。",
     "refs": [],
     "sourceType": "考古題考點改寫（108-43），非原題",
     "sourceId": "04-k09",
@@ -1148,13 +1148,13 @@
     "topicId": "notes-04",
     "stem": "關於 intermittent exotropia 與弱視，下列何者正確？",
     "options": [
-      "弱視少見，因為眼位多數時間可維持對正並保有雙眼視覺",
+      "弱視較少見，眼位對正時可維持雙眼視覺",
       "弱視很常見，是此疾病最主要的併發症與手術適應症",
       "注意力高度集中時，deviation 最容易變成 manifest",
       "Deviation 一旦出現就持續存在，不會自行對正"
     ],
     "correctIndex": 0,
-    "explanation": "考點：intermittent exotropia 與弱視的關係。\n\nIntermittent exotropia 的眼位只在看遠、注意力不集中或疲倦時偏出，其餘時間可正位並維持雙眼融像，所以弱視很少見；這與 constant strabismus（如 infantile esotropia、constant exotropia）常合併弱視不同。\n\n常見陷阱：把「不專心、疲倦時偏出」記成「專心時偏出」；集中注意力反而有助控制眼位。",
+    "explanation": "考點：間歇性外斜視患者在眼位對正時可有雙眼融像，因此明顯弱視相對少見。看遠、疲倦或注意力分散時較可能出現顯性外偏。\n\n常見陷阱：弱視較少見不代表完全不會發生。若偏斜常固定在同一眼或合併屈光參差，仍需評估兩眼視力。",
     "refs": [],
     "sourceType": "考古題考點改寫（108-44），非原題",
     "sourceId": "04-k10",
@@ -1190,7 +1190,7 @@
   {
     "id": "notes-05-k01",
     "topicId": "notes-05",
-    "stem": "在台灣，細菌性角膜炎（bacterial keratitis）最常見的誘發因子為何？",
+    "stem": "台灣長庚醫院一項十年回溯研究（2003–2012）分析感染性角膜炎住院病例。在這批病例中，最常見的誘發因子為何？",
     "options": [
       "角膜外傷",
       "游泳時接觸受污染的水",
@@ -1198,7 +1198,7 @@
       "配戴隱形眼鏡"
     ],
     "correctIndex": 3,
-    "explanation": "考點：細菌性角膜炎最常見的誘發因子。\n\n配戴隱形眼鏡（尤其過夜配戴、清潔不良）會造成角膜缺氧與上皮微損傷，鏡片與鏡盒的生物膜也利於細菌附著，因此是台灣與多數已開發地區最常見的危險因子。\n\n常見陷阱：外傷在農業或開發中地區比例較高，容易被誤選為最常見的原因。",
+    "explanation": "考點：這批住院病例中，配戴隱形眼鏡是最常見的誘發因子，排名在外傷之前。\n\n常見陷阱：這是特定醫院與年代的感染性角膜炎資料，包含不同病原，無法直接代表全台各地、所有年代的細菌性角膜炎。",
     "refs": [],
     "sourceType": "考古題考點改寫（111-5），非原題",
     "sourceId": "05-k01",
@@ -1214,13 +1214,13 @@
     "topicId": "notes-05",
     "stem": "病人有持續性角膜上皮缺損，且角膜知覺明顯下降。下列哪一項最不可能是其潛在病因？",
     "options": [
-      "經蝶竇腦下垂體腫瘤切除術後",
-      "單純疱疹病毒性角膜炎反覆發作",
-      "長期使用局部抗青光眼藥水",
-      "糖尿病"
+      "經蝶竇切除侷限鞍內的腦下垂體腺瘤，術程順利",
+      "單純疱疹病毒性角膜炎反覆發作，角膜知覺漸差",
+      "長期使用多種含防腐劑的局部抗青光眼藥水",
+      "長期糖尿病併周邊神經病變"
     ],
     "correctIndex": 0,
-    "explanation": "考點：角膜知覺下降合併持續性上皮缺損，代表三叉神經眼支受損的 neurotrophic keratopathy，要會判斷病因。\n\n糖尿病、HSV／VZV 感染與長期局部抗青光眼藥水都會損害角膜神經或上皮；經蝶竇腦下垂體手術的路徑不經過三叉神經眼支，通常不會造成角膜去神經。\n\n常見陷阱：看到「顱內手術」就聯想到神經受損；真正會傷到三叉神經的是小腦橋腦角（如聽神經瘤）手術。",
+    "explanation": "考點：角膜知覺減退合併持續上皮缺損，應評估神經滋養性角膜病變。反覆疱疹感染、糖尿病神經病變及長期局部用藥均可影響角膜神經或眼表。\n\n常見陷阱：顱內手術的風險取決於是否傷及三叉神經通路。侷限鞍內且術程順利的手術較缺乏這類線索，若另有神經損傷仍要重新評估。",
     "refs": [],
     "sourceType": "考古題考點改寫（111-6），非原題",
     "sourceId": "05-k02",
@@ -1234,15 +1234,15 @@
   {
     "id": "notes-05-k03",
     "topicId": "notes-05",
-    "stem": "持續性角膜潰瘍被診斷為 neurotrophic keratopathy，下列哪一項與其病因最不相關？",
+    "stem": "患者新近發生持續性角膜潰瘍，診斷為神經滋養性角膜病變。下列哪項病史最缺乏解釋這次角膜知覺減退的線索？",
     "options": [
-      "糖尿病",
-      "Descemet membrane endothelial keratoplasty（DMEK）術後",
-      "帶狀疱疹眼病變（HZO）",
-      "小腦橋腦角（聽神經瘤）手術後"
+      "長期糖尿病合併周邊感覺神經病變",
+      "多年前行 DMEK，術後角膜知覺已恢復且長期穩定",
+      "近期帶狀疱疹眼病變後同側角膜知覺逐漸下降",
+      "小腦橋腦角腫瘤切除後，同側三叉神經眼支功能受損"
     ],
     "correctIndex": 1,
-    "explanation": "考點：neurotrophic keratopathy 的病因關鍵在角膜神經是否被切斷或破壞。\n\n聽神經瘤手術可傷及三叉神經，糖尿病與 HSV／VZV 感染會損害角膜神經；DMEK 只更換最內層的 Descemet membrane 與內皮，不切斷基質與上皮下神經叢，不屬於典型病因。\n\n常見陷阱：把所有角膜移植都當成去神經；全層穿透式移植才會切斷神經，DMEK 這類內皮移植不會。",
+    "explanation": "考點：角膜感覺神經受損可使上皮難以癒合。帶狀疱疹、糖尿病神經病變及損傷三叉神經的手術都是重要病史。\n\n常見陷阱：DMEK 以移植後彈力膜和內皮為主，術後早期仍可能出現角膜神經密度及知覺下降。若知覺已恢復且多年穩定，這項病史較難解釋新發的病變。",
     "refs": [],
     "sourceType": "考古題考點改寫（110-8），非原題",
     "sourceId": "05-k03",
@@ -1256,10 +1256,10 @@
   {
     "id": "notes-05-k04",
     "topicId": "notes-05",
-    "stem": "下列哪一種疾病最不會合併角膜潰瘍？",
+    "stem": "下列哪一項的典型眼部表現是急性前葡萄膜炎，較少以眼表乾燥、暴露或瞼緣發炎造成角膜潰瘍？",
     "options": [
       "酒糟性皮膚炎（rosacea）",
-      "僵直性脊椎炎（ankylosing spondylitis）",
+      "僵直性脊椎炎",
       "顏面神經麻痺",
       "移植物抗宿主病（GVHD）"
     ],
@@ -1278,7 +1278,7 @@
   {
     "id": "notes-05-k05",
     "topicId": "notes-05",
-    "stem": "配戴軟式隱形眼鏡者發生感染性角膜炎，最常見的致病微生物為何？",
+    "stem": "軟式隱形眼鏡配戴者出現快速惡化的角膜潰瘍，刮片見革蘭陰性桿菌。下列哪一項最符合？",
     "options": [
       "Fusarium species（鐮刀菌屬絲狀真菌）",
       "Staphylococcus aureus（金黃色葡萄球菌）",
@@ -1286,7 +1286,7 @@
       "Acanthamoeba"
     ],
     "correctIndex": 2,
-    "explanation": "考點：隱形眼鏡相關感染性角膜炎的最常見病原體。\n\n隱形眼鏡配戴者的細菌性角膜炎以 Pseudomonas aeruginosa 最常見，它容易附著於鏡片與鏡盒的生物膜，進展快，常見黏稠黃綠色分泌物與角膜融解。\n\n常見陷阱：Acanthamoeba（泳水、自來水沖洗鏡片、劇烈疼痛）與 Fusarium 雖也與隱形眼鏡有關，但頻率遠低於 Pseudomonas。",
+    "explanation": "考點：綠膿桿菌（Pseudomonas aeruginosa）是接觸鏡相關細菌性角膜炎的重要病原，屬革蘭陰性桿菌，感染可迅速破壞角膜。\n\n常見陷阱：金黃色葡萄球菌屬革蘭陽性球菌。鐮刀菌及棘阿米巴雖可引起接觸鏡相關角膜炎，但與本例染色結果不符。",
     "refs": [],
     "sourceType": "考古題考點改寫（110-11），非原題",
     "sourceId": "05-k05",
@@ -1304,11 +1304,11 @@
     "options": [
       "疼痛、頭痛、流淚與紅眼並不常見",
       "皮疹水泡常跨越臉部中線",
-      "鼻尖出現水泡（Hutchinson's sign）代表眼部受侵犯的風險較高",
+      "鼻尖水泡提示眼部受累風險較高",
       "病毒僅侵犯三叉神經第二支（V2）的支配區域"
     ],
     "correctIndex": 2,
-    "explanation": "考點：HZO 的神經分布與 Hutchinson's sign。\n\nHZO 是 VZV 再活化侵犯三叉神經第一支（V1），皮疹為單側皮節分布、不越過中線。鼻尖由鼻睫神經支配，眼球同樣受鼻睫神經支配，所以鼻尖水泡預示眼部侵犯風險高。\n\n常見陷阱：誤記為 V2，或以為症狀少見；疼痛、頭痛、流淚、紅眼其實都是常見表現。",
+    "explanation": "考點：帶狀疱疹眼病變涉及三叉神經眼支（V1）。鼻尖水泡稱 Hutchinson 徵，提示鼻睫神經受累及眼部併發症風險較高。\n\n常見陷阱：典型皮疹沿單側皮節分布。沒有鼻尖皮疹仍可能有眼部病變。",
     "refs": [],
     "sourceType": "考古題考點改寫（109-4），非原題",
     "sourceId": "05-k06",
@@ -1348,11 +1348,11 @@
     "options": [
       "LASIK 術後",
       "糖尿病",
-      "巨細胞病毒（CMV）感染",
-      "長期使用局部 NSAID 眼藥水"
+      "既往 CMV 感染，無眼部或神經病變",
+      "長期使用局部非類固醇消炎眼藥（NSAID）"
     ],
     "correctIndex": 2,
-    "explanation": "考點：neurotrophic keratopathy 病因清單的辨識。\n\n糖尿病（神經病變）、長期局部 NSAID 或抗青光眼藥水（神經與上皮毒性）、LASIK 切斷角膜神經叢，都是已知病因；病毒方面會侵犯三叉神經與角膜神經的是 HSV 與 VZV，CMV 並非典型病因。\n\n常見陷阱：把疱疹家族病毒全部視為同一類；考點是 HSV／VZV，不含 CMV。",
+    "explanation": "考點：LASIK、糖尿病神經病變與長期局部使用部分眼藥，均可能影響角膜感覺或上皮癒合。單純既往 CMV 感染且沒有相關眼部或神經病變，較缺乏支持線索。\n\n常見陷阱：CMV 可造成角膜內皮炎等眼疾。與角膜知覺下降關係典型的疱疹病毒病史則包括 HSV 角膜炎和帶狀疱疹眼病變。",
     "refs": [],
     "sourceType": "考古題考點改寫（109-47），非原題",
     "sourceId": "05-k08",
@@ -1366,15 +1366,15 @@
   {
     "id": "notes-05-k09",
     "topicId": "notes-05",
-    "stem": "下列何者「不是」exposure keratopathy 的常見成因？",
+    "stem": "下列哪種情形主要因角膜感覺傳入受損而造成上皮癒合不良，與以閉瞼不全為主的暴露性角膜病變機制不同？",
     "options": [
       "Graves ophthalmopathy 造成眼球突出與眼瞼退縮",
       "聽神經瘤手術後顏面神經受損",
-      "中風造成三叉神經（CN5）麻痺",
+      "中風後孤立三叉神經眼支感覺障礙，閉瞼完整",
       "顏面神經（CN7）麻痺"
     ],
     "correctIndex": 2,
-    "explanation": "考點：區分 exposure keratopathy（CN7）與 neurotrophic keratopathy（CN5）。\n\nExposure 來自閉眼不全：CN7 麻痺（含聽神經瘤術後）、Graves 眼病變的突眼與眼瞼退縮；CN3 麻痺則因失去 Bell's phenomenon 而使角膜暴露。三叉神經麻痺使角膜失去知覺與營養，造成 neurotrophic。\n\n常見陷阱：腦神經麻痺的角膜潰爛不一律是 exposure；記訣 CN5 → neurotrophic、CN7 → exposure。",
+    "explanation": "考點：三叉神經眼支（V1）負責角膜感覺。受損時可出現知覺下降及神經滋養性角膜病變。顏面神經麻痺、眼球突出或眼瞼退縮則可因閉瞼不全造成暴露。\n\n常見陷阱：角膜感覺降低也可削弱反射性眨眼，兩種機制可以並存。應分別檢查角膜知覺及閉瞼功能。",
     "refs": [],
     "sourceType": "考古題考點改寫（109-48），非原題",
     "sourceId": "05-k09",
@@ -1396,7 +1396,7 @@
       "糖尿病"
     ],
     "correctIndex": 1,
-    "explanation": "考點：neurotrophic keratopathy 的病因與無關疾病。\n\n糖尿病（神經病變）、HZO、三叉神經痛的破壞性治療（如射頻熱凝）都會損傷角膜神經；HLA-B27 相關疾病的眼部表現以急性前葡萄膜炎為主，並不影響角膜神經。\n\n常見陷阱：HLA-B27 是眼科常考關鍵字，容易被誤認為與各種眼病相關；它對應的是前葡萄膜炎。",
+    "explanation": "考點：三叉神經節治療可損傷感覺通路。帶狀疱疹眼病變與糖尿病也可能影響角膜神經。\n\n常見陷阱：單純 HLA-B27 相關前葡萄膜炎主要涉及眼內發炎，缺乏上述直接的神經滋養性病因線索。",
     "refs": [],
     "sourceType": "考古題考點改寫（109-49），非原題",
     "sourceId": "05-k10",
@@ -1410,7 +1410,7 @@
   {
     "id": "notes-05-k11",
     "topicId": "notes-05",
-    "stem": "細菌性角膜潰瘍的各項危險因子中，臨床上最常見者為何？",
+    "stem": "下列哪一項細菌性角膜潰瘍的危險因子，會因過夜使用、消毒不足及儲存盒形成生物膜而增加風險？",
     "options": [
       "急性結膜炎",
       "接觸受污染的水或分泌物",
@@ -1418,7 +1418,7 @@
       "配戴隱形眼鏡"
     ],
     "correctIndex": 3,
-    "explanation": "考點：細菌性角膜潰瘍最常見的危險因子。\n\n配戴隱形眼鏡使角膜上皮受損並改變淚膜與氧供，細菌（尤其 Pseudomonas）易附著於鏡片生物膜而侵入，是臨床上最常見的危險因子。\n\n常見陷阱：急性結膜炎、接觸污染水或眼部手術也是危險因子，但頻率都低於隱形眼鏡配戴。",
+    "explanation": "考點：隱形眼鏡與儲存盒可讓病原附著，過夜配戴及清潔不當會提高感染性角膜炎風險。\n\n常見陷阱：眼部手術與污染水暴露也可能增加感染風險，這題要辨認的是鏡片照護相關機制。",
     "refs": [],
     "sourceType": "考古題考點改寫（109-50），非原題",
     "sourceId": "05-k11",
@@ -1440,7 +1440,7 @@
       "Fuchs 內皮失養症合併持續性角膜水腫"
     ],
     "correctIndex": 0,
-    "explanation": "考點：光學性角膜移植的適應症與暫緩時機。\n\n圓錐角膜（矯正視力不佳）、Fuchs 內皮失養症（持續水腫）與中央混濁疤痕為典型適應症。活動性感染在移植後使用類固醇時容易復發或擴散，應先控制感染、待眼睛安靜再行光學移植；僅在藥物無法控制或瀕臨穿孔時才例外考慮 therapeutic keratoplasty。\n\n常見陷阱：混淆光學性與治療性移植的目的。\n\n原題註記：共筆答案＝藥物無效的真菌性潰瘍為最不適合移植的情境；標準教科書（Kanski/BCSC）將藥物無效的真菌性角膜潰瘍列為 therapeutic keratoplasty 的適應症，且同題另一選項（急性青光眼水腫）也有爭議，故不沿用。本題採用＝光學移植應先控制活動性感染（與共筆『治療中的感染為禁忌』精神一致）。",
+    "explanation": "考點：目標是改善視力時，通常先控制活動性感染，待眼表與眼內發炎穩定後再評估光學性角膜移植。\n\n常見陷阱：若感染持續惡化、藥物無效或有穿孔風險，眼科可能考慮治療性或結構性角膜移植，目的與選擇性視力重建不同。",
     "refs": [],
     "sourceType": "考古題考點改寫（108s-33），原題缺圖或答案待考，改為同考點文字題，非原題",
     "sourceId": "05-k12",
@@ -1458,11 +1458,11 @@
     "options": [
       "大範圍上皮剝落的病人出現角膜水腫時，通常代表已經發生二次感染",
       "Descemet membrane 破裂可造成明顯的角膜水腫",
-      "傷及 Bowman's layer 的外傷，預期會留下角膜疤痕",
+      "外傷若破壞 Bowman 層並深入前基質，癒合後可能留下角膜疤痕",
       "鹼性化學物質通常比酸性物質穿透得更深"
     ],
     "correctIndex": 0,
-    "explanation": "考點：角膜外傷後水腫、疤痕與化學傷害的基本概念。\n\n上皮大面積剝落時屏障喪失，水分進入基質而局部水腫，並不等於感染（感染要看浸潤與前房反應）。Descemet 破裂使房水進入基質造成水腫；Bowman's layer 不會再生，破壞後以疤痕癒合；鹼性物質穿透力強於酸性物質。\n\n常見陷阱：把水腫直接等同於感染。\n\n原題註記：共筆 Part 1 簡答標示兩個選項、自承不確定；同題於 Part 2 明確判『上皮剝落合併水腫代表二次感染』此敘述為答案。本題採用此敘述＝最不恰當，理由：水腫來自上皮屏障喪失或內皮／Descemet 損傷，非感染特異徵象；『光角膜炎不需強化抗生素』符合教科書，不是答案。",
+    "explanation": "考點：外傷後水腫可伴隨上皮屏障破壞、後彈力膜破裂或內皮功能受損。不能單憑水腫認定已有二次感染，仍需評估浸潤、病程和前房反應。\n\n常見陷阱：傷及前基質可能遺留疤痕。多數鹼性化學傷穿透較深，但酸鹼暴露均應立即處理。",
     "refs": [],
     "sourceType": "考古題考點改寫（108s-34），非原題",
     "sourceId": "05-k13",
@@ -1476,15 +1476,15 @@
   {
     "id": "notes-05-k14",
     "topicId": "notes-05",
-    "stem": "下列哪一種疾病最不會造成 neurotrophic keratopathy？",
+    "stem": "下列哪一項所描述的眼表病變，主要機制最符合水液缺乏型乾眼，較缺乏神經滋養性角膜病變的直接證據？",
     "options": [
-      "LASIK 術後",
+      "LASIK 術後角膜知覺持續減退，伴上皮缺損",
       "小腦橋腦角腫瘤（聽神經瘤）切除手術後三叉神經受損",
-      "Sjögren 症候群（以乾眼為主）",
-      "單純皰疹病毒性角膜炎（HSV keratitis）反覆發作"
+      "Sjögren 症候群，淚液分泌明顯不足、角膜知覺正常",
+      "反覆 HSV 角膜炎後，角膜知覺下降且上皮癒合不良"
     ],
     "correctIndex": 2,
-    "explanation": "考點：neurotrophic keratopathy 的病因，需與乾眼區分。\n\nHSV 感染、聽神經瘤手術與 LASIK 都會損傷角膜神經；Sjögren 症候群是淚液分泌不足的乾眼，角膜病變來自乾燥與發炎，並非三叉神經受損。\n\n常見陷阱：乾眼與 neurotrophic keratopathy 都可有上皮缺損，但前者是淚液問題，後者是神經問題（角膜知覺下降）。",
+    "explanation": "考點：Sjögren 症候群可使淚腺分泌不足。本例淚液少且角膜知覺正常，較支持水液缺乏型乾眼。\n\n常見陷阱：Sjögren 也可能伴隨角膜神經異常。乾眼與神經滋養性角膜病變可以共存，應結合知覺、上皮及淚液檢查判斷。",
     "refs": [],
     "sourceType": "考古題考點改寫（108s-35），非原題",
     "sourceId": "05-k14",
@@ -1498,15 +1498,15 @@
   {
     "id": "notes-05-k15",
     "topicId": "notes-05",
-    "stem": "一位疑似細菌性角膜炎的病人，下列哪一項病史最符合此疾病最常見的發病背景？",
+    "stem": "一名以非手術方式矯正近視的年輕人，未曾受過眼外傷，睡醒後發現單眼紅痛。裂隙燈見上皮缺損與基質浸潤，懷疑細菌性角膜炎。下列哪項矯正習慣最值得優先追問？",
     "options": [
-      "穿刺性角膜外傷裂傷",
-      "穿透性角膜移植手術後",
-      "配戴隱形眼鏡",
-      "化學傷"
+      "輪流使用兩副度數不同的框架眼鏡",
+      "使用抗反射鍍膜的框架眼鏡",
+      "過夜配戴軟式隱形眼鏡",
+      "近距閱讀時摘下近視眼鏡"
     ],
     "correctIndex": 2,
-    "explanation": "考點：細菌性角膜炎最常見的病史背景。\n\n隱形眼鏡配戴者角膜上皮易受損，鏡片與鏡盒又易形成生物膜，因此是細菌性角膜炎最常見的發病背景。\n\n常見陷阱：角膜裂傷、移植術後或化學傷雖然也會誘發感染，但在一般族群中遠不如隱形眼鏡配戴常見。",
+    "explanation": "考點：過夜配戴隱形眼鏡會增加感染性角膜炎的風險。遇到單眼疼痛、上皮缺損與基質浸潤，應立即停戴並緊急接受眼科評估。\n\n常見陷阱：配戴史提供感染風險線索，不能直接確定病原種類。",
     "refs": [],
     "sourceType": "考古題考點改寫（108s-37），非原題",
     "sourceId": "05-k15",
@@ -1523,12 +1523,12 @@
     "stem": "自體免疫疾病造成角膜融解（keratolysis）並發生大範圍穿孔時，施行角膜移植的主要目的為何？",
     "options": [
       "矯正近視與散光（屈光目的）",
-      "封閉穿孔、維持眼球結構完整（tectonic）",
+      "封閉穿孔、維持眼球完整",
       "取代病變內皮以恢復角膜透明",
       "減少淚液蒸發以改善乾眼"
     ],
     "correctIndex": 1,
-    "explanation": "考點：角膜移植依目的可分為 optical、tectonic、therapeutic 與 cosmetic。\n\n自體免疫性 keratolysis 造成角膜變薄、穿孔時，移植主要是 tectonic 用途：封閉穿孔、保存眼球完整，視力恢復屬次要。圓錐角膜、Fuchs 與中央疤痕則屬 optical 目的。\n\n常見陷阱：以為所有移植都以恢復視力為目標；穿孔急症先保眼球。\n\n原題註記：共筆答案＝藥物難治的真菌潰瘍為角膜移植罕見情境；標準教科書認為藥物無效的真菌潰瘍屬 therapeutic keratoplasty 適應症，故不沿用。本題改出 tectonic 目的的純概念題（共筆選項中『keratolysis 合併穿孔』本為移植情境，與之相符）。",
+    "explanation": "考點：自體免疫相關角膜融解造成大範圍穿孔時，移植首要目的是封閉穿孔、維持眼球結構完整（tectonic keratoplasty）。\n\n常見陷阱：此時優先保存眼球，同時需要處理原發性發炎。後續再評估視功能重建。",
     "refs": [],
     "sourceType": "考古題考點改寫（108-7），原題缺圖或答案待考，改為同考點文字題，非原題",
     "sourceId": "05-k16",
@@ -1542,15 +1542,15 @@
   {
     "id": "notes-05-k17",
     "topicId": "notes-05",
-    "stem": "下列何者最不可能引起 neurotrophic keratopathy？",
+    "stem": "下列哪一項最直接透過閉眼不全造成暴露性角膜病變，而非以角膜感覺神經受損為主要機制？",
     "options": [
       "帶狀疱疹眼病變（HZO）",
       "糖尿病",
       "長期使用局部抗青光眼藥水",
-      "顏面神經（CN7）麻痺"
+      "孤立性顏面神經麻痺，角膜知覺正常"
     ],
     "correctIndex": 3,
-    "explanation": "考點：CN5 與 CN7 損傷造成的角膜病變不同。\n\n三叉神經（CN5）受損使角膜失去知覺與營養，造成 neurotrophic keratopathy；顏面神經（CN7）麻痺則因閉眼不全引起 exposure keratopathy。HZO、糖尿病與長期抗青光眼藥水皆可損害角膜神經。\n\n常見陷阱：把腦神經麻痺造成的角膜病變都歸為 neurotrophic；記訣是 CN5 → neurotrophic、CN7 → exposure。",
+    "explanation": "考點：顏面神經（CN VII）支配眼輪匝肌，麻痺可能導致閉眼不全與角膜暴露。三叉神經眼支（V1）主要負責角膜感覺。\n\n常見陷阱：兩條神經可同時受損。不能因有顏面神經麻痺便省略角膜知覺檢查。",
     "refs": [],
     "sourceType": "考古題考點改寫（108-8），非原題",
     "sourceId": "05-k17",
@@ -1566,13 +1566,13 @@
     "topicId": "notes-05",
     "stem": "下列眼部外傷中，何者最可能造成永久性且最嚴重的視力損失？",
     "options": [
-      "鹼性化學傷，角膜混濁到看不清虹膜細節",
+      "鹼傷後角膜混濁遮蔽虹膜細節，伴廣泛角膜緣缺血",
       "電焊（紫外線）造成的光角膜炎",
       "淺層角膜異物造成的局部上皮擦傷",
-      "酸性化學傷，上皮缺損範圍大但前房結構仍清楚"
+      "酸傷後上皮缺損範圍較大，角膜基質仍清澈且角膜緣灌流良好"
     ],
     "correctIndex": 0,
-    "explanation": "考點：化學傷害的預後判斷（鹼比酸危險；角膜混濁、看不清虹膜屬高分級）。\n\n鹼性物質脂溶性高，可迅速穿透角膜進入前房，傷及內皮、小梁網與角膜緣幹細胞，造成混濁、新生血管與青光眼等不可逆後果。紫外線光角膜炎自限；酸使蛋白凝固，形成屏障而限制穿透。\n\n常見陷阱：上皮缺損面積大看似嚴重，但預後取決於深度與角膜緣缺血，而非缺損面積。",
+    "explanation": "考點：角膜深層混濁及廣泛角膜緣缺血，代表深部組織與上皮再生能力均可能受損，永久視力損失風險高。\n\n常見陷阱：酸傷也可能很嚴重。判斷預後需看組織損害與角膜緣狀態，不能只看物質酸鹼性或上皮缺損面積。",
     "refs": [],
     "sourceType": "考古題考點改寫（111），非原題",
     "sourceId": "05-k18",
@@ -1586,7 +1586,7 @@
   {
     "id": "notes-05-k19",
     "topicId": "notes-05",
-    "stem": "下列何者最不可能是鞏膜炎（scleritis）的病因或相關疾病？",
+    "stem": "下列哪一項主要以眼眶組織病變、眼瞼退縮及突眼表現，較不屬於鞏膜炎的典型相關病史？",
     "options": [
       "眼翳（pterygium）手術後",
       "Graves 疾病（甲狀腺眼病變）",
@@ -1594,7 +1594,7 @@
       "帶狀疱疹眼病變（HZO）"
     ],
     "correctIndex": 1,
-    "explanation": "考點：鞏膜炎病因分為感染性與非感染性（全身性），Graves 不在其中。\n\n感染性原因包括 HZO、細菌（如 Pseudomonas）與眼翳手術後；非感染性則以 RA、SLE、復發性多發性軟骨炎、結節性多動脈炎與 GPA 為代表。\n\n常見陷阱：Graves 眼病變雖是常見眼眶疾病，但表現為眼瞼退縮與突眼，並非鞏膜炎的常見病因。",
+    "explanation": "考點：甲狀腺眼病變常見眼瞼退縮與突眼。翼狀胬肉術後、帶狀疱疹眼病變及 GPA 均是評估鞏膜炎時要注意的病史。\n\n常見陷阱：患者即使已有甲狀腺眼病變，若出現典型深部眼痛與充血，仍需評估是否另有鞏膜炎。",
     "refs": [],
     "sourceType": "考古題考點改寫（111），非原題",
     "sourceId": "05-k19",
@@ -1608,7 +1608,7 @@
   {
     "id": "notes-05-k20",
     "topicId": "notes-05",
-    "stem": "下列哪一種疾病與鞏膜炎的關聯性最低？",
+    "stem": "患者確診鞏膜炎，另有長期乾眼、口乾、反覆腮腺腫大及抗 SSA/Ro 抗體陽性，無已知其他結締組織疾病。最需評估哪項全身性疾病？",
     "options": [
       "類風濕性關節炎（RA）",
       "復發性多發性軟骨炎（relapsing polychondritis）",
@@ -1616,7 +1616,7 @@
       "原發性 Sjögren 症候群"
     ],
     "correctIndex": 3,
-    "explanation": "考點：鞏膜炎的全身性（非感染性）關聯疾病。\n\n常考的有 RA（查 RF）、SLE（ANA）、復發性多發性軟骨炎與結節性多動脈炎（查 CBC、ESR、CRP、尿液）、GPA（ANCA）；原發性 Sjögren 症候群以乾眼為主，不是鞏膜炎的典型關聯疾病。\n\n常見陷阱：Sjögren 常與 RA 並存，易誤以為同為鞏膜炎病因；關聯在 RA 本身，而非乾燥症。",
+    "explanation": "考點：乾眼、口乾、腮腺腫大與抗 SSA/Ro 抗體陽性提示 Sjögren 症候群。研究也發現 Sjögren 症候群與鞏膜炎有關。\n\n常見陷阱：類風濕性關節炎、復發性多發性軟骨炎及結節性多動脈炎也可合併鞏膜炎。本題依腺體表現和抗體判斷，單憑鞏膜炎無法確診。",
     "refs": [],
     "sourceType": "考古題考點改寫（110），非原題",
     "sourceId": "05-k20",
@@ -1634,11 +1634,11 @@
     "options": [
       "角膜上皮大範圍剝落後出現水腫，即可確診為二次感染",
       "酸性化學物質比鹼性化學物質更容易穿透至前房",
-      "紫外線造成的光角膜炎（photokeratitis）通常自限，以支持性治療為主，不需強化抗生素",
+      "單純紫外線光角膜炎多可自癒，以支持療法為主",
       "Bowman's layer 受損後可完整再生，癒合時不留疤痕"
     ],
     "correctIndex": 2,
-    "explanation": "考點：角膜外傷的基本觀念。\n\n光角膜炎通常在一至兩天內自行恢復，以人工淚液、閉眼休息等支持性治療為主，不需強化抗生素。其餘敘述皆錯：鹼比酸穿透更深；水腫源於上皮屏障喪失或內皮、Descemet 損傷，不等於感染；Bowman's layer 不會再生，以疤痕癒合。\n\n常見陷阱：誤以為酸比鹼危險，或把水腫當成感染。",
+    "explanation": "考點：單純紫外線光角膜炎通常能自行復原，以眼表潤滑與止痛等支持措施為主。\n\n常見陷阱：若有感染或潰瘍疑慮，處置會不同。角膜水腫不足以確診感染，深及基質的外傷可留疤，多數鹼性化學傷穿透較深。",
     "refs": [],
     "sourceType": "考古題考點改寫（108），非原題",
     "sourceId": "05-k21",
@@ -1652,7 +1652,7 @@
   {
     "id": "notes-05-k22",
     "topicId": "notes-05",
-    "stem": "進行鞏膜炎的全身性病因篩檢時，下列哪一項檢查最不必要？",
+    "stem": "初次評估鞏膜炎，病史與眼部檢查沒有特定病毒感染線索。下列哪項最不適合作為例行全身性病因篩檢？",
     "options": [
       "全血球計數、ESR、CRP 與尿液分析",
       "ANCA",
@@ -1674,7 +1674,7 @@
   {
     "id": "notes-05-k23",
     "topicId": "notes-05",
-    "stem": "下列四種全身性疾病中，哪一種最少合併表層鞏膜炎（episcleritis）或鞏膜炎（scleritis）？",
+    "stem": "下列哪一項全身性疾病與 HLA-B27 關係密切，典型眼部表現為反覆急性前葡萄膜炎，較少出現表層鞏膜炎或鞏膜炎？",
     "options": [
       "復發性多發性軟骨炎（relapsing polychondritis）",
       "GPA（舊稱 Wegener 肉芽腫）",
@@ -1682,7 +1682,7 @@
       "類風濕性關節炎（RA）"
     ],
     "correctIndex": 2,
-    "explanation": "考點：鞏膜炎的全身性關聯疾病，以及僵直性脊椎炎不在經典名單內。\n\n非感染性鞏膜炎的經典關聯疾病是 RA（最常見）、SLE、GPA、復發性多發性軟骨炎與結節性多動脈炎。僵直性脊椎炎（HLA-B27 相關）的眼部表現以急性前葡萄膜炎為主，鞏膜炎只是偶見，四者中關聯最弱。\n\n常見陷阱：看到風濕免疫疾病就一律聯想鞏膜炎；僵直性脊椎炎要想到的是前葡萄膜炎，不是鞏膜炎。\n\n原題註記：共筆答案＝ankylosing spondylitis（課堂的鞏膜炎關聯疾病表未列）。教科書把脊椎關節病變列為偶見關聯，所以題幹問的是「最少合併」。",
+    "explanation": "考點：僵直性脊椎炎與 HLA-B27 關係密切，眼部表現以急性前葡萄膜炎最具代表性。\n\n常見陷阱：僵直性脊椎炎也可能合併表層鞏膜炎或鞏膜炎。類風濕性關節炎、GPA 及復發性多發性軟骨炎亦與鞏膜炎相關。",
     "refs": [],
     "sourceType": "考古題考點改寫（108），非原題",
     "sourceId": "05-k23",
@@ -1982,7 +1982,7 @@
   {
     "id": "notes-07-k05",
     "topicId": "notes-07",
-    "stem": "診斷青光眼時，下列哪一項不是必須具備的條件？",
+    "stem": "下列哪一項是青光眼的危險因子，卻不是視神經結構或視野功能已受損的直接證據？",
     "options": [
       "視網膜神經纖維層 (RNFL) 缺損",
       "與視盤變化相對應的視野缺損",
@@ -1990,7 +1990,7 @@
       "視神經盤的 neuroretinal rim 變薄或缺損"
     ],
     "correctIndex": 2,
-    "explanation": "考點：青光眼的診斷依據是結構與功能的變化，而不是眼壓數值。\n\n診斷需要看到視神經盤盤沿喪失、RNFL 缺損，以及視野缺損，且結構與功能兩者要能互相對應；早期（pre-perimetric）可以只有視盤／RNFL 結構變化而視野仍正常。正常眼壓性青光眼的眼壓在統計正常範圍內；高眼壓症 (ocular hypertension) 沒有視神經損傷，也不算青光眼。\n\n常見陷阱：把眼壓超過 21 mmHg 當成診斷標準，會漏掉正常眼壓性青光眼，也會過度診斷高眼壓症。",
+    "explanation": "考點：眼壓升高增加青光眼風險，單一眼壓值不能證實或排除視神經損傷。\n\n盤沿變薄與 RNFL 缺損是結構變化，相應的視野缺損是功能變化。早期可先有結構損傷，尚無可測得的視野缺損。正常眼壓性青光眼可在統計正常眼壓範圍內發病。",
     "refs": [],
     "sourceType": "考古題考點改寫（109-25），非原題",
     "sourceId": "07-k05",
@@ -2012,7 +2012,7 @@
       "雙顳側偏盲 (bitemporal hemianopia)"
     ],
     "correctIndex": 2,
-    "explanation": "考點：青光眼視野缺損的典型型態。\n\n青光眼損傷神經纖維層，早期為旁中心暗點與鼻側階梯，之後延伸成繞過固視點的弓形暗點，止於鼻側水平中線；缺損沿水平中線呈上下不對稱，中央視力通常到很後期才受影響。\n\n常見陷阱：偏盲（雙顳側或同側）屬於視交叉以後的病變；中心暗點多見於黃斑部或視神經炎病變，不是青光眼的典型缺損。\n\n原題註記：共筆答案＝arcuate，本題採用＝arcuate；原題干擾項 altitudinal 在教科書上也可見於青光眼（共筆自承該判斷為撰稿者推論），改寫時已刪除該選項。",
+    "explanation": "考點：青光眼常沿視網膜神經纖維束形成弓形暗點，常見其他表現包括鼻側階梯與旁中心暗點。\n\n雙顳側偏盲典型定位在視交叉，同向偏盲則提示視交叉後病灶。青光眼也可能較早累及中央視野。",
     "refs": [],
     "sourceType": "考古題考點改寫（109-26），非原題",
     "sourceId": "07-k06",
@@ -2166,7 +2166,7 @@
       "鼻側階梯"
     ],
     "correctIndex": 2,
-    "explanation": "考點：POAG 的典型表現是結構與視野變化，而不是辨色力下降。\n\n盤沿變薄與垂直 cup 擴大、楔狀或裂隙狀 RNFL 缺損屬結構變化；鼻側階梯屬功能（視野）變化。病程隱匿，中央視力與辨色力要到很晚才受影響，因此多數病人早期沒有症狀。\n\n常見陷阱：辨色力異常是視神經炎、壓迫性視神經病變等其他視神經病變的早期表現，青光眼並非如此。",
+    "explanation": "考點：原發性開角型青光眼早期常無自覺症狀。\n\n盤沿變薄、垂直杯凹擴大、RNFL 缺損及鼻側階梯是典型表現。早期檢查可能測得色覺變化，但患者最常以辨色力下降求診的說法不恰當。",
     "refs": [],
     "sourceType": "考古題考點改寫（106-42），非原題",
     "sourceId": "07-k13",
@@ -2229,10 +2229,10 @@
       "初期即出現中心視力明顯下降",
       "眼底可見垂直方向拉長的 cup",
       "降低眼壓能有效保存視功能",
-      "辨色力一直到晚期才受損"
+      "早期通常沒有明顯的自覺辨色困難"
     ],
     "correctIndex": 0,
-    "explanation": "考點：青光眼與其他視神經病變的鑑別，中心視力保留到晚期。\n\n青光眼早期缺損在旁中心或鼻側周邊，中央視力與辨色力要到末期才受影響；垂直方向拉長的 cup 是其結構特徵，且降眼壓能延緩視功能惡化。若早期就出現中心視力下降與色覺異常，應考慮視神經炎、壓迫性或缺血性視神經病變。\n\n常見陷阱：以為視神經病變都會先影響中心視力；青光眼剛好相反，中心視力常保留到最後。",
+    "explanation": "考點：青光眼早期常保留良好的中心視力，視野仍可能已有缺損。\n\n早期即可測得色覺異常，患者卻未必察覺。若中心視力在初期就明顯下降，尤其伴有與杯凹程度不相稱的視盤蒼白，須評估其他視神經病變。",
     "refs": [],
     "sourceType": "考古題考點改寫（105-29），非原題",
     "sourceId": "07-k16",
@@ -2254,7 +2254,7 @@
       "Timolol（beta blocker）"
     ],
     "correctIndex": 3,
-    "explanation": "考點：局部 beta blocker 對氣喘的禁忌。\n\nTimolol 等 beta blocker 即使點眼也會經鼻淚管與結膜被全身吸收，阻斷 beta-2 受器而誘發支氣管收縮，因此氣喘、COPD、心衰竭與房室傳導阻滯者應避免。Prostaglandin analogue、alpha agonist 與 CAI 都不經此機轉。\n\n常見陷阱：以為局部點眼就沒有全身副作用；beta blocker 眼藥水仍可引發氣喘發作與心搏過緩。",
+    "explanation": "考點：氣喘或氣喘病史是 timolol 點眼的禁忌。\n\nTimolol 是非選擇性 β 阻斷劑，局部使用仍可能經全身吸收引發支氣管痙攣。其他禁忌包括嚴重慢性阻塞性肺病、竇性心搏過緩、第二或第三度房室傳導阻滯及明顯心衰竭。",
     "refs": [],
     "sourceType": "考古題考點改寫（111-43），非原題",
     "sourceId": "07-k17",
@@ -2312,7 +2312,7 @@
   {
     "id": "notes-07-k20",
     "topicId": "notes-07",
-    "stem": "下列何者不屬於原發性開放隅角青光眼 (POAG) 的危險因子？",
+    "stem": "下列哪一項較典型地增加原發性隅角閉鎖型青光眼的風險，並非原發性開角型青光眼（POAG）公認的主要危險因子？",
     "options": [
       "眼壓升高",
       "高度近視",
@@ -2400,7 +2400,7 @@
   {
     "id": "notes-07-k24",
     "topicId": "notes-07",
-    "stem": "因瞳孔阻滯 (pupillary block) 造成的原發性隅角閉鎖，首選的處置為何？",
+    "stem": "對於瞳孔阻滯造成的原發性隅角閉鎖，下列何者直接建立後房至前房的旁路，解除虹膜前後壓差？",
     "options": [
       "小樑切除術 (trabeculectomy)",
       "雷射周邊虹膜切開術 (laser peripheral iridotomy)",
@@ -2408,7 +2408,7 @@
       "雷射隅角成形術 (peripheral iridoplasty)"
     ],
     "correctIndex": 1,
-    "explanation": "考點：瞳孔阻滯型隅角閉鎖的首選治療是雷射周邊虹膜切開術。\n\n在周邊虹膜打一個孔，讓後房水繞過瞳孔直接進入前房，解除前後房壓力差，隅角隨之開啟。Peripheral iridoplasty (gonioplasty) 則用於 plateau iris 等非瞳孔阻滯的機轉。\n\n常見陷阱：混淆 iridotomy 與 iridoplasty；兩者機轉不同，瞳孔阻滯要選 iridotomy。",
+    "explanation": "考點：雷射周邊虹膜切開術（LPI）在周邊虹膜建立房水通道，讓房水繞過瞳孔。\n\n急性發作時需立即處理高眼壓，角膜清晰且技術可行時儘快施行 LPI。若另有周邊前黏連或高原虹膜，解除瞳孔阻滯後隅角仍可能狹窄。",
     "refs": [],
     "sourceType": "考古題考點改寫（108s），非原題",
     "sourceId": "07-k24",
@@ -2466,7 +2466,7 @@
   {
     "id": "notes-07-k27",
     "topicId": "notes-07",
-    "stem": "多數青光眼病人最常採用的治療方式為何？",
+    "stem": "成人慢性開角型青光眼若選用長期藥物治療，最常採用下列何種方式？",
     "options": [
       "局部降眼壓眼藥水",
       "隅角切開術 (goniotomy)",
@@ -2474,7 +2474,7 @@
       "小樑切除術 (trabeculectomy)"
     ],
     "correctIndex": 0,
-    "explanation": "考點：青光眼的治療以局部給藥為主。\n\n局部點眼藥水（如 prostaglandin analogue、beta blocker）直接作用於眼內、全身副作用較少，是多數病人的第一線與最常用的治療；口服藥主要用於短期降壓，雷射與手術則在藥物控制不佳或不耐受時使用。\n\n常見陷阱：口服 carbonic anhydrase inhibitor 全身副作用多，只作短期或輔助用藥；手術是升級治療而非最常用。",
+    "explanation": "考點：長期藥物治療多採局部降眼壓眼藥水。口服降眼壓藥因全身副作用，常作短期或輔助治療。\n\n適合的新診斷非晚期開角型青光眼患者，也可考慮以選擇性雷射小樑成形術（SLT）作為初始治療。",
     "refs": [],
     "sourceType": "考古題考點改寫（108），非原題",
     "sourceId": "07-k27",
@@ -2534,13 +2534,13 @@
     "topicId": "notes-07",
     "stem": "下列藥物與其副作用或禁忌的配對，何者錯誤？",
     "options": [
-      "Carbonic anhydrase inhibitor：磺胺類過敏者禁用",
-      "靜脈 mannitol：心衰竭病人需避免",
-      "Prostaglandin analogue：睫毛增長增多 (hypertrichosis)",
-      "Alpha agonist（brimonidine）：主要副作用為角膜水腫"
+      "已知對 dorzolamide 製劑成分過敏者禁用該藥",
+      "靜脈 mannitol 可能加重心衰竭",
+      "前列腺素類似物可使睫毛增長",
+      "Brimonidine 的主要副作用為角膜水腫"
     ],
     "correctIndex": 3,
-    "explanation": "考點：降眼壓藥物的特徵性副作用與禁忌。\n\nMannitol 以滲透壓將組織液拉入血管、增加循環血量，心衰竭者不宜；CAI 含磺胺結構，磺胺過敏者禁用；prostaglandin analogue 可造成睫毛增長與虹膜色素加深。Alpha agonist 的重點是嬰幼兒禁用（中樞與呼吸抑制），並有低血壓、嗜睡、口乾與過敏性結膜炎，並非以角膜水腫為特徵。\n\n常見陷阱：另外三組都是標準配對；alpha agonist 的重點在嬰幼兒禁忌與全身副作用，不是角膜水腫。\n\n原題註記：共筆答案＝alpha agonist 配對錯誤，本題採用＝同；但共筆稱 corneal edema 為其「適應症」的說法不可靠，詳解已改寫為 alpha agonist 的標準副作用與禁忌。",
+    "explanation": "考點：Brimonidine 常見副作用包括結膜充血、眼部過敏、口乾及嗜睡，角膜水腫並非常見代表性副作用。\n\nDorzolamide 為含磺胺結構的局部碳酸酐酶抑制劑，對製劑成分過敏者禁用。曾對磺胺抗生素過敏者需核實致敏藥物及反應嚴重度，不能一概推論對所有此類眼藥過敏。靜脈 mannitol 可增大循環血容量，前列腺素類似物則可使睫毛增長。",
     "refs": [],
     "sourceType": "考古題考點改寫（107），非原題",
     "sourceId": "07-k30",
@@ -2606,7 +2606,7 @@
       "視野檢查 (perimetry)"
     ],
     "correctIndex": 2,
-    "explanation": "考點：要確認隅角是否閉鎖，必須用隅角鏡。\n\n全身麻醉期間瞳孔散大、使用抗膽鹼藥物，可在窄隅角的眼睛誘發急性隅角閉鎖。眼壓測量只能證實眼壓升高，無法判斷原因；隅角鏡才能直接看到周邊虹膜是否貼住小樑網。\n\n常見陷阱：以為量到高眼壓就等於診斷了急性隅角閉鎖；眼壓高的原因很多，要看到隅角閉鎖才能確診。\n\n原題註記：共筆答案＝gonioscopy（原選項含 tonometry，臨床上 tonometry 也是急診首要檢查）；本題採用＝gonioscopy，題幹改為「直接評估隅角是否閉鎖」以避免歧義。",
+    "explanation": "考點：隅角鏡可直接觀察周邊虹膜與小樑網的接觸情況。量眼壓能確認高眼壓，但不能單獨判定隅角是否閉鎖。\n\n疑急性隅角閉鎖須即刻眼科評估及處置。若角膜水腫妨礙檢查，應先緊急降壓，待可視時再檢查隅角。",
     "refs": [],
     "sourceType": "考古題考點改寫（105、106），非原題",
     "sourceId": "07-k33",
@@ -2664,15 +2664,15 @@
   {
     "id": "notes-07-k36",
     "topicId": "notes-07",
-    "stem": "下列哪一類降眼壓眼藥水可通過血腦障壁、造成嬰幼兒呼吸中止 (apnea)，因此禁用於此年齡層？",
+    "stem": "依美國藥品仿單，下列哪種降眼壓點眼藥因可能造成中樞抑制及呼吸中止，禁用於未滿 2 歲的兒童？",
     "options": [
-      "Muscarinic agonist（如 pilocarpine）",
-      "Alpha-2 agonist（如 brimonidine）",
-      "局部 carbonic anhydrase inhibitor（如 dorzolamide）",
-      "Prostaglandin analogue（如 latanoprost）"
+      "Pilocarpine（膽鹼性致效劑）",
+      "Brimonidine（α₂ 受體致效劑）",
+      "Dorzolamide（碳酸酐酶抑制劑）",
+      "Latanoprost（前列腺素類似物）"
     ],
     "correctIndex": 1,
-    "explanation": "考點：Brimonidine (Alphagan) 等 alpha-2 agonist 對嬰幼兒的禁忌。\n\nAlpha-2 agonist 容易通過嬰幼兒尚未成熟的血腦障壁，造成嗜睡、低張力、心搏過緩與呼吸中止，因此兩歲以下的嬰幼兒應避免。Pilocarpine 是縮瞳劑，dorzolamide 是 CAI，latanoprost 是 prostaglandin analogue，都沒有這種中樞抑制作用。\n\n常見陷阱：容易和 beta blocker 對氣喘的禁忌混淆；此題問的是嬰幼兒中樞性呼吸中止，經典答案是 alpha agonist。\n\n原題註記：共筆答案＝Alphagan (brimonidine)，本題採用＝同；原選項含 timolol，但 beta blocker 對嬰幼兒也有呼吸中止風險，為避免歧義，改寫時移除該干擾項。",
+    "explanation": "考點：Brimonidine 可進入中樞神經系統，禁用於未滿 2 歲的兒童。\n\n嬰兒使用後曾有嗜睡、低肌張力、心搏過緩、呼吸抑制或呼吸中止等通報。年滿 2 歲也仍須評估兒童用藥風險。",
     "refs": [],
     "sourceType": "考古題考點改寫（105 之前），非原題",
     "sourceId": "07-k36",
@@ -2711,12 +2711,12 @@
     "stem": "年輕病人被棒球擊中眼眶，診斷為 pure orbital blow-out fracture。下列關於此類骨折的敘述，何者「不正確」？",
     "options": [
       "Orbital rim 通常會一併骨折、移位",
-      "眶底骨折範圍達一半以上是手術適應症之一",
+      "眶底缺損達一半以上時，需評估晚發眼球內陷與修復需求",
       "骨折好發於眶底後內側（maxillary bone 較薄處）",
       "大於眶口的鈍物（如棒球）撞擊眼球是典型致傷機轉"
     ],
     "correctIndex": 0,
-    "explanation": "考點：blow-out fracture 的骨折部位，眶緣（orbital rim）是否受累。\n\n眶內壓力瞬間升高，使最薄弱的眶底後內側（及內側壁）向外爆裂，眶緣通常保持完整；若眶緣也骨折，要考慮 zygomaticomaxillary complex 等更大範圍的骨折。其餘三項皆為標準敘述。\n\n常見陷阱：以為連 orbital rim 一起斷才算嚴重骨折；『rim 完整、壁破裂』才是 pure blow-out 的特徵。",
+    "explanation": "考點：單純眼眶爆裂性骨折的眶緣完整，常傷及眶底後內側或眶內壁。\n\n大型鈍物撞擊是典型機轉。大範圍眶底缺損會增加晚發眼球內陷的疑慮，需綜合眼球位置、運動受限、複視與影像評估手術需求。",
     "refs": [],
     "sourceType": "考古題考點改寫（109-29），非原題",
     "sourceId": "08-k02",
@@ -2774,7 +2774,7 @@
   {
     "id": "notes-08-k05",
     "topicId": "notes-08",
-    "stem": "下列 periorbital 徵象與可能診斷的配對，何者「錯誤」？",
+    "stem": "下列眼眶或眼周徵象與診斷的配對，何者最不典型？",
     "options": [
       "Eczematous eyelid lesion — mycosis fungoides",
       "Prominent temple — sphenoid wing meningioma",
@@ -2782,7 +2782,7 @@
       "Optociliary shunt vessels on the disc — thyroid eye disease"
     ],
     "correctIndex": 3,
-    "explanation": "考點：periorbital change 對照表——視盤上的 optociliary shunt vessels 對應 meningioma，不是 TED。\n\nShunt vessels 見於視神經鞘腦膜瘤等慢性壓迫視神經的病灶；TED 對應的是 eyelid retraction/lag。其餘三組（corkscrew 血管、eczematous 病灶、prominent temple）皆為表中的正確配對。\n\n常見陷阱：看到視神經相關徵象就聯想 TED。",
+    "explanation": "考點：視盤上的視網膜睫狀分流血管（optociliary shunt vessels）提示視網膜靜脈回流受阻，可見於視神經鞘腦膜瘤或視網膜中央靜脈阻塞等情況。\n\n甲狀腺眼病常見眼瞼上縮與下視遲滯。螺旋狀結膜血管、濕疹樣眼瞼病灶及顳部隆起則分別符合動靜脈瘻、蕈樣肉芽腫及蝶骨翼腦膜瘤的典型配對。",
     "refs": [],
     "sourceType": "考古題考點改寫（108-24），非原題",
     "sourceId": "08-k05",
@@ -2796,15 +2796,15 @@
   {
     "id": "notes-08-k06",
     "topicId": "notes-08",
-    "stem": "眶底骨折病人，下列哪一項「單獨存在時」不屬於手術適應症？",
+    "stem": "眶底骨折後，下列哪項單獨存在時，通常最不支持手術修復？",
     "options": [
       "下直肌嵌頓、眼球幾乎固定不動（frozen globe）",
-      "骨折範圍超過眶底的一半",
-      "僅有上頰部（infraorbital nerve 分佈區）感覺減退",
+      "消腫後正前方注視仍複視，檢查證實機械性眼球運動受限",
+      "僅上頰輕微麻木且逐日改善",
       "Enophthalmos 超過 2 mm 且病人無法接受外觀"
     ],
     "correctIndex": 2,
-    "explanation": "考點：orbital floor fracture 的手術適應症。\n\n適應症包括肌肉嵌頓造成持續複視或眼球運動受限（緊縮嵌頓的 frozen globe 尤其要處理）、骨折範圍大（超過一半眶底）、造成無法接受的 enophthalmos（>2 mm）。infraorbital nerve 區域的 hypesthesia 常見，但屬伴隨症狀，本身不構成手術理由。\n\n常見陷阱：以為神經症狀就要開刀；手術依據是功能與結構指標。",
+    "explanation": "考點：單純且逐日改善的眶下神經感覺異常通常不足以支持手術。\n\n下直肌明顯嵌頓、眼球幾乎不動需緊急評估。消腫後仍有影響功能的複視與機械性受限，或有患者無法接受的明顯眼球內陷，均支持評估修復。",
     "refs": [],
     "sourceType": "考古題考點改寫（107-21），非原題",
     "sourceId": "08-k06",
@@ -2892,7 +2892,7 @@
       "上眼瞼上縮（upper eyelid retraction）"
     ],
     "correctIndex": 3,
-    "explanation": "考點：Graves 眼病最常見的表現是眼瞼上縮，不是突眼。\n\n上眼瞼上縮（露出上方眼白）最常見，proptosis 較少（共筆講義寫約 30–50%；BCSC 引用的世代研究為眼瞼上縮約 90%、突眼約 60%）。嚴重度由輕到重大致為：眼瞼上縮/突眼，眼球運動受限，再到 optic neuropathy 與 exposure keratitis。\n\n常見陷阱：把突眼當成 Graves 眼病的代名詞而選 proptosis。",
+    "explanation": "考點：上眼瞼上縮是 Graves 眼病最常見的徵象之一。\n\n以社區居民為對象的世代研究顯示，病程中曾有眼瞼上縮者多於眼球突出、限制性眼肌病變或視神經病變者。視神經病變較少見，但一旦懷疑就須緊急評估。",
     "refs": [],
     "sourceType": "考古題考點改寫（105-16），非原題",
     "sourceId": "08-k10",
@@ -2928,7 +2928,7 @@
   {
     "id": "notes-08-k12",
     "topicId": "notes-08",
-    "stem": "關於 orbital blow-out fracture 的致傷機轉，下列何者最符合？",
+    "stem": "關於眼眶爆裂性骨折（blow-out fracture），下列何者最符合典型的液壓機轉（hydraulic mechanism）？",
     "options": [
       "小於眶口的小型彈丸（如 BB 彈）撞擊，最容易造成眶壁爆裂",
       "與眶口等大或更大的鈍物撞擊眼球，使眶內壓力瞬間升高，薄弱眶壁爆裂",
@@ -2936,7 +2936,7 @@
       "慢性鼻竇炎侵蝕，使眶壁自發性破裂"
     ],
     "correctIndex": 1,
-    "explanation": "考點：blow-out fracture 的機轉——致傷物需與眶口等大或更大。\n\n與眶口同大或更大的鈍物（棒球、拳頭）撞擊時，眶內壓力瞬間升高，使最薄的眶壁（眶底、內側壁）爆裂，眶緣得以保持完整。小於眶口的物體（如 BB 彈）多直接撞擊眼球，傷害集中在眼球本身，較不會造成 blow-out。\n\n常見陷阱：以為越小越快的彈丸越容易打斷骨頭；blow-out 靠的是壓力傳導。",
+    "explanation": "考點：鈍物撞擊眼球後，眶內壓力瞬間上升，力量傳至較薄的眶底或內壁而造成骨折。\n\n棒球及拳頭是典型例子，不能僅以物體大小判定。眶緣受力後將能量傳至眶壁的屈曲機轉（buckling）也可能造成爆裂性骨折。",
     "refs": [],
     "sourceType": "考古題考點改寫（111-18），非原題",
     "sourceId": "08-k12",
@@ -3041,12 +3041,12 @@
     "stem": "成人急性淚囊炎（acute dacryocystitis），下列哪一項處置「不適當」？",
     "options": [
       "形成膿瘍時切開引流",
-      "以探針穿刺（probing）鼻淚管來疏通阻塞",
+      "急性感染期間例行以探針盲探鼻淚管，嘗試疏通阻塞",
       "急性期過後再評估 dacryocystorhinostomy（DCR）",
       "嚴重時給予靜脈注射抗生素"
     ],
     "correctIndex": 1,
-    "explanation": "考點：急性淚囊炎不宜 probing。\n\n成人急性淚囊炎多由鼻淚管阻塞引起，表現為內眥肌腱（medial canthal tendon）下方紅腫、淚囊脹大。急性期做探針穿刺會使感染擴散成膿瘍；治療以抗生素為主（嚴重者靜脈注射），膿瘍形成則切開引流，急性期過後再以 DCR 處理根本的阻塞。\n\n常見陷阱：因為是阻塞就想用探針打通；急性感染期是禁忌。",
+    "explanation": "考點：成人急性淚囊炎應避免在急性發炎時常規盲探鼻淚管，以免損傷發炎組織或擴散感染。\n\n依嚴重度給予全身性抗生素，必要時靜脈給藥。形成膿瘍時需評估引流，解除阻塞的淚囊鼻腔吻合術（DCR）可依病情及專科評估安排時機。",
     "refs": [],
     "sourceType": "考古題考點改寫（110-37），非原題",
     "sourceId": "08-k17",
@@ -3082,7 +3082,7 @@
   {
     "id": "notes-08-k19",
     "topicId": "notes-08",
-    "stem": "12 個月大幼兒因先天性鼻淚管阻塞持續溢淚，經淚囊按摩與局部抗生素後仍未改善，下列何者是最適合的下一步？",
+    "stem": "12 個月大幼兒因先天性鼻淚管阻塞持續溢淚，經淚囊按摩及觀察仍未改善，目前沒有急性感染。下列何者是最合適的下一步？",
     "options": [
       "立即進行 dacryocystorhinostomy（DCR）",
       "鼻淚管探針疏通（probing）",
@@ -3090,7 +3090,7 @@
       "切除淚囊（dacryocystectomy）"
     ],
     "correctIndex": 1,
-    "explanation": "考點：先天性鼻淚管阻塞的階梯式處理，DCR 並非首選。\n\n多數嬰兒在 1 歲內自行改善；6 個月前以局部抗生素與淚囊按摩處理。持續不通時，探針疏通成功率約 90%，所以通常不需要走到 DCR；DCR 保留給探針等處置失敗者。\n\n常見陷阱：認為 1 歲仍溢淚就一定要 DCR。",
+    "explanation": "考點：先天性鼻淚管阻塞多在第一年內自行改善，滿一歲仍持續有症狀時可評估鼻淚管探通。\n\n局部抗生素可用於明顯分泌物或結痂，無法直接疏通鼻淚管。淚囊鼻腔吻合術通常留給較複雜或先前處置未成功的病例。",
     "refs": [],
     "sourceType": "考古題考點改寫（109-32），非原題",
     "sourceId": "08-k19",
@@ -3134,7 +3134,7 @@
       "Valve of Hasner 處的膜性阻塞"
     ],
     "correctIndex": 3,
-    "explanation": "考點：新生兒溢淚最常見的原因。\n\n新生兒溢淚多在出生後 3–4 週淚液分泌開始後才顯現，主因是鼻淚管下端 valve of Hasner 的膜性阻塞。punctal stenosis、canalicular atresia 與睫毛刺激雖然也會流淚，但都不是最常見的原因。\n\n常見陷阱：因為這些原因也會造成流淚就選它們；題目問的是最常見。",
+    "explanation": "考點：先天性鼻淚管阻塞常由鼻淚管末端 Hasner 瓣殘膜未開通所致。\n\n症狀可在出生後最初幾週出現，包括溢淚、分泌物或眼瞼結痂。淚點或淚小管發育異常等也會造成溢淚，但較少見。",
     "refs": [],
     "sourceType": "考古題考點改寫，非原題",
     "sourceId": "08-k21",
@@ -3148,7 +3148,7 @@
   {
     "id": "notes-08-k22",
     "topicId": "notes-08",
-    "stem": "副淚腺（accessory lacrimal glands）的開口主要位於下列何處？",
+    "stem": "副淚腺中的 Krause 腺主要位於下列何處？",
     "options": [
       "Limbus",
       "Lid margin",
@@ -3156,7 +3156,7 @@
       "Caruncle"
     ],
     "correctIndex": 2,
-    "explanation": "考點：副淚腺（accessory lacrimal glands）的位置。\n\n副淚腺有兩種：Krause 腺位於上穹窿結膜（superior conjunctival fornix），Wolfring 腺位於 tarsus 上緣，兩者分泌基礎淚液；四個選項中以結膜穹窿最符合。Lid margin 的開口屬 meibomian 腺等；caruncle 是內眼角的粉紅色黏膜隆起；limbus 沒有副淚腺開口。\n\n常見陷阱：把 lid margin 當成所有腺體的開口位置，那是 meibomian、Zeis、Moll 腺的位置。",
+    "explanation": "考點：Krause 腺位於結膜穹窿，以上穹窿居多，下穹窿也有。Wolfring 腺則靠近瞼板遠離瞼緣的一側。兩者均為副淚腺，參與淚液分泌。\n\n常見陷阱：瞼板腺開口在瞼緣，與 Krause 腺的位置不同。",
     "refs": [],
     "sourceType": "考古題考點改寫，非原題",
     "sourceId": "08-k22",
@@ -3236,7 +3236,7 @@
   {
     "id": "notes-09-k04",
     "topicId": "notes-09",
-    "stem": "下列五項中，屬於睫狀體（ciliary body）功能的是哪些？① 供應視網膜所需的營養　② 製造房水　③ 分泌玻璃體（vitreous）的成分　④ 經懸韌帶改變水晶體屈光力，調節看遠看近　⑤ 作為房水排出與眼壓調控的途徑之一",
+    "stem": "下列哪些屬於睫狀體的功能？① 直接供應視網膜主要營養　② 製造房水　③ 參與合成玻璃體的部分蛋白質　④ 經懸韌帶改變晶狀體形狀以調節　⑤ 參與葡萄膜鞏膜房水外流",
     "options": [
       "②④",
       "②④⑤",
@@ -3244,7 +3244,7 @@
       "①②③④⑤"
     ],
     "correctIndex": 2,
-    "explanation": "考點：睫狀體的功能共四項，包含分泌玻璃體液，但不含供給視網膜養分。\n\n睫狀突上皮製造房水；睫狀肌經懸韌帶改變水晶體以調節；無色素睫狀上皮分泌玻璃體的部分成分，講義把「分泌玻璃體液」列為其功能；房水也可經睫狀體排出（uveoscleral outflow）。視網膜的養分來自 central retinal artery 與脈絡膜的 choriocapillaris。\n\n常見陷阱：把分泌玻璃體液當成錯的而漏選，或因睫狀體血管豐富而誤把供給視網膜養分算進去。\n\n原題註記：共筆答案＝含「分泌玻璃體液」的四項組合。部分教科書的睫狀體功能清單沒有列出這一項，但無色素睫狀上皮分泌玻璃體成分有解剖學依據；考試依講義作答。",
+    "explanation": "考點：睫狀體參與房水生成、調節、葡萄膜鞏膜外流，也參與部分玻璃體蛋白的合成。\n\n睫狀體後部非色素上皮可表現多種細胞外基質蛋白，玻璃體成分另有其他細胞來源。視網膜的營養則主要由視網膜血管與脈絡膜微血管供應。",
     "refs": [],
     "sourceType": "考古題考點改寫（110-39），非原題",
     "sourceId": "09-k04",
@@ -3398,7 +3398,7 @@
       "原發性眼內淋巴瘤"
     ],
     "correctIndex": 1,
-    "explanation": "考點：會偽裝成葡萄膜炎的非發炎性疾病。\n\nMasquerade syndrome 指表現像葡萄膜炎（玻璃體或前房出現細胞）但實為其他疾病，例如眼內淋巴瘤、白血病、視網膜母細胞瘤、眼內黑色素瘤、巨大視網膜裂孔（講義所列；教科書多寫慢性孔源性視網膜剝離，即 Schwartz syndrome）與視網膜色素變性等。AMD 屬退化性或新生血管性黃斑疾病，不是典型的偽裝來源。\n\n常見陷阱：把視網膜色素變性當成單純退化性疾病而排除，其實它也可能因玻璃體細胞被誤診為葡萄膜炎。",
+    "explanation": "考點：葡萄膜炎假面症候群可在前房或玻璃體出現類似發炎細胞的表現，但病因另有所在。\n\n眼內淋巴瘤、白血病浸潤及視網膜色素變性均可能有類似表現。年齡相關性黃斑部病變並非典型的葡萄膜炎假面症候群。",
     "refs": [],
     "sourceType": "考古題考點改寫（108s），非原題",
     "sourceId": "09-k11",
@@ -3420,7 +3420,7 @@
       "表現只限於脈絡膜炎，其他部位不會受影響"
     ],
     "correctIndex": 1,
-    "explanation": "考點：眼結核的診斷與治療原則。\n\n眼結核治療要合併多種抗結核藥物（ATT）。PCR 敏感度不高，陰性不能排除；單用全身類固醇會使病情惡化或復發，但搭配 ATT 時可減少黃斑水腫與疤痕；病變從眼瞼到視神經都可能受影響，最常見的是脈絡膜炎。\n\n常見陷阱：以為類固醇一律禁用，其實是不可以單獨使用而不給 ATT。",
+    "explanation": "考點：活動性眼結核需眼科與結核病專科共同評估，通常採多藥合併抗結核治療。\n\n眼內檢體 PCR 敏感度有限，陰性無法單獨排除眼結核。病變可見於眼部不同位置。依發炎程度及視力威脅，專科團隊可評估是否在抗結核治療下合併類固醇。",
     "refs": [],
     "sourceType": "考古題考點改寫（108s），非原題",
     "sourceId": "09-k12",
@@ -3456,15 +3456,15 @@
   {
     "id": "notes-09-k14",
     "topicId": "notes-09",
-    "stem": "為預防眼內注射或內眼手術後的眼內炎，下列哪一項做法並不恰當？",
+    "stem": "進行玻璃體內注射時，為降低眼內炎風險，下列哪一項作法最不恰當？",
     "options": [
-      "以 5% povidone-iodine 消毒結膜囊與眼周",
-      "術中持續交談，以口頭反覆核對手術流程",
-      "以開瞼器撐開眼瞼，避免睫毛接觸術野",
-      "術者與助手戴外科口罩"
+      "以 5% 優碘（povidone-iodine）消毒結膜囊",
+      "在針尖靠近注射部位時持續與旁人閒聊",
+      "使用開瞼器隔開眼瞼，避免針尖接觸睫毛",
+      "術者佩戴外科口罩"
     ],
     "correctIndex": 1,
-    "explanation": "考點：預防眼內炎的無菌原則。\n\n標準無菌流程包括外科口罩、5% povidone-iodine 消毒結膜囊與眼周、開瞼器撐開眼瞼避免睫毛接觸術野，以及傷口確實密合。術中不必要的大量交談會增加飛沫污染術野的風險，應盡量減少。\n\n常見陷阱：以為口頭核對流程是安全措施，卻忽略說話產生的飛沫本身就可能是感染源。",
+    "explanation": "考點：注射時應減少非必要交談，以降低口腔飛沫污染風險。\n\n消毒結膜表面並避免睫毛或瞼緣接觸注射針是重要步驟。身分、眼別及藥物等安全核對仍應確實執行，必要的醫療溝通也應保留。",
     "refs": [],
     "sourceType": "考古題考點改寫（107, 108s），非原題",
     "sourceId": "09-k14",
@@ -3503,12 +3503,12 @@
     "stem": "關於 Behçet's disease，下列何者正確？",
     "options": [
       "晚期典型眼底為晚霞樣眼底（sunset glow fundus）",
-      "與 HLA-B27 相關",
+      "與 HLA-B27 的關聯強於 HLA-B51",
       "通常可自行緩解，局部點藥即足夠",
-      "葡萄膜炎是主要表現之一，且屬非感染性葡萄膜炎中預後較差、易致盲的疾病"
+      "葡萄膜炎可反覆發作並嚴重威脅視力"
     ],
     "correctIndex": 3,
-    "explanation": "考點：Behçet's disease 的主要表現與預後。\n\n三大主要表現是口腔潰瘍、生殖器潰瘍與葡萄膜炎，眼部病變反覆發作，是非感染性葡萄膜炎中最易導致失明的疾病之一，需要全身性免疫抑制治療。它與 HLA-B51 相關；HLA-B27 屬急性前葡萄膜炎與僵直性脊椎炎；晚霞樣眼底見於 VKH 與交感性眼炎。\n\n常見陷阱：把 HLA-B27 或晚霞樣眼底套用到 Behçet's disease。",
+    "explanation": "考點：貝歇氏症可出現反覆口腔潰瘍、生殖器潰瘍及葡萄膜炎。後節發炎與閉塞性視網膜血管炎可造成嚴重視力損害，通常需全身免疫調節治療。\n\n貝歇氏症與 HLA-B51 的關聯最強。研究也曾發現 HLA-B27 與本病有較弱的關聯，單一基因檢驗不能確診。晚霞樣眼底較典型見於 VKH 或交感性眼炎。",
     "refs": [],
     "sourceType": "考古題考點改寫（108s），非原題",
     "sourceId": "09-k16",
@@ -3522,15 +3522,15 @@
   {
     "id": "notes-09-k17",
     "topicId": "notes-09",
-    "stem": "下列何者是診斷 sarcoidosis 的黃金標準？",
+    "stem": "臨床表現符合結節病（sarcoidosis），並已排除結核等其他可能病因。下列哪項最能提供支持診斷的組織病理證據？",
     "options": [
       "眼底出現靜脈周圍炎合併蠟油滴狀滲出",
       "血清 ACE 升高",
-      "組織切片見到 non-caseating granuloma（並排除結核）",
+      "組織切片見非壞死性肉芽腫",
       "裂隙燈見肉芽腫性前葡萄膜炎"
     ],
     "correctIndex": 2,
-    "explanation": "考點：結節病確診依賴病理，不是臨床表徵。\n\nSarcoidosis 的確診以組織病理檢查見到 non-caseating granuloma 為黃金標準，同時必須排除眼結核等其他肉芽腫性疾病。靜脈周圍炎（candle wax drippings）、肉芽腫性葡萄膜炎與血清 ACE 升高都只是支持證據，不具確診力。\n\n常見陷阱：把眼部的典型徵象（蠟油滴狀滲出、肉芽腫性虹膜炎）當成診斷標準。",
+    "explanation": "考點：結節病的診斷需綜合相符的臨床表現、非壞死性肉芽腫及排除其他肉芽腫病因。特定典型臨床情境可由專科評估是否需要切片。\n\n血清 ACE 升高、視網膜靜脈周圍炎或肉芽腫性前葡萄膜炎可提供線索，均不能單獨確診。",
     "refs": [],
     "sourceType": "考古題考點改寫（108s），非原題",
     "sourceId": "09-k17",
@@ -3544,15 +3544,15 @@
   {
     "id": "notes-09-k18",
     "topicId": "notes-09",
-    "stem": "下列有關眼結核（ocular TB）診斷與臨床認知的敘述，何者錯誤？",
+    "stem": "關於眼結核（ocular TB）的診斷與評估，下列敘述何者錯誤？",
     "options": [
-      "PCR 呈陰性仍不能排除診斷",
-      "最常見的眼部表現是脈絡膜炎",
-      "診斷與處置已有全球一致的共識",
-      "在 AIDS 流行之後才受到較多重視"
+      "眼內檢體的結核桿菌 PCR 陰性，仍無法排除眼結核",
+      "脈絡膜炎是眼結核可能的表現之一",
+      "結核感染的血液檢驗陽性即可確診眼結核",
+      "眼部發炎須結合臨床表現、全身檢查及其他可能病因判斷"
     ],
     "correctIndex": 2,
-    "explanation": "考點：眼結核的診斷與處置至今尚無全球共識。\n\n眼結核表現多樣（從眼瞼到視神經都可能受累，以脈絡膜炎最常見），診斷缺乏單一標準，PCR 敏感度不高、陰性不能排除，需綜合臨床、影像與結核檢查，處置也尚未統一；它隨 AIDS 流行才更受關注。\n\n常見陷阱：以為已有標準化的診斷與治療指引，其實該領域仍缺乏共識。",
+    "explanation": "考點：結核感染的免疫學檢驗陽性只能提供感染線索，無法單獨證明眼部發炎由結核造成。\n\n眼結核可呈現不同表型。眼內檢體 PCR 敏感度有限，需整合病史、眼部影像、全身檢查與鑑別診斷。國際專家已有共識建議，個案仍需依感染風險及病灶特徵判讀。",
     "refs": [],
     "sourceType": "考古題考點改寫（108s），非原題",
     "sourceId": "09-k18",
@@ -3568,13 +3568,13 @@
     "topicId": "notes-10",
     "stem": "下列哪一項臨床發現，是區分增殖性糖尿病視網膜病變（PDR）與重度非增殖性病變的關鍵？",
     "options": [
-      "視神經盤或視網膜上出現新生血管，向前突破 ILM 長入玻璃體腔",
+      "視神經盤或視網膜表面出現新生血管",
       "兩個以上象限出現靜脈串珠",
       "四個象限皆有大量視網膜內出血",
       "視網膜內微血管異常（IRMA）"
     ],
     "correctIndex": 0,
-    "explanation": "考點：PDR 的定義是新生血管突破 ILM。\n\nPDR 以視神經盤或視網膜上的新生血管（NVD／NVE）與纖維血管增生為特徵，可造成玻璃體或視網膜前出血、牽引性剝離與虹膜新生血管。IRMA、靜脈串珠與廣泛視網膜內出血屬重度 NPDR（4-2-1 規則）。課堂說 PDR 以 PRP 或玻璃體切除為主、anti-VEGF 用於 DME，但現行指引亦接受 anti-VEGF 治療 PDR。\n\n常見陷阱：把仍在視網膜內的 IRMA 誤認為新生血管而判為 PDR。\n\n原題註記（字母指共筆原題選項）：共筆答案＝C（原題問 PDR 敘述何者錯，共筆認為 anti-VEGF 只用於 DME、PDR 用 PRP／玻璃體切除）。此說與現行指引衝突（anti-VEGF 為 PDR 可接受的治療，例如 DRCR Protocol S），原題答案在教科書下有爭議。本題改出無爭議的 PDR 定義題，不採 C 為考點；若考試仍依課堂講法，PDR 的標準處置是 PRP／玻璃體切除。",
+    "explanation": "考點：PDR 的關鍵是新生血管。\n\n視神經盤或視網膜表面的新生血管是 PDR 的關鍵表現。視網膜內微血管異常（IRMA）仍位於視網膜內，與向玻璃體方向生長的新生血管有別。\n\nPDR 可依病情與追蹤能力選擇全視網膜雷射光凝或玻璃體腔注射抗 VEGF。發生牽引性剝離等併發症時，可能需評估玻璃體切除術。",
     "refs": [],
     "sourceType": "考古題考點改寫（111-23），原題缺圖或答案待考，改為同考點文字題，非原題",
     "sourceId": "10-k01",
@@ -3591,12 +3591,12 @@
     "stem": "下列 ERG 成分與其主要來源構造的配對，何者錯誤？",
     "options": [
       "b波主要來自 bipolar cells",
-      "c波來自 RPE",
+      "c 波的正向成分主要來自 RPE",
       "a波來自光感受器",
-      "OP 波（oscillatory potentials）來自 Müller cells"
+      "振盪電位（OP）完全由 Müller 細胞產生"
     ],
     "correctIndex": 3,
-    "explanation": "考點：ERG 各波的細胞來源。\n\na波反映光感受器的超極化，b波主要來自 bipolar cells（Müller cells 的鉀離子電流也有貢獻），c波來自 RPE。OP 波是疊在 b波上升支的小波，反映內層視網膜的迴路活動（多認為與 amacrine cells 有關），不是 Müller cells。\n\n常見陷阱：Müller cells 與 b波有關，容易順勢把 OP 波也歸給 Müller cells。",
+    "explanation": "考點：視網膜電圖各成分的主要來源。\n\n暗適應強閃光 ERG 的 a 波主要反映感光細胞活動，b 波主要反映 ON 型雙極細胞活動。慢速 c 波含色素上皮（RPE）及 Müller 細胞相關成分。振盪電位反映視網膜內層迴路活動，涉及無軸突細胞等，尚無法歸因於單一細胞。",
     "refs": [],
     "sourceType": "考古題考點改寫（111-25），非原題",
     "sourceId": "10-k02",
@@ -3613,12 +3613,12 @@
     "stem": "一位 35 歲男性連續多天熬夜用眼後，突然在單眼的周邊視野出現閃光感（photopsia）。這種症狀最直接反映的機轉為何？",
     "options": [
       "黃斑部漿液性剝離造成中央視野模糊",
-      "玻璃體對視網膜的牽引（如玻璃體後脫離、視網膜裂孔）",
+      "玻璃體牽引視網膜",
       "玻璃體腔內的血液遮擋光線",
       "脈絡膜新生血管的出血與滲漏"
     ],
     "correctIndex": 1,
-    "explanation": "考點：閃光感代表玻璃體視網膜牽引，不是玻璃體出血。\n\n視網膜被拉扯時會受到機械性刺激而產生閃光，常見於玻璃體後脫離、視網膜裂孔或剝離；玻璃體出血的典型主訴是飛蚊症、視力模糊，不會有閃光。黃斑部漿液性病變（如 CSC）則造成中央灰影。\n\n常見陷阱：把玻璃體出血與玻璃體後脫離混為一談，以為出血也會出現閃光。\n\n原題註記（字母指共筆原題選項）：原題 108/33 在共筆 Part 1 給 D（左眼 VH：VH 不會閃光），在 Part 2（Q19）給 B（右眼 CNV：CSCR 極少合併 CNV），兩處互相矛盾，官方答案不明。本題不判定孰對，將同題拆成兩道無爭議概念題：本題考「閃光＝玻璃體視網膜牽引、VH 不閃光」（呼應 Part 1），Q19 考「CSC 多自癒、CNV 少見」（呼應 Part 2）。",
+    "explanation": "考點：閃光的牽引機轉。\n\n玻璃體牽引可刺激視網膜而產生閃光。玻璃體出血本身會遮擋光線，引起飛蚊及視力模糊。若同時有牽引或視網膜裂孔，病人也可能看到閃光。新發單眼閃光應儘速散瞳檢查周邊視網膜。\n\n共筆對原病例的解讀不一致，本題只考閃光的機轉。",
     "refs": [],
     "sourceType": "考古題考點改寫（108/33），原題缺圖或答案待考，改為同考點文字題，非原題",
     "sourceId": "10-k04",
@@ -3676,7 +3676,7 @@
   {
     "id": "notes-10-k07",
     "topicId": "notes-10",
-    "stem": "黃斑部 OCT 顯示視網膜內出現多個圓形低反射囊腔，視網膜層次保持連續、沒有全層缺損，也沒有與 RPE 分離。最符合下列何者？",
+    "stem": "OCT 顯示黃斑增厚，視網膜內有多個低反射囊腔，沒有全層缺損或視網膜下液。螢光眼底血管攝影可見中心凹周圍花瓣狀滲漏。最符合下列何者？",
     "options": [
       "黃斑部水腫",
       "黃斑部神經感覺層剝離",
@@ -3684,7 +3684,7 @@
       "黃斑裂孔"
     ],
     "correctIndex": 0,
-    "explanation": "考點：OCT 上視網膜內囊腔＝黃斑部水腫。\n\n視網膜內的液體在 OCT 呈圓形或橢圓形低反射囊腔，層次連續即為水腫（如囊樣黃斑部水腫）；黃斑裂孔是全層缺損；視網膜與 RPE 之間出現液體才是神經感覺層剝離；腫瘤呈實質團塊，反射度高於液體。\n\n常見陷阱：把視網膜內的囊腔當成剝離，或把任何異常的亮暗區都當成腫瘤。\n\n原題註記：原文未附答案，且考古圖缺（撰稿人推測為水腫或出血）。本題不臆測原圖，改出純文字 OCT 判讀題（視網膜內囊腔＝黃斑部水腫）；原題的正解不採用。",
+    "explanation": "考點：囊樣黃斑部水腫的影像特徵。\n\n視網膜內囊腔搭配黃斑增厚、花瓣狀滲漏，支持囊樣黃斑部水腫。僅見囊腔時也須考慮退化或牽引等其他原因。全層黃斑裂孔會有全層缺損，神經感覺層剝離則可見視網膜與 RPE 分離。\n\n共筆原圖資訊不足，本題依新增的文字影像描述判讀。",
     "refs": [],
     "sourceType": "考古題考點改寫（111-22），原題缺圖或答案待考，改為同考點文字題，非原題",
     "sourceId": "10-k07",
@@ -3698,15 +3698,15 @@
   {
     "id": "notes-10-k08",
     "topicId": "notes-10",
-    "stem": "下列哪一項不是視網膜剝離的治療方式？",
+    "stem": "修復裂孔性視網膜剝離時，下列哪一項不屬於常用術式或術中配合的裂孔封閉方法？",
     "options": [
-      "裂孔周圍雷射光凝固（laser photocoagulation）",
+      "視網膜復位後，在裂孔周圍施行雷射光凝固",
       "玻璃體切除術合併氣體或矽油填充",
       "脈絡膜扣壓術（choroidal buckling）",
       "氣體網膜固定術（pneumatic retinopexy）"
     ],
     "correctIndex": 2,
-    "explanation": "考點：視網膜剝離的治療方式。\n\n治療包括玻璃體切除術（最主流，可合併 SF6、C2F6、C3F8 氣體或矽油填充）、鞏膜扣壓術（傳統方法）、氣體網膜固定術，以及用雷射或冷凍封住裂孔。要注意正確名稱是 scleral buckling，沒有 choroidal buckling 這種術式。\n\n常見陷阱：被相近字眼（scleral／choroidal）混淆，看到 buckling 就以為是正確術式。",
+    "explanation": "考點：區分鞏膜扣壓與封閉裂孔的輔助方法。\n\n常用方法包括鞏膜扣壓術（scleral buckling）、玻璃體切除合併填充，以及適用特定病例的氣體視網膜固定術。可合併雷射或冷凍凝固，使裂孔周圍產生黏合。扣壓手術的定位在鞏膜外。",
     "refs": [],
     "sourceType": "考古題考點改寫（111-24），非原題",
     "sourceId": "10-k08",
@@ -3768,7 +3768,7 @@
     "options": [
       "後玻璃體皮質與視網膜內界膜（internal limiting membrane）之間（如玻璃體後脫離）",
       "視網膜神經感覺層（neurosensory retina）與 RPE 之間（subretinal fluid）",
-      "RPE 與 Bruch's membrane（脈絡膜）之間，即 PED",
+      "RPE 與 Bruch 膜之間，即色素上皮剝離（PED）",
       "視網膜神經感覺層各層之間（如 foveoschisis）"
     ],
     "correctIndex": 2,
@@ -3786,7 +3786,7 @@
   {
     "id": "notes-10-k12",
     "topicId": "notes-10",
-    "stem": "下列會造成視力喪失的疾病中，哪一個典型會伴隨疼痛性症狀（新發頭痛、頭皮觸痛、咀嚼時下顎痠痛），因此在「無痛性視力喪失」的鑑別清單中常被當作例外？",
+    "stem": "一位 74 歲病人單眼突然無痛性視力喪失，近日有新發頭痛、頭皮觸痛及咀嚼時下顎痠痛。最需緊急排除哪一種疾病？",
     "options": [
       "白內障",
       "顳動脈炎（giant cell arteritis）",
@@ -3794,7 +3794,7 @@
       "糖尿病引起的玻璃體出血"
     ],
     "correctIndex": 1,
-    "explanation": "考點：無痛性視力喪失的鑑別，以及其中伴隨疼痛的例外。\n\nCRVO、白內障、糖尿病玻璃體出血與 exudative AMD 的視力下降都不痛。顳動脈炎造成 arteritic AION 時，眼睛本身多半不太痛，但病人典型合併新發頭痛、頭皮觸痛與 jaw claudication，也可有眼周疼痛，所以這幾個疾病並列時，它是「不算無痛」的那一個；懷疑時應立即驗 ESR、CRP 並給類固醇。\n\n常見陷阱：只記得 AION 無痛，就把顳動脈炎歸入無痛清單，忽略它的頭頸部疼痛症狀。\n\n原題註記（字母指共筆原題選項）：共筆答案＝D（temporal arteritis），本題採用同一答案，但改以「伴隨疼痛性症狀」設問：嚴格而言 GCA 的視力喪失本身（arteritic AION／CRAO）眼睛多半不痛，原題把它列為「非無痛」應是著眼於頭痛、頭皮觸痛與下顎跛行；共筆撰稿人自承不懂原因。",
+    "explanation": "考點：巨細胞動脈炎可造成無痛性視力喪失。\n\n高齡病人突發視力喪失又有新發頭痛、頭皮觸痛或下顎跛行，須警覺巨細胞動脈炎（GCA）。視力喪失本身常無痛，少數患者甚至沒有全身症狀。\n\n高度懷疑且有視覺症狀時，應立即安排緊急專科評估及全身性類固醇治療，不可為等待確診檢查而延誤。",
     "refs": [],
     "sourceType": "考古題考點改寫（110），原題缺圖或答案待考，改為同考點文字題，非原題",
     "sourceId": "10-k12",
@@ -3816,7 +3816,7 @@
       "僅侷限於周邊象限、尚未侵犯黃斑的視網膜剝離"
     ],
     "correctIndex": 3,
-    "explanation": "考點：視物變形來自黃斑部光感受器的排列被扭曲。\n\n視網膜前膜的牽引、CSC 的漿液性剝離與中心凹下 CNV 都會擾動黃斑部結構而造成 metamorphopsia；周邊象限的視網膜剝離只造成對應區域的視野缺損（如簾幕狀遮蔽），要等到剝離侵犯黃斑才會出現視物變形。\n\n常見陷阱：以為只要是視網膜剝離就會視物變形，忽略要看剝離有沒有波及黃斑。\n\n原題註記：原文未附答案；撰稿人只列出 CSCR 與 ERM 會造成 metamorphopsia。原題選項中的 macular drusen 與 DME 也可能有輕度變形，原題意圖不確定（推測為未侵犯黃斑的周邊 RD）。本題改出無爭議的純文字題，不採原題任何選項為答案。",
+    "explanation": "考點：變形視與黃斑受累的關係。\n\n視網膜前膜、中心性漿液性脈絡視網膜病變及中心凹下新生血管都可擾動黃斑結構，造成直線看起來彎曲。侷限於周邊、未波及黃斑的剝離較常表現為局部視野缺損，仍須緊急處理。\n\n共筆原題無確定答案，本題特別限定剝離範圍。",
     "refs": [],
     "sourceType": "考古題考點改寫（110），原題缺圖或答案待考，改為同考點文字題，非原題",
     "sourceId": "10-k13",
@@ -3852,15 +3852,15 @@
   {
     "id": "notes-10-k15",
     "topicId": "notes-10",
-    "stem": "病人因飛蚊症就診，下列哪一項伴隨表現最能提示視網膜裂孔的存在？",
+    "stem": "患者因新發飛蚊或閃光就診，初步懷疑急性後玻璃體剝離。下列哪一項病史特徵最能提高對合併視網膜裂孔的警覺？",
     "options": [
-      "眼壓升高",
-      "同時出現閃光感（photopsia）",
-      "僅有視力下降",
-      "前房出現發炎細胞"
+      "出現飛蚊，未伴閃光",
+      "飛蚊與閃光同時出現",
+      "自覺視力下降",
+      "出現閃光，未伴飛蚊"
     ],
-    "correctIndex": 1,
-    "explanation": "考點：飛蚊症合併閃光感要懷疑視網膜裂孔。\n\n玻璃體牽引視網膜時，除了飛蚊症還會產生閃光感，表示視網膜正被拉扯，可能已有或即將產生裂孔，須散瞳詳查周邊視網膜。視力下降只代表影響到黃斑功能，許多疾病都可造成，特異性較低；前房細胞則提示前葡萄膜炎。\n\n常見陷阱：以視力有沒有下降來判斷有無裂孔，其實閃光感更能連結到視網膜牽引。",
+    "correctIndex": 2,
+    "explanation": "考點：急性飛蚊或閃光患者合併視網膜裂孔的警訊。\n\n在因急性飛蚊或閃光就診的患者中，自覺視力下降是合併視網膜裂孔的重要警訊。閃光可來自玻璃體牽引，急性飛蚊與閃光同時出現也值得警覺，但單憑兩者並存，對辨別裂孔的幫助有限。\n\n即使視力未下降，新發飛蚊或閃光仍不能排除裂孔，應儘速散瞳檢查周邊視網膜。若視力下降、飛蚊驟增或出現幕簾狀陰影，應立即就醫。",
     "refs": [],
     "sourceType": "考古題考點改寫（108s），非原題",
     "sourceId": "10-k15",
@@ -3918,7 +3918,7 @@
   {
     "id": "notes-10-k18",
     "topicId": "notes-10",
-    "stem": "下列哪一種治療對視網膜裂孔或剝離沒有封閉裂孔、使視網膜復位的作用？",
+    "stem": "對於視網膜裂孔或裂孔性視網膜剝離，下列哪一項處置無法直接促進裂孔周圍黏合或支撐裂孔？",
     "options": [
       "玻璃體腔注射 anti-VEGF",
       "鞏膜扣壓術（scleral buckling）",
@@ -3926,7 +3926,7 @@
       "雷射光凝"
     ],
     "correctIndex": 0,
-    "explanation": "考點：視網膜剝離不使用 anti-VEGF。\n\n裂孔需要被封閉：冷凍與雷射使裂孔周圍產生疤痕黏合，鞏膜扣壓術從外側頂住裂孔，玻璃體切除術與氣體或矽油填充則從內側復位視網膜。Anti-VEGF 是抑制血管新生或滲漏，用於 wet AMD、DME 等，與機械性封閉裂孔無關。\n\n常見陷阱：cryopexy 較少被提到，容易把陌生的冷凍治療當成不是治療方式而誤選。",
+    "explanation": "考點：抗 VEGF 無法直接封閉視網膜裂孔。\n\n雷射與冷凍凝固可促進裂孔周圍黏合。鞏膜扣壓術可由外側支撐裂孔，幫助視網膜復位。抗 VEGF 可抑制新生血管或滲漏，無法直接封閉裂孔或解除造成裂孔性剝離的牽引。",
     "refs": [],
     "sourceType": "考古題考點改寫（108-32），非原題",
     "sourceId": "10-k18",
@@ -3948,7 +3948,7 @@
       "好發於高齡女性，主要由玻璃體牽引造成"
     ],
     "correctIndex": 2,
-    "explanation": "考點：CSC 的族群、自然史與併發症。\n\nCSC 好發於壓力大、睡眠不足或使用類固醇的中青年男性，黃斑部出現漿液性剝離，造成中央灰影與視物變形；多數會自行痊癒，只有少數慢性病例繼發 CNV。因此不需一律注射 anti-VEGF，也與玻璃體牽引或視網膜缺血無關。\n\n常見陷阱：把 CSC 與 wet AMD 混淆，以為一定有 CNV 而需要 anti-VEGF。\n\n原題註記（字母指共筆原題選項）：原題 108-33 與 Q4 為同一題，共筆 Part 2 給 B（CNV，因 CSCR 極少合併 CNV），Part 1 給 D（VH），兩處矛盾，官方答案不明。本題改出「CSC 多自癒、CNV 少見」的概念題（呼應 Part 2 的推論），Q4 則考 Part 1 的「VH 不閃光、閃光＝玻璃體牽引」論點，不判定原題孰對。",
+    "explanation": "考點：急性 CSC 的自然病程。\n\n多數急性 CSC 的視網膜下液可於數月內自行吸收，仍須追蹤。持續或反覆發作者需重新評估，部分患者可合併脈絡膜新生血管，並非每位患者都需注射抗 VEGF。\n\n原病例在共筆兩處有不同解讀，本題只考 CSC 的自然病程。",
     "refs": [],
     "sourceType": "考古題考點改寫（108-33），原題缺圖或答案待考，改為同考點文字題，非原題",
     "sourceId": "10-k19",
@@ -3970,7 +3970,7 @@
       "眼底自發螢光（FAF）"
     ],
     "correctIndex": 0,
-    "explanation": "考點：hydroxychloroquine 視網膜毒性的早期偵測。\n\n早期黃斑部色素與外層視網膜損傷時，視力往往仍然正常，等到視力下降多半已不可逆，所以僅憑視力表不夠敏感；應使用自動視野搭配 SD-OCT、眼底自發螢光或 mfERG 等客觀檢查。\n\n常見陷阱：把「視力正常」當成沒有毒性，忽略早期病變不一定影響視力。",
+    "explanation": "考點：羥氯奎寧早期毒性篩檢。\n\n早期羥氯奎寧視網膜毒性可保留中心視力，單測視力容易漏診。依美國眼科學會 2025 年修訂建議，以 OCT 搭配廣範圍眼底自發螢光（FAF）為主要篩檢，必要時使用自動視野或多焦視網膜電圖協助確認。",
     "refs": [],
     "sourceType": "考古題考點改寫（108s-13），非原題",
     "sourceId": "10-k20",
@@ -4080,7 +4080,7 @@
       "Spastic entropion 禁用肉毒桿菌毒素，只能手術"
     ],
     "correctIndex": 2,
-    "explanation": "考點：眼瞼位置異常的成因。\n\nEyelid laxity 使瞼緣無法貼附眼球而外翻（ectropion）；entropion 則與 orbicularis 疊壓有關；spastic entropion 可用 Botox 作替代治療；TED 最常見的眼瞼表現是上眼瞼上縮（upper lid retraction），不是下垂。\n\n常見陷阱：把 entropion 與 ectropion 的機轉互換；overriding 屬 entropion，laxity 屬 ectropion。\n\n原題註記（字母指共筆原題選項）：共筆答案＝E（四項敘述皆正確；原文無文字詳解，E 為簡答列推得）。選項不可用「以上皆是」，故改為擇一正確敘述，本題採用「眼瞼鬆弛是 ectropion 的重要因素」；原四項敘述經核對皆符合標準教科書。",
+    "explanation": "考點：眼瞼鬆弛是退化性外翻的重要因素。\n\n瞼緣向外離開眼球可造成溢淚與暴露。水平鬆弛也可能參與退化性內翻，內翻另常見下瞼縮肌鬆脫與眼輪匝肌向上疊壓。痙攣性內翻可考慮局部肉毒桿菌毒素。甲狀腺眼病常見上瞼退縮。\n\n常見陷阱：僅憑眼瞼鬆弛就判定翻轉方向。",
     "refs": [],
     "sourceType": "考古題考點改寫（110-14），非原題",
     "sourceId": "11-k05",
@@ -4292,7 +4292,7 @@
   {
     "id": "notes-11-k15",
     "topicId": "notes-11",
-    "stem": "一位 ptosis 病人準備安排手術，術前「一定要先排除」的 ptosis 類別是下列何者？",
+    "stem": "原本準備接受上瞼下垂矯正的患者，突然出現單側下垂加劇、頭痛、眼球外下偏及同側瞳孔放大。最需緊急排除哪一類下垂？",
     "options": [
       "Myogenic ptosis",
       "Mechanical ptosis",
@@ -4300,7 +4300,7 @@
       "Aponeurotic ptosis"
     ],
     "correctIndex": 2,
-    "explanation": "考點：ptosis 手術前先排除 neurogenic 原因。\n\nNeurogenic ptosis（如 CN III palsy、Horner syndrome、myasthenia gravis）背後有神經或系統性疾病，手術不是首要處理，病程也可能隨原發病變化，因此需優先排除。（Myasthenia gravis 在 BCSC 歸 neurogenic、在 Kanski 歸 myogenic；不論分類，術前都要先排除。）Aponeurotic 與 myogenic ptosis 本身就是手術矯正的主要對象。\n\n常見陷阱：以為要排除的是較難手術的 myogenic ptosis；真正的優先項是神經性病因。",
+    "explanation": "考點：急性下垂合併眼球運動及瞳孔異常，須警覺神經性病因。\n\n這組徵象提示動眼神經麻痺，應立即評估是否有動脈瘤壓迫等危險病因，暫緩選擇性手術。一般下垂的術前評估也需釐清肌源性、機械性及腱膜性原因。",
     "refs": [],
     "sourceType": "考古題考點改寫（108-20），非原題",
     "sourceId": "11-k15",
@@ -4322,7 +4322,7 @@
       "重瞼線高度"
     ],
     "correctIndex": 0,
-    "explanation": "考點：levator function 決定 ptosis 的手術選擇。\n\nLevator function 良好時可行 levator advancement/resection 或 MMCR；levator function 不良時只能用 frontalis suspension（brow suspension）借額肌提起眼瞼。MRD1 反映下垂的嚴重度，但不決定術式。\n\n常見陷阱：以 MRD1 當作選術式的主要依據；MRD1 說明有多嚴重，levator function 才決定用哪種手術。",
+    "explanation": "考點：提上瞼肌的活動幅度是選擇術式的重要依據。\n\n提肌功能保留時，可依病因考慮提肌腱膜前移或其他提肌手術。功能很差時常考慮額肌懸吊，部分個案仍有其他選擇。術前也要綜合下垂程度、角膜保護能力及病因。\n\n常見陷阱：把反映瞼緣位置的 MRD1 當成提肌活動幅度。",
     "refs": [],
     "sourceType": "考古題考點改寫（107-01），非原題",
     "sourceId": "11-k16",
@@ -4338,13 +4338,13 @@
     "topicId": "notes-11",
     "stem": "關於 botulinum toxin 在眼整形與美容的應用，下列敘述何者「不正確」？",
     "options": [
-      "療效約維持 3–4 個月，需定期重複注射",
+      "以 BOTOX Cosmetic 治療眉間紋，效果通常可維持約 3–4 個月",
       "作用機轉是阻斷 acetylcholine 釋放，造成肌肉鬆弛性麻痺",
-      "Botulinum toxin 絕不可與 chemical peel、dermal filler 等其他美容療程合併使用",
+      "使用肉毒桿菌毒素後，絕對禁止搭配玻尿酸填充療程",
       "可用於減少 glabellar frown lines 與 crow's feet 等動態皺紋"
     ],
     "correctIndex": 2,
-    "explanation": "考點：Botox 的機轉、適應症、維持時間與合併療程。\n\nBotulinum toxin 阻斷神經肌肉接合處的 acetylcholine 釋放，使肌肉鬆弛性麻痺，可治療 blepharospasm、facial dystonia 並消除動態紋；藥效約 3–4 個月，需重複注射。與 chemical peel、dermal filler、microdermabrasion 並用是常見做法，並無禁止合併。\n\n常見陷阱：覺得美容療程互相排斥；其實合併治療常用來增強效果。",
+    "explanation": "考點：肉毒桿菌毒素的作用與合併治療。\n\n肉毒桿菌毒素抑制神經末梢釋放乙醯膽鹼，使目標肌肉暫時鬆弛。以眉間紋為例，BOTOX Cosmetic 的效果通常約維持 3–4 個月。已有與玻尿酸填充劑合併使用的研究，療程適合度及時序須由醫師個別評估。",
     "refs": [],
     "sourceType": "考古題考點改寫（107-05），非原題",
     "sourceId": "11-k17",
@@ -4360,13 +4360,13 @@
     "topicId": "notes-11",
     "stem": "關於 benign essential blepharospasm（BEB）與 hemifacial spasm（HFS）的鑑別，下列何者正確？",
     "options": [
-      "BEB 通常在睡眠中消失，而 HFS 在睡眠中仍可持續出現",
+      "BEB 在睡眠中通常明顯減輕，HFS 在睡眠中仍可能出現",
       "兩者對 botulinum toxin 都無反應，只能手術治療",
       "HFS 通常為雙側，BEB 通常為單側",
       "BEB 主要由 facial nerve 受血管壓迫造成"
     ],
     "correctIndex": 0,
-    "explanation": "考點：BEB 與 HFS 在睡眠、側別與成因上的差異。\n\nHFS 多為單側，常因血管壓迫 facial nerve 所致，睡眠中仍可持續；BEB 為雙側眼輪匝肌痙攣，睡眠中消失，嚴重時可造成 functional blindness。兩者的首選治療皆為 botulinum toxin 注射。\n\n常見陷阱：把睡眠特徵講反；BEB 睡眠時停止，HFS 則可持續。",
+    "explanation": "考點：眼瞼痙攣與半面痙攣的分布及睡眠表現。\n\n原發性眼瞼痙攣（BEB）多為雙側，睡眠時通常明顯減輕。半面痙攣（HFS）多在同側眼周及下半臉發作，與顏面神經受血管壓迫有關，睡眠中仍可能出現。兩者都可使用肉毒桿菌毒素緩解症狀。",
     "refs": [],
     "sourceType": "考古題考點改寫（111-29），非原題",
     "sourceId": "11-k18",
@@ -4468,15 +4468,15 @@
   {
     "id": "notes-12-k05",
     "topicId": "notes-12",
-    "stem": "下列哪一項臨床發現最能直接證實角膜上皮缺損（潰瘍）的存在？",
+    "stem": "裂隙燈檢查時，下列哪一項發現最能直接顯示角膜上皮缺損的位置與範圍？",
     "options": [
-      "fluorescein 染色呈陽性",
+      "螢光素染色後可見局部亮綠色缺損區",
       "瞳孔縮小 (miosis)",
       "睫狀充血 (ciliary injection)",
       "眼瞼痙攣 (blepharospasm)"
     ],
     "correctIndex": 0,
-    "explanation": "考點：確認角膜上皮缺損要靠 fluorescein 染色。\n\n睫狀充血、眼瞼痙攣、瞳孔縮小都是三叉神經角膜刺激反射造成的非特異性表現，任何角膜發炎或異物都可出現；染劑滯留於缺損處（fluorescein 陽性）才能直接證實上皮缺損。\n\n常見陷阱：睫狀充血雖常見於角膜潰瘍，但虹彩炎、急性青光眼也會出現，不具確診價值。",
+    "explanation": "考點：螢光素染色可標出角膜上皮缺損。\n\n上皮缺損處在鈷藍光下呈亮綠色。角膜擦傷也會染色，診斷角膜潰瘍還要評估基質是否有浸潤或組織缺損。\n\n常見陷阱：把所有螢光素染色陽性都當成感染性潰瘍。",
     "refs": [],
     "sourceType": "考古題考點改寫，非原題",
     "sourceId": "12-k05",
@@ -4512,7 +4512,7 @@
   {
     "id": "notes-12-k07",
     "topicId": "notes-12",
-    "stem": "要讓 fluorescein 在角膜上皮缺損處顯現螢光，裂隙燈檢查時應使用下列哪一種光源？",
+    "stem": "以裂隙燈檢查角膜上皮缺損時，下列哪一種照明最適合觀察螢光素（fluorescein）染色？",
     "options": [
       "紅外線",
       "一般漫射白光 (diffuse white light) 照明",
@@ -4520,7 +4520,7 @@
       "鈷藍光 (cobalt blue)"
     ],
     "correctIndex": 3,
-    "explanation": "考點：fluorescein 染色需搭配鈷藍光觀察。\n\nFluorescein 的激發光落在藍光範圍，因此要用鈷藍濾片才會發出綠色螢光，角膜潰瘍的缺損處就呈亮綠色。\n\n常見陷阱：一般白光下染劑只呈橘黃色、看不到螢光；無赤光濾片是用來增強血管或神經纖維層的對比，並非用來激發 fluorescein。",
+    "explanation": "考點：用鈷藍光觀察角膜螢光素染色。\n\n鈷藍光能有效激發螢光素，讓上皮缺損處呈亮綠色。一般白光下的對比較差，無赤光濾片則常用於增強血管等構造的對比。",
     "refs": [],
     "sourceType": "考古題考點改寫（109-17），非原題",
     "sourceId": "12-k07",
@@ -4580,13 +4580,13 @@
     "topicId": "notes-12",
     "stem": "下列關於腺病毒性角結膜炎的敘述，何者「錯誤」？",
     "options": [
-      "發病後病毒仍可持續排出約 10–14 天，具傳染力",
+      "可經受污染的手或眼科檢查器具傳播",
       "耳前淋巴結常腫大且有壓痛",
       "典型為大量膿性分泌物，且結膜不出現濾泡反應",
       "角膜可出現多發性上皮下浸潤"
     ],
     "correctIndex": 2,
-    "explanation": "考點：腺病毒性角結膜炎的臨床特徵。\n\n典型為水樣分泌物、結膜充血與濾泡、有壓痛的耳前淋巴結腫大；約 1–2 週後可能出現多發性角膜上皮下浸潤，造成數週至數月的畏光與視力模糊；發病後病毒仍可排出約 10–14 天，需做好接觸隔離。\n\n常見陷阱：大量膿性分泌物且沒有濾泡，較像細菌性結膜炎的表現，不是腺病毒感染。",
+    "explanation": "考點：腺病毒性角結膜炎常見水樣分泌物及濾泡反應。\n\n患者可有耳前淋巴結腫大、壓痛及角膜上皮下浸潤。病毒可經接觸傳播，應注意手部清潔及器械消毒。\n\n常見陷阱：把迅速再積聚的大量膿性分泌物當成典型腺病毒感染。此時應緊急排除淋菌等細菌感染。",
     "refs": [],
     "sourceType": "考古題考點改寫，非原題",
     "sourceId": "12-k10",
@@ -4622,15 +4622,15 @@
   {
     "id": "notes-12-k12",
     "topicId": "notes-12",
-    "stem": "新生兒淋病雙球菌 (Neisseria gonorrhoeae) 結膜炎，目前建議的全身性首選治療為何？",
+    "stem": "足月新生兒確診淋菌性結膜炎，無播散性感染、高膽紅素血症或其他用藥禁忌，也不需含鈣靜脈輸液。依美國 CDC 指引，首選哪一種全身性治療？",
     "options": [
       "口服 erythromycin 共 14 天",
       "單用 penicillin 眼藥水",
-      "靜脈或肌肉注射第三代 cephalosporin（如 ceftriaxone）",
+      "單劑靜脈或肌肉注射 ceftriaxone",
       "口服 doxycycline"
     ],
     "correctIndex": 2,
-    "explanation": "考點：新生兒淋球菌結膜炎需全身性抗生素，首選第三代 cephalosporin。\n\n淋球菌可穿透完整的角膜上皮，容易造成角膜穿孔與全身播散，需注射 ceftriaxone 等第三代 cephalosporin（單劑），並搭配眼部沖洗。Penicillin 因抗藥性已不再作為首選。\n\n常見陷阱：口服 erythromycin 是新生兒披衣菌 (Chlamydia trachomatis) 結膜炎的治療；單用局部藥物無法處理淋球菌的侵襲性。",
+    "explanation": "考點：新生兒淋菌性結膜炎須緊急給予全身性抗生素。\n\n符合題設條件時，CDC 建議單劑靜脈或肌肉注射 ceftriaxone。須同步評估播散性感染及披衣菌共感染，單用眼藥不足。\n\n常見陷阱：把單劑方案套用到播散性感染。若有早產、高膽紅素血症或需要含鈣靜脈輸液，須先核對仿單禁忌並由新生兒及感染科團隊選擇安全方案。",
     "refs": [],
     "sourceType": "考古題考點改寫，非原題",
     "sourceId": "12-k12",
@@ -4696,7 +4696,7 @@
       "淚液含有分泌型 IgA"
     ],
     "correctIndex": 1,
-    "explanation": "考點：淚膜的層次與基本生理。\n\n淚膜由外而內為脂質層（瞼板腺分泌，減少蒸發）、水液層（淚腺分泌，含 IgA、溶菌酶）、黏蛋白層（杯狀細胞與上皮分泌，使淚液附著角膜）。反射性流淚的傳入為三叉神經 (V1)，傳出為顏面神經的副交感纖維。\n\n常見陷阱：把黏蛋白層當成最外層；黏蛋白層緊貼角膜表面，最外層其實是脂質層。",
+    "explanation": "考點：淚膜與空氣接觸的最外側是脂質層。\n\n傳統教學將淚膜分成三層。現代模型常將內側描述為黏蛋白與水液混合的黏水層，外側脂質主要來自瞼板腺。淚液中含分泌型 IgA，角膜刺激引起的反射性流淚經三叉神經眼支傳入。",
     "refs": [],
     "sourceType": "考古題考點改寫，非原題",
     "sourceId": "12-k15",
@@ -4718,7 +4718,7 @@
       "角膜軟化症 (keratomalacia)"
     ],
     "correctIndex": 2,
-    "explanation": "考點：視黃醇缺乏的眼部表現與進程。\n\n視黃醇是視紫質的原料，缺乏時視桿細胞功能先受損，最早出現夜盲；接著依序為結膜乾燥、Bitot's spots、角膜乾燥與潰瘍，最嚴重為角膜軟化與穿孔。酒精性肝病、膽道疾病、腸切除等吸收不良為常見原因。\n\n常見陷阱：角膜軟化症最具破壞性，但屬晚期表現；題目問「最早」就選夜盲。\n\n原題註記：共筆答案＝全選（四項敘述皆對）；原題幹寫 except 卻四項敘述皆正確，且兩個選項內容重複（原文印刷錯誤），邏輯不自洽。本題改寫為標準教科書明確的「最早症狀＝夜盲」單選；若考場遇到原題（四項敘述皆正確），依共筆選「全部正確」那一項。",
+    "explanation": "考點：維生素 A 缺乏的早期眼部症狀是夜盲。\n\n視桿細胞的暗視功能需要維生素 A 衍生物。缺乏時可先出現暗適應困難，進一步缺乏可造成眼表乾燥、Bitot 斑，嚴重時出現角膜軟化及穿孔。\n\n原題選項有重複，本題改考症狀出現的先後。",
     "refs": [],
     "sourceType": "考古題考點改寫，原題缺圖或答案待考，改為同考點文字題，非原題",
     "sourceId": "12-k16",
@@ -4740,7 +4740,7 @@
       "Schirmer 試紙測試（未麻醉）5 分鐘濕潤長度約 5 mm 以下"
     ],
     "correctIndex": 1,
-    "explanation": "考點：水液缺乏型乾眼的客觀指標。\n\n淚液分泌不足使淚液被濃縮，滲透壓上升（約 308 mOsm/L 以上為乾眼診斷標準之一），同時淚河變低、Schirmer 值下降，並造成眼表上皮受損而出現點狀染色。\n\n常見陷阱：滲透壓「下降」方向相反；乾眼是高滲透壓疾病，看到淚液滲透壓降低就不符合。",
+    "explanation": "考點：水液缺乏時，淚液滲透壓通常傾向升高。\n\n淚河降低與 Schirmer 試紙濕潤長度減少可支持水液不足。點狀眼表染色反映上皮受損，但也見於其他類型的乾眼。\n\n常見陷阱：用單次滲透壓測量結果直接排除乾眼。應綜合病史、症狀及眼表檢查。",
     "refs": [],
     "sourceType": "考古題考點改寫，非原題",
     "sourceId": "12-k17",
@@ -4798,15 +4798,15 @@
   {
     "id": "notes-12-k20",
     "topicId": "notes-12",
-    "stem": "一名乾眼症病人沒有任何細菌感染徵象，下列哪一項「不是」常規的乾眼治療？",
+    "stem": "針對乾眼患者，下列哪一項處置最缺乏合理適應症？",
     "options": [
-      "強脈衝光 (IPL) 治療瞼板腺功能不良",
-      "沒有感染證據仍常規點用廣效抗生素眼藥水",
-      "瞼板腺按摩／擠壓",
-      "淚點栓塞 (punctal plug)"
+      "瞼板腺功能不良者經評估後接受強脈衝光（IPL）治療",
+      "單純乾眼常規點廣效抗生素預防感染",
+      "阻塞型瞼板腺功能不良患者接受適當熱敷及腺體按摩",
+      "水液缺乏型乾眼經評估後以淚點栓塞保存淚液"
     ],
     "correctIndex": 1,
-    "explanation": "考點：乾眼症的治療選項。\n\n乾眼的處置包括人工淚液、抗發炎（如 cyclosporine、短期類固醇）、淚點栓塞保留淚液，以及針對瞼板腺功能不良的熱敷、瞼板腺擠壓與 IPL。沒有感染證據時，廣效抗生素眼藥水無助於改善淚膜，還有毒性與抗藥性風險。\n\n常見陷阱：IPL、瞼板腺擠壓聽起來像美容或偏門療法，但皆屬已被接受的瞼板腺功能不良型乾眼治療；抗生素只用於合併細菌性眼瞼炎等感染時。",
+    "explanation": "考點：選擇乾眼治療須考慮病因及個別適應症。\n\n水液不足者可考慮淚點栓塞。瞼板腺功能不良者可依情況選擇熱敷、腺體按摩或強脈衝光。單純乾眼沒有常規點廣效抗生素預防感染的適應症。\n\n常見陷阱：忽略部分抗生素也有抗發炎作用，可在特定瞼緣或瞼板腺疾病中由醫師評估使用。",
     "refs": [],
     "sourceType": "考古題考點改寫（111-34），非原題",
     "sourceId": "12-k20",
@@ -4842,15 +4842,15 @@
   {
     "id": "notes-12-k22",
     "topicId": "notes-12",
-    "stem": "下列哪一項飲食調整，因具抗發炎機轉而最常被建議用於改善乾眼症？",
+    "stem": "關於中重度乾眼患者口服魚油來源的 omega-3 補充劑，哪一項最符合 DREAM 隨機試驗的結果？",
     "options": [
-      "多吃反式脂肪與加工食品",
-      "增加富含 omega-3 脂肪酸的食物（如深海魚）",
-      "增加酒精與含糖飲料的攝取",
-      "減少飲水量以避免眼部水腫"
+      "補充組的症狀改善顯著優於安慰劑組",
+      "兩組症狀改善幅度無顯著差異",
+      "補充組的淚膜破裂時間改善顯著優於安慰劑組",
+      "補充組的 Schirmer 試驗改善顯著優於安慰劑組"
     ],
     "correctIndex": 1,
-    "explanation": "考點：乾眼症的營養輔助。\n\nOmega-3 脂肪酸（深海魚油）因抗發炎、可能改善瞼板腺油脂品質而常被建議；其他曾被提及的抗發炎或抗氧化營養素包括 lutein、zeaxanthin、抗氧化維生素與鋅，皆屬輔助性質。\n\n常見陷阱：飲酒、加工食品與脫水會加重淚液蒸發與發炎；omega-3 的大型試驗證據並不一致，也不能取代人工淚液等標準治療。\n\n原題註記：共筆答案＝全選（omega-3、lutein／zeaxanthin、抗氧化維生素、鋅皆可），並自承證據力不足。改寫為單選，採用 omega-3 為最佳解；若考場遇到原題（全選型），依共筆選「全部」。",
+    "explanation": "考點：區分抗發炎機轉與隨機試驗證實的臨床效益。\n\nDREAM 試驗比較口服魚油來源的 omega-3 補充劑與橄欖油安慰劑。兩組乾眼症狀均有改善，但組間差異未達統計顯著，淚膜破裂時間和 Schirmer 試驗等也未顯示顯著優勢。\n\n常見陷阱：把補充劑的研究結果直接套用到日常飲食，或把未達顯著差異解讀成證實兩者等效。",
     "refs": [],
     "sourceType": "考古題考點改寫，非原題",
     "sourceId": "12-k22",
@@ -4872,7 +4872,7 @@
       "valsartan"
     ],
     "correctIndex": 1,
-    "explanation": "考點：具視網膜毒性的藥物。\n\nHydroxychloroquine 與 chloroquine 累積於視網膜色素上皮 (RPE)，造成光感受器受損，典型為旁中心凹的牛眼狀黃斑病變，停藥後仍可能進展。Amantadine 主要引起角膜水腫（多可逆）；amiodarone 引起渦狀角膜病變與少見的視神經病變；valsartan 無已知眼部毒性。\n\n常見陷阱：amantadine 與 amiodarone 的眼部毒性主要在角膜，容易被誤認為視網膜毒性藥物。\n\n原題註記：共筆答案＝valsartan（except 題型），且共筆自承不確定題幹；except 式題目對 amantadine（只傷角膜、多可逆）同樣成立，形成雙解。本題改寫為純概念單選（hydroxychloroquine＝不可逆視網膜毒性），與 No13-Q17 互補。",
+    "explanation": "考點：羥氯奎寧（hydroxychloroquine）可造成不可逆的視網膜病變。\n\n毒性可累及光感受器及視網膜色素上皮。明顯牛眼狀黃斑病變通常較晚才出現，重度患者停藥後仍可能進展。Amantadine 較具代表性的表現是角膜水腫，amiodarone 則常見渦狀角膜沉積。\n\n常見陷阱：把藥物引起的角膜變化與黃斑毒性混為一談。",
     "refs": [],
     "sourceType": "考古題考點改寫（110-44），原題缺圖或答案待考，改為同考點文字題，非原題",
     "sourceId": "13-k01",
@@ -4916,7 +4916,7 @@
       "口服抗組織胺能減輕眼表過敏，因此通常會讓乾眼改善"
     ],
     "correctIndex": 2,
-    "explanation": "考點：會誘發或加重乾眼的全身性藥物不只一類。\n\n抗組織胺與抗帕金森氏症藥物具抗膽鹼作用，抑制淚腺分泌；腎上腺素受體阻斷劑（如 β-blocker）同樣使淚液減少；抗腫瘤（化療）藥物可造成眼表毒性與淚液減少。三環抗憂鬱劑、利尿劑、isotretinoin 也在清單內，所以乾眼惡化時要整份用藥一起檢討。\n\n常見陷阱：只記得抗組織胺，看到其他藥物類別並列就逐一排除；這四類其實全部成立。\n\n原題註記（字母指共筆原題選項）：共筆答案＝E（原題四類藥物並列，答案為全選）。因選項不可用「以上皆是」，改為一句涵蓋四類的正確敘述，本題採用同一考點。",
+    "explanation": "考點：多類全身性藥物都可能加重乾眼。\n\n部分抗組織胺與抗帕金森病藥有抗膽鹼作用，可減少淚液分泌。某些腎上腺素受體阻斷劑及抗腫瘤藥物也可能影響淚液或眼表。判斷時須檢視個別藥物及症狀出現時序。\n\n常見陷阱：認為同一類藥物都有相同程度的抗膽鹼作用。",
     "refs": [],
     "sourceType": "考古題考點改寫（110-48），非原題",
     "sourceId": "13-k03",
@@ -4934,11 +4934,11 @@
     "options": [
       "看到 amiodarone 造成的渦狀角膜病變，就必須立即停藥，以免發生不可逆的視力喪失",
       "診斷 chloroquine 黃斑病變必須依賴螢光眼底血管攝影",
-      "開始服用 hydroxychloroquine 的第一天起，就需要每年做黃斑部篩檢",
+      "低風險者開始使用羥氯奎寧後，前 5 年每年都必須篩檢，不能延後",
       "開始使用 ethambutol 之前，應先安排基礎眼科檢查（如視力、辨色力）"
     ],
     "correctIndex": 3,
-    "explanation": "考點：高風險眼毒性藥物的監測原則。\n\nEthambutol 可造成毒性視神經病變，用藥前先建立視力、辨色力等基準值，才能偵測日後變化。Hydroxychloroquine 的視網膜病變多在累積使用約 5 年以上才出現，低風險者通常服藥滿 5 年後才開始每年篩檢；chloroquine 黃斑病變用 OCT、視野等偵測，螢光血管攝影不敏感。\n\n常見陷阱：「第一天起每年篩檢」與「一看到渦狀角膜病變就停藥」都過度；渦狀角膜病變通常不影響視力，停藥後可緩慢消退。",
+    "explanation": "考點：開始使用乙胺丁醇前應記錄視力及辨色力，作為日後比較的基準。\n\nAAO 2025 年修訂建議開始服用羥氯奎寧後儘早完成眼底、OCT 與眼底自發螢光基線檢查。用藥期間建議每年以 OCT 與眼底自發螢光篩檢，無顯著風險因子時，前 5 年可延後年度篩檢。\n\n常見陷阱：把建立基線與年度篩檢混為一談。",
     "refs": [],
     "sourceType": "考古題考點改寫（110-49），非原題",
     "sourceId": "13-k04",
@@ -4952,7 +4952,7 @@
   {
     "id": "notes-13-k05",
     "topicId": "notes-13",
-    "stem": "全身性用藥可經眼部血流進入眼內而產生副作用，下列哪一項藥物特性「不會」增加眼部副作用的風險（反而使進入眼內的游離藥量減少）？",
+    "stem": "在血漿總藥物濃度相同、其他條件相近時，哪一項因素會直接降低血漿中可供被動擴散進入眼內的游離藥物濃度？",
     "options": [
       "對黑色素的親和力高",
       "脂溶性高",
@@ -4960,7 +4960,7 @@
       "眼部發炎使血液—眼球屏障受損"
     ],
     "correctIndex": 2,
-    "explanation": "考點：影響全身用藥進入眼內的因素。\n\n只有未與血漿蛋白結合的游離藥物才能穿過血液—眼球屏障，蛋白結合率越高，進入眼內的量越少，眼部副作用風險越低。脂溶性高、黑色素親和力高（蓄積於 uvea 與 RPE）、屏障被發炎破壞，以及具光敏性，都會增加風險。\n\n常見陷阱：黑色素結合看似與排除有關，其實會讓藥物蓄積在色素組織（如 chloroquine、phenothiazine），反而增加毒性。",
+    "explanation": "考點：血漿總藥物濃度相同時，血漿蛋白結合比例愈高，游離濃度愈低。\n\n脂溶性與屏障完整性影響穿透能力，黑色素親和力則可能影響眼部組織蓄積。眼部暴露及不良反應還取決於劑量、清除與組織敏感性，無法只靠蛋白結合率預測。",
     "refs": [],
     "sourceType": "考古題考點改寫（110-50），非原題",
     "sourceId": "13-k05",
@@ -4974,7 +4974,7 @@
   {
     "id": "notes-13-k06",
     "topicId": "notes-13",
-    "stem": "下列抗癌藥物中，哪一種最常與角膜上皮病變、癒合不良有關？",
+    "stem": "下列哪一種抗癌藥物會藉由抑制 EGFR 酪胺酸激酶而影響角膜上皮修復？",
     "options": [
       "cisplatin",
       "gefitinib",
@@ -4996,7 +4996,7 @@
   {
     "id": "notes-13-k07",
     "topicId": "notes-13",
-    "stem": "一名 62 歲男性因非小細胞肺癌使用 erlotinib，近期出現雙眼疼痛、畏光與視力模糊，最可能的原因為何？",
+    "stem": "一名 62 歲男性因非小細胞肺癌使用 erlotinib，近期出現雙眼疼痛、畏光與視力模糊。角膜螢光素染色可見持續性上皮缺損，前房未見發炎細胞。下列哪一項最符合？",
     "options": [
       "葡萄膜炎",
       "角膜上皮病變且上皮癒合不良",
@@ -5004,7 +5004,7 @@
       "後囊下白內障"
     ],
     "correctIndex": 1,
-    "explanation": "考點：EGFR-TKI 治療中出現雙眼疼痛合併視力模糊，應想到角膜上皮病變。\n\n眼痛、畏光、異物感提示眼表或角膜問題；erlotinib 抑制角膜上皮的 EGFR 訊號，使上皮癒合變差，造成上皮病變。\n\n常見陷阱：視神經病變與白內障通常無痛；葡萄膜炎雖會痛，但並非 EGFR 抑制劑的典型眼部副作用。",
+    "explanation": "考點：EGFR 抑制劑可能妨礙角膜上皮癒合。\n\nErlotinib 會干擾角膜上皮修復，持續性缺損可伴疼痛、畏光及視力下降，須儘速眼科評估並排除感染。僅憑畏光與眼痛無法區別角膜炎和葡萄膜炎，裂隙燈檢查可協助定位。",
     "refs": [],
     "sourceType": "考古題考點改寫（108s），非原題",
     "sourceId": "13-k07",
@@ -5018,7 +5018,7 @@
   {
     "id": "notes-13-k08",
     "topicId": "notes-13",
-    "stem": "下列哪一種藥物「不是」已知會誘發白內障的藥物？",
+    "stem": "下列哪一種藥物與藥物性白內障的典型關聯最弱？",
     "options": [
       "chlorpromazine（phenothiazine 類）",
       "busulfan",
@@ -5026,7 +5026,7 @@
       "ethambutol"
     ],
     "correctIndex": 3,
-    "explanation": "考點：藥物性白內障的常見藥物。\n\n已知會影響水晶體的藥物包括 corticosteroid（後囊下混濁）、busulfan、phenothiazine 類（chlorpromazine、thioridazine）與 amiodarone；ethambutol 的眼毒性在視神經，並非白內障。\n\n常見陷阱：ethambutol 是最有名的眼毒性藥物，容易讓人以為它什麼眼睛副作用都有，其實它的目標是視神經。",
+    "explanation": "考點：乙胺丁醇主要需留意視神經毒性。\n\n長期全身性類固醇與後囊下白內障相關。Busulfan 與 chlorpromazine 也有水晶體混濁的報告。乙胺丁醇的典型眼部警訊則是視力、辨色力及中央視野改變。",
     "refs": [],
     "sourceType": "考古題考點改寫（108s），非原題",
     "sourceId": "13-k08",
@@ -5062,7 +5062,7 @@
   {
     "id": "notes-13-k10",
     "topicId": "notes-13",
-    "stem": "下列哪一種藥物「不」屬於已知會造成毒性視神經病變的藥物？",
+    "stem": "下列哪一種藥物與藥物相關視神經病變的典型關聯最弱？",
     "options": [
       "ethambutol",
       "amiodarone",
@@ -5070,7 +5070,7 @@
       "amoxicillin"
     ],
     "correctIndex": 3,
-    "explanation": "考點：會造成視神經病變的常見藥物。\n\n已知可引起毒性視神經病變者包括 ethambutol、isoniazid、linezolid（長期使用）、amiodarone、tamoxifen、vigabatrin、cyclosporin、tacrolimus、cisplatin／carboplatin 與 vincristine 等。Amoxicillin 沒有此類眼毒性。\n\n常見陷阱：amiodarone 與 linezolid 不是典型的「視神經毒性藥」印象，容易漏掉；這題考的是清單的廣度。",
+    "explanation": "考點：乙胺丁醇與長期使用 linezolid 都可能引起視神經病變。\n\nAmiodarone 除了常見角膜沉積，也有視神經病變的報告。相較之下，amoxicillin 並非這類毒性視神經病變的典型致病藥物。",
     "refs": [],
     "sourceType": "考古題考點改寫（108s），非原題",
     "sourceId": "13-k10",
@@ -5084,7 +5084,7 @@
   {
     "id": "notes-13-k11",
     "topicId": "notes-13",
-    "stem": "懷疑雙眼毒性視神經病變時，下列哪一項檢查最不容易發現異常？",
+    "stem": "懷疑毒性視神經病變，且兩眼受損程度相近時，下列哪一項檢查最不容易發現異常？",
     "options": [
       "中心 10 度視野檢查",
       "視力檢查",
@@ -5136,7 +5136,7 @@
       "診斷 chloroquine 黃斑病變時，螢光眼底血管攝影是最敏感且必要的檢查"
     ],
     "correctIndex": 0,
-    "explanation": "考點：amiodarone 眼部副作用的臨床意義。\n\nAmiodarone 幾乎都會造成渦狀角膜病變 (cornea verticillata)，通常無症狀、不影響視力、停藥後緩慢消退，因此不需一發現就停藥；少數病人發生視神經病變時才需重新評估用藥。\n\n常見陷阱：白內障可經手術矯正，藥物導致不可逆視力喪失的典型是慢性眼壓上升而非白內障；chloroquine 黃斑病變也不靠螢光血管攝影診斷。",
+    "explanation": "考點：使用 amiodarone 時，無症狀的渦狀角膜沉積本身通常無須停藥。\n\n角膜微沉積可在停藥後逐漸消退。若視力或周邊視野出現變化，需儘速眼科評估視神經等病變，並與處方醫師討論是否調整藥物。",
     "refs": [],
     "sourceType": "考古題考點改寫（110），非原題",
     "sourceId": "13-k13",
@@ -5180,7 +5180,7 @@
       "裂隙燈檢查是否有渦狀角膜病變"
     ],
     "correctIndex": 1,
-    "explanation": "考點：hydroxychloroquine 視網膜毒性的偵測。\n\nOCT 可直接看到光感受器層（ellipsoid zone）中斷、外層視網膜變薄，早期還可見旁中心凹的 flying-saucer 徵象，是目前主要的篩檢工具，通常搭配中心 10 度視野。\n\n常見陷阱：螢光血管攝影與辨色力對 RPE 型藥物毒性不敏感；渦狀角膜病變與視網膜病變沒有相關性，沒有它也不能排除視網膜毒性。",
+    "explanation": "考點：OCT 能顯示羥氯奎寧相關外層視網膜損傷。\n\n可見橢圓體帶異常或外層視網膜變薄。依 AAO 2025 年修訂建議，篩檢以 OCT 與廣範圍眼底自發螢光為主，必要時加做自動視野或多焦視網膜電圖。\n\n常見陷阱：固定只檢查中央 10 度，可能漏掉較周邊的病變。已有視力症狀者須完整評估其他可能病因。",
     "refs": [],
     "sourceType": "考古題考點改寫（108s），非原題",
     "sourceId": "13-k15",
@@ -5216,7 +5216,7 @@
   {
     "id": "notes-13-k17",
     "topicId": "notes-13",
-    "stem": "下列藥物中，哪一種沒有已知的視網膜毒性？",
+    "stem": "下列哪一種藥物與視網膜毒性的典型關聯最弱？",
     "options": [
       "thioridazine",
       "vigabatrin",
@@ -5224,7 +5224,7 @@
       "hydroxychloroquine"
     ],
     "correctIndex": 2,
-    "explanation": "考點：辨認有或無視網膜毒性的藥物。\n\nHydroxychloroquine（RPE 病變、牛眼黃斑病變）、thioridazine（高劑量的色素性視網膜病變）與 vigabatrin（不可逆的周邊視野縮小）皆有視網膜毒性；valsartan 是降血壓藥（ARB），沒有已知的視網膜毒性。\n\n常見陷阱：不要把「課堂沒提到」當成「沒有毒性」；用已知毒性藥物清單逐一排除，剩下的降血壓藥才是答案。\n\n原題註記：共筆原文未附答案（簡答欄少一個字母）；同題 No13-Q1 簡答欄為 valsartan，但共筆詳解同時貶抑 amantadine 與 valsartan，未給唯一解。本題改寫為不含 amantadine 的概念題，答案＝valsartan（無視網膜毒性）。",
+    "explanation": "考點：區分典型視網膜毒性的表現。\n\nHydroxychloroquine 可傷害外層視網膜，thioridazine 可引起色素性視網膜病變，vigabatrin 可造成永久性周邊視野縮小。Valsartan 並非此類典型視網膜毒性藥物。",
     "refs": [],
     "sourceType": "考古題考點改寫（111-44），原題缺圖或答案待考，改為同考點文字題，非原題",
     "sourceId": "13-k17",
@@ -5238,7 +5238,7 @@
   {
     "id": "notes-13-k18",
     "topicId": "notes-13",
-    "stem": "一名病人長期服用 chloroquine 治療自體免疫疾病，下列哪一項檢查對於篩檢藥物相關黃斑病變最不敏感？",
+    "stem": "依英國皇家眼科醫學院（RCOphth）的 chloroquine 視網膜毒性監測流程，下列哪一項不屬於例行影像檢查或發現可疑影像後的建議確認工具？",
     "options": [
       "中心 10 度自動視野 (10-2)",
       "眼底自發螢光 (FAF)",
@@ -5246,7 +5246,7 @@
       "螢光眼底血管攝影"
     ],
     "correctIndex": 3,
-    "explanation": "考點：chloroquine／hydroxychloroquine 黃斑病變的檢查選擇。\n\n建議的篩檢工具為 SD-OCT 與自動視野（10-2），輔以眼底自發螢光與 mfERG；螢光血管攝影、全視野 ERG、Amsler grid 與色覺測驗對早期病變不敏感。\n\n常見陷阱：螢光血管攝影常被當成看黃斑的萬用檢查，但這類 RPE 與光感受器毒性在 FA 上並不明顯。\n\n原題註記：共筆簡答欄缺第 6 題字母，答案由詳解推得（fluorescein angiography 對 chloroquine 黃斑病變不敏感）；本題採用同一答案，並改寫為直接比較四種檢查的敏感度。",
+    "explanation": "考點：螢光眼底血管攝影（FA）未列入這套氯奎寧毒性監測流程。\n\n建議以 SD-OCT 與眼底自發螢光（FAF）檢查，有可疑影像時依異常位置安排 10-2 或 30-2 視野。必要時再以多焦視網膜電圖確認。\n\n常見陷阱：混淆注射染劑的血管攝影和不需注射染劑的眼底自發螢光。",
     "refs": [],
     "sourceType": "考古題考點改寫（111-45），非原題",
     "sourceId": "13-k18",
@@ -5282,15 +5282,15 @@
   {
     "id": "notes-14-k02",
     "topicId": "notes-14",
-    "stem": "一位 58 歲男性，右眼突然出現眼瞼下垂、眼球突出、結膜充血紅腫、視力模糊與眼外肌麻痺。最可能的診斷為何？",
+    "stem": "一位 58 歲男性右眼突然出現眼瞼下垂、眼球突出、結膜充血水腫、視力模糊與眼外肌麻痺，眼眶聽診可聞雜音。最可能的診斷為何？",
     "options": [
       "單純動眼神經麻痺 (third nerve palsy)",
-      "頸動脈海綿竇瘻管 (carotid cavernous fistula)",
+      "頸動脈海綿竇瘻管（CCF）",
       "糖尿病視網膜病變",
       "急性隅角閉鎖型青光眼"
     ],
     "correctIndex": 1,
-    "explanation": "考點：突發的眼球突出、結膜紅腫與眼外肌麻痺，診斷為 carotid cavernous fistula (CCF)。\n\n頸動脈與海綿竇之間的異常動靜脈短路使眼靜脈壓升高，導致眼球突出、結膜血管擴張水腫（紅眼）、眼外肌麻痺與視力下降，有時可聽到眼眶雜音。\n\n常見陷阱：third nerve palsy 也有眼瞼下垂和眼球運動障礙，但沒有眼球突出與結膜充血；急性隅角閉鎖雖然紅眼，卻不會突眼與眼外肌麻痺。",
+    "explanation": "考點：突眼、充血水腫及眼外肌麻痺合併眶雜音提示頸動脈海綿竇瘻管。\n\n異常動靜脈分流會提高眼眶靜脈壓，引起血管擴張、眼球突出及複視。視力下降時須緊急評估，並以血管影像確認。\n\n常見陷阱：以單純動眼神經麻痺解釋下垂及眼球運動障礙，忽略突眼、結膜水腫與眶雜音。",
     "refs": [],
     "sourceType": "考古題考點改寫（111-48），非原題",
     "sourceId": "14-k02",
@@ -5312,7 +5312,7 @@
       "枕葉梗塞"
     ],
     "correctIndex": 2,
-    "explanation": "考點：雙顳側偏盲定位在視交叉，常見原因是腦下垂體腫瘤。\n\n兩眼鼻側視網膜（看顳側視野）的纖維在視交叉中央交叉，被腫瘤向上壓迫時，這些纖維最先受損，造成雙顳側偏盲；其他如顱咽管瘤或視交叉附近的動脈瘤也可能造成類似缺損。\n\n常見陷阱：枕葉梗塞造成的是同側偏盲；NAION 多為上方或下方的半側缺損，青光眼則是弓形暗點，皆不是雙顳側偏盲。",
+    "explanation": "考點：雙顳側偏盲提示視交叉病變。\n\n垂體腫瘤向上壓迫視交叉，可影響攜帶兩眼顳側視野訊息的交叉纖維。其他鞍區病灶也可能造成類似缺損。\n\n常見陷阱：單側枕葉病灶通常造成病灶對側的同名偏盲，兩眼缺損的是同一側視野。",
     "refs": [],
     "sourceType": "考古題考點改寫（111-49），非原題",
     "sourceId": "14-k03",
@@ -5334,7 +5334,7 @@
       "細菌性心內膜炎 (bacterial endocarditis)"
     ],
     "correctIndex": 1,
-    "explanation": "考點：Roth spot（中央呈白色的視網膜出血）的鑑別診斷很廣，但不包含青光眼。\n\n常見原因包括細菌性心內膜炎、貧血或血小板低下、膠原血管疾病、白血病與多發性骨髓瘤、高血壓與糖尿病視網膜病變、子癇前症、HIV、缺氧、嬰兒搖晃症候群與放射線傷害。青光眼是視神經病變，不會產生這種視網膜出血。\n\n常見陷阱：糖尿病視網膜病變與白血病看似與白心出血不相干，其實都在鑑別診斷清單中，不要因此誤選它們。",
+    "explanation": "考點：Roth spot 是中央呈白色的視網膜出血，病因並不單一。\n\n細菌性心內膜炎、白血病及糖尿病視網膜病變都可能出現這項徵象。原發性開放隅角青光眼可見視神經盤出血，典型形態與 Roth spot 不同。",
     "refs": [],
     "sourceType": "考古題考點改寫（111-50），非原題",
     "sourceId": "14-k04",
