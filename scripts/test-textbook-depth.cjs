@@ -62,6 +62,19 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
  await test('a volume/question deep link opens the correct source concept and all four option rationales',async()=>{
   const q=fixture.questions[0],b=moduleBoot(new Map(),'#textbook-bcsc-s07-'+q.id.slice('bcsc-s07-'.length));await b.mount();assert(b.root.innerHTML.includes(q.stem));await b.action('answer',q.id+'|'+q.correctIndex);await b.action('reveal',q.id);assert(b.root.innerHTML.includes('答對了'));for(const o of q.options)assert(b.root.innerHTML.includes(o.rationale));
  });
+ await test('book editorial difficulty appears only after confirming an answer and clears on retry',async()=>{
+  const q=fixture.questions[0],b=moduleBoot(new Map(),'#textbook-'+q.id);
+  const note='<p>編輯難度：測試</p>';
+  b.window.OphTextbookBridge.difficultyNote=id=>{assert.equal(id,q.id);return note;};
+  await b.mount();
+  assert(!b.root.innerHTML.includes(note));
+  await b.action('answer',q.id+'|'+q.correctIndex);
+  assert(!b.root.innerHTML.includes(note));
+  await b.action('reveal',q.id);
+  assert(b.root.innerHTML.includes(note));
+  await b.action('retry',q.id);
+  assert(!b.root.innerHTML.includes(note));
+ });
  await test('deterministic display shuffling preserves source indices, judging, rationales and reload state',async()=>{
   const q=fixture.questions[0],store=new Map(),hash='#textbook-bcsc-s07-'+q.id.slice('bcsc-s07-'.length),b=moduleBoot(store,hash);await b.mount();const order=Array.from(b.api.__test.optionOrder(q));assert.deepEqual([...order].sort(),[0,1,2,3]);const positions=new Set(Array.from({length:30},(_,i)=>b.api.__test.optionOrder({id:'bcsc-s07-rq'+String(i+1).padStart(3,'0')}).indexOf(0)));assert(positions.size>=3,'correct options must not all appear in one display position');await b.action('answer',q.id+'|'+q.correctIndex);await b.action('reveal',q.id);assert.equal(store.get('question:'+q.id).choice,q.correctIndex);const c=moduleBoot(store,hash);await c.mount();assert.deepEqual(Array.from(c.api.__test.optionOrder(q)),order);assert(c.root.innerHTML.includes('答對了'));const wrong=(q.correctIndex+1)%4;await c.action('retry',q.id);await c.action('answer',q.id+'|'+wrong);await c.action('reveal',q.id);assert(c.root.innerHTML.includes('先找出改變答案的線索'));assert.equal(store.get('question:'+q.id).choice,wrong);
  });

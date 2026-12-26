@@ -302,6 +302,25 @@ async function test(name, run) {
     app.handlers.get('submit')({preventDefault() { throw Error('other forms must submit normally'); }, target: {matches: () => false}});
   });
 
+  await test('BCSC editorial ratings cover every volume and chapter question without admitting Hard or extra cases', () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, 'content/textbook-manifest.json'), 'utf8'));
+    const ratings = JSON.parse(fs.readFileSync(path.join(root, 'content/bcsc-difficulty.json'), 'utf8'));
+    const ids = manifest.books.flatMap(b => b.sourceQuestions.map(q => q.sourceQuestionKey));
+    assert.equal(ids.length, 540);
+    assert.deepEqual(Object.keys(ratings).sort(), ids.sort());
+    const {difficultyNote} = boot().window.OphTextbookBridge;
+    const levels = {basic: '基礎', moderate: '中等', advanced: '進階'};
+    for (const id of ids) {
+      const label = levels[ratings[id]];
+      assert(label, id);
+      assert(difficultyNote(id).includes('編輯難度：' + label + '（未經作答資料校正）'), id);
+    }
+    for (const file of ['advanced-practice', 'additional-practice']) {
+      const data = JSON.parse(fs.readFileSync(path.join(root, 'content/textbook-depth', file + '.json'), 'utf8'));
+      for (const q of data.questions) assert.equal(difficultyNote(q.id), '');
+    }
+  });
+
   await test('筆試練習 integrates BCSC S01–S13, Hard clinical reasoning, and Extra cases while keeping core mode intact', async () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'content/textbook-manifest.json'), 'utf8'));
     const bcsc01 = JSON.parse(fs.readFileSync(path.join(root, 'content/textbook-depth/bcsc-s01.json'), 'utf8'));
@@ -343,6 +362,7 @@ async function test(name, run) {
     assert(main.includes('id="quiz-adv-volume"') && main.includes('id="quiz-adv-status"') && main.includes('id="qShuffle"') && main.includes('id="qResetShown"'));
     const q1 = bcsc01.questions[0];
     assert(main.includes(`data-question-id="${q1.id}"`));
+    assert(!main.includes('編輯難度：'), 'do not show ratings on unanswered BCSC cards');
 
     // Fix 7: Deterministic option permutation ensures BCSC questions do not all display correct option at letter A
     const firstCardOptions = [...main.split('</article>')[0].matchAll(/data-option-src="(\d)" data-option-pos="(\d)"/g)];
@@ -374,6 +394,8 @@ async function test(name, run) {
 
     // Round 2 Fix 1: Option buttons are disabled when revealed, and attempting to change answer or answer after reveal is rejected until retry
     const q1CardHtml = main.split('</article>')[0];
+    assert(q1CardHtml.includes(app.window.OphTextbookBridge.difficultyNote(q1.id)));
+    assert(!q1CardHtml.includes('Hard 多步臨床推理'));
     assert(/data-action="quiz-adv-answer"[^>]*disabled/.test(q1CardHtml), 'revealed question options must be disabled');
     const wrongIdx = (q1.correctIndex + 1) % 4;
     app.action('quiz-adv-answer', `${q1.id}|${wrongIdx}`);
@@ -385,6 +407,7 @@ async function test(name, run) {
 
     // Also verify clicking 直接看解析 (quiz-adv-reveal) disables options and rejects subsequent answer until 重做本題 (quiz-adv-retry)
     app.action('quiz-adv-reveal', q1.id);
+    assert(!app.main().includes('編輯難度：'), 'opening explanations alone is not an answer');
     app.action('quiz-adv-answer', `${q1.id}|${q1.correctIndex}`);
     assert.equal(app.qa.entries['textbook:question:' + q1.id], undefined, 'answering after quiz-adv-reveal is rejected before retry');
     app.action('quiz-adv-retry', q1.id);
@@ -432,6 +455,7 @@ async function test(name, run) {
     assert.equal(app.qa.entries['textbook:extra-question:' + hq.id]?.choice, hq.correctIndex);
     assert.equal(app.qa.entries['study:srs:extra:' + hq.id]?.attempt?.correct, true, 'OphStudy commits Hard attempt to study:srs:extra:<id>');
     assert(main.includes('data-quiz-adv-reasoning') && main.includes('關鍵鑑別點'));
+    assert(!main.includes('編輯難度：'), 'a Hard question is not a BCSC concept question');
 
     // Issue #185: Revealed extra-20261022-q013 (Type A) in #quiz Hard mode does not render a duplicate .reason-step repeating reasoningSteps
     const hq13 = hardPack.questions.find(x => x.id === 'extra-20261022-q013');
@@ -508,6 +532,18 @@ async function test(name, run) {
     const nm = boot({search: '?s=nm'});
     nm.action('tab', 'quiz');
     assert(!nm.main().includes('data-quiz-bank-switcher'));
+
+    // A BCSC concept stays in its own pool when practiced in the mixed bank.
+    app.action('quiz-bank', 'all-advanced');
+    await settle();
+    app.action('quiz-adv-retry', q1.id);
+    const mixedCard = () => app.main().split('data-question-id="' + q1.id + '"')[1].split('</article>')[0];
+    assert(!mixedCard().includes('編輯難度：'));
+    app.action('quiz-adv-answer', q1.id + '|' + wrongIdx);
+    assert(mixedCard().includes(app.window.OphTextbookBridge.difficultyNote(q1.id)));
+    assert(!mixedCard().includes('Hard 多步臨床推理'));
+    assert.equal(app.qa.entries['textbook:question:' + q1.id].choice, wrongIdx);
+    assert.equal(app.qa.entries['textbook:extra-question:' + q1.id], undefined);
   });
 
   await test('core and specialty #quiz support due/srs-weak modes, non-oph #study hides oph-only banks, and #today renders synchronous per-bank due counts', async () => {
