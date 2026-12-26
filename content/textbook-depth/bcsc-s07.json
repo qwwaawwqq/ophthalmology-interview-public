@@ -12537,31 +12537,31 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名女嬰呈現雙側對稱性重度上瞼下垂（提上瞼肌功能僅 2 mm）、水平與垂直瞼裂顯著狹小、由下瞼向上內方延伸的倒向內眥贅皮（epicanthus inversus）以及內眥間距增寬（telecanthus），家族三代中多位男女成員皆有相同眼部表徵。針對此症候群進行遺傳與跨科諮詢時，最典型的遺傳模式為何？",
+      "stem": "一名有典型小瞼裂症候群（BPES）的女孩與母親帶有相同的 FOXL2 雜合致病變異。母親自然受孕且月經規則。對女孩的遺傳與跨科諮詢，哪一項最適當？",
       "options": [
         {
-          "text": "粒線體遺傳",
-          "rationale": "母系粒線體 DNA 缺失或突變典型引發慢性進行性外眼肌麻痺（CPEO）或 Kearns-Sayre 症候群（青春期前發病伴視網膜色素病變與心臟傳導阻滯），並非先天瞼裂狹小畸形。",
-          "whenTrue": "青少年或成人出現雙側緩慢進展之對稱性上瞼下垂與全方向眼球轉動受限卻無複視，肌肉切片見破碎紅纖維（ragged-red fibers）時。"
+          "text": "母親能自然受孕，女兒可排除相關卵巢異常",
+          "rationale": "同一家族的眼瞼表現相近，卵巢功能卻可能不同。",
+          "whenTrue": "母親的生育史有助家族評估，不能用來排除女兒日後發病。"
         },
         {
-          "text": "體染色體顯性",
-          "rationale": "瞼裂狹小—上瞼下垂—倒向內眥贅皮症候群（BPES）由第 3 號染色體長臂（3q23）FOXL2 轉錄因子基因異型合子突變所致，典型遵循體染色體顯性遺傳（亦可為新發突變）。",
-          "whenTrue": "臨床具備 BPES 四聯徵且家族連續世代垂直傳遞，同時須為女性患童安排婦產內分泌評估以區分是否合併早發性卵巢衰竭（第一型 BPES）時。"
+          "text": "仍須留意原發性卵巢功能不全",
+          "rationale": "女性 BPES 的卵巢表現有年齡差異且外顯率不完全。",
+          "whenTrue": "應依年齡評估青春期、月經與生殖內分泌狀況，必要時轉介。"
         },
         {
-          "text": "體染色體隱性",
-          "rationale": "體染色體隱性遺傳常見於父母外觀正常卻生下患病子女（尤其近親通婚），如隱眼畸形 Fraser 症候群或部分先天代謝眼病，不符合本例連續多代顯現的家族譜系。",
-          "whenTrue": "雙親完全正常之新生兒出現完全隱眼畸形合併併指與腎臟生殖道發育不全（Fraser 症候群，FRAS1／FREM2 隱性突變）時。"
+          "text": "眼瞼下垂越嚴重，便越能確定卵巢功能不全",
+          "rationale": "眼瞼嚴重程度不能單獨預測個人的卵巢功能。",
+          "whenTrue": "瞼裂與提瞼肌功能有助評估視軸遮蔽及眼瞼治療需求。"
         },
         {
-          "text": "X聯鎖",
-          "rationale": "X 染色體聯鎖遺傳具男性發病為主、無父傳子現象之特徵（如先天眼震或部分先天白內障），而典型 BPES 男女發病率相當且可由父親直接傳給兒子。",
-          "whenTrue": "家系圖顯示無父傳子現象、女性帶因者症狀輕微而男性後代重度表現之性聯遺傳眼疾時。"
+          "text": "由母親傳給女兒即可判定粒線體遺傳",
+          "rationale": "FOXL2 相關 BPES 通常為體染色體顯性，母女都受影響與此相容。",
+          "whenTrue": "粒線體 DNA 病變可呈母系傳遞，但須結合疾病與分子證據。"
         }
       ],
       "correctIndex": 1,
-      "explanation": "瞼裂狹小症候群（Blepharophimosis-ptosis-epicanthus inversus syndrome, BPES）是小兒眼整形極具代表性的單基因發育症候群，核心四聯徵為：(1) 瞼裂狹小（成人正常水平瞼裂約 28–30 mm，BPES 顯著縮短至約 20–22 mm）、(2) 雙側重度肌源性上瞼下垂伴極差提上瞼肌功能（病童常仰頭抬下巴並挑眉代償）、(3) 倒向內眥贅皮（皮膚皺褶自下瞼向上內方包覆內眥）、(4) 原發性內眥距增寬（telecanthus，內眥間距拉寬但瞳孔間距正常），此外常伴隨下瞼外側外翻與鼻樑扁平。遺傳學上，BPES 由 3q23 上的 FOXL2 基因突變引起，採體染色體顯性遺傳；臨床分兩型：第一型（Type I）除眼瞼四聯徵外，女性患者合併早發性卵巢功能不全（POI）導致不孕，第二型（Type II）則僅有眼瞼表現。手術通常分階段或同期行內眥成形（如 Y-to-V 合併內眥腱縮短）與額肌懸吊術。",
+      "explanation": "FOXL2 相關 BPES 的家族傳遞常符合體染色體顯性。即使帶有相同變異，女性親屬仍可能有不同的卵巢功能表現，不能僅以母親的生育史預測女兒。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -12645,31 +12645,31 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名 70 歲長期戶外工作者於右下眼瞼緣長出一顆無痛性隆起病灶，裂隙燈見其邊緣呈半透明珍珠樣滾邊隆起（pearly rolled borders），表面蜿蜒數條細小擴張微血管，中央伴隨反覆結痂的小凹陷潰瘍。若施行切開病理切片，最可能對應基底細胞癌（BCC）的哪一種最常見組織亞型？",
+      "stem": "下眼瞼基底細胞癌的臨床外觀像一塊邊界不清的硬白色疤痕。組織切片見纖細的基底樣細胞索散布於緻密膠原基質間，向外延伸超過肉眼所見範圍。最符合哪一種生長型態？",
       "options": [
         {
-          "text": "硬斑型",
-          "rationale": "硬斑型／硬化型（morpheaform／sclerosing）BCC 外觀多呈邊界模糊、平坦微凹的淡黃白象牙色硬化斑塊，酷似局部疤痕或慢性眼瞼炎，病理呈細長癌細胞索鑽入緻密膠原基質，復發率最高但非最常見型。",
-          "whenTrue": "眼瞼出現邊界極不清之扁平硬化斑塊伴局部睫毛脫落，臨床觸診範圍遠小於 Mohs 顯微手術實際切除範圍時。"
+          "text": "結節型（nodular）",
+          "rationale": "結節型雖常見，較典型的是邊界清楚的腫瘤巢，與本例細索散布的型態不符。",
+          "whenTrue": "珍珠樣隆起結節伴表面血管擴張及較大基底樣細胞巢時較支持。"
         },
         {
-          "text": "多中心／表淺型",
-          "rationale": "表淺多中心型（superficial／multicentric）BCC 多表現為表皮紅斑鱗屑樣扁平斑塊，較常見於軀幹而少見於眼瞼緣典型珍珠滾邊潰瘍。",
-          "whenTrue": "病灶呈平坦紅斑脫屑外觀模仿濕疹或慢性瞼緣炎，病理見多處表皮基底層向真皮淺層呈芽狀懸垂增生時。"
+          "text": "表淺型（superficial）",
+          "rationale": "表淺型主要沿表皮下緣分布，不能充分解釋深部硬化基質中的細長細胞索。",
+          "whenTrue": "薄紅斑塊伴多處與表皮相連的淺層腫瘤芽時可考慮。"
         },
         {
-          "text": "基底鱗狀型",
-          "rationale": "基底鱗狀細胞癌（basosquamous carcinoma）兼具基底細胞癌與鱗狀細胞癌雙重分化特徵，侵襲性與遠端轉移風險顯著高於一般 BCC，屬於少見高風險變異型。",
-          "whenTrue": "病灶生長迅速且病理切片同時見到柵欄狀基底樣細胞團與角化鱗狀細胞癌浸潤成分，需拉高轉移監測等級時。"
+          "text": "微結節型（micronodular）",
+          "rationale": "微結節型也可隱匿擴展，但特徵是多個小而較圓的腫瘤巢。",
+          "whenTrue": "多發小圓巢深入真皮且缺乏明顯硬化性細索時較支持。"
         },
         {
-          "text": "結節型",
-          "rationale": "結節型（nodular，含結節潰瘍型）是最常見的眼瞼基底細胞癌亞型，典型表現即為珍珠光澤堅實結節、表面微血管擴張，隨體積增大中央缺血壞死形成火山口樣『侵蝕性潰瘍（rodent ulcer）』。",
-          "whenTrue": "下瞼或內眥出現典型珍珠滾邊、表面微血管擴張伴中央小潰瘍，病理見基底樣細胞巢伴周邊細胞核柵欄狀排列（peripheral palisading）與裂隙收縮假影時。"
+          "text": "硬斑型（morpheaform）",
+          "rationale": "疤痕狀外觀及緻密纖維組織間的細索狀浸潤符合硬斑型。",
+          "whenTrue": "臨床邊界不清且組織顯示硬化性浸潤時應警覺隱性延伸。"
         }
       ],
       "correctIndex": 3,
-      "explanation": "基底細胞癌（BCC）高居眼瞼惡性腫瘤第一位（占 85%–90%），好發部位依序記為『下、內、上、外』（下眼瞼最常見＞內眥＞上眼瞼＞外眥；其中內眥病灶最易深部侵犯淚道與篩竇眼眶！）。在所有組織亞型中，『結節型（nodular BCC）』最為常見，外觀具極高辨識度：半透明珍珠白隆起結節、表面樹枝狀擴張微血管，中央潰爛時稱為啃蝕性潰瘍（rodent ulcer），切片下可見深染基底樣腫瘤團塊周邊細胞呈整齊柵欄狀排列（palisading），且腫瘤團與周圍黏液基質間因標本脫水形成特徵性人工裂隙（retraction artifact）。相對地，硬斑型（morpheaform）雖較少見，但因呈指狀潛行浸潤且邊界隱匿，手術切緣陽性率最高。所有眼瞼 BCC 治療黃金標準皆為保留最大健康眼瞼組織並百分之百確認邊緣乾淨的『Mohs 顯微描記手術』或冷凍切片監控切除後重建（無法手術之局部晚期或眶侵犯者則可用 Hedgehog 路徑抑制劑 Vismodegib／Sonidegib）。",
+      "explanation": "這題要用生長方式分型。結節型最常見，但硬斑型常呈界線模糊的疤痕樣病灶，腫瘤細索可延伸到肉眼邊緣以外。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -14016,7 +14016,7 @@
     "authorSha256": "18f08e79e493a4a139842ec967a078f070c9e4dc74c51385a179b1128ce74515",
     "reviewedAt": "2026-11-01",
     "scope": "Independent source/clinical/numeric review of all 15 chapters (with studyGuides), 62 deepened units (with memoryAids, page-linked imageClues, and calculationChecks), and 30 question explanations against BCSC 2024–2025 BCSC-S07.",
-    "reviewerNotes": "2026-12-26　#226 由 AI 逐題盲答後核對本冊 30 題與 BCSC 2024–2025 原書，修訂 8 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。",
+    "reviewerNotes": "2026-12-26　#226 由 AI 逐題盲答後核對本冊 30 題與 BCSC 2024–2025 原書，修訂 8 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。 2026-12-27　#232 跨題庫比對修訂 2 題（bcsc-s07-rq015、bcsc-s07-rq017）。修訂題另經 AI 盲答與獨立 AI 醫學複核，保留原章節審查紀錄。",
     "unitContentHashes": {
       "bcsc-s07-ch001-u01": "a8a0535b22555d6bac74bc0374447e097feb502c0eb1e4d55d3ac1ff03a9116b",
       "bcsc-s07-ch001-u02": "5a4752c2c57e37fba7e5b990982f15e430bfea4bc6beedc48b44546da3010d7f",
@@ -14096,9 +14096,9 @@
       "bcsc-s07-rq012": "24e93be79baccd8fc2732f58eb5ce23af9e266af62964bfcf8dda78486d0f2a4",
       "bcsc-s07-rq013": "f2758688b57b958eb7455decca5a29af338b2c7ac58cd484ad1b710207bb3fc6",
       "bcsc-s07-rq014": "036b2dbd7e767f76ebe0ea5fe7728c38512922c65db6a3f5a6aecdc3abbff655",
-      "bcsc-s07-rq015": "e555b41a74245d66980ab244073c6a29f8b068105005e321119122db54004470",
+      "bcsc-s07-rq015": "9c6b05b0bba01604817250d49a49983f3f54463f83a909ecbe1c0e94ee956a74",
       "bcsc-s07-rq016": "6363cf5c1f7292fea62dd4b5014849a7c010a4d24b4cad091263f1f2c586cddc",
-      "bcsc-s07-rq017": "0a9d45bdbe0608db923adc1aafafaeef758c4d6b21ca9eabe295a9363d224871",
+      "bcsc-s07-rq017": "05d518e9007a127e025f4659f9f937c05c118e4f19a41fb78540b6ec21d15453",
       "bcsc-s07-rq018": "2b4b75ce3416f7df2e86b637a35aa2e4597ec9f85745b347deaabb888d068f0e",
       "bcsc-s07-rq019": "dbb50529c8a2d6734f0107dff07a956df773ccfd90da3f1fac4b06e38268afba",
       "bcsc-s07-rq020": "6b2bd2c19800b464befdede69ce85aba7544f98a5b917d4d0f29b5045aca22af",

@@ -1681,32 +1681,32 @@
       "unitIds": [
         "bcsc-s06-ch017-u02"
       ],
-      "stem": "住院抗菌治療的鼻竇炎合內側subperiosteal abscess兒童，原視力保留，今天出現RAPD與視力下降。哪個方向最適當？",
+      "stem": "5 歲兒童因急性篩竇炎合併小型內側眼眶骨膜下膿瘍住院。無慢性鼻竇炎、牙源感染、額竇或顱內侵犯，膿瘍內未見氣體。視力、瞳孔、眼壓及眼球運動正常，無突眼。靜脈抗菌治療 12 小時後已改善，可由眼科及耳鼻喉科密切複查。若採非手術試療，哪個安排最合適？",
       "options": [
         {
-          "text": "優先以非感染性orbital inflammation試激素",
-          "rationale": "本例已有明確急性鼻竇炎與骨膜下細菌膿瘍，在未充分控制與引流感染源前冒用全身類固醇當主要治療，會壓抑宿主免疫並掩蓋惡化至海綿竇血栓或腦膿瘍的警訊。",
-          "whenTrue": "臨床與影像已徹底排除感染與惡性腫瘤、確診為特發性非感染性眼眶發炎（IOI）而需啟動全身類固醇消炎時。"
+          "text": "症狀開始好轉後立即返家，改用口服藥並於一週後複查",
+          "rationale": "合併眶內膿瘍仍有迅速惡化的可能，早期改善不足以支持立即返家。",
+          "whenTrue": "無眼眶受累的輕型眶隔前感染，符合門診條件並有可靠早期追蹤時，可評估口服治療。"
         },
         {
-          "text": "緊急重評並聯合眼眶外科、ENT安排引流減壓",
-          "rationale": "新發 RAPD 與視力下降宣告壓迫或缺血性視神經病變已經發生，低風險觀察門檻立即失效，必須緊急重評影像並會診耳鼻喉科行外科膿瘍與鼻竇引流減壓。",
-          "whenTrue": "住院靜脈抗生素治療中的兒童骨膜下膿瘍新出現 RAPD、視力惡化、色覺減退或治療 24 至 48 小時發燒凸眼仍持續惡化時。"
+          "text": "住院續用靜脈抗菌藥，反覆評估視功能及引流需求",
+          "rationale": "目前可在嚴密監護下延續初始抗菌試療，並依病程調整。",
+          "whenTrue": "若視功能可靠且保留、膿瘍小而位於內側、症狀改善並可緊急升級時。"
         },
         {
-          "text": "維持原IV抗菌觀察計畫至例行影像時間",
-          "rationale": "單純靜脈抗生素觀察僅限視力與瞳孔完全正常且臨床持續好轉的低風險小型內側 SPA；當視神經已發出求救訊號時繼續等例行排程將導致永久失明。",
-          "whenTrue": "年齡小於 9 歲、單純內側小型篩竇來源骨膜下膿瘍，且視力、瞳孔反應與色覺全程正常並逐日退燒消腫時。"
+          "text": "只追蹤體溫與抽血發炎指數，等療程結束再複查瞳孔及視力",
+          "rationale": "全身指標無法代替直接監看視功能。",
+          "whenTrue": "體溫及抽血可作感染趨勢的輔助指標，須配合眼科檢查。"
         },
         {
-          "text": "按preseptal感染作病情分層",
-          "rationale": "隔前蜂窩性組織炎（preseptal cellulitis）嚴格局限於眼眶隔膜前方的眼瞼軟組織，絕不會出現骨膜下膿瘍、眼球突出、眼動受限或 RAPD 視力下降。",
-          "whenTrue": "感染僅限眼瞼紅腫熱痛而無凸眼、無眼外肌轉動疼痛受限且視力與瞳孔完全正常之單純隔前感染時。"
+          "text": "停用系統性抗菌藥，改用局部抗菌眼藥並每日查角膜",
+          "rationale": "局部點藥無法充分治療眼眶深部感染。",
+          "whenTrue": "局限於眼表的適當細菌感染可考慮局部治療。"
         }
       ],
       "correctIndex": 1,
-      "explanation": "兒童急性篩竇炎極易穿透薄如紙張的篩骨紙板（lamina papyracea），在眼眶內側骨膜與篩骨壁之間形成骨膜下膿瘍（subperiosteal abscess, SPA）。依 Garcia–Harris 兒童眼眶膿瘍分層準則與 BCSC 規範，小於 9 歲、單純篩竇來源、局限內側小型膿瘍且視神經功能與眼球運動尚穩定之低風險患兒，原可在嚴密住院監視下試行廣效靜脈抗生素保守治療；然而「視神經功能受損（新出現 RAPD、最佳視力下降或辨色力減退）」屬於絕對緊急手術紅旗警訊！病態生理上，眼眶為前方由眶隔封閉的剛性骨性錐體，膿瘍擴大與組織水腫會使眶內壓驟升並直接壓迫或誘發缺血性視神經病變。一旦住院觀察中浮現 RAPD 與視力滑落，代表保守觀察條件已經破局，須持續靜脈抗生素並立即聯合眼眶外科與耳鼻喉科緊急引流減壓。依病灶與現有影像決定入路及是否補做影像，勿因等候影像延誤救治。",
-      "testConcept": "小兒orbital感染的視神經威脅凌駕低風險觀察條件",
+      "explanation": "部分年幼、視功能完好且膿瘍小而位於內側的個案可先在住院密切監測下接受靜脈抗菌治療。必須連續評估視力、瞳孔、眼球運動與其他眶壓警訊。視功能惡化、感染進展或未如期改善時，應立即重評引流與減壓。",
+      "testConcept": "兒童內側眼眶骨膜下膿瘍非手術試療的監測條件",
       "difficulty": "moderate",
       "questionType": "next-step",
       "sourceRefs": [
@@ -1803,32 +1803,32 @@
       "unitIds": [
         "bcsc-s06-ch021-u02"
       ],
-      "stem": "嬰兒青光眼正在安排角隅手術，需短期降壓橋接。討論藥物時，哪一類最須因幼兒中樞抑制風險而避免？",
+      "stem": "兒童青光眼門診正在檢討用藥安全。家長以為孩子剛滿 3 歲，點用 brimonidine 0.2% 就不再有中樞抑制風險。依美國仿單的兒科研究，哪一組症狀最應提醒家長留意？",
       "options": [
         {
-          "text": "局部β-blocker眼藥水",
-          "rationale": "局部 β 阻斷劑（如 0.25% timolol）雖須謹慎篩檢支氣管痙攣、喘鳴與心搏過緩並搭配淚囊壓迫，但在無心肺禁忌之嬰兒仍可作為短期橋接，並非中樞呼吸暫停與昏迷的頭號禁忌藥。",
-          "whenTrue": "嬰幼兒無氣喘、細支氣管炎或先天心律傳導異常，以最低有效濃度局部點藥作為隅角手術前短期降壓橋接時。"
+          "text": "急性近視位移伴雙側前房變淺",
+          "rationale": "這種眼前節變化可見於 topiramate 相關的續發性隅角閉鎖，並非本題詢問的中樞神經系統反應。",
+          "whenTrue": "近期使用 topiramate 後突然雙眼近視加深、眼痛或視霧時，需立即排查相關眼部急症。"
         },
         {
-          "text": "局部碳酸酐酶抑制劑（CAI）滴眼液",
-          "rationale": "局部碳酸酐酶抑制劑（dorzolamide／brinzolamide）全身吸收副作用相對最輕微，是嬰兒青光眼術前降壓與減輕角膜水腫最安全的首選局部藥物之一，不會引發中樞神經深度抑制。",
-          "whenTrue": "嬰幼兒先天性或次發性青光眼等待手術期間，需安全有效的局部房水生成抑制劑且腎功能正常時。"
+          "text": "代謝性酸中毒及血鉀濃度降低",
+          "rationale": "這是全身性碳酸酐酶抑制劑需要留意的代謝及電解質反應，不是 brimonidine 仿單所列幼兒常見的中樞抑制表現。",
+          "whenTrue": "使用全身性 acetazolamide 時，尤其有腎功能或電解質問題者，應由醫療團隊評估酸鹼與電解質風險。"
         },
         {
-          "text": "口服全身性碳酸酐酶抑制劑（CAI）",
-          "rationale": "口服 acetazolamide 按體重給藥在兒童橋接期相當常用，其主要副作用為代謝性酸中毒、食慾不振、低血鉀與體重停滯，而非直接穿透血腦障壁引起 α2 中樞呼吸抑制。",
-          "whenTrue": "嚴重急性高眼壓伴角膜水腫需短期強力全身降壓橋接，且已評估腎功能、電解質酸鹼平衡與餵食狀況時。"
+          "text": "氣喘發作伴呼氣性喘鳴",
+          "rationale": "喘鳴提示支氣管痙攣，須緊急判斷呼吸狀況。這項風險尤其需要在評估非選擇性 β 阻斷劑時考慮。",
+          "whenTrue": "有氣喘病史者應避免使用非選擇性 β 阻斷劑 timolol 點眼，因為局部給藥仍可有全身作用。"
         },
         {
-          "text": "Brimonidine",
-          "rationale": "Brimonidine 具高親脂性，經鼻淚黏膜吸收後極易穿越嬰兒未成熟血腦障壁，誘發致命性嗜睡、昏迷、呼吸暫停與低血壓，在兩歲以下嬰幼兒屬絕對用藥禁忌。",
-          "whenTrue": "年齡較大之青少年或成人青光眼患者無中樞神經抑制風險且未併用單胺氧化酶抑制劑，需 α2 雙重機轉降壓時（本例嬰兒嚴禁使用）。"
+          "text": "嗜睡及警覺性下降",
+          "rationale": "Brimonidine 是 α₂ 受體致效劑，眼部給藥仍可能影響中樞。美國仿單列出幼兒使用後嗜睡及警覺性下降。",
+          "whenTrue": "年滿 2 歲的幼童仍可能出現明顯嗜睡。若難以喚醒或呼吸異常，需立即接受急救評估。"
         }
       ],
       "correctIndex": 3,
-      "explanation": "原發性先天性青光眼（PCG）源於小梁網與前房隅角神經嵴發育異常（trabeculodysgenesis），根本治療為隅角切開術（goniotomy）或小梁切開術（trabeculotomy）；術前等待期常需短期降眼壓藥物橋接以減輕角膜水腫並保護視神經。然而嬰幼兒血量小、體表面積與體重比高、肝腎代謝尚未成熟，且血腦障壁（blood–brain barrier）通透性遠高於成人，點眼液經鼻淚管黏膜直接進入體循環（跳過肝臟首渡效應）後極易產生嚴重全身毒性。其中選擇性 α2 腎上腺素受體致效劑 brimonidine 具高度親脂性，可輕易穿透嬰幼兒未成熟的血腦障壁作用於腦幹中樞受體，引發嗜睡、嚴重呼吸抑制、呼吸暫停（apnea）、心搏過緩、低血壓、低體溫甚至昏迷危及生命！依 BCSC 小兒用藥絕對禁忌，2 歲以下嬰幼兒嚴格禁用 brimonidine（6 歲以下或體重小於 20 公斤幼兒亦極不建議），術前橋接應改選局部碳酸酐酶抑制劑（如 dorzolamide）或低濃度局部 β 阻斷劑並嚴密監測。",
-      "testConcept": "幼兒降眼壓藥的CNS風險辨識",
+      "explanation": "美國仿單將未滿 2 歲列為 brimonidine 點眼液的年齡禁忌。超過這個年齡仍有風險，兒科研究在 2 至 6 歲兒童中特別常見嗜睡及警覺性下降。年齡界線不能當成安全保證，是否使用須由兒童青光眼專科評估。若出現難以喚醒或呼吸異常，應立即尋求急救。",
+      "testConcept": "分辨 brimonidine 的年齡禁忌與幼童仍有的中樞副作用",
       "difficulty": "moderate",
       "questionType": "drug-safety",
       "sourceRefs": [
@@ -2881,32 +2881,32 @@
       "unitIds": [
         "bcsc-s09-ch015-u01"
       ],
-      "stem": "較高齡病人反覆vitritis與視網膜／RPE下浸潤，類固醇每次短暫改善後再發，無神經症狀。哪一項最完整涵蓋下一步的眼內診斷及眼外評估？",
+      "stem": "年長患者反覆玻璃體炎，影像懷疑玻璃體視網膜淋巴瘤。眼內液 IL-10/IL-6 比值高於實驗室警示值，但尚無細胞學、克隆性或分子檢查結果。此刻如何使用這份報告最適當？",
       "options": [
         {
-          "text": "選擇眼內methotrexate／rituximab或放療",
-          "rationale": "玻璃體內注射 methotrexate 或 rituximab 及眼部低劑量放療屬於「已取得病理／分子確診並完成全身中樞分期後」的局部腫瘤治療選項，在未獲組織確診前不可貿然化療或放療。",
-          "whenTrue": "玻璃體切片或腦脊髓液已確診原發性玻璃體視網膜大 B 細胞淋巴瘤且完成腦部 MRI／CSF 分期，需與血液腫瘤科共同制定眼內與全身治療時。"
+          "text": "以這個比值單獨確診 B 細胞淋巴瘤並據以決定化療",
+          "rationale": "細胞激素比值可提示淋巴瘤，不能單獨決定細胞譜系或療程。",
+          "whenTrue": "確診與分期資料完整後，才適合由跨科團隊安排腫瘤治療。"
         },
         {
-          "text": "與病理協調高收益取樣並同步CNS評估",
-          "rationale": "淋巴瘤細胞脆弱，類固醇可能降低檢出率。應先協調病理檢體即時處理，同步安排中樞神經系統評估，不能因沒有神經症狀而推遲。",
-          "whenTrue": "中老年患者表現慢性反覆玻璃體炎合併 RPE 下浸潤、對類固醇呈短暫反應後復發（高度懷疑 VRL 偽裝症候群），不論有無神經學症狀時。"
+          "text": "視為支持線索，補做細胞及分子等診斷檢查",
+          "rationale": "異常比值提高疑慮，應結合臨床、影像與其他取樣證據。",
+          "whenTrue": "臨床高度懷疑且目前只有細胞激素異常時適用。"
         },
         {
-          "text": "以非感染性uveitis長期激素升級為主",
-          "rationale": "將類固醇短暫溶解淋巴瘤細胞的假性好轉誤判為自體免疫性葡萄膜炎而一味升級長期免疫抑制劑，不僅延誤致命性腦部淋巴瘤診斷，更會破壞殘存腫瘤細胞使後續切片失敗。",
-          "whenTrue": "確立非感染性葡萄膜炎且已合理排除偽裝症候群時，可按病況使用類固醇控制炎症。若需長期治療，應評估節省類固醇的免疫調節策略。"
+          "text": "視為陽性的病原培養，直接依比值選擇抗菌藥物",
+          "rationale": "IL-10 與 IL-6 是細胞激素，並不鑑定病原或藥敏。",
+          "whenTrue": "若另有可信的培養及藥敏結果，可依病況調整抗感染治療。"
         },
         {
-          "text": "以IL-10／IL-6、MYD88作診斷輔助",
-          "rationale": "房水或玻璃體介白素比值（IL-10／IL-6 大於 1）及 MYD88 L265P 體細胞突變 PCR 雖是極具價值的輔助分子證據，但必須配合規劃良好的玻璃體取樣細胞病理與中樞神經分期，不能取代完整取樣與腦部排查。",
-          "whenTrue": "於執行診斷性玻璃體切除取樣時，將檢體同步送檢細胞形態學、免疫表現型流式細胞儀及輔助性 IL-10／IL-6 與 MYD88 基因檢測以提高診斷敏感度時。"
+          "text": "以眼內比值判定腦部沒有受累，免除神經系統評估",
+          "rationale": "局部檢體無法排除中樞神經病灶。",
+          "whenTrue": "中樞神經是否受累需由適當影像、臨床和專科評估判定。"
         }
       ],
       "correctIndex": 1,
-      "explanation": "中老年患者（常大於五十歲）出現慢性反覆雙側或不對稱玻璃體混濁（vitritis）合併視網膜下／RPE 下黃白色斑塊狀浸潤（OCT 呈特徵性高反射 sub-RPE 結節隆起），且每次給予類固醇皆出現「初期短暫清澈消退、隨即反跳復發並逐漸產生類固醇抗性」，是玻璃體視網膜淋巴瘤（vitreoretinal lymphoma, VRL，絕大多數為瀰漫性大 B 細胞淋巴瘤 DLBCL）最經典的偽裝症候群表現！類固醇之所以能短暫改善，是因為皮質類固醇本身對惡性 B 淋巴球具有直接溶解促凋亡作用（lympholytic effect），這既是臨床最常誤診為特發性中間／後葡萄膜炎的陷阱，更會在採檢前殺死腫瘤細胞導致玻璃體切片假陰性！此外依 BCSC 腫瘤免疫鐵律，VRL 患者可能同步或後續併發中樞神經系統淋巴瘤（PCNSL），故「毫無頭痛或神經學症狀絕不排除腦部受累」。應立即與眼病理團隊協調玻璃體取樣、運送及處理，規畫細胞學、流式細胞儀及 MYD88 L265P、IL-10／IL-6 等輔助檢驗。若臨床允許，可於採檢前暫停類固醇以提高檢出率。同步安排腦部對比 MRI，並在確認安全後評估腰椎穿刺及腦脊髓液分析。",
-      "testConcept": "疑VRL須協調採樣並分期，激素短效不能排除",
+      "explanation": "眼內液 IL-10 相對於 IL-6 升高可見於玻璃體視網膜淋巴瘤，但不同檢體與實驗室的判讀門檻可能有別。單靠這一項不能確診或分期。應與病理團隊協調，合併細胞學、流式或分子等證據並安排中樞神經評估。",
+      "testConcept": "IL-10/IL-6 比值僅是玻璃體視網膜淋巴瘤的輔助證據",
       "difficulty": "moderate",
       "questionType": "next-step",
       "sourceRefs": [
@@ -4987,7 +4987,7 @@
       "bookId": "bcsc-s02",
       "questionScope": "original-practice",
       "origin": "original-extra-practice",
-      "testConcept": "Teprotumumab對IGF-1R而非其他growth-factor靶點",
+      "testConcept": "由細胞實驗區分受體直接結合與下游訊號交互作用",
       "questionType": "mechanism",
       "difficulty": "moderate",
       "chapterIds": [
@@ -5099,31 +5099,31 @@
           "chapterHeading": "Ocular Pharmacotherapeutics"
         }
       ],
-      "stem": "TED病例討論中，住院醫師把teprotumumab與角膜神經修復、眼底注射藥混淆。Teprotumumab對應哪個主要靶點？",
+      "stem": "研究甲狀腺眼病時，在同時表現 TSHR 與 IGF-1R 的纖維細胞（fibrocytes）中，先加入阻斷 IGF-1R 的 teprotumumab，再以等量 TSH 刺激。相較未加抗體的對照組，IL-6 和 IL-8 的誘導量下降。哪個解釋最符合這項結果？",
       "options": [
         {
-          "text": "VEGF trap相關作用",
-          "rationale": "結合 VEGFR-1 與 VEGFR-2 胞外結構域融合 Fc 段製成的「可溶性誘餌受體陷阱（VEGF trap，同時捕捉 VEGF-A、VEGF-B 與胎盤生長因子 PlGF）」，對應的是玻璃體注射藥 aflibercept。",
-          "whenTrue": "討論新生血管性 AMD、糖尿病黃斑水腫或視網膜靜脈阻塞使用玻璃體內融合蛋白 aflibercept 的分子設計時。"
+          "text": "這證明抗體也直接結合 TSHR 的配體結合處",
+          "rationale": "細胞激素減少可來自訊號交互作用，不能直接推論第二個抗原結合位點。",
+          "whenTrue": "若受體結合與競爭試驗另證實抗體直接占據該位點，才有這項證據。"
         },
         {
-          "text": "VEGF-A與Ang2雙靶點",
-          "rationale": "利用 CrossMAb 技術在同一雙特異性抗體分子上同時中和「VEGF-A 與血管生成素-2（angiopoietin-2, Ang-2）」以穩定血管內皮 Tie2 訊號，對應的是眼內注射藥 faricimab。",
-          "whenTrue": "探討濕性 AMD、DME 或 RVO 使用雙特異性單株抗體 faricimab 同步抑制滲漏與血管不穩定的雙靶點機轉時。"
+          "text": "這表示抗體先抑制了腦垂體的 TSH 分泌",
+          "rationale": "培養系統直接加入等量 TSH，並未由腦垂體供應。",
+          "whenTrue": "要研究內分泌回饋，需使用具相關分泌功能的模型並直接測量 TSH。"
         },
         {
-          "text": "IGF-1R",
-          "rationale": "Teprotumumab 為抗第一型類胰島素生長因子受體（IGF-1R）單株抗體，透過阻斷眼眶纖維母細胞上 IGF-1R 與 TSHR 的協同活化，顯著減輕甲狀腺眼病的凸眼與限制性斜視。",
-          "whenTrue": "討論活動性或顯著凸眼之甲狀腺眼病（TED）靜脈輸注標靶生物製劑 teprotumumab 的作用受體與高血糖／聽力監測時。"
+          "text": "阻斷 IGF-1R 可減弱 TSH 誘發的發炎訊號",
+          "rationale": "體外結果支持兩條受體訊號相互影響，可在給予相同 TSH 下觀察到發炎產物減少。",
+          "whenTrue": "適用本題的細胞模型、刺激條件及測定指標。"
         },
         {
-          "text": "NGF相關作用",
-          "rationale": "外源性補充重組人類神經生長因子（rhNGF）結合 TrkA 受體以促進角膜感覺神經軸突再生與上皮癒合，對應的是神經營養性角膜病變點眼液 cenegermin。",
-          "whenTrue": "治療中重度神經營養性角膜病變（Mackie 第 2、3 期持續上皮缺損或融解）使用局部 cenegermin 眼藥水時。"
+          "text": "兩條受體訊號完全獨立，阻斷其中一條不會影響另一條",
+          "rationale": "在這個實驗條件下，阻斷 IGF-1R 後，TSH 誘發的反應也改變了。",
+          "whenTrue": "若不同受體阻斷實驗均無交互影響，才較支持特定終點上的獨立作用。"
         }
       ],
       "correctIndex": 2,
-      "explanation": "甲狀腺眼病（thyroid eye disease, TED）的核心分子致病機轉，在於眼眶纖維母細胞表面「促甲狀腺素受體（TSHR）」與「第一型類胰島素生長因子受體（IGF-1R）」形成物理與功能緊密偶聯的複合體！當自體免疫抗體結合活化此雙受體複合體時，會驅動眼眶纖維母細胞大量合成親水性玻尿酸等糖胺聚糖（GAGs）並分化為脂肪細胞與肌纖維母細胞，導致眼外肌肥大與眼眶脂肪容積劇增。全人類單株抗體 teprotumumab 直接專一結合並阻斷「IGF-1R」，從源頭關閉 TSHR／IGF-1R 下游發炎與組織重塑訊號，在 OPTIC 臨床試驗中顯著改善活動性中重度 TED 的凸眼度（效果媲美眼眶減壓手術）、複視與臨床活動度評分！臨床用藥前須與患者詳談全身 IGF-1R 阻斷相關不良反應：包括高血糖（糖尿病患者須嚴密監測調藥）、肌肉痙攣、腹瀉發炎性腸病惡化、具致畸胎性（育齡女性須嚴格避孕），以及耳蝸毛細胞受影響所致聽力下降與耳鳴（治療前後建議常規聽力圖監測）。",
+      "explanation": "Teprotumumab 阻斷 IGF-1R。在纖維細胞實驗中，TSH 所誘發的 IL-6 與 IL-8 反應也會減弱，支持兩者的訊號交互作用。這項體外結果本身無法證明抗體直接結合 TSHR，也不能用來量化患者的治療效果。",
       "status": "source-checked",
       "imageStatus": "not-applicable",
       "requiresImage": false,
@@ -6388,7 +6388,7 @@
       "bookId": "bcsc-s05",
       "questionScope": "original-practice",
       "origin": "original-extra-practice",
-      "testConcept": "新痛性Horner的急迫性不受早期藥測陰性排除",
+      "testConcept": "慢性 Horner 的散大遲滯需動態量測",
       "questionType": "next-step",
       "difficulty": "moderate",
       "chapterIds": [
@@ -6424,31 +6424,31 @@
           "chapterHeading": "The Patient With Pupillary Abnormalities"
         }
       ],
-      "stem": "病人新出現單側頸痛、同側輕度上瞼下垂及暗處較明顯的瞳孔不等大。門診apraclonidine尚未呈現反轉。此時最適當的安排？",
+      "stem": "成人已確診頸部手術後穩定的右側 Horner 症候群，無新發疼痛或神經症狀。門診在完全暗適應後只拍了一張照片，兩側瞳孔差異很小。要直接檢查右眼是否有散大遲滯，下一步最合適的是什麼？",
       "options": [
         {
-          "text": "立即安排頭頸血管評估",
-          "rationale": "新發單側頸痛合併同側上瞼下垂及暗處瞳孔不等大，須疑急性 Horner 症候群並立即排查內頸動脈剝離。早期 apraclonidine 可能偽陰性，不得延誤頭頸部血管影像。",
-          "whenTrue": "新發作單側頸痛、頭痛或外傷微創史合併同側 Horner 症候群表徵，不論門診藥物點眼試驗陽性或陰性時。"
+          "text": "重複由亮轉暗，連續記錄雙眼瞳孔擴大的時間變化",
+          "rationale": "遲滯是動態現象，剛轉暗時的雙眼差距可能大於稍後的差距。",
+          "whenTrue": "想直接評估交感神經控制的瞳孔散大速度時適用。"
         },
         {
-          "text": "以適合藥測協助確認交感去神經",
-          "rationale": "藥物測試有助於確認交感去神經，但結果受起病時間等因素影響。急性痛性 Horner 不應等候重做藥測才安排血管評估。",
-          "whenTrue": "舊照片或病史確認為長期無痛、無急性神經血管警訊之穩定瞳孔不等大，需輔助確認是否存在眼交感去神經時。"
+          "text": "在兩眼間交替照光，比較傳入性瞳孔反應的差異",
+          "rationale": "交替照光主要比較兩眼傳入訊號的不對稱，無法直接量到暗處散大速度。",
+          "whenTrue": "若懷疑不對稱的視網膜或視神經病變，可做相對性傳入性瞳孔缺損檢查。"
         },
         {
-          "text": "用出汗分布輔助交感路徑定位",
-          "rationale": "觀察半臉無汗症（anhidrosis）範圍雖有助區分節前（全半臉無汗，走外頸動脈前尚未分流）與內頸動脈節後病變（僅額頭內側小區無汗），但臨床敏感度低且完全不能取代緊急頭頸血管造影。",
-          "whenTrue": "已排除急性血管警訊，正依伴隨徵象評估眼交感路徑的病變位置時，可用出汗分布作為輔助線索。"
+          "text": "充分暗適應後只拍另一張靜態照片，量雙側最終瞳孔直徑",
+          "rationale": "單一穩定時點缺乏亮轉暗初期的動態資料。",
+          "whenTrue": "若問題是暗適應完成後的瞳孔口徑，固定條件的照片可供比較。"
         },
         {
-          "text": "按長期穩定瞳孔不等大安排追蹤",
-          "rationale": "生理性瞳孔不等大（physiologic anisocoria）在明暗室雙眼差距維持恆定（通常小於 1 毫米）、絕不合併新發眼瞼下垂或同側頸部疼痛，將急性痛性 Horner 當良性觀察極度危險。",
-          "whenTrue": "雙眼瞳孔差距長期穩定不變（舊照可證）、明暗室差距相近且無眼瞼下垂、無眼動異常與無頭頸疼痛時。"
+          "text": "在固定照度下交替看遠與看近，記錄近反應的縮瞳幅度",
+          "rationale": "近反應以縮瞳為主，無法直接評估暗處的交感散大遲滯。",
+          "whenTrue": "比較近反應與對光反應時可使用此步驟。"
         }
       ],
       "correctIndex": 0,
-      "explanation": "急性新發「單側頭痛或頸部顏面疼痛」合併同側 Horner 症候群（輕度 Müller 肌上瞼下垂、下瞼略上抬之反向眼瞼下垂，以及「暗室中更顯著的瞳孔不等大」——因患側散瞳肌交感張力喪失出現散大延遲 dilation lag），在神經眼科一律視為「同側內頸動脈剝離（internal carotid artery dissection）」的緊急警訊，直至血管影像排除為止！解剖上，第三級節後眼交感神經纖維緊貼內頸動脈外膜攀附入顱，當血管內膜撕裂形成壁內血腫撐大動脈管壁時，會直接壓迫拉扯外膜交感神經叢，且隨時可能剝落血栓引爆同側大腦半球或視網膜中央動脈致殘性大中風！臨床最大陷阱是「過度依賴門診 apraclonidine 藥物點眼測試」：apraclonidine 逆轉瞳孔不等大仰賴突觸後 α1 受體發生「去神經超敏反應（denervation supersensitivity）」，其形成時間因人而異，急性期可能偽陰性！因此絕不可因 apraclonidine 未反轉而排除急性頸動脈剝離，必須立即安排頭頸部 CTA 或 MRA／MRI 血管影像並會診腦血管團隊。",
+      "explanation": "Horner 患眼轉入暗處時散大較慢，兩眼差異可能先增大再縮小。應比較亮轉暗後不同時間點的雙眼瞳孔變化。散大遲滯並非每次都能測得，單次未見不足以排除。若為新發痛性 Horner，病因急查優先。",
       "status": "source-checked",
       "imageStatus": "not-applicable",
       "requiresImage": false,
@@ -6685,7 +6685,7 @@
       "bookId": "bcsc-s05",
       "questionScope": "original-practice",
       "origin": "original-extra-practice",
-      "testConcept": "NMOSD急性救援與長期預防不可互代",
+      "testConcept": "AQP4-IgG 陽性 NMOSD 首次發作後的預防時點",
       "questionType": "next-step",
       "difficulty": "moderate",
       "chapterIds": [
@@ -6759,31 +6759,31 @@
           "chapterHeading": "The Patient With a Systemic Disease"
         }
       ],
-      "stem": "已確診AQP4-NMOSD的病人發生嚴重視神經炎，接受急性高劑量類固醇後功能恢復仍少。團隊正在討論下一步。哪個方向最適切？",
+      "stem": "成人首次因視神經炎發作，經專科完整評估確診 AQP4-IgG 陽性 NMOSD。急性治療後視功能已恢復，目前無活動性發作。依 NEMOS 建議，應在何時提出長期免疫治療來預防復發？",
       "options": [
         {
-          "text": "依MOGAD病程另定維持治療",
-          "rationale": "MOGAD 具有不同的少突膠質細胞髓鞘靶點、常表現顯著視盤水腫與高度類固醇敏感及減藥依賴性，其維持治療策略不可與補體星狀膠細胞破壞性的 AQP4-NMOSD 混用。",
-          "whenTrue": "細胞基礎免疫檢測（cell-based assay）確認為 MOG-IgG 陽性且 AQP4-IgG 陰性之復發性視神經炎病患制定緩慢類固醇減量與維持方案時。"
+          "text": "一定要等第二次視神經炎發作，確認同一部位復發之後",
+          "rationale": "已確診 AQP4-IgG 陽性 NMOSD，不必等待再發造成傷害。",
+          "whenTrue": "某些診斷未定的單次事件需要持續釐清病程，但不是本題的情況。"
         },
         {
-          "text": "及早評apheresis救援，另訂長期預防",
-          "rationale": "AQP4-NMOSD 急性重度發作對高劑量靜脈類固醇反應不佳時，及早介入血漿置換（apheresis）清除致病抗體與補體是搶救當次視力的黃金關鍵，並須同步規劃後續長期高強度復發預防。",
-          "whenTrue": "確診 AQP4-NMOSD 急性重度視神經炎或橫貫性脊髓炎，經初始高劑量靜脈類固醇治療後視覺功能恢復有限甚至持續惡化時。"
+          "text": "首次發作後即提出，依個別風險共同決定方案",
+          "rationale": "AQP4-IgG 陽性 NMOSD 應於首次發作後即提供長期預防治療的選擇。",
+          "whenTrue": "已確診且完成首次急性發作處理的患者，即使恢復良好也適用。"
         },
         {
-          "text": "規劃長期復發預防藥及安全監測",
-          "rationale": "啟動抗補體 C5、抗 CD19 B 細胞耗竭或抗 IL-6 受體單株抗體等長期維持藥物旨在「防止未來下一次復發」，本身起效較慢且無法逆轉當前這次類固醇難治性發作正在發生的視神經壞死。",
-          "whenTrue": "已完成急性期高劑量類固醇與血漿置換救援並處理完感染疫苗篩檢後，針對所有 AQP4-IgG 陽性患者啟動終身防復發維持治療時。"
+          "text": "等到出現脊髓炎，確認視神經以外也有病灶再開始",
+          "rationale": "本例已經確診，長期預防不需要另一處神經系統病灶。",
+          "whenTrue": "若診斷尚未成立，其他臨床事件可能協助分類，但不宜套用在已確診者。"
         },
         {
-          "text": "開始急性高劑量類固醇並密切評反應",
-          "rationale": "高劑量靜脈甲基培尼皮質醇（每日 1000 毫克連打三至五天）是新發作第一天的起始動作；既然題幹病患已經完成類固醇衝擊且恢復甚微，繼續停留在原地等待將錯失血漿置換救援時間窗！",
-          "whenTrue": "AQP4-NMOSD 或重度去髓鞘視神經炎剛發作就診的第一線超急性起始消炎衝擊階段（重度病例甚至可評估早期同步合併血漿置換）。"
+          "text": "僅當視力持續未恢復且需要再次急性救援時才提出",
+          "rationale": "急性救援處理當次損害，復發預防則針對之後的新發作。",
+          "whenTrue": "當急性重症對初步治療反應不足時，須另外評估是否升級救援。"
         }
       ],
       "correctIndex": 1,
-      "explanation": "水通道蛋白-4 抗體陽性視神經脊髓炎譜系疾病（AQP4-IgG+ NMOSD）的致病機轉與多發性硬化症（MS）或髓鞘少突膠質細胞糖蛋白抗體疾病（MOGAD）截然不同：AQP4-IgG 直接結合視神經、視交叉與脊髓星狀膠細胞足突上的水通道蛋白並強烈激活經典補體級聯與抗體依賴細胞毒性，引發毀滅性星狀膠細胞壞死與繼發軸突斷裂，其殘障幾乎全由「每一次急性發作（attack）後的不可逆神經缺損累積」造成！因此依 NEMOS 2023 共識與 BCSC 指引，NMOSD 治療必須嚴格拆開「當次急性發作搶救（attack rescue）」與「長期復發預防（relapse prevention）」兩階段：當嚴重急性視神經炎在靜脈高劑量甲基培尼皮質醇（IVMP）衝擊後視力恢復不佳時，單純改開長期免疫預防藥無法救回本次受損視神經，必須「火速升級血漿置換術（plasmapheresis／PLEX）或免疫吸附治療」直接洗除循環致病抗體與補體因子以挽救殘存軸突！待急性期救援穩定後，再無縫銜接 eculizumab／ravulizumab、inebilizumab 或 satralizumab 等高證據長期防復發生物製劑。",
+      "explanation": "NEMOS 建議 B1 明列，AQP4-IgG 陽性 NMOSD 在首次發作後即應提供長期免疫治療選擇。視力恢復好不能保證不再復發。個別藥物須與專科依共病、感染風險及患者偏好共同規劃。",
       "status": "source-checked",
       "imageStatus": "not-applicable",
       "requiresImage": false,
@@ -6999,7 +6999,7 @@
       "bookId": "bcsc-s05",
       "questionScope": "original-practice",
       "origin": "original-extra-practice",
-      "testConcept": "局灶隱匿外視網膜功能損害優先mfERG",
+      "testConcept": "多焦點視網膜電圖的假性中央峰與原始波形判讀",
       "questionType": "investigation",
       "difficulty": "moderate",
       "chapterIds": [
@@ -7057,31 +7057,31 @@
           "chapterHeading": "The Patient With Decreased Vision: Evaluation"
         }
       ],
-      "stem": "病人有photopsia與局部視野缺損，眼底所見少、全視野ERG近正常。若懷疑局部黃斑／外視網膜功能異常，哪項最對準問題？",
+      "stem": "患者因中心視力下降接受多焦點視網膜電圖（mfERG）。刺激陣列的中央六角格較小，周邊較大。各區原始波形都以振幅相近的雜訊為主，看不出可重現的 N1 與 P1 波，但三維反應密度圖卻有明顯中央峰。應如何解讀？",
       "options": [
         {
-          "text": "VEP",
-          "rationale": "VEP 反映視覺訊號傳至枕葉的反應，可受黃斑功能及視路病變影響，無法直接分區評估後極部視網膜。",
-          "whenTrue": "懷疑視神經脫髓鞘等視路傳導異常，並已考量黃斑、固視與光學因素，需以 VEP 作為功能佐證時。"
+          "text": "中央峰表示中央凹的反應振幅和峰值時間均正常",
+          "rationale": "密度圖無法完整呈現波形和峰值時間，圖上出現高峰也可能源自雜訊。",
+          "whenTrue": "若中央反應可重現，振幅和峰值時間均符合實驗室參考範圍，才有證據支持這兩項指標正常。"
         },
         {
-          "text": "Single-fiber EMG",
-          "rationale": "單纖維肌電圖（SFEMG）以細針電極偵測眼輪匝肌或額肌運動終板電位時間顫抖（jitter），專用於診斷重症肌無力等神經肌肉接合處傳導疾病，完全不測試視網膜感光功能。",
-          "whenTrue": "患者表現波動性眼瞼下垂或雙眼複視、懷疑血清陰性眼肌型重症肌無力需高敏感電生理佐證時。"
+          "text": "周邊比中央低，足以判定周邊視網膜選擇性受損",
+          "rationale": "各格面積不同，而且本例缺少可信的生理波形，不能據此定位功能損害。",
+          "whenTrue": "若較外圈的反應可重現，與同離心度的參考值相比確實偏低，才可評估該區的功能異常。"
         },
         {
-          "text": "mfERG",
-          "rationale": "多焦點視網膜電圖（mfERG）可將後極部中央 40 至 50 度拆解為數十至上百個局部小區獨立記錄視錐與雙極反應，能精準定位被全視野 ERG 掩蓋的隱匿性黃斑／區域外視網膜病變（如 AZOOR）。",
-          "whenTrue": "患者有閃光感與局部中心／旁中心暗點、眼底外觀與全視野 ffERG 均近乎正常，高度懷疑隱匿性黃斑或外視網膜功能異常時。"
+          "text": "依面積換算反應密度可能形成假性中央峰，須核對原始波形",
+          "rationale": "相近的雜訊振幅除以較小的中央刺激面積後，所得密度較高，圖上可能出現假峰。",
+          "whenTrue": "當刺激格大小不等，且中央峰缺乏可重現的局部生理波形支持時，尤其要考慮這種假象。"
         },
         {
-          "text": "ffERG",
-          "rationale": "ffERG 評估視桿及視錐系統的整體反應。黃斑小範圍病灶可能不造成明顯變化，沒有可依健康視網膜面積保證結果正常的固定門檻。",
-          "whenTrue": "懷疑色素性視網膜炎、副腫瘤性癌症相關視網膜病變（CAR）、維生素 A 缺乏或先天靜止性夜盲等全視網膜瀰漫性病變時。"
+          "text": "中央峰代表視神經傳導正常，可排除球後視神經炎",
+          "rationale": "標準 mfERG 主要評估局部視網膜功能，不能單靠中央峰排除視神經病變。",
+          "whenTrue": "若考慮視神經傳導異常，可依臨床表現另做視覺誘發電位等檢查。"
         }
       ],
       "correctIndex": 2,
-      "explanation": "閃光感及局部暗點即使眼底外觀與全視野視網膜電圖（ffERG）近乎正常，仍須考慮局部視網膜功能異常。ffERG 反映廣泛視網膜反應的總和，小範圍病變可能被其他區域保留的訊號掩蓋。多焦點視網膜電圖（mfERG）可分區評估後極部以視錐與雙極細胞為主的功能，與視野、黃斑 OCT 及 FAF 對照，有助定位病變。須注意固視及屈光矯正等因素。視覺誘發電位（VEP）也受黃斑功能影響，單靠 VEP 難以區分視網膜和視神經病變。",
+      "explanation": "三維反應密度圖將各格的訊號按刺激面積換算。相近的雜訊在較小的中央格可呈現較高密度，形成假性中央峰。判讀時須檢視各區原始波形及其重現性，檢查雜訊來源，必要時重新記錄。單看高峰無法判定中央凹功能正常。",
       "status": "source-checked",
       "imageStatus": "not-applicable",
       "requiresImage": false,
@@ -7755,7 +7755,7 @@
       "bookId": "bcsc-s07",
       "questionScope": "original-practice",
       "origin": "original-extra-practice",
-      "testConcept": "典型淚腺良性混合瘤重視完整假囊切除",
+      "testConcept": "淚腺腫塊有疼痛、感覺與骨侵犯警訊時的取樣策略",
       "questionType": "next-step",
       "difficulty": "moderate",
       "chapterIds": [
@@ -7783,31 +7783,31 @@
           "chapterHeading": "Orbital Neoplasms and Malformations"
         }
       ],
-      "stem": "慢性無痛淚腺腫塊向內下推眼球，評估符合可完整切除的pleomorphic adenoma。與痛性侵犯病灶相比，本例手術規畫的重點為？",
+      "stem": "成人淚腺窩實質腫塊近兩個月迅速增大，伴持續眶痛與前額麻木。影像顯示邊界不規則、鄰近骨質破壞並疑沿神經向後延伸。無發燒或急性感染證據。下一步最適當的策略為何？",
       "options": [
         {
-          "text": "規畫連同完整假囊切除",
-          "rationale": "病程慢、無痛及眼球向內下方移位，且經評估病灶符合可完整切除的淚腺多形性腺瘤。依教材宜避免先行切開切片，連同完整假包膜整塊切除以降低復發風險。",
-          "whenTrue": "臨床病程緩慢無痛（常逾一年）且眼眶影像呈現平滑淚腺窩重塑無骨侵蝕，高度符合可完整切除之淚腺多形性腺瘤時。"
+          "text": "轉眼眶腫瘤團隊評估侵犯範圍並規畫診斷性切片",
+          "rationale": "疼痛、感覺異常、骨破壞與沿神經延伸，均須警覺惡性腫瘤，例如腺樣囊性癌。",
+          "whenTrue": "具侵襲徵象時，需適當影像評估與組織診斷，以規畫後續治療。"
         },
         {
-          "text": "先按ACC作侵犯分期及規畫性病理",
-          "rationale": "腺樣囊狀癌（adenoid cystic carcinoma, ACC，最常見淚腺惡性上皮癌）因具極高嗜神經侵犯（perineural invasion）特性，典型在數月內快速出現「眼眶劇痛、額臉麻木與 CT 蟲蝕狀骨質破壞」，此時才需先行切開切片確診再規劃廣泛手術放療。",
-          "whenTrue": "淚腺腫塊病程短急（數月內）、伴隨明顯眼眶疼痛或三叉神經麻木，且眼眶 CT／MRI 顯示不規則浸潤與鄰近骨壁侵蝕破壞懷疑 ACC 時。"
+          "text": "視為典型多形性腺瘤，只排程完整假囊切除，不評侵犯範圍",
+          "rationale": "快速變化與骨破壞不符合低度疑慮的良性包被病灶。",
+          "whenTrue": "典型緩慢、無痛、界限清楚且可完整切除的多形性腺瘤，可評估完整切除。"
         },
         {
-          "text": "先按轉移腫瘤作系統分期",
-          "rationale": "乳癌、肺癌或攝護腺癌轉移至眼眶或淚腺多呈亞急性快速進展、常伴疼痛複視或成骨／溶骨破壞及既往全身癌症史，並非慢性無痛典型包膜完整混合瘤的手術設計基礎。",
-          "whenTrue": "具乳癌、肺癌或攝護腺癌病史患者短期內新發痛性眼眶腫塊、眼球運動受限或甚至因硬癌纖維收縮出現眼球內陷（enophthalmos）時。"
+          "text": "視為單純眼表過敏，先以局部抗過敏藥追蹤腫塊變化",
+          "rationale": "眼表過敏無法解釋實質腫塊與骨破壞。",
+          "whenTrue": "反覆雙眼搔癢流淚且無腫塊等警訊時，才考慮單純過敏的處置。"
         },
         {
-          "text": "按淋巴增生病安排相應取樣分類",
-          "rationale": "淚腺淋巴增殖性病變或淋巴瘤在影像上通常呈現「順著眼球與骨壁弧度溫和塑形包繞（molding to the globe）而不壓凹骨頭、也不把眼球劇烈推歪」，此時才採切開切片送流式細胞儀而非整塊摘除淚腺。",
-          "whenTrue": "高齡患者呈現鮭魚肉色結膜下延伸或淚腺腫大，且影像顯示腫塊順著眼球輪廓塑形包覆而無骨窩壓迫重塑時。"
+          "text": "先長期口服類固醇，僅在數月後仍疼痛才考慮影像及取樣",
+          "rationale": "未排除腫瘤前長期經驗性免疫抑制可能延遲確診。",
+          "whenTrue": "若已確認為非感染性發炎並排除須先處理的腫瘤，可由專科評估抗炎治療。"
         }
       ],
       "correctIndex": 0,
-      "explanation": "淚腺多形性腺瘤常為緩慢進展的無痛性腫塊，可使眼球向內下方移位，影像可見平滑的淚腺窩重塑。本例已評估為符合典型且可完整切除的病灶，依教材通常避免先行切開切片，規畫連同完整假包膜及適當周邊組織整塊切除。破膜或腫瘤殘留可能增加復發風險，須長期追蹤。若病程快速、疼痛、感覺異常或影像顯示侵犯性骨破壞，應重新評估惡性腫瘤等鑑別，依病灶安排取樣與分期。",
+      "explanation": "眶痛或麻木合併骨質破壞與浸潤性生長，應優先排查淚腺惡性腫瘤並評估是否沿神經侵犯。須由專科團隊規畫影像、取樣途徑與後續分期，不能直接沿用典型良性混合瘤的手術策略。",
       "status": "source-checked",
       "imageStatus": "not-applicable",
       "requiresImage": false,
@@ -9897,8 +9897,8 @@
     }
   ],
   "review": {
-    "authorSha256": "4ae4fc2dd082b597a0d533ad429bbfea0ea8ff61857d3698cd49764a42df8641",
-    "reviewReportSha256": "9f13e3da67007562ce4f248272f538541cfd3ec39d63a418ceb099cb4abb35ac",
+    "authorSha256": "4082655fc1f673de72f5ffcd04ff20da39e421ba4dc5985e0930305406c480e0",
+    "reviewReportSha256": "e4236d2fb50354633fa7ea60f5eb101af78fc6010e27a67a7242bfec9b45f28a",
     "questionIds": [
       "extra-20261020-q001",
       "extra-20261020-q002",
@@ -10045,9 +10045,9 @@
       "extra-20261020-q021": "cdfa607ce7bb000d45221b5ee892ae59d12815ca7ea30a6af5639162976dcc63",
       "extra-20261020-q022": "0d6d0f6d94f85d3c68f711e46944362c27df9f884dbb69d10f4e195e2df115d6",
       "extra-20261020-q023": "36d6b37d4a73877305106cd229ac806fbfbc7999114de5c455d060e0708612d3",
-      "extra-20261020-q024": "645baf56d2e84ca4eb0fcf19e00528a22f006cd97ef4e495218733262a30e82e",
+      "extra-20261020-q024": "382b847a8cab112a165a1177fec9ec66207ddfb4182b6bbf5e0870ae012054d2",
       "extra-20261020-q025": "0f7d3468b0d948c3d98b28118643895a7596a2bfd54a98e8c08a6dcbdb3cec93",
-      "extra-20261020-q026": "c9a868aabb0c3f2cecf5cabe52bd0f44eb26b1b3e9019c8a4266bb9ce3195ca5",
+      "extra-20261020-q026": "45eed330662be7011c3eae2ef65832ea7d2090186ce3e58883d98f62c699ece5",
       "extra-20261020-q027": "082e3b4ecaa096cda7facb0d8a569d967c7719a7b0f41a4b238b4e240964e5b3",
       "extra-20261020-q028": "8a93703a7befec2f0c032ff4c4ef66590f4e3c5b8a80ce1736df1815c5bfc7ec",
       "extra-20261020-q029": "51e55269b1105af77773a2e51eec68ef2ea0b632fa79a3db9df0579b18d526a8",
@@ -10061,7 +10061,7 @@
       "extra-20261020-q037": "0551354bc4f2d274acafd67571b1dd1204d4b80561e99c4d5ad63b99b2f7cc24",
       "extra-20261020-q038": "bf6e0114af4236a71cee9ac39faa8cb41ae22740ef4bcfa5951f6e68286069a3",
       "extra-20261020-q039": "b814ff18693cfadb077c8982bd1b8536d7ebbbbfaf8f0eb2606dd70efc17c9ee",
-      "extra-20261020-q040": "8651355f7c818e01ab16f02f0aaf88bcaad63fa9ea90eeb4b934474c7ee471fe",
+      "extra-20261020-q040": "b0a3594bdb0d01c0cc668b211074d785c0670c0c6b5314bb45c08e0cf26d1fbc",
       "extra-20261020-q041": "c84609cf8a76a178ced697191c21c6b65469adb9ee69abe758eefd57f4f6820a",
       "extra-20261020-q042": "58e63e7d936a1c4c6ff5947aa3776a5383b17a606d779a13039a43e2738e7445",
       "extra-20261020-q043": "9c4752f4cbcfd5fcc059cb1a9e58343890118cf460b66ee2d6e5364a63b567cf",
@@ -10088,7 +10088,7 @@
       "extra-20261020-q064": "0672f2bfbabca4a2cd698c2b0019c4259718cd435a0eacc00264d72575bafa64",
       "extra-20261020-q065": "cdc5967f4108ef60d653444436f848b5fc09781c9132c4c6f5d5e7218b909d30",
       "extra-20261020-q066": "61834b17a5d72da61767cb8a748d0b756dfd0824cc18386091296cf5558263a3",
-      "extra-20261020-q067": "cd0bd7bdb6d8acc7ef8850a4542efd16c030f3b063a8780999e41cb7c3973a04",
+      "extra-20261020-q067": "9e3a093dcdc76aeddf24fc6ff642be5cc21f3d4e6b5d0e4be1c1cc7d65dd50dc",
       "extra-20261020-q068": "925c68033f35024a108a56716f1e06939252af3b61cf31548ad586e3e691429b",
       "extra-20261020-q069": "5d002cede4f315dde83b957b8e7d36e51c6309755f4b72e424ed3e6d0c2ad550",
       "extra-20261020-q070": "7ffde9652e92f17272b3c10c9ef8338e42ac63fa4f0d18486de4d3b8cd269e05",
@@ -10102,13 +10102,13 @@
       "extra-20261020-q078": "737b3bb619369c5f703ba9cb76463d379cf0f354551a167f2f735354ba983d8d",
       "extra-20261020-q079": "b50c300f6a20e8fc61d72c1ddabc73f126034bcca2fc7ee7a98e9a756ca3e050",
       "extra-20261020-q080": "bb6bcd780e9d91726221cc838551a49aa43dc7dda294b84c914f6388e04990e0",
-      "extra-20261020-q081": "f6c5e8e054eb21984b1179ab84651e3e63b9afaf7c069e55ffc3ffb63e47af3e",
+      "extra-20261020-q081": "5a6144ce5814e32c65a5216b0e8d3d95a57bf38f6e46680b8af11cb2a68e84f8",
       "extra-20261020-q082": "92315a6698eb73cd73c5b7d054d6edb57279b891c7a476205667daacd3c5bee0",
       "extra-20261020-q083": "593e86f9fe5e3e449c24ee85706f8cd8eaf996aca020dfdaaf2e8d96697d5cfb",
-      "extra-20261020-q084": "91e3b5c4c82dcc7037b32ff0887c8f53ef888fefbdf27147935550c80eca1f13",
+      "extra-20261020-q084": "01a607b9101d609fb61335a4623d5a9788d418892b2441329f00cfdc08aedf63",
       "extra-20261020-q085": "bf5d6fb8026844be5d45bca32eab1d60fb8ef77b9c81460b259948f4b8bc9c49",
       "extra-20261020-q086": "1a6ed3359fab2ee215791945f8d3e18d911664e7a52aab895f3ed7e1b7d7e1c5",
-      "extra-20261020-q087": "21ba143295a3d6b0ff8dd47b6b222d542d5b32dc9eff191dff2022781dff8f86",
+      "extra-20261020-q087": "872b7c2c2dd4026d040d3bf18570693ce72018dd1829770abd4783916cfb1e88",
       "extra-20261020-q088": "254f96af7aefdd00c13f683526c9feeee5562ca6d5f06c5577458744e0f6573c",
       "extra-20261020-q089": "9d2bd370931138705f1d60fb680e67baaf580a66d669585458af2aad8eb3582a",
       "extra-20261020-q090": "f1039dce0039b2fc803349956df6b9492038f269a5360d9a72534838aebd4331",
@@ -10118,7 +10118,7 @@
       "extra-20261020-q094": "6bb1a0a7215e00bd8e4b7fc811044cf93b01327dd1fc97c4a64e61fb15d8183d",
       "extra-20261020-q095": "7d623306b2153a63a3ffbbe320f901cbb76eb2e2801f2524af3ca3b2e948f4ce",
       "extra-20261020-q096": "9bba293339e169d63ca904ad5843ca33cd4836db5a630a0285743ab01fb19156",
-      "extra-20261020-q097": "f6bfa85f2ab2baa14485d39ced9ab0cdb1d1fbd5243aaf90315a19231c3ebada",
+      "extra-20261020-q097": "ffc7d811439fd9957e4d22cc8fa594e216b94c6e7961f7b443d76630fd3f267b",
       "extra-20261020-q098": "dab36f5625225a555af7c61ca7f0f4c17681fab2c33f36c0acf53a08e3f521c6",
       "extra-20261020-q099": "0bbf3b6b2d50f54602bfd08eaebb6dcb07c3132178473a12e48ee7e049b9cfcb",
       "extra-20261020-q100": "bae137d4d17ebf1fbd99d9876f34fe597665e95441851797aa5781b7fa88224c",
@@ -10143,89 +10143,110 @@
       "extra-20261020-q119": "98521d22b5554225a705d8bfcf43a136d0987e7739fe530404ade609e25f7c37",
       "extra-20261020-q120": "c3c737735d58fef957334b572d2a70e5418d46389e467874b483c4bcf47989d7"
     },
-    "scope": "本題庫 120 題經 AI 盲答及來源核對，修訂的 70 題另經獨立 AI 醫學複核。課程頁為教材定位，延伸主張另參照專業來源。保留原編輯難度，未經醫師逐題簽核或實測難度校準。",
-    "issue": 230,
+    "issue": 232,
     "reviewedOn": "2026-12-27",
-    "revisedCount": 70,
-    "blindReportSha256": "8e67baec180959042ad77c2132c5a9c71747c3332f2aa8746a0e1021f932f39a",
-    "medicalReportSha256": "9f13e3da67007562ce4f248272f538541cfd3ec39d63a418ceb099cb4abb35ac",
+    "revisedCount": 8,
+    "scope": "本次跨題庫比對後修訂 8 題。改題經 AI 盲答與獨立 AI 醫學複核，保留編輯難度。未經醫師逐題簽核。",
+    "blindReportSha256": "927938f444c20e8051bdff7db2e9b0b0442b6c86d07ae2cd52b85591c26fc2ee",
+    "medicalReportSha256": "e4236d2fb50354633fa7ea60f5eb101af78fc6010e27a67a7242bfec9b45f28a",
     "authorHashDefinition": "sha256(json.dumps(questions, ensure_ascii=False, sort_keys=True, separators=(',',':')).encode('utf-8'))",
     "previousReview": {
-      "authorSha256": "f5b5a46dcc32f7e65009677e823c3fceb7cf1ff113b6742676377f4d20b9cb11",
-      "reviewReportSha256": "3e3d0173065acbe83d71e289aa61cd52e23d614998663b8bf2d14f52f202ccf7",
-      "scope": "120 new original cases independently reviewed against existing source-traceable teaching; no official source-coverage credit",
-      "reviewerNotes": "2026-11-02: Independent attending & 4x WebKit visual audit PASS (20/20 diagrams atlas-s12-03..14 & atlas-s13-03..10 zero clipping/overlap; bcsc-s12 +21 & bcsc-s13 +15 PDF page offsets, 249 arithmetic checks, trial cutoffs, drug dosages/contraindications, optical formulas, and Module 14 practice/notes enrichments verified).",
+      "authorSha256": "4ae4fc2dd082b597a0d533ad429bbfea0ea8ff61857d3698cd49764a42df8641",
+      "reviewReportSha256": "9f13e3da67007562ce4f248272f538541cfd3ec39d63a418ceb099cb4abb35ac",
+      "scope": "本題庫 120 題經 AI 盲答及來源核對，修訂的 70 題另經獨立 AI 醫學複核。課程頁為教材定位，延伸主張另參照專業來源。保留原編輯難度，未經醫師逐題簽核或實測難度校準。",
+      "issue": 230,
+      "reviewedOn": "2026-12-27",
+      "revisedCount": 70,
+      "blindReportSha256": "8e67baec180959042ad77c2132c5a9c71747c3332f2aa8746a0e1021f932f39a",
+      "medicalReportSha256": "9f13e3da67007562ce4f248272f538541cfd3ec39d63a418ceb099cb4abb35ac",
+      "authorHashDefinition": "sha256(json.dumps(questions, ensure_ascii=False, sort_keys=True, separators=(',',':')).encode('utf-8'))",
+      "previousReview": {
+        "authorSha256": "f5b5a46dcc32f7e65009677e823c3fceb7cf1ff113b6742676377f4d20b9cb11",
+        "reviewReportSha256": "3e3d0173065acbe83d71e289aa61cd52e23d614998663b8bf2d14f52f202ccf7",
+        "scope": "120 new original cases independently reviewed against existing source-traceable teaching; no official source-coverage credit",
+        "reviewerNotes": "2026-11-02: Independent attending & 4x WebKit visual audit PASS (20/20 diagrams atlas-s12-03..14 & atlas-s13-03..10 zero clipping/overlap; bcsc-s12 +21 & bcsc-s13 +15 PDF page offsets, 249 arithmetic checks, trial cutoffs, drug dosages/contraindications, optical formulas, and Module 14 practice/notes enrichments verified).",
+        "replacedQuestionContentHashes": {
+          "extra-20261020-q001": "954b67f2288245ab52761ebf33d9a43251c9cc8eaf4f229eed133e1d00f5790f",
+          "extra-20261020-q002": "b6b25573aa50dfa17d0602e8b1ee5d3ac7fc4a34089bb5bfa3ab42a812d6d0f8",
+          "extra-20261020-q003": "7b0a9ac11cc57b7cf0bdf18db27093d0f1de5124d6fd1dbcd7df3f4cbba1e722",
+          "extra-20261020-q005": "7f1aefdaf9cc23668ea3cd2a27d8a62a9c664152f7022091afc3ee326bc3b546",
+          "extra-20261020-q007": "692d7bb742398c3849b2f8ca4021f29a24766524b000293bf1ab897790ead05f",
+          "extra-20261020-q008": "27834aad454eb78b93a4005652d64466a9916a13bfc90f8d0d4f6a767cfce3c0",
+          "extra-20261020-q009": "63a874b303205d114ffcb6a64ee48e81a21b7c1fff03e87bffe6f002e067bfa0",
+          "extra-20261020-q010": "1632eab512f7852333ea2800e28dc6629ff5849b264bb8bc91a5e7973b6e363d",
+          "extra-20261020-q011": "13bba79d9d560a3988d32cf56f71d0a90da38307019b56e7c2150d8cbd9e479d",
+          "extra-20261020-q013": "d1e46e7544a1227edeba9c412ab4efdd58624fe59850124e63c371184997990e",
+          "extra-20261020-q016": "dd33090c5c720f239d42a0974c9525fae5bc02a55b558eef3da09923573415ec",
+          "extra-20261020-q017": "a3120f9b191a16eead73004231cf10ddc7e6fa38a23f2780e605e44928f16011",
+          "extra-20261020-q018": "3c1ce89b67d72d8eb197a3eb5af052c5d6282b0a9d1c994840abb382b91453a8",
+          "extra-20261020-q019": "1205994d86610033893e3ee45edabab6e76fb363cd1607ff8e32c2f8fe546678",
+          "extra-20261020-q020": "78f542c0501c591807110627bc25ffdabaf6d96982574814f27ec71b15139057",
+          "extra-20261020-q021": "3239e00481e53049a89362d7c89d9b066067ef0cf55110246fbf8635a54d6cf0",
+          "extra-20261020-q023": "7990dcb93ec99a0ad4d87616305446549e5b6a3cfbebc43233dfdaba8f8ffd55",
+          "extra-20261020-q024": "70232955c4f764c4cbe3d0c0a670f7898286605281688f76dd4946ae3248ff20",
+          "extra-20261020-q025": "75a06426f09f81c5c9831bf5ade423aae51ff3ac529f76699fea21bd5282e013",
+          "extra-20261020-q027": "8a8847225debdb3d1fb0da0bd912a6246aa27715f9ad7f69b41d94ace258c34c",
+          "extra-20261020-q028": "7b85a705bed9eb6e09bb275ba45da612215233831b5330c74d8e139ac5de4028",
+          "extra-20261020-q032": "0735d7b897f9bba3cea9d48be6a2e340d967e2f95415f30966a79bc4dc586c80",
+          "extra-20261020-q033": "58fdec640bfda933ef36b6315dd0a84d0dfc90a2954156fde8ea3e3108682ee3",
+          "extra-20261020-q035": "66d5344d6e8c9055f635c78abebf6de8ca7f2249b3d54a0870b4db87d2179696",
+          "extra-20261020-q040": "6d115c213dbcd6c2515ba8df62fee4386d82dd555041ae3987a72c407ecadb0c",
+          "extra-20261020-q042": "a4ce779c8b980a3c4a60df68b3a330c5a76960a1ecf34d91444529024f84a41d",
+          "extra-20261020-q043": "c2a254368a45a69af1051881b942266524d9a89dd2c9d2bf0d06ec3a0439bb7f",
+          "extra-20261020-q044": "2c4398cc0d6f1dcf759e29bd9d6c8b8b3ad91e0abec0dedb9fd0acfc5f32580b",
+          "extra-20261020-q047": "20ec573439c6ba37f1f89efd527d1cdd77ad21a5053a85d406ae3b589fb4192c",
+          "extra-20261020-q048": "65495047bd8dc69cd7048a11620df56dcaeb29346e8fd0a699f0eb78b2cb155e",
+          "extra-20261020-q049": "455165d0883a64e1ad510ded36c1648b3b0d8c6361b6a8f73cc78f79ced18e06",
+          "extra-20261020-q050": "942e0ada67f2704789276a7d30ab54752667a06033b8399f249935761b5f42c0",
+          "extra-20261020-q051": "6cd0bad3c32d191a8d16501e1e4be40ced8afc0ff4343d4b12d3b77124a12342",
+          "extra-20261020-q052": "5066ba5c9f633d52b0f2d866a4e0babd9abff5f3dd5f4d60ec34cc58f3847a80",
+          "extra-20261020-q053": "59a394376574131100074b13246b89ee6fcc59ea7010b806d665548ca920eaf6",
+          "extra-20261020-q054": "7e624a2486d86ee22092bfe79b7d7cd02c54aed4b2cd03d6a50a825830d3a465",
+          "extra-20261020-q055": "0f7f326e236db1b43d81cfacb8e1f0a59c62bd2beb57a53d57debb49e1016481",
+          "extra-20261020-q056": "3093260bc53b3d7076e4654bd44324d71ddc3ad622d5e9f784ec5f4fe8d32238",
+          "extra-20261020-q057": "6151cfd41ecf3c70604ffb6504b4f326a3b95278d77ee87d5b1a1b5264470544",
+          "extra-20261020-q061": "3af71f11d99d6b6ea77fc6815415a06689bf178ce289a118b6dc9b9d54a352d5",
+          "extra-20261020-q062": "28f769486b3938927ecbe6056d3a17a295c54ff2e4a54c7898a4367c37afcce4",
+          "extra-20261020-q063": "47ab9671d5c5a5aa38e8d945ceff86dea2dc5eeffeb39ad2b71fce8d307312e0",
+          "extra-20261020-q064": "8788d5a308b91cbf4fc4e6a558ed52ef5bb6da6a43704a92c72ef91dd163f3b3",
+          "extra-20261020-q077": "506a760073ccb199d8f41aa3b1692c08ad953772b38efc3873a3a8532316ca56",
+          "extra-20261020-q078": "15b6da7f4b7af32333b1918608378fd678fbd8ea9438e34b02c1a0d825df7dc4",
+          "extra-20261020-q081": "452ae6f0d56e42f7858f384293145c7ad756e3854025b741b2d530806ead7a98",
+          "extra-20261020-q082": "4260150a3e74dff7fc995b0ac409bca3acca74524c65fd6aa7c34d31d0bc4367",
+          "extra-20261020-q085": "69fe2945344388549f5c4407c48e0dbc09c489933dabea6fdafe8ae5abf7af8d",
+          "extra-20261020-q087": "84968ef6e01f9cc240fa02ef81bc12b945ef014588d66a585d6d93390a804ffc",
+          "extra-20261020-q088": "2d7eb5810f8e58411e946dff2dbd54e1aa1a2eaf948ad3c7f13628301c810341",
+          "extra-20261020-q089": "df2241b345f02f9ca87316e183547a6fd89f9244a5d63c313eb967b589ec03e9",
+          "extra-20261020-q090": "248f894b106e60493d4597dde2630b606383f7d4b828020e9cbb878dd547efb6",
+          "extra-20261020-q094": "85c311d9a8014b6f56c42cbcf3adcf3b69f49ad0e5d2f12e74b52b3c5de16483",
+          "extra-20261020-q095": "1477345b746c8d0629002ebaa532d2695bd209ea1fb55ce66550f6b097fb96e6",
+          "extra-20261020-q096": "5905c804dde2cfe90fdf128193b2b3a10e8cfa6312f0c98bed31a0e0b11f223c",
+          "extra-20261020-q097": "77ddd90d0848febab3afd7b9e2993943a41ba3eb41067d96339603f959c6a874",
+          "extra-20261020-q099": "0e78eaec9b686e34640b3243a7078a2654286fb4a102faf19b336d6142c09519",
+          "extra-20261020-q100": "e09d8064f36ccab21c731401348aefe5ce4d3d3bf7e344615a3be1439e551521",
+          "extra-20261020-q104": "c99518a34aad4deb131f6d20d101dcf020f0fc1bdd3bad9a9a7b1be0c036881d",
+          "extra-20261020-q105": "ab952fd435f1938cf742aae140d98fcef607c58f2e741d70b9dc511b65728251",
+          "extra-20261020-q106": "8e0e5dee8ec9ff0a926ef09427c35fe108e7947b9605313520a4ae73471d0f8e",
+          "extra-20261020-q107": "4487531b8afb3795bde42cda1bec312ab58232057ef0c7cb1c58463130ec8eb7",
+          "extra-20261020-q108": "8b98016ebcaeaece4ceb4d9db66611853064ad3a880e59b823462cd8b0043e6b",
+          "extra-20261020-q109": "12eae2dccf77de6dc46481d2f91aee2529c816a980c4a150654a8fa683733c01",
+          "extra-20261020-q110": "4bde9446e87b883779a7facf761de3b533c302f2b4e5ed686bf0f8568fe839c6",
+          "extra-20261020-q111": "25e1ddde88fedeae9f9e3a227284bc74ef140cf2f1e43ff249c75eb55805ec12",
+          "extra-20261020-q113": "a57e0486a1350e39d8c5e1c73fa8ca9ce14170f53cd1654b587f2d1267825bfb",
+          "extra-20261020-q114": "67b74a29b258cb96e275206c345cbed782a57922ccd1ad12dce2216d20dc0ee0",
+          "extra-20261020-q118": "4a4e72a6980af678ca2efd70e8746bd2ccaa78306cc8c4927c6fa0b8fa9b3b17",
+          "extra-20261020-q119": "6f10248e09c629e50a1466c34bdee2df272f5129d0409f8854c4f5205afc1499"
+        }
+      },
       "replacedQuestionContentHashes": {
-        "extra-20261020-q001": "954b67f2288245ab52761ebf33d9a43251c9cc8eaf4f229eed133e1d00f5790f",
-        "extra-20261020-q002": "b6b25573aa50dfa17d0602e8b1ee5d3ac7fc4a34089bb5bfa3ab42a812d6d0f8",
-        "extra-20261020-q003": "7b0a9ac11cc57b7cf0bdf18db27093d0f1de5124d6fd1dbcd7df3f4cbba1e722",
-        "extra-20261020-q005": "7f1aefdaf9cc23668ea3cd2a27d8a62a9c664152f7022091afc3ee326bc3b546",
-        "extra-20261020-q007": "692d7bb742398c3849b2f8ca4021f29a24766524b000293bf1ab897790ead05f",
-        "extra-20261020-q008": "27834aad454eb78b93a4005652d64466a9916a13bfc90f8d0d4f6a767cfce3c0",
-        "extra-20261020-q009": "63a874b303205d114ffcb6a64ee48e81a21b7c1fff03e87bffe6f002e067bfa0",
-        "extra-20261020-q010": "1632eab512f7852333ea2800e28dc6629ff5849b264bb8bc91a5e7973b6e363d",
-        "extra-20261020-q011": "13bba79d9d560a3988d32cf56f71d0a90da38307019b56e7c2150d8cbd9e479d",
-        "extra-20261020-q013": "d1e46e7544a1227edeba9c412ab4efdd58624fe59850124e63c371184997990e",
-        "extra-20261020-q016": "dd33090c5c720f239d42a0974c9525fae5bc02a55b558eef3da09923573415ec",
-        "extra-20261020-q017": "a3120f9b191a16eead73004231cf10ddc7e6fa38a23f2780e605e44928f16011",
-        "extra-20261020-q018": "3c1ce89b67d72d8eb197a3eb5af052c5d6282b0a9d1c994840abb382b91453a8",
-        "extra-20261020-q019": "1205994d86610033893e3ee45edabab6e76fb363cd1607ff8e32c2f8fe546678",
-        "extra-20261020-q020": "78f542c0501c591807110627bc25ffdabaf6d96982574814f27ec71b15139057",
-        "extra-20261020-q021": "3239e00481e53049a89362d7c89d9b066067ef0cf55110246fbf8635a54d6cf0",
-        "extra-20261020-q023": "7990dcb93ec99a0ad4d87616305446549e5b6a3cfbebc43233dfdaba8f8ffd55",
-        "extra-20261020-q024": "70232955c4f764c4cbe3d0c0a670f7898286605281688f76dd4946ae3248ff20",
-        "extra-20261020-q025": "75a06426f09f81c5c9831bf5ade423aae51ff3ac529f76699fea21bd5282e013",
-        "extra-20261020-q027": "8a8847225debdb3d1fb0da0bd912a6246aa27715f9ad7f69b41d94ace258c34c",
-        "extra-20261020-q028": "7b85a705bed9eb6e09bb275ba45da612215233831b5330c74d8e139ac5de4028",
-        "extra-20261020-q032": "0735d7b897f9bba3cea9d48be6a2e340d967e2f95415f30966a79bc4dc586c80",
-        "extra-20261020-q033": "58fdec640bfda933ef36b6315dd0a84d0dfc90a2954156fde8ea3e3108682ee3",
-        "extra-20261020-q035": "66d5344d6e8c9055f635c78abebf6de8ca7f2249b3d54a0870b4db87d2179696",
-        "extra-20261020-q040": "6d115c213dbcd6c2515ba8df62fee4386d82dd555041ae3987a72c407ecadb0c",
-        "extra-20261020-q042": "a4ce779c8b980a3c4a60df68b3a330c5a76960a1ecf34d91444529024f84a41d",
-        "extra-20261020-q043": "c2a254368a45a69af1051881b942266524d9a89dd2c9d2bf0d06ec3a0439bb7f",
-        "extra-20261020-q044": "2c4398cc0d6f1dcf759e29bd9d6c8b8b3ad91e0abec0dedb9fd0acfc5f32580b",
-        "extra-20261020-q047": "20ec573439c6ba37f1f89efd527d1cdd77ad21a5053a85d406ae3b589fb4192c",
-        "extra-20261020-q048": "65495047bd8dc69cd7048a11620df56dcaeb29346e8fd0a699f0eb78b2cb155e",
-        "extra-20261020-q049": "455165d0883a64e1ad510ded36c1648b3b0d8c6361b6a8f73cc78f79ced18e06",
-        "extra-20261020-q050": "942e0ada67f2704789276a7d30ab54752667a06033b8399f249935761b5f42c0",
-        "extra-20261020-q051": "6cd0bad3c32d191a8d16501e1e4be40ced8afc0ff4343d4b12d3b77124a12342",
-        "extra-20261020-q052": "5066ba5c9f633d52b0f2d866a4e0babd9abff5f3dd5f4d60ec34cc58f3847a80",
-        "extra-20261020-q053": "59a394376574131100074b13246b89ee6fcc59ea7010b806d665548ca920eaf6",
-        "extra-20261020-q054": "7e624a2486d86ee22092bfe79b7d7cd02c54aed4b2cd03d6a50a825830d3a465",
-        "extra-20261020-q055": "0f7f326e236db1b43d81cfacb8e1f0a59c62bd2beb57a53d57debb49e1016481",
-        "extra-20261020-q056": "3093260bc53b3d7076e4654bd44324d71ddc3ad622d5e9f784ec5f4fe8d32238",
-        "extra-20261020-q057": "6151cfd41ecf3c70604ffb6504b4f326a3b95278d77ee87d5b1a1b5264470544",
-        "extra-20261020-q061": "3af71f11d99d6b6ea77fc6815415a06689bf178ce289a118b6dc9b9d54a352d5",
-        "extra-20261020-q062": "28f769486b3938927ecbe6056d3a17a295c54ff2e4a54c7898a4367c37afcce4",
-        "extra-20261020-q063": "47ab9671d5c5a5aa38e8d945ceff86dea2dc5eeffeb39ad2b71fce8d307312e0",
-        "extra-20261020-q064": "8788d5a308b91cbf4fc4e6a558ed52ef5bb6da6a43704a92c72ef91dd163f3b3",
-        "extra-20261020-q077": "506a760073ccb199d8f41aa3b1692c08ad953772b38efc3873a3a8532316ca56",
-        "extra-20261020-q078": "15b6da7f4b7af32333b1918608378fd678fbd8ea9438e34b02c1a0d825df7dc4",
-        "extra-20261020-q081": "452ae6f0d56e42f7858f384293145c7ad756e3854025b741b2d530806ead7a98",
-        "extra-20261020-q082": "4260150a3e74dff7fc995b0ac409bca3acca74524c65fd6aa7c34d31d0bc4367",
-        "extra-20261020-q085": "69fe2945344388549f5c4407c48e0dbc09c489933dabea6fdafe8ae5abf7af8d",
-        "extra-20261020-q087": "84968ef6e01f9cc240fa02ef81bc12b945ef014588d66a585d6d93390a804ffc",
-        "extra-20261020-q088": "2d7eb5810f8e58411e946dff2dbd54e1aa1a2eaf948ad3c7f13628301c810341",
-        "extra-20261020-q089": "df2241b345f02f9ca87316e183547a6fd89f9244a5d63c313eb967b589ec03e9",
-        "extra-20261020-q090": "248f894b106e60493d4597dde2630b606383f7d4b828020e9cbb878dd547efb6",
-        "extra-20261020-q094": "85c311d9a8014b6f56c42cbcf3adcf3b69f49ad0e5d2f12e74b52b3c5de16483",
-        "extra-20261020-q095": "1477345b746c8d0629002ebaa532d2695bd209ea1fb55ce66550f6b097fb96e6",
-        "extra-20261020-q096": "5905c804dde2cfe90fdf128193b2b3a10e8cfa6312f0c98bed31a0e0b11f223c",
-        "extra-20261020-q097": "77ddd90d0848febab3afd7b9e2993943a41ba3eb41067d96339603f959c6a874",
-        "extra-20261020-q099": "0e78eaec9b686e34640b3243a7078a2654286fb4a102faf19b336d6142c09519",
-        "extra-20261020-q100": "e09d8064f36ccab21c731401348aefe5ce4d3d3bf7e344615a3be1439e551521",
-        "extra-20261020-q104": "c99518a34aad4deb131f6d20d101dcf020f0fc1bdd3bad9a9a7b1be0c036881d",
-        "extra-20261020-q105": "ab952fd435f1938cf742aae140d98fcef607c58f2e741d70b9dc511b65728251",
-        "extra-20261020-q106": "8e0e5dee8ec9ff0a926ef09427c35fe108e7947b9605313520a4ae73471d0f8e",
-        "extra-20261020-q107": "4487531b8afb3795bde42cda1bec312ab58232057ef0c7cb1c58463130ec8eb7",
-        "extra-20261020-q108": "8b98016ebcaeaece4ceb4d9db66611853064ad3a880e59b823462cd8b0043e6b",
-        "extra-20261020-q109": "12eae2dccf77de6dc46481d2f91aee2529c816a980c4a150654a8fa683733c01",
-        "extra-20261020-q110": "4bde9446e87b883779a7facf761de3b533c302f2b4e5ed686bf0f8568fe839c6",
-        "extra-20261020-q111": "25e1ddde88fedeae9f9e3a227284bc74ef140cf2f1e43ff249c75eb55805ec12",
-        "extra-20261020-q113": "a57e0486a1350e39d8c5e1c73fa8ca9ce14170f53cd1654b587f2d1267825bfb",
-        "extra-20261020-q114": "67b74a29b258cb96e275206c345cbed782a57922ccd1ad12dce2216d20dc0ee0",
-        "extra-20261020-q118": "4a4e72a6980af678ca2efd70e8746bd2ccaa78306cc8c4927c6fa0b8fa9b3b17",
-        "extra-20261020-q119": "6f10248e09c629e50a1466c34bdee2df272f5129d0409f8854c4f5205afc1499"
+        "extra-20261020-q024": "645baf56d2e84ca4eb0fcf19e00528a22f006cd97ef4e495218733262a30e82e",
+        "extra-20261020-q026": "c9a868aabb0c3f2cecf5cabe52bd0f44eb26b1b3e9019c8a4266bb9ce3195ca5",
+        "extra-20261020-q040": "8651355f7c818e01ab16f02f0aaf88bcaad63fa9ea90eeb4b934474c7ee471fe",
+        "extra-20261020-q067": "cd0bd7bdb6d8acc7ef8850a4542efd16c030f3b063a8780999e41cb7c3973a04",
+        "extra-20261020-q081": "f6c5e8e054eb21984b1179ab84651e3e63b9afaf7c069e55ffc3ffb63e47af3e",
+        "extra-20261020-q084": "91e3b5c4c82dcc7037b32ff0887c8f53ef888fefbdf27147935550c80eca1f13",
+        "extra-20261020-q087": "21ba143295a3d6b0ff8dd47b6b222d542d5b32dc9eff191dff2022781dff8f86",
+        "extra-20261020-q097": "f6bfa85f2ab2baa14485d39ced9ab0cdb1d1fbd5243aaf90315a19231c3ebada"
       }
     }
   }

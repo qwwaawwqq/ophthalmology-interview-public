@@ -31,7 +31,8 @@ const hookedScript = new vm.Script(hooked);
 
 // 2026-11-10 (#202): 8 clinical workflows added (total 24 workflows).
 // #228: updated only the reviewed ophthalmology core questions.
-const COURSE_DATA_SHA256 = '31efab4daebe417d984001a6f618c9394355ffbb535b51ed3d671e4cd5ce153a';
+// #232: reviewed cross-bank distinctions in the core bank.
+const COURSE_DATA_SHA256 = 'd754209c1412ed37a9510ab63552deed35d20e91bdd0a28bfe3466bce696c911';
 // Specialty rebuilds must preserve the exact *rated* payload as supplied to the tool.
 const ratedCourseHash = crypto.createHash('sha256').update(jsonBlocks['course-data'], 'utf8').digest('hex');
 const OPH = {

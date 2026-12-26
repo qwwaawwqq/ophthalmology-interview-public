@@ -11710,31 +11710,31 @@
           "chapterHeading": "Study Questions / Answers"
         }
       ],
-      "stem": "一名健康無眼科手術史之成年受檢者接受鏡面反射角膜內皮顯微鏡（specular microscopy）評估，中央角膜清澈透明，未見滴狀贅生物（cornea guttata）、基質水腫或明顯細胞多形性。依本卷所述，下列哪一個細胞密度區間最符合一般正常成年人的中央角膜內皮細胞密度（ECD）範圍？",
+      "stem": "成人中央角膜鏡面顯微影像中，校正後的取樣面積為 0.08 mm²，依邊界計數規則共計入 192 個內皮細胞。換算為每平方毫米的內皮細胞密度，結果為何？",
       "options": [
         {
-          "text": "200–400 cells/mm²",
-          "rationale": "此數值已跌破維持角膜脫水透明的臨界生理下限（約 300–500 cells/mm²），臨床上幾乎必伴隨角膜基質水腫或上皮大泡性角膜病變，絕非正常成人密度。",
-          "whenTrue": "見於晚期 Fuchs 內皮營養不良、嚴重白內障術後大泡性角膜病變或慢性移植片內皮衰竭瀕臨失代償之患眼。"
+          "text": "約 190 cells/mm²",
+          "rationale": "這只近似取樣區的細胞數，沒有除以面積。",
+          "whenTrue": "若面積是 1 mm²，192 個細胞才相當於約 190 cells/mm²。"
         },
         {
-          "text": "600–900 cells/mm²",
-          "rationale": "雖部分角膜在此低密度區間尚可勉強維持透明，但屬於內皮儲備嚴重不足的亞臨床警戒區，承受內眼手術創傷後極易失代償，不能視為一般成人正常值。",
-          "whenTrue": "見於曾接受複雜前節手術、長期配戴青光眼引流管或早期內皮營養不良導致內皮大量流失但尚未全面水腫之患眼。"
+          "text": "約 240 cells/mm²",
+          "rationale": "這個結果相當於把 0.08 mm² 誤讀成 0.8 mm²。",
+          "whenTrue": "若取樣面積為 0.8 mm²，192 個細胞便是 240 cells/mm²。"
         },
         {
-          "text": "4500–5500 cells/mm²",
-          "rationale": "人類角膜內皮細胞於出生後幾乎不具體內分裂增殖能力，隨眼球發育擴大與年齡增長會自然遞減，成年後中央密度不會維持在新生兒期的極高數值。",
-          "whenTrue": "僅見於剛出生之足月新生兒或極年幼嬰兒的正常角膜內皮密度評估（出生時約 4000–5000 cells/mm²）。"
+          "text": "約 1,920 cells/mm²",
+          "rationale": "這個結果相當於將面積當作 0.10 mm²。",
+          "whenTrue": "192 個細胞若分布於 0.10 mm²，才會得到此值。"
         },
         {
-          "text": "2000–3000 cells/mm²",
-          "rationale": "完全符合本卷對健康年輕至中老年成人一般中央角膜內皮細胞密度的標準概括（約 2000–3000 cells/mm²，每年自然遞減約 0.6%），同時臨床判讀仍須結合六角形細胞比例與變異係數。",
-          "whenTrue": "健康成年人接受白內障術前篩檢、屈光手術評估或眼庫供體角膜常規品質審核時之典型正常中央內皮密度範圍。"
+          "text": "約 2,400 cells/mm²",
+          "rationale": "將 192 除以 0.08，得 2,400 cells/mm²。",
+          "whenTrue": "須先校正取樣面積並依一致規則計算邊緣細胞。"
         }
       ],
       "correctIndex": 3,
-      "explanation": "人類角膜內皮停留在細胞週期 G1 期，出生時中央密度高達約 4000–5000 cells/mm²，隨角膜面積成長與年齡自然凋亡，一般健康成人中央角膜內皮密度穩定落在 2000–3000 cells/mm²；當跌破約 500 cells/mm² 時則易突破 Na+/K+-ATPase 幫浦代償極限而發生水腫。臨床評估內皮儲備除看絕對密度外，還必須合併檢視變異係數（CV，大小不一程度）、六角形細胞比例（pleomorphism）及晨間角膜測厚變化。",
+      "explanation": "內皮細胞密度等於有效計數除以取樣面積。192 ÷ 0.08 = 2,400 cells/mm²，落在本卷列舉的成人中央約 2,000–3,000 cells/mm² 範圍內。單一次密度值不能涵蓋所有內皮功能資訊。",
       "imageStatus": "not-applicable",
       "requiresImage": false,
       "status": "source-checked",
@@ -14713,7 +14713,7 @@
     "authorSha256": "3451c6276b18b14b9034ebe325baa60cf3c8ef7aa2adc9e751faa9b91fe70afd",
     "reviewedAt": "2026-11-01",
     "scope": "Independent source/clinical/numeric review of all 16 chapters (with studyGuides), 50 deepened units (with memoryAids, page-linked imageClues, and calculationChecks), and 41 question explanations against BCSC 2024–2025 BCSC-S08.",
-    "reviewerNotes": "2026-12-26　#226 由 AI 逐題盲答後核對本冊 41 題與 BCSC 2024–2025 原書，修訂 11 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。",
+    "reviewerNotes": "2026-12-26　#226 由 AI 逐題盲答後核對本冊 41 題與 BCSC 2024–2025 原書，修訂 11 題的題意、選項或解析。保留原審查日期、作者雜湊及章節審查紀錄。 2026-12-27　#232 跨題庫比對修訂 1 題（bcsc-s08-rq001）。修訂題另經 AI 盲答與獨立 AI 醫學複核，保留原章節審查紀錄。",
     "unitContentHashes": {
       "bcsc-s08-ch001-u01": "37c956fb04f1b9fffd87bc1d9fb168e96e130f6e96464aee37b3347033266ab6",
       "bcsc-s08-ch001-u02": "ba090b0e036e851c1e5cc03b649d788abb90f420cad15353b2e489249eb5dcad",
@@ -14767,7 +14767,7 @@
       "bcsc-s08-ch016-u04": "f9af86524cc3b27f18081941c0b01b19694b52411777a6c9db683f9997cd33d0"
     },
     "questionContentHashes": {
-      "bcsc-s08-rq001": "549172f59e96906d2e89a46c95760bd983b7faf9d8a76fe037cdc8ba4a738b83",
+      "bcsc-s08-rq001": "da93fe086db3ee38782f5b2cf546488480512f65a23fce7b8440f8e7c4512e4c",
       "bcsc-s08-rq002": "ca4536dcdcdf3a9502e0905a9135abd2c37abb66cc4c3a005ea6365128c68b81",
       "bcsc-s08-rq003": "274c1dc60b15ac51e8e1c7a99e73c23d1c877da1206e2e22b3918f7ea7f82897",
       "bcsc-s08-rq004": "251da60b84fa58169f29bb77dededf26bca4d35571777a5a819368367618f56f",
