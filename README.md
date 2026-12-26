@@ -62,6 +62,12 @@
 
 維護時請按題號修改 `content/core-difficulty.json`。每個核心題號只出現一次，改題時要重新檢查分級。執行 `python3 scripts/apply-enrichment.py` 會合併考古題，再把等級寫入 `index.html` 的 `questions[].difficulty`。執行 `node scripts/test-integrated-lessons.cjs` 和 `node scripts/test-specialty.cjs` 可檢查題號涵蓋、原題與答案保留、答後顯示和科別隔離。
 
+## BCSC 分冊的編輯難度
+
+13 冊的 540 題沿用上述三級標準，包含卷末與章內練習。筆試練習的 BCSC 及混合題庫在作答後顯示等級，原文書分冊則在選答並開啟解析後顯示。進階標籤不會把題目移入 Hard 題庫，亦不參與間隔複習排程。
+
+依題號維護 `content/bcsc-difficulty.json`，原始分冊和審核雜湊保持不變。執行 `python3 scripts/apply-textbook.py` 驗證 540 個題號與分級並更新首頁內的對照表。修改筆試介面後另執行 `python3 scripts/apply-layout.py`。用 `node scripts/test-layout.cjs` 及 `node scripts/test-textbook-depth.cjs` 確認兩個入口均於答後顯示。
+
 ## 考古題考點練習
 
 14 份共筆「考古題及詳解」逐題改寫為同考點的單選題，跨章重複的同一考點只保留一題（2026-11 去重後 243 題）（每題 4 個選項），併入各章題庫。「筆試練習」的題目範圍選「考古題考點」即可只練這一組，也能再搭配章節篩選。
