@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 INDEX = ROOT / 'index.html'
 SHELL_JS = ROOT / 'scripts/layout-shell.js'
 START, END = '/* layout-shell:start */', '/* layout-shell:end */'
-CSS_LINK = '<link rel="stylesheet" href="scripts/layout.css?v=20261227">'
+CSS_VERSION = hashlib.sha256((ROOT / 'scripts/layout.css').read_bytes()).hexdigest()[:12]
+CSS_LINK = f'<link rel="stylesheet" href="scripts/layout.css?v={CSS_VERSION}">'
 
 
 def once(text, old, new, label):
@@ -110,7 +111,7 @@ def quiz_assets():
 
 
 def build(text, quiz_index):
-    text = text.replace('scripts/layout.css?v=20261102', 'scripts/layout.css?v=20261227')
+    text = re.sub(r'<link rel="stylesheet" href="scripts/layout\.css\?v=[\w-]+">', CSS_LINK, text, count=1)
     text = once(text, '</style>\n<link rel="stylesheet" href="scripts/cram-review.css?v=20261016">',
                 '</style>\n' + CSS_LINK + '\n<link rel="stylesheet" href="scripts/cram-review.css?v=20261016">', 'stylesheet')
     # Keep the same assets and script order as the knowledge-map and graph builders.
@@ -164,6 +165,11 @@ def build(text, quiz_index):
                 "$('#main').setAttribute('data-view',S.tab);layoutChrome();$('#main').innerHTML=({schedule:schedulePage,notebook,today:todayPage,", 'render today')
     text = once(text, "today:todayPage,originals,quiz,learn,",
                 "today:todayPage,originals,quiz:quizPage,learn,", 'render quizPage')
+    text = once(text, '+`<div class="metric-grid"><div class="card metric"><span>題庫完成</span>',
+                '+quizProgressMarkup()+`<div class="metric-grid"><div class="card metric"><span>'
+                "${SPEC.id==='oph'?'共筆與歷屆完成題數':'題庫完成'}</span>", 'difficulty progress')
+    text = once(text, '<span>最近作答正確率</span>',
+                "<span>${SPEC.id==='oph'?'共筆與歷屆正確率':'最近作答正確率'}</span>", 'core accuracy')
     text = once(text, "document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');",
                 "document.addEventListener('click',e=>{layoutDismiss(e);const b=e.target.closest('[data-action]');", 'click dismiss')
     old_cases = "case'spec-toggle':case'top-menu':case'more-toggle':case'today-new':layoutAction(a,v,b);break;"
