@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 INDEX = ROOT / 'index.html'
 SHELL_JS = ROOT / 'scripts/layout-shell.js'
 START, END = '/* layout-shell:start */', '/* layout-shell:end */'
-CSS_LINK = '<link rel="stylesheet" href="scripts/layout.css?v=20261102">'
+CSS_LINK = '<link rel="stylesheet" href="scripts/layout.css?v=20261227">'
 
 
 def once(text, old, new, label):
@@ -110,6 +110,7 @@ def quiz_assets():
 
 
 def build(text, quiz_index):
+    text = text.replace('scripts/layout.css?v=20261102', 'scripts/layout.css?v=20261227')
     text = once(text, '</style>\n<link rel="stylesheet" href="scripts/cram-review.css?v=20261016">',
                 '</style>\n' + CSS_LINK + '\n<link rel="stylesheet" href="scripts/cram-review.css?v=20261016">', 'stylesheet')
     # Keep the same assets and script order as the knowledge-map and graph builders.
@@ -169,7 +170,11 @@ def build(text, quiz_index):
     mid_cases = "case'spec-toggle':case'top-menu':case'more-toggle':case'today-new':case'quiz-bank':case'quiz-bank-open':case'quiz-adv-answer':case'quiz-adv-reveal':case'quiz-adv-retry':case'quiz-adv-shuffle':case'quiz-adv-reset-shown':case'quiz-adv-more':case'quiz-hard-timed':case'quiz-hard-deepdives':case'quiz-adv-open-source':layoutAction(a,v,b);break;"
     prev_cases = "case'spec-toggle':case'top-menu':case'more-toggle':case'today-new':case'today-core-quiz':case'quiz-bank':case'quiz-bank-open':case'quiz-adv-answer':case'quiz-adv-reveal':case'quiz-adv-retry':case'quiz-adv-retry-load':case'quiz-adv-shuffle':case'quiz-adv-reset-shown':case'quiz-adv-more':case'quiz-hard-timed':case'quiz-hard-deepdives':case'quiz-adv-open-source':layoutAction(a,v,b);break;"
     new_cases = "case'spec-toggle':case'top-menu':case'more-toggle':case'today-new':case'today-core-quiz':case'spec-quiz-mode':case'quiz-bank':case'quiz-bank-open':case'quiz-adv-answer':case'quiz-adv-reveal':case'quiz-adv-retry':case'quiz-adv-retry-load':case'quiz-adv-shuffle':case'quiz-adv-reset-shown':case'quiz-adv-more':case'quiz-hard-timed':case'quiz-hard-deepdives':case'quiz-adv-open-source':layoutAction(a,v,b);break;"
-    if prev_cases in text and new_cases not in text:
+    old_quiz_cases = new_cases
+    new_cases = new_cases.replace("case'quiz-bank':", "case'quiz-clear-filters':case'quiz-bank':")
+    if old_quiz_cases in text:
+        text = text.replace(old_quiz_cases, new_cases, 1)
+    elif prev_cases in text and new_cases not in text:
         text = text.replace(prev_cases, new_cases, 1)
     elif mid_cases in text and new_cases not in text:
         text = text.replace(mid_cases, new_cases, 1)
@@ -191,6 +196,11 @@ def build(text, quiz_index):
     else:
         text = once(text, "S.round=Object.create(null);switchTab('quiz');}",
                     "S.round=Object.create(null);quizBankMode='core';specQuizMode='mcq';switchTab('quiz');}", 'startQuiz core reset')
+    text = once(text, "S.qi=Math.max(0,first?S.ids.indexOf(first):0);S.selected=null;",
+                "S.qi=Math.max(0,first?S.ids.indexOf(first):0);startCoreDifficulty(first);S.selected=null;",
+                'core difficulty filter')
+    text = once(text, "case'all':startQuiz();break;",
+                "case'all':quizDifficulty='all';startQuiz();break;", 'clear core filters')
     return merge_hooks(interview_hooks(text))
 
 

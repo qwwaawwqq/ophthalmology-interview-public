@@ -22,7 +22,9 @@
 
 ### 筆試題庫與知識地圖
 
-- 進階筆試先依題號、卷別、領域和作答狀態決定本頁的題目，再讀取需要的卷。全庫搜尋會讀取符合篩選條件的各卷。知識地圖的腳本與樣式在開啟地圖分頁時才載入。
+- 在眼科「筆試練習」可選單一題庫，或選「四庫混合」一起練共筆與歷屆、BCSC、Hard 和自編陌生病例。「三庫混合」保留原本的 BCSC、Hard 和自編陌生病例。
+- 難度預設為全部，可改選基礎、中等或進階。切換題庫會保留難度，畫面會顯示符合條件的題數。按「清除篩選」可恢復全部題目，保留作答紀錄。篩選依每題的編輯分級，Hard 題庫也能選出基礎和中等題。
+- 混合練習與單庫共用作答和複習紀錄。進階筆試先依題號、難度、卷別、領域和作答狀態決定本頁的題目，再讀取需要的卷。全庫搜尋會讀取符合篩選條件的各卷。知識地圖的腳本與樣式在開啟地圖分頁時才載入。
 - BCSC 原始教材仍在 `content/textbook-depth/`。修改卷冊、`content/textbook-manifest.json`、Hard 或自編病例後，執行 `python3 scripts/apply-layout.py`，一併提交更新的 `index.html` 和 `content/quiz/bcsc-sNN.json`。後者由腳本產生，保留完整題目、解析、來源、章節名稱與臨床更新，請勿手改。
 - `python3 scripts/apply-layout.py --check` 核對索引、版本與各卷。用 `node scripts/test-layout.cjs` 驗證混合、搜尋、篩選、題序、答題紀錄和重試。筆試分卷載入失敗會先回讀完整原卷，若仍無法載入可手動重試。
 
@@ -66,7 +68,7 @@
 
 ## 眼科核心題庫的編輯難度
 
-筆試練習的 292 題自編題與 243 題考古改寫題，均在確認答案後才顯示難度。這是依題幹、選項和解題步驟做的編輯評估，尚未用考生作答資料校正。
+筆試練習的 292 題自編題與 243 題考古改寫題，均在確認答案後才於解析中顯示難度標籤。這是依題幹、選項和解題步驟做的編輯評估，尚未用考生作答資料校正。
 
 - 基礎（`basic`）可直接回想單一概念，或由典型線索辨識答案。
 - 中等（`moderate`）需要套用概念、做簡單計算或比較相近選項。
@@ -84,7 +86,7 @@
 
 Hard 144 題和陌生病例 120 題也使用同一套三級標準。四庫共 1,339 題，評估時看作答所需的最少推理步驟、線索和選項區辨，不按題庫名稱或解析長度定級。筆試單庫、混合和原文書練習都在確認作答後顯示等級。只看解析或重做時隱藏等級。核心小關及 Hard 限時訓練在交卷後才顯示已作答題的等級。若試卷留存的題幹、選項或正解和現行題目有差異，保留原成績並略過評級。
 
-依題號維護 `content/extra-difficulty.json`，再執行 `python3 scripts/apply-textbook.py` 驗證並嵌入對照表。兩份病例原檔的 `difficulty` 保留供選題、排程和既有試卷驗證使用。編輯難度不參與這些流程。限時訓練介面變更後執行 `python3 scripts/apply-advanced-training.py` 重建，並用 `node scripts/test-learning-project.cjs` 和 `node scripts/test-advanced-training.cjs` 檢查。
+依題號維護 `content/extra-difficulty.json`，再執行 `python3 scripts/apply-textbook.py` 驗證並嵌入對照表。筆試篩選與答後標籤都使用這份逐題分級。限時訓練選題、排程與既有試卷驗證仍沿用兩份病例原檔的 `difficulty`。限時訓練介面變更後執行 `python3 scripts/apply-advanced-training.py` 重建，並用 `node scripts/test-learning-project.cjs` 和 `node scripts/test-advanced-training.cjs` 檢查。
 
 ## 考古題考點練習
 
