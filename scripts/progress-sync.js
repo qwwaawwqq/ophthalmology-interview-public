@@ -58,6 +58,7 @@ function clearDevice(){
   entries=Object.create(null);meta=Object.create(null);dirty=false;
   Object.assign(syncState,{restored:false,lastLocal:null,pending:false,verified:false,lastSync:null,error:'',authError:false});
   S.round=Object.create(null);S.selected=null;S.confidence=0;S.ids=D.questions.map(q=>q.id);S.qi=0;S.topic='all';S.mode='all';
+  if(typeof resetQuizFilters==='function')resetQuizFilters();
 }
 
 /* GitHub private repo */
@@ -192,7 +193,7 @@ function sharePanel(cfg){
    Kept beside the progress (not exported or synced), so reopening the app looks exactly as you left it. */
 const WORKSPACE_KEY=SPEC.storePrefix+'workspace-v1',CRAM_KEY=SPEC.storePrefix+'cram-review-v1',QUIZ_MODES=['all','new','safety','reserve','kaogu','kaogu-hosp','wrong','uncertain','due','srs-weak'];
 let workspaceTimer=null;
-function workspaceSnapshot(){return {v:1,at:now(),hash:currentLocationHash(),quiz:{topic:S.topic,mode:S.mode,ids:S.ids,qi:S.qi,round:S.round},learn:S.learn,interview:S.interview,pbl:S.pbl,pblStage:S.pblStage,workflow:S.workflow,wfMode:S.wfMode,recall:S.recall,workshop:S.workshop,story:S.story,evidence:S.evidence};}
+function workspaceSnapshot(){return {v:1,at:now(),hash:currentLocationHash(),quiz:{topic:S.topic,mode:S.mode,ids:S.ids,qi:S.qi,round:S.round,...(typeof quizFilterSnapshot==='function'?quizFilterSnapshot():{})},learn:S.learn,interview:S.interview,pbl:S.pbl,pblStage:S.pblStage,workflow:S.workflow,wfMode:S.wfMode,recall:S.recall,workshop:S.workshop,story:S.story,evidence:S.evidence};}
 function saveWorkspace(){clearTimeout(workspaceTimer);workspaceTimer=null;const s=storage();if(s&&deviceSettings().autosave)writeJSON(s,WORKSPACE_KEY,workspaceSnapshot());}
 // Called after every render; waits until the opening screen has been restored so it never overwrites it.
 function rememberWorkspace(){if(!practiceHashReady||!syncState.storage)return;clearTimeout(workspaceTimer);workspaceTimer=setTimeout(saveWorkspace,300);}
@@ -214,8 +215,11 @@ function restoreWorkspace(){
   if(D.evidenceSeeds.some(x=>x.id===w.evidence))S.evidence=w.evidence;
   const q=w.quiz,byId=new Map(D.questions.map(x=>[x.id,x]));
   if(q&&Array.isArray(q.ids)){
-    const ids=[...new Set(q.ids.filter(id=>byId.has(id)))];
-    if(ids.length){
+    const supportsFilters=SPEC.id==='oph'&&typeof quizDifficultyValid==='function';
+    const filtered=supportsFilters&&Array.isArray(q.baseIds)&&quizDifficultyValid(q.difficulty);
+    if(supportsFilters&&q.bank!=='written'&&QUIZ_BANK_MODES.includes(q.bank))quizBankMode=q.bank;
+    const ids=[...new Set((filtered?q.baseIds:q.ids).filter(id=>byId.has(id)))];
+    if(ids.length||filtered){
       S.topic=q.topic==='all'||D.topics.some(t=>t.id===q.topic)?q.topic:'all';S.mode=QUIZ_MODES.includes(q.mode)?q.mode:'all';
       if(['all','kaogu','kaogu-hosp','safety','reserve'].includes(S.mode)){
         const poolIds=D.questions.filter(x=>(S.topic==='all'||x.topicId===S.topic||(typeof mergedInto==='function'&&mergedInto(x.topicId)===S.topic))&&(S.mode==='all'||(S.mode==='safety'&&x.safety)||(S.mode==='reserve'&&x.reserve)||(S.mode==='kaogu-hosp'&&x.pastExam&&/歷屆/.test(String(x.source||'')))||(S.mode==='kaogu'&&x.pastExam))).sort((a,b)=>{const d=(a.topicId!==S.topic)-(b.topicId!==S.topic);return d||(SPEC.id!=='oph'&&S.mode==='kaogu'?(/歷屆/.test(String(b.source||'')))-(/歷屆/.test(String(a.source||''))):0);}).map(x=>x.id);
@@ -226,6 +230,7 @@ function restoreWorkspace(){
       const round=Object.create(null),inRound=new Set(ids);
       if(q.round&&typeof q.round==='object')for(const [id,r] of Object.entries(q.round)){const item=byId.get(id);if(item&&inRound.has(id)&&r&&Number.isInteger(r.choice)&&r.choice>=0&&r.choice<item.options.length)round[id]={choice:r.choice,correct:r.choice===item.correctIndex,confidence:[0,1,2,3].includes(r.confidence)?r.confidence:0,at:validDate(r.at)};}
       S.round=round;
+      if(filtered)applyQuizDifficulty(q.difficulty,q.ids[q.qi]);
     }
   }
   return typeof w.hash==='string'&&parseRoute(w.hash)?w.hash:null;

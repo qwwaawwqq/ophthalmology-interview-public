@@ -364,7 +364,7 @@ async function test(name, run) {
     wellFormed(main);
     assert(main.includes('data-quiz-bank-switcher'));
     assert(main.includes('data-quiz-adv-banner'));
-    for (const mode of ['core', 'bcsc', 'hard', 'extra', 'all-advanced']) {
+    for (const mode of ['core', 'bcsc', 'hard', 'extra', 'all-advanced', 'all-banks']) {
       assert(main.includes(`data-quiz-bank="${mode}"`), 'missing switcher button for ' + mode);
     }
     assert(main.includes('id="topic-filter"') && main.includes('id="mode-filter"'), 'core controls remain untouched');
@@ -561,6 +561,7 @@ async function test(name, run) {
     const nm = boot({search: '?s=nm'});
     nm.action('tab', 'quiz');
     assert(!nm.main().includes('data-quiz-bank-switcher'));
+    assert(!nm.main().includes('id="quiz-difficulty"'));
 
     // A BCSC concept stays in its own pool when practiced in the mixed bank.
     app.action('quiz-bank', 'all-advanced');
@@ -768,6 +769,212 @@ async function test(name, run) {
   const quizResponse = name => ({ok: true, json: async () => readData(name)});
   const quizPath = url => String(url).split('?')[0];
   const quizCards = app => [...app.main().matchAll(/data-question-id="([^"]+)"/g)].map(m => m[1]);
+
+  const quizChange = (app, id, value) => {
+    const target = app.element('#' + id);
+    target.value = value;
+    app.handlers.get('change')({target});
+  };
+  const coreRatings = readData('content/core-difficulty.json'), bookRatings = readData('content/bcsc-difficulty.json');
+  const difficulty = {...coreRatings, ...bookRatings, ...readData('content/extra-difficulty.json')};
+  const hardCases = readData('content/textbook-depth/advanced-practice.json').questions;
+  const extraCases = readData('content/textbook-depth/additional-practice.json').questions;
+  const checkDifficulty = (app, level, count) => {
+    const selects = [...app.main().matchAll(/<select[^>]*id="quiz-difficulty"[^>]*>([\s\S]*?)<\/select>/g)];
+    assert.equal(selects.length, 1);
+    const options = [...selects[0][1].matchAll(/<option[^>]*value="([^"]+)"[^>]*>/g)];
+    assert.deepEqual(options.map(m => m[1]), ['all', 'basic', 'moderate', 'advanced']);
+    assert.equal(options.find(m => m[0].includes('selected'))?.[1] || options[0][1], level);
+    assert.equal(app.main().match(/data-quiz-count="(\d+)"/)?.[1], String(count));
+  };
+
+  await test('editorial difficulty matches every ID in each bank and both mixed modes, across all pages', async () => {
+    const app = boot({fetchImpl: async url => quizResponse(quizPath(url))});
+    const banks = {
+      core: Object.keys(coreRatings),
+      bcsc: Object.keys(bookRatings),
+      hard: hardCases.map(q => q.id),
+      extra: extraCases.map(q => q.id)
+    };
+    // Hard membership still uses the training flag. The filter must use the separate per-ID rating.
+    assert(hardCases.some(q => q.difficulty === 'advanced' && difficulty[q.id] !== 'advanced'));
+    banks['all-advanced'] = [...banks.bcsc, ...banks.hard, ...banks.extra];
+    banks['all-banks'] = [...banks.core, ...banks['all-advanced']];
+    app.action('tab', 'quiz');
+    checkDifficulty(app, 'all', banks.core.length);
+    for (const level of ['all', 'basic', 'moderate', 'advanced']) {
+      if (level !== 'all') quizChange(app, 'quiz-difficulty', level);
+      for (const [mode, ids] of Object.entries(banks)) {
+        app.action('quiz-bank', mode);
+        await settle();
+        const expected = ids.filter(id => level === 'all' || difficulty[id] === level);
+        checkDifficulty(app, level, expected.length);
+        if (mode === 'core') {
+          assert.deepEqual(Array.from(app.qa.S.ids).sort(), expected.sort(), mode + '/' + level);
+          continue;
+        }
+        assert.equal(quizCards(app).length, Math.min(25, expected.length), mode + '/' + level);
+        for (let shown = 25; shown < expected.length; shown += 25) {
+          assert(app.main().includes('data-action="quiz-adv-more"'));
+          app.action('quiz-adv-more');
+          await settle();
+        }
+        assert(!app.main().includes('data-action="quiz-adv-more"'));
+        assert.deepEqual(quizCards(app).sort(), expected.sort(), mode + '/' + level);
+      }
+    }
+  });
+
+  await test('difficulty combines with volume and Hard domain filters', async () => {
+    const app = boot({fetchImpl: async url => quizResponse(quizPath(url))});
+    app.action('tab', 'quiz');
+    quizChange(app, 'quiz-difficulty', 'moderate');
+    app.action('quiz-bank', 'hard');
+    quizChange(app, 'quiz-adv-domain', 'glaucoma');
+    await settle();
+    const subset = hardCases.filter(q => q.domain === 'glaucoma' && difficulty[q.id] === 'moderate');
+    assert.deepEqual(quizCards(app).sort(), subset.map(q => q.id).sort());
+    quizChange(app, 'quiz-adv-domain', 'all');
+    app.action('quiz-bank', 'bcsc');
+    quizChange(app, 'quiz-adv-volume', 'bcsc-s01');
+    await settle();
+    const ids = Object.keys(bookRatings).filter(id => id.startsWith('bcsc-s01-') && difficulty[id] === 'moderate');
+    assert.deepEqual(quizCards(app).sort(), ids.sort());
+    checkDifficulty(app, 'moderate', ids.length);
+  });
+
+  await test('core difficulty combines with chapters and past exams, preserves progress and resets for explicit review', () => {
+    const app = boot({withStudySrs: true});
+    const {D, S, entries} = app.qa;
+    app.action('tab', 'quiz');
+    quizChange(app, 'quiz-difficulty', 'moderate');
+    quizChange(app, 'mode-filter', 'kaogu');
+    quizChange(app, 'topic-filter', 'notes-07');
+    const expected = D.questions.filter(q => q.pastExam && q.topicId === 'notes-07' && difficulty[q.id] === 'moderate');
+    assert(expected.length > 0);
+    assert.deepEqual(Array.from(S.ids), expected.map(q => q.id));
+    checkDifficulty(app, 'moderate', expected.length);
+    const q = expected[0];
+    app.handlers.get('change')({target: {...app.element('#answer'), name: 'answer', value: String(q.correctIndex)}});
+    app.action('submit');
+    assert.equal(entries['q:' + q.id]?.correct, true);
+    assert.equal(entries['study:srs:shared:' + q.id]?.attempt.correct, true);
+    assert(app.main().includes('編輯難度：中等'));
+    quizChange(app, 'mode-filter', 'wrong');
+    checkDifficulty(app, 'moderate', 0);
+    assert.deepEqual(Array.from(S.ids), []);
+    assert(app.main().includes('data-action="all"'));
+    app.action('all');
+    checkDifficulty(app, 'all', D.questions.length);
+    quizChange(app, 'quiz-difficulty', 'basic');
+    app.action('practice-one', q.id);
+    checkDifficulty(app, 'all', D.questions.length);
+    assert.equal(S.ids[S.qi], q.id);
+    assert.equal(entries['q:' + q.id].correct, true);
+    quizChange(app, 'quiz-difficulty', 'basic');
+    app.action('quiz-clear-filters');
+    checkDifficulty(app, 'all', D.questions.length);
+  });
+
+  await test('mixed practice keeps original progress and SRS records while combining status, search and difficulty', async () => {
+    const app = boot({fetchImpl: async url => quizResponse(quizPath(url)), withStudySrs: true});
+    const {D, entries} = app.qa;
+    app.action('quiz-bank', 'all-banks');
+    quizChange(app, 'quiz-difficulty', 'moderate');
+    await settle();
+    const shown = quizCards(app);
+    assert.equal(shown.length, 25);
+    assert(!app.main().includes('編輯難度：'));
+    wellFormed(app.main());
+    const answered = {};
+    for (const [kind, questions, prefix, pool] of [
+      ['core', D.questions, 'q:', 'shared'],
+      ['bcsc', readData('content/textbook-depth/bcsc-s01.json').questions, 'textbook:question:', 'book'],
+      ['hard', hardCases, 'textbook:extra-question:', 'extra'],
+      ['extra', extraCases, 'textbook:extra-question:', 'extra']
+    ]) {
+      const q = questions.find(x => shown.includes(x.id));
+      assert(q, kind + ' missing from first page');
+      assert(app.main().includes('data-bank-kind="' + kind + '"'));
+      const choice = kind === 'core' ? (q.correctIndex + 1) % 4 : q.correctIndex;
+      answered[kind] = q.id;
+      app.action('quiz-adv-answer', q.id + '|' + choice);
+      assert.equal(entries[prefix + q.id]?.choice, choice, kind);
+      assert.equal(entries['study:srs:' + pool + ':' + q.id]?.attempt.correct, choice === q.correctIndex, kind);
+      assert(app.main().split('data-question-id="' + q.id + '"')[1].split('</article>')[0].includes('編輯難度：中等'));
+    }
+    const {core, bcsc, hard, extra} = answered;
+    assert.equal(entries['q:' + core].correct, false);
+    assert.equal(entries['textbook:extra-question:' + core], undefined);
+    quizChange(app, 'quiz-adv-status', 'srs-weak');
+    assert.deepEqual(quizCards(app), [core]);
+    quizChange(app, 'quiz-adv-status', 'correct');
+    assert.deepEqual(quizCards(app).sort(), [bcsc, hard, extra].sort());
+    quizChange(app, 'quiz-adv-status', 'wrong');
+    assert.deepEqual(quizCards(app), [core]);
+    quizChange(app, 'quiz-difficulty', 'basic');
+    checkDifficulty(app, 'basic', 0);
+    assert.deepEqual(quizCards(app), []);
+    quizChange(app, 'quiz-difficulty', 'all');
+    assert.deepEqual(quizCards(app), [core]);
+    app.action('quiz-bank', 'core');
+    quizChange(app, 'mode-filter', 'wrong');
+    assert.deepEqual(Array.from(app.qa.S.ids), [core]);
+    app.action('quiz-bank', 'all-banks');
+    quizChange(app, 'quiz-adv-status', 'all');
+    const search = app.element('#quiz-adv-search');
+    search.value = bcsc;
+    app.handlers.get('input')({target: search});
+    await settle();
+    assert.deepEqual(quizCards(app), [search.value]);
+    quizChange(app, 'quiz-difficulty', 'basic');
+    assert.deepEqual(quizCards(app), []);
+    quizChange(app, 'quiz-difficulty', 'moderate');
+    assert.deepEqual(quizCards(app), [search.value]);
+    app.action('quiz-adv-reset-shown');
+    assert.equal(entries['textbook:question:' + search.value], undefined);
+    assert.equal(entries['q:' + core].correct, false, 'reset changes only visible questions');
+    quizChange(app, 'quiz-difficulty', 'basic');
+    assert(app.main().includes('data-action="quiz-clear-filters"'));
+    app.action('quiz-clear-filters');
+    await settle();
+    checkDifficulty(app, 'all', Object.keys(difficulty).length);
+    assert.equal(quizCards(app).length, 25);
+    assert.equal(entries['q:' + core].correct, false, 'clearing filters preserves progress');
+  });
+
+  await test('re-answering a core item in mixed practice updates the same round on retry and reset', async () => {
+    const app = boot({fetchImpl: async url => quizResponse(quizPath(url)), withStudySrs: true});
+    const {D, S, entries} = app.qa;
+    app.action('tab', 'quiz');
+    quizChange(app, 'quiz-difficulty', 'moderate');
+    const q = D.questions.find(q => q.id === S.ids[S.qi]);
+    const wrong = (q.correctIndex + 1) % 4;
+    app.handlers.get('change')({target: {...app.element('#answer'), name: 'answer', value: String(wrong)}});
+    app.action('submit');
+    assert.equal(S.round[q.id].correct, false);
+    app.action('quiz-bank', 'all-banks');
+    await settle();
+    assert(quizCards(app).includes(q.id));
+    app.action('quiz-adv-retry', q.id);
+    assert.equal(S.round[q.id], undefined);
+    assert.equal(S.selected, null);
+    app.action('quiz-adv-answer', q.id + '|' + q.correctIndex);
+    app.action('quiz-bank', 'core');
+    assert.equal(S.ids[S.qi], q.id);
+    assert.equal(S.selected, q.correctIndex);
+    assert.equal(S.round[q.id].correct, true);
+    assert.equal(entries['q:' + q.id].correct, true);
+    assert.equal(entries['study:srs:shared:' + q.id].answerCount, 2);
+    assert(app.main().includes('✓ 答對了'));
+    app.action('quiz-bank', 'all-banks');
+    app.action('quiz-adv-reset-shown');
+    app.action('quiz-bank', 'core');
+    assert.equal(S.round[q.id], undefined);
+    assert.equal(S.selected, null);
+    assert.equal(entries['q:' + q.id], undefined);
+    assert(!app.main().includes('編輯難度：'));
+  });
 
   await test('Hard and extra cases hide the concept until reveal and keep page numbers with their own volumes, including mixed practice', async () => {
     const app = boot({fetchImpl: async url => quizResponse(quizPath(url)), withStudySrs: true});

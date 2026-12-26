@@ -166,6 +166,22 @@
 /* Issue #148: BCSC S01-S13, Hard Clinical Reasoning & Extra Cases in #quiz */
 .quiz-bank-switcher{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:0 0 18px}
 .quiz-bank-btn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:68px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:10px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
+.quiz-difficulty{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:0 0 14px}
+.quiz-difficulty label,.quiz-difficulty strong{font-size:14px;font-weight:650;color:#155b64}
+.quiz-difficulty .select{min-height:44px;width:auto;font-size:16px}
+.quiz-difficulty>span.small{margin-left:auto}
+.quiz-badge-core{background:#f3effa;color:#563c74}
+@media(max-width:640px){
+  .quiz-difficulty{gap:8px}
+  .quiz-difficulty>span.small{flex-basis:100%}
+  .quiz-difficulty .select{padding:8px 24px 8px 9px}
+  .quiz-difficulty .btn{padding:8px;min-height:44px}
+  .quiz-adv-toolbar #quiz-adv-status,.quiz-adv-toolbar .quiz-adv-search{flex:1 1 100%;min-width:0;width:100%}
+  .quiz-bank-switcher{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .quiz-bank-btn{justify-content:center;min-height:54px;padding:8px 10px}
+  .quiz-bank-switcher .quiz-bank-btn strong{font-size:13px}
+  .quiz-bank-btn span{display:none}
+}
 .quiz-bank-btn:hover{border-color:#9ccbcb;background:#f7fbfb}
 .quiz-bank-btn.is-active,.quiz-bank-btn[aria-pressed=true]{background:#e8f3f2;border-color:#155b64;box-shadow:0 0 0 1px #155b64 inset}
 .quiz-bank-btn strong{font-size:14.5px;font-weight:650;color:var(--navy);line-height:1.35}
