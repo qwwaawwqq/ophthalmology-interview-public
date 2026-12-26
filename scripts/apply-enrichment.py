@@ -20,6 +20,7 @@ CONTENT = ROOT / 'content/study-enrichment.json'
 COVERAGE = ROOT / 'content/source-coverage.json'
 SAMPLES = ROOT / 'content/interview-samples.json'
 KAOGU = ROOT / 'content/past-exam-questions.json'
+CORE_DIFFICULTY = ROOT / 'content/core-difficulty.json'
 PBL = ROOT / 'content/pbl-cases.json'
 WORKFLOWS = ROOT / 'content/clinical-workflows.json'
 PRACTICE_JS = ROOT / 'scripts/practice-ui.js'
@@ -578,6 +579,7 @@ def apply_practice(js):
         raise ValueError('SPECIALTY_LIST declaration not found')
     js = strip_block(js, PRACTICE_JS_START, PRACTICE_JS_END, '\x00PRACTICE\x00')
     patches = (
+        ('${coreDifficultyNote(q)}', '<div class="feedback-content">${highWrong?', '<div class="feedback-content">${coreDifficultyNote(q)}${highWrong?', 'core difficulty in answer feedback'),
         ("['pbl','◈','PBL 情境']", "['workshop','◇','故事與證據']", "['pbl','◈','PBL 情境'],['workflow','▥','臨床流程'],['workshop','◇','故事與證據']", 'nav list'),
         ("['links','☆','我的連結']", "['progress','◴','學習進度']]", "['progress','◴','學習進度'],['links','☆','我的連結']]", 'nav list end'),
         ("'learn','links']", "['閱讀',['notebook','learn']]", "['閱讀',['notebook','learn','links']]", 'nav reading group'),
@@ -1145,6 +1147,32 @@ def validate_kaogu(questions, base, data):
             raise ValueError(label + ': correctIndex must be 0-3')
 
 
+def apply_core_difficulty(questions):
+    """Join the editorial ratings after the past-exam bank is reloaded on every build."""
+    def unique_keys(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f'Duplicate core difficulty id: {key}')
+            result[key] = value
+        return result
+
+    ratings = json.loads(CORE_DIFFICULTY.read_text(encoding='utf-8'), object_pairs_hook=unique_keys)
+    if not isinstance(ratings, dict):
+        raise ValueError('Core difficulty must be a question id to level mapping')
+    ids = {q['id'] for q in questions}
+    if len(ids) != len(questions):
+        raise ValueError('Duplicate core question id')
+    if ids != ratings.keys():
+        raise ValueError(f'Core difficulty id mismatch: missing {sorted(ids - ratings.keys())}, '
+                         f'unknown {sorted(ratings.keys() - ids)}')
+    for qid, level in ratings.items():
+        if level not in ('basic', 'moderate', 'advanced'):
+            raise ValueError(f'Invalid core difficulty for {qid}')
+    for q in questions:
+        q['difficulty'] = ratings[q['id']]
+
+
 def function_line(js, name):
     match = re.search(r'^function '+re.escape(name)+r'\([^\n]+$', js, re.M)
     if not match:
@@ -1167,6 +1195,7 @@ def build():
         data['notes']['questionDisclaimer'] = f'共 {len(base) + len(kaogu)} 題單選練習：{len(base)} 題自編、{len(kaogu)} 題依共筆考古題考點改寫，皆非歷屆試題原文。'
     elif any(q.get('pastExam') for q in data['questions']):
         raise ValueError('The app has past-exam questions but content/past-exam-questions.json is missing')
+    apply_core_difficulty(data['questions'])
     preserved = json.loads(json.dumps({k:v for k,v in data.items() if k not in GENERATED_KEYS}))
     enrichment = json.loads(CONTENT.read_text(encoding='utf-8'))
     enrichment.setdefault('reviewedDate', '2026-10-11')

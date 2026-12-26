@@ -28,6 +28,8 @@ const hookedScript = new vm.Script(hooked);
 
 // 2026-11-10 (#202): 8 clinical workflows added (total 24 workflows).
 const COURSE_DATA_SHA256 = '5fa910dfa6aa011ddee879127365ace91785fdf102dd186bc4614abbcd11efd2';
+// Specialty rebuilds must preserve the exact *rated* payload as supplied to the tool.
+const ratedCourseHash = crypto.createHash('sha256').update(jsonBlocks['course-data'], 'utf8').digest('hex');
 const OPH = {
   id: 'oph', label: '眼科', appTitle: '眼科甄選練習室', storePrefix: 'oph-prep:', stateKey: 'oph-prep:progress-v3', syncFile: 'progress.json',
   formats: ['ophthalmology-prep-progress-v1', 'ophthalmology-prep-progress-v2', 'ophthalmology-prep-progress-v3'],
@@ -199,8 +201,17 @@ async function practise(app) {
     const counts = {};
     for (const m of blockMatches) counts[m[1]] = (counts[m[1]] || 0) + 1;
     assert.equal(counts['course-data'], 1);
-    const sha = crypto.createHash('sha256').update(jsonBlocks['course-data'], 'utf8').digest('hex');
-    assert.equal(sha, COURSE_DATA_SHA256, 'ophthalmology course-data payload must remain byte-identical');
+    // Keep the pre-rating byte lock. Prove that the only bytes removed are the
+    // generated final difficulty property on each ophthalmology core question.
+    const course = JSON.parse(jsonBlocks['course-data']);
+    for (const q of course.questions) {
+      assert(['basic', 'moderate', 'advanced'].includes(q.difficulty), q.id);
+      delete q.difficulty;
+    }
+    const unrated = jsonBlocks['course-data'].replace(/, "difficulty": "(basic|moderate|advanced)"(?=})/g, '');
+    assert.deepEqual(JSON.parse(unrated), course);
+    const sha = crypto.createHash('sha256').update(unrated, 'utf8').digest('hex');
+    assert.equal(sha, COURSE_DATA_SHA256, 'all ophthalmology content except the new ratings must remain byte-identical');
     assert.equal(Object.keys(OTHERS).length, 4);
     assert.equal(Object.keys(EXPORT_NAMES).length, 4);
     assert.deepEqual(Object.keys(OTHERS), ['ent', 'rad', 'nm', 'neuro']);
@@ -256,6 +267,17 @@ async function practise(app) {
       assert.equal(s.query, '?s=' + id);
       for (const f of s.formats) { assert(!seen.has(f), 'format reused: ' + f); seen.add(f); }
     }
+  });
+
+  await test('editorial core labels are confined to ophthalmology feedback', async () => {
+    const app = boot({search: '?s=ent'});
+    app.action('tab', 'quiz');
+    const q = app.qa.D.questions.find(item => item.id === app.qa.S.ids[app.qa.S.qi]);
+    q.difficulty = 'advanced';
+    app.qa.S.selected = q.correctIndex;
+    app.action('submit');
+    assert(app.main().includes('作答解析'));
+    assert(!app.main().includes('編輯難度'));
   });
 
   for (const withBoot of [false, true]) {
@@ -883,7 +905,7 @@ async function practise(app) {
       assert.throws(() => execFileSync('python3', [scriptPath, '--s', 'nm', '--content-root', contentRoot, '--index', tmpIndex, '--check'], {stdio: 'pipe'}));
 
       const buildOut = JSON.parse(execFileSync('python3', [scriptPath, '--s', 'nm', '--content-root', contentRoot, '--index', tmpIndex], {encoding: 'utf8'}));
-      assert.equal(buildOut.course_data_sha256, COURSE_DATA_SHA256);
+      assert.equal(buildOut.course_data_sha256, ratedCourseHash);
       assert.equal(buildOut.specialties.nm.changed, true);
       assert.equal(buildOut.specialties.nm.topics, 2);
       assert.equal(buildOut.specialties.nm.questions, 2);
@@ -895,7 +917,7 @@ async function practise(app) {
 
       // Now --check passes and reports changed: false.
       const checkOut = JSON.parse(execFileSync('python3', [scriptPath, '--s', 'nm', '--content-root', contentRoot, '--index', tmpIndex, '--check'], {encoding: 'utf8'}));
-      assert.equal(checkOut.course_data_sha256, COURSE_DATA_SHA256);
+      assert.equal(checkOut.course_data_sha256, ratedCourseHash);
       assert.equal(checkOut.specialties.nm.changed, false);
 
       // Verify course-data and sibling non-oph blocks in tmpIndex are byte-identical to original.
