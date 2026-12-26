@@ -144,7 +144,7 @@ function layoutAction(a,v,b){
     const q=quizAdvFindQuestion(v);if(!q)return true;
     window.OphStudy?.clearCard?.(quizStudyPool(q),q.id);
     quizAdvFeedbackIds.add(q.id);
-    if(a==='quiz-adv-retry'){resetQuizCard(q);changed();}
+    if(a==='quiz-adv-retry')resetQuizCard(q,true);
     else quizAdvRevealed.add(q.id);
     render();return true;
   }
@@ -162,6 +162,12 @@ function layoutAction(a,v,b){
 }
 function layoutChange(el){
   if(!el)return false;
+  if(el.id==='quiz-progress-bank'&&SPEC.id==='oph'){
+    if(!Object.hasOwn(QUIZ_PROGRESS_BANKS,el.value))return true;
+    quizProgressBank=el.value;
+    render();document.getElementById('quiz-progress-bank')?.focus?.({preventScroll:true});
+    return true;
+  }
   if(el.id==='quiz-difficulty'&&SPEC.id==='oph'&&quizBankMode!=='written'){
     if(!quizDifficultyValid(el.value))return true;
     window.OphStudy?.leave?.();
@@ -226,15 +232,15 @@ function quizFilterSnapshot(){
 }
 function resetQuizFilters(){
   quizDifficulty='all';quizCoreBaseIds=null;
+  quizProgressBank='all-banks';quizProgressOpen=true;
   quizAdvFeedbackIds.clear();quizAdvRevealed.clear();
 }
-function quizMatchesDifficulty(q){
-  if(quizDifficulty==='all')return true;
+function quizQuestionLevel(q){
   // The training flags on Hard and Extra questions are independent of the per-ID ratings.
-  const level=q.bankKind==='bcsc'?bcscDifficulty[q.id]:
+  return q.bankKind==='bcsc'?bcscDifficulty[q.id]:
     q.bankKind==='hard'||q.bankKind==='extra'?extraDifficulty[q.id]:q.difficulty;
-  return level===quizDifficulty;
 }
+function quizMatchesDifficulty(q){return quizDifficulty==='all'||quizQuestionLevel(q)===quizDifficulty;}
 function applyQuizDifficulty(level,currentId=S.ids[S.qi]){
   // Keep the whole round (including submitted answers) even for an empty intersection.
   quizDifficulty=level;
@@ -261,6 +267,37 @@ function quizDifficultyMarkup(count,loading=false){
       (quizAdvDomain!=='all'&&(quizBankMode==='hard'||quizBankMode==='all-advanced'));
   const clear=quizDifficulty!=='all'||other?btn('清除篩選','quiz-clear-filters','','small subtle'):'';
   return `<div class="quiz-difficulty"><label for="quiz-difficulty">難度</label><select id="quiz-difficulty" class="select">${options}</select><strong role="status" data-quiz-count="${count}">${loading?'搜尋中…':'符合 '+count+' 題'}</strong>${clear}<span class="small">依編輯評級篩選，未經作答資料校正。</span></div>`;
+}
+const QUIZ_PROGRESS_BANKS={'all-banks':'四庫合計',core:'共筆與歷屆',bcsc:'BCSC',hard:'Hard',extra:'自編陌生病例'};
+let quizProgressBank='all-banks',quizProgressOpen=true;
+document.addEventListener('toggle',e=>{
+  if(e.target.matches?.('[data-quiz-progress]')&&e.target.isConnected)quizProgressOpen=e.target.open;
+},true);
+function quizProgressMarkup(){
+  if(SPEC.id!=='oph')return '';
+  // The progress scope is independent of the current practice, search and filters.
+  const {levels,answered,total}=quizAdvStatsFor(quizProgressBank);
+  const scope=QUIZ_PROGRESS_BANKS[quizProgressBank];
+  const options=Object.entries(QUIZ_PROGRESS_BANKS).map(([id,label])=>
+    `<option value="${id}"${id===quizProgressBank?' selected':''}>${label}</option>`).join('');
+  const rows=Object.entries(levels).map(([level,{completed,total,correct}])=>{
+    const accuracy=completed?Math.round(correct*100/completed)+'%':'—';
+    const width=total?completed/total*100:0;
+    return `<tr data-progress-level="${level}" data-completed="${completed}" data-total="${total}" data-correct="${correct}">
+      <th scope="row">${QUIZ_DIFFICULTIES[level]}</th>
+      <td><div class="quiz-progress-count"><span>${completed} / ${total}</span><span class="quiz-progress-track" aria-hidden="true"><span style="width:${width}%"></span></span></div></td>
+      <td>${correct}</td><td><strong>${accuracy}</strong></td>
+    </tr>`;
+  }).join('');
+  return `<details class="quiz-progress" data-quiz-progress${quizProgressOpen?' open':''}>
+    <summary>難度進度<span>${scope} · ${answered} / ${total} 題</span></summary>
+    <select class="select" id="quiz-progress-bank" aria-label="難度進度統計範圍">${options}</select>
+    <table aria-label="${scope}各難度作答進度">
+      <thead><tr><th scope="col">難度</th><th scope="col">已完成 / 總題數</th><th scope="col">答對</th><th scope="col">正確率</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <p>每題只計最近一次送出的答案。正確率為答對題數除以已完成題數，不受練習篩選影響。</p>
+  </details>`;
 }
 const BCSC_VOLUMES=[
   ['bcsc-s01','S01','Update on General Medicine'],
@@ -324,8 +361,21 @@ function ensureQuizAdvStudyHook(){
   }
 }
 function quizAdvKey(q){return (q.bankKind==='core'?'q:':q.bankKind==='bcsc'?'textbook:question:':'textbook:extra-question:')+q.id;}
-function quizAdvRecord(q){const r=entries[quizAdvKey(q)];return r&&Number.isInteger(r.choice)&&r.choice>=0&&r.choice<=3?r:null;}
-function quizAdvIsRevealed(q){const r=entries[quizAdvKey(q)];return !!(r&&(r.revealed===true||(Number.isInteger(r.choice)&&r.choice>=0&&r.choice<=3)))||quizAdvRevealed.has(q.id);}
+// Hide a prior answer on retry without erasing the submitted score. Replacing the
+// record on submission, import or sync automatically ends that retry.
+const quizRetrying=new WeakSet();
+function quizValidChoice(choice){return Number.isInteger(choice)&&choice>=0&&choice<=3;}
+function quizAdvRecord(q){
+  const r=entries[quizAdvKey(q)];
+  return quizValidChoice(r?.choice)&&(q.bankKind==='core'||r.revealed===true)&&!quizRetrying.has(r)?r:null;
+}
+function quizAdvIsRevealed(q){return !!quizAdvRecord(q)||quizAdvRevealed.has(q.id);}
+function quizLastChoice(q){
+  const r=entries[quizAdvKey(q)];
+  if(!quizValidChoice(r?.choice))return null;
+  if(q.bankKind==='core'||r.revealed===true)return r.choice;
+  return r.revealed===false&&quizValidChoice(r.lastSubmittedChoice)?r.lastSubmittedChoice:null;
+}
 /* Keep filter order and scores stable while only requesting files needed by the visible cards.
    QUIZ_INDEX comes from apply-layout.py, in textbook, Hard, then Extra order. */
 let quizAdvPacks,visibleQuizPacks=[];
@@ -462,16 +512,19 @@ window.OphQuizBank={
 };
 
 function quizAdvPool(mode=quizBankMode){
+  if(mode==='core')return D.questions.map(q=>({...q,bankKind:'core'}));
   const packs=quizPacksFor(mode).flatMap(pack=>pack.questions);
   if(mode!=='all-banks')return packs;
-  return D.questions.map(q=>({...q,bankKind:'core'})).concat(packs);
+  return quizAdvPool('core').concat(packs);
 }
 function quizAdvFindQuestion(id){
   const q=quizAdvPool(quizBankMode==='all-banks'?'all-banks':'all-advanced').find(x=>x.id===id&&!x._stub&&quizMatchesDifficulty(x));
   return q||null;
 }
-function resetQuizCard(q){
-  delete entries[quizAdvKey(q)];
+function resetQuizCard(q,retry=false){
+  const key=quizAdvKey(q);
+  if(!retry)delete entries[key];
+  else if(entries[key])quizRetrying.add(entries[key]);
   quizAdvRevealed.delete(q.id);
   if(q.bankKind==='core'){
     delete S.round[q.id];
@@ -503,20 +556,22 @@ function handleQuizAdvAnswer(val){
   }
   if(window.OphStudy?.commitCard)window.OphStudy.commitCard(studyPool,q.id,isCorrect);
   else{window.OphStudy?.context?.(studyPool,q.id);window.OphStudy?.commit?.(studyPool,q.id,isCorrect);}
-  quizAdvRevealed.add(q.id);
   render();
   return true;
 }
 function quizAdvStatsFor(mode){
   const list=quizAdvPool(mode);
+  const levels=Object.fromEntries(['basic','moderate','advanced'].map(level=>[level,{total:0,completed:0,correct:0}]));
   let answered=0,correct=0;
   for(const q of list){
-    const r=quizAdvRecord(q);
-    if(!r)continue;
-    answered++;
-    if(r.choice===q.correctIndex)correct++;
+    const row=levels[quizQuestionLevel(q)];
+    if(row)row.total++;
+    const choice=quizLastChoice(q);
+    if(choice===null)continue;
+    answered++;if(row)row.completed++;
+    if(choice===q.correctIndex){correct++;if(row)row.correct++;}
   }
-  return {answered,correct,wrong:answered-correct,total:list.length};
+  return {answered,correct,wrong:answered-correct,total:list.length,levels};
 }
 function quizAdvFilteredQuestions(skipSearch=false){
   let list=quizAdvPool(quizBankMode).filter(quizMatchesDifficulty);
@@ -526,10 +581,10 @@ function quizAdvFilteredQuestions(skipSearch=false){
     const nowMs=quizAdvClockNow();
     list=list.filter(q=>{
       if(quizAdvFeedbackIds.has(q.id))return true;
-      const r=quizAdvRecord(q);
-      if(quizAdvStatus==='unanswered')return !r;
-      if(quizAdvStatus==='wrong')return !!r&&r.choice!==q.correctIndex;
-      if(quizAdvStatus==='correct')return !!r&&r.choice===q.correctIndex;
+      const choice=quizLastChoice(q);
+      if(quizAdvStatus==='unanswered')return choice===null;
+      if(quizAdvStatus==='wrong')return choice!==null&&choice!==q.correctIndex;
+      if(quizAdvStatus==='correct')return choice===q.correctIndex;
       const srs=quizAdvSrsRec(q);
       if(quizAdvStatus==='due')return quizAdvIsDueNow(srs,nowMs);
       if(quizAdvStatus==='today')return quizAdvIsToday(srs,nowMs);
@@ -698,7 +753,7 @@ function quizAdvPageMarkup(){
   }else{
     listHtml=errBanner+hydrated.map((q,i)=>quizAdvCardMarkup(q,i,filtered.length)).join('')+(isLoading?'<div class="card"><p role="status">正在載入此卷題目…</p></div>':'')+(filtered.length>shown.length?`<div class="quiz-adv-more"><button type="button" class="btn primary" data-action="quiz-adv-more">載入更多題目（已顯示 ${shown.length} / ${filtered.length} 題，顯示下 25 題）</button></div>`:'');
   }
-  return head+quizDifficultyMarkup(filtered.length,isLoading&&quizAdvSearch.trim())+quizBankSwitcherMarkup()+hardHero+toolbar+`<div id="quizList" class="quiz-adv-list" data-quiz-adv-list>${listHtml}</div>`;
+  return head+quizDifficultyMarkup(filtered.length,isLoading&&quizAdvSearch.trim())+quizProgressMarkup()+quizBankSwitcherMarkup()+hardHero+toolbar+`<div id="quizList" class="quiz-adv-list" data-quiz-adv-list>${listHtml}</div>`;
 }
 function specQuizModeBarMarkup(){
   if(SPEC.id==='oph')return '';
@@ -734,7 +789,7 @@ function quizPage(){
   const base=quiz();
   const splitIdx=base.indexOf('<div class="grid">');
   if(splitIdx<0)return quizBankSwitcherMarkup()+base;
-  return base.slice(0,splitIdx)+quizDifficultyMarkup(S.ids.length)+quizBankSwitcherMarkup()+quizCoreAdvBannerMarkup()+base.slice(splitIdx);
+  return base.slice(0,splitIdx)+quizDifficultyMarkup(S.ids.length)+quizProgressMarkup()+quizBankSwitcherMarkup()+quizCoreAdvBannerMarkup()+base.slice(splitIdx);
 }
 
 /* Exam schedule for the home page and the rail badge; ophthalmology only, read once per load. */

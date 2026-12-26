@@ -113,6 +113,14 @@ function boot({local, session, github, hash = ''}) {
   return {
     qa, toasts, blobs, clipboard, document, windowHandlers, handlers,
     main: () => element('#main').innerHTML,
+    textbook: context.window.OphTextbookBridge,
+    checkQuizTotals(done, correct) {
+      const rows = element('#main').innerHTML.match(/<tr[^>]*data-progress-level="[^"]+"[^>]*>/g) || [];
+      assert.equal(rows.length, 3);
+      const sum = key => rows.reduce((n, row) => n + Number(row.match(new RegExp('data-' + key + '="(\\d+)"'))?.[1]), 0);
+      assert.equal(sum('completed'), done);
+      assert.equal(sum('correct'), correct);
+    },
     nav: () => element('#nav').innerHTML,
     status: () => element('#save-status').textContent,
     bar: element('.topbar'),
@@ -147,6 +155,46 @@ const Q = JSON.parse(payload).questions;
     const b = boot({local, session: new MemoryStorage(), github});
     assert.equal(b.qa.entries['q:' + Q[0].id].correct, true);
     assert.equal(b.qa.entries['interview:intro'].draft, '我的自我介紹草稿');
+  });
+
+  await test('difficulty progress follows v1–v3 imports, pending textbook retries, reload and device clearing', async () => {
+    const local = new MemoryStorage(), github = fakeGitHub();
+    const open = () => {
+      const app = boot({local, session: new MemoryStorage(), github});
+      app.action('tab', 'quiz');
+      return app;
+    };
+    const a = open(), q = Q[0];
+    const [book, draft] = require('../content/textbook-depth/bcsc-s13.json').questions;
+    const key = 'textbook:question:' + book.id, wrong = (book.correctIndex + 1) % 4;
+    const merge = (version, entries) => a.qa.mergeProgress({format: 'ophthalmology-prep-progress-' + version, entries});
+    merge('v1', {['q:' + q.id]: {choice: q.correctIndex}});
+    a.checkQuizTotals(1, 1);
+    merge('v2', {
+      [key]: {choice: wrong, revealed: true},
+      ['textbook:question:' + draft.id]: {choice: 1, revealed: false, lastSubmittedChoice: 4},
+      'textbook:question:bcsc-s13-rq999': {choice: 1, revealed: true}
+    });
+    a.checkQuizTotals(2, 1);
+    // A new selection in 原文書 is provisional until the learner confirms it.
+    a.textbook.write('question', book.id, {choice: wrong, revealed: false});
+    a.textbook.write('question', book.id, {choice: book.correctIndex, revealed: false});
+    a.qa.render();
+    a.checkQuizTotals(2, 1);
+    await a.runTimers(t => t.ms === 400);
+    const b = open();
+    b.checkQuizTotals(2, 1);
+    b.action('export');
+    const saved = JSON.parse(await b.blobs.at(-1).text());
+    assert.equal(saved.entries[key].lastSubmittedChoice, wrong);
+    b.action('sync-clear');
+    b.checkQuizTotals(0, 0);
+    b.qa.mergeProgress(saved);
+    b.checkQuizTotals(2, 1);
+    b.textbook.write('question', book.id, {choice: book.correctIndex, revealed: true});
+    b.action('tab', 'progress');
+    b.checkQuizTotals(2, 2);
+    assert.equal(b.qa.entries[key].lastSubmittedChoice, undefined);
   });
 
   await test('a pending save is flushed when the tab is closed before the debounce fires', async () => {

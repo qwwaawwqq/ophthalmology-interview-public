@@ -562,6 +562,9 @@ async function test(name, run) {
     nm.action('tab', 'quiz');
     assert(!nm.main().includes('data-quiz-bank-switcher'));
     assert(!nm.main().includes('id="quiz-difficulty"'));
+    assert(!nm.main().includes('data-quiz-progress'));
+    nm.action('tab', 'progress');
+    assert(!nm.main().includes('data-quiz-progress'));
 
     // A BCSC concept stays in its own pool when practiced in the mixed bank.
     app.action('quiz-bank', 'all-advanced');
@@ -788,6 +791,85 @@ async function test(name, run) {
     assert.equal(app.main().match(/data-quiz-count="(\d+)"/)?.[1], String(count));
   };
 
+  // Recount the source IDs independently of the current practice list and its loaded pages.
+  const progressIds = {
+    'all-banks': Object.keys(difficulty), core: Object.keys(coreRatings), bcsc: Object.keys(bookRatings),
+    hard: hardCases.map(q => q.id), extra: extraCases.map(q => q.id)
+  };
+  function checkProgress(app, bank = 'all-banks', answers = {}) {
+    const panels = [...app.main().matchAll(/<details[^>]*data-quiz-progress[^>]*>([\s\S]*?)<\/details>/g)];
+    assert.equal(panels.length, 1);
+    const panel = panels[0][1];
+    assert.match(panel, /<summary[^>]*>[\s\S]*?難度進度/);
+    const select = panel.match(/<select[^>]*id="quiz-progress-bank"[^>]*>([\s\S]*?)<\/select>/)?.[1];
+    const options = [...select.matchAll(/<option[^>]*value="([^"]+)"[^>]*>/g)];
+    assert.deepEqual(options.map(m => m[1]), Object.keys(progressIds));
+    assert.equal(options.find(m => m[0].includes('selected'))?.[1] || options[0][1], bank);
+    const rows = [...panel.matchAll(/<tr[^>]*data-progress-level="([^"]+)"[^>]*>([\s\S]*?)<\/tr>/g)];
+    assert.deepEqual(rows.map(m => m[1]), ['basic', 'moderate', 'advanced']);
+    for (const [, level, row] of rows) {
+      const ids = progressIds[bank].filter(id => difficulty[id] === level);
+      const done = ids.filter(id => Object.hasOwn(answers, id));
+      const correct = done.filter(id => answers[id]).length;
+      const percent = done.length ? Math.round(100 * correct / done.length) + '%' : '—';
+      const cells = [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map(m => m[1].replace(/<[^>]*>|\s/g, ''));
+      assert.deepEqual(cells, [done.length + '/' + ids.length, String(correct), percent], bank + '/' + level);
+    }
+  }
+
+  await test('difficulty progress covers all four banks and each source without loading their question packs', () => {
+    const requests = [];
+    const app = boot({fetchImpl: async url => { requests.push(String(url)); return {ok: false}; }});
+    const {D, S, entries} = app.qa;
+    app.action('tab', 'quiz');
+    checkProgress(app);
+    const answers = {};
+    const samples = {
+      core: D.questions, bcsc: readData('content/textbook-depth/bcsc-s13.json').questions,
+      hard: hardCases, extra: extraCases
+    };
+    for (const [bank, questions] of Object.entries(samples)) {
+      const prefix = bank === 'core' ? 'q:' : bank === 'bcsc' ? 'textbook:question:' : 'textbook:extra-question:';
+      for (const level of ['basic', 'moderate', 'advanced']) {
+        const q = questions.find(q => difficulty[q.id] === level);
+        const right = bank === 'bcsc' || level === 'basic';
+        answers[q.id] = right;
+        entries[prefix + q.id] = {choice: right ? q.correctIndex : (q.correctIndex + 1) % 4, revealed: true};
+      }
+    }
+    const [draft, invalid] = samples.bcsc.filter(q => !Object.hasOwn(answers, q.id));
+    entries['textbook:question:' + draft.id] = {choice: draft.correctIndex, revealed: false};
+    entries['textbook:question:' + invalid.id] = {choice: 4, revealed: true};
+    entries['textbook:question:bcsc-s13-rq999'] = {choice: 0, revealed: true};
+    entries['q:q9'] = {choice: 0, correct: true};
+    const before = JSON.stringify(entries), round = Array.from(S.ids);
+    app.qa.render();
+    checkProgress(app, 'all-banks', answers);
+    for (const bank of ['core', 'bcsc', 'hard', 'extra', 'all-banks']) {
+      quizChange(app, 'quiz-progress-bank', bank);
+      checkProgress(app, bank, answers);
+      assert.deepEqual(Array.from(S.ids), round);
+      checkDifficulty(app, 'all', round.length);
+    }
+    app.action('tab', 'progress');
+    checkProgress(app, 'all-banks', answers);
+    assert.equal(JSON.stringify(entries), before);
+    assert(!requests.some(url => /content\/(quiz|textbook-depth)\//.test(url)));
+  });
+
+  await test('23 of 40 rounds to 58% in both difficulty progress and the core accuracy card', () => {
+    const app = boot(), answers = {};
+    const questions = app.qa.D.questions.filter(q => coreRatings[q.id] === 'basic').slice(0, 40);
+    questions.forEach((q, i) => {
+      const correct = i < 23;
+      answers[q.id] = correct;
+      app.qa.entries['q:' + q.id] = {choice: correct ? q.correctIndex : (q.correctIndex + 1) % 4, correct};
+    });
+    app.action('tab', 'progress');
+    checkProgress(app, 'all-banks', answers);
+    assert(app.main().includes('<span>共筆與歷屆正確率</span><strong>58%</strong>'));
+  });
+
   await test('editorial difficulty matches every ID in each bank and both mixed modes, across all pages', async () => {
     const app = boot({fetchImpl: async url => quizResponse(quizPath(url))});
     const banks = {
@@ -886,6 +968,9 @@ async function test(name, run) {
     assert.equal(shown.length, 25);
     assert(!app.main().includes('編輯難度：'));
     wellFormed(app.main());
+    app.action('quiz-adv-reveal', shown[0]);
+    checkProgress(app);
+    app.action('quiz-adv-retry', shown[0]);
     const answered = {};
     for (const [kind, questions, prefix, pool] of [
       ['core', D.questions, 'q:', 'shared'],
@@ -904,6 +989,11 @@ async function test(name, run) {
       assert(app.main().split('data-question-id="' + q.id + '"')[1].split('</article>')[0].includes('編輯難度：中等'));
     }
     const {core, bcsc, hard, extra} = answered;
+    const scores = {[core]: false, [bcsc]: true, [hard]: true, [extra]: true};
+    checkProgress(app, 'all-banks', scores);
+    app.action('quiz-adv-more');
+    await settle();
+    checkProgress(app, 'all-banks', scores);
     assert.equal(entries['q:' + core].correct, false);
     assert.equal(entries['textbook:extra-question:' + core], undefined);
     quizChange(app, 'quiz-adv-status', 'srs-weak');
@@ -915,6 +1005,7 @@ async function test(name, run) {
     quizChange(app, 'quiz-difficulty', 'basic');
     checkDifficulty(app, 'basic', 0);
     assert.deepEqual(quizCards(app), []);
+    checkProgress(app, 'all-banks', scores);
     quizChange(app, 'quiz-difficulty', 'all');
     assert.deepEqual(quizCards(app), [core]);
     app.action('quiz-bank', 'core');
@@ -933,6 +1024,7 @@ async function test(name, run) {
     assert.deepEqual(quizCards(app), [search.value]);
     app.action('quiz-adv-reset-shown');
     assert.equal(entries['textbook:question:' + search.value], undefined);
+    checkProgress(app, 'all-banks', {[core]: false, [hard]: true, [extra]: true});
     assert.equal(entries['q:' + core].correct, false, 'reset changes only visible questions');
     quizChange(app, 'quiz-difficulty', 'basic');
     assert(app.main().includes('data-action="quiz-clear-filters"'));
@@ -951,13 +1043,16 @@ async function test(name, run) {
     const q = D.questions.find(q => q.id === S.ids[S.qi]);
     const wrong = (q.correctIndex + 1) % 4;
     app.handlers.get('change')({target: {...app.element('#answer'), name: 'answer', value: String(wrong)}});
+    checkProgress(app);
     app.action('submit');
     assert.equal(S.round[q.id].correct, false);
+    checkProgress(app, 'all-banks', {[q.id]: false});
     app.action('quiz-bank', 'all-banks');
     await settle();
     assert(quizCards(app).includes(q.id));
     app.action('quiz-adv-retry', q.id);
     assert.equal(S.round[q.id], undefined);
+    checkProgress(app, 'all-banks', {[q.id]: false});
     assert.equal(S.selected, null);
     app.action('quiz-adv-answer', q.id + '|' + q.correctIndex);
     app.action('quiz-bank', 'core');
@@ -966,6 +1061,7 @@ async function test(name, run) {
     assert.equal(S.round[q.id].correct, true);
     assert.equal(entries['q:' + q.id].correct, true);
     assert.equal(entries['study:srs:shared:' + q.id].answerCount, 2);
+    checkProgress(app, 'all-banks', {[q.id]: true});
     assert(app.main().includes('✓ 答對了'));
     app.action('quiz-bank', 'all-banks');
     app.action('quiz-adv-reset-shown');
@@ -973,6 +1069,7 @@ async function test(name, run) {
     assert.equal(S.round[q.id], undefined);
     assert.equal(S.selected, null);
     assert.equal(entries['q:' + q.id], undefined);
+    checkProgress(app);
     assert(!app.main().includes('編輯難度：'));
   });
 

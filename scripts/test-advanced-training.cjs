@@ -90,6 +90,7 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
   const note=a.context.window.OphTextbookBridge.difficultyNote(q.id,'extra');
   assert(note&&a.root.innerHTML.includes(note));
   assert.equal(a.root.innerHTML.split('編輯難度：').length,2);
+  a.action('tab','quiz');a.checkQuizTotals(1,1);
  });
  await test('old Hard questions still score against the saved paper without inheriting current ratings',async()=>{
   const a=await fresh(new MemoryStorage(),read('content/textbook-depth/advanced-practice.json'));

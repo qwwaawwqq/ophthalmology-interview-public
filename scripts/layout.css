@@ -170,6 +170,30 @@
 .quiz-difficulty label,.quiz-difficulty strong{font-size:14px;font-weight:650;color:#155b64}
 .quiz-difficulty .select{min-height:44px;width:auto;font-size:16px}
 .quiz-difficulty>span.small{margin-left:auto}
+.quiz-progress{position:relative;margin:0 0 16px;padding:0 16px;background:#fff;border:1px solid var(--line);border-radius:10px;color:var(--navy);font-variant-numeric:tabular-nums}
+.quiz-progress>summary{min-height:50px;padding:12px 0;line-height:26px;font-size:16px;font-weight:650;color:#155b64}
+.quiz-progress>summary span{margin-left:12px;font-weight:500;font-size:14px;color:#526a77}
+.quiz-progress[open]>summary{margin-right:154px}
+.quiz-progress[open]>summary span{display:none}
+.quiz-progress>.select{position:absolute;right:12px;top:3px;width:146px;min-height:44px;padding:6px 24px 6px 10px;font-size:16px}
+.quiz-progress table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.55}
+.quiz-progress th,.quiz-progress td{padding:5px 8px;border-top:1px solid #e3ecee;text-align:right}
+.quiz-progress th:nth-child(-n+2),.quiz-progress td:nth-child(2){text-align:left}
+.quiz-progress thead th{background:#f5f8f9;font-size:13px;font-weight:500;color:#526a77}
+.quiz-progress strong{color:#155b64}
+.quiz-progress-count{display:grid;grid-template-columns:5.5em 1fr;gap:12px;align-items:center}
+.quiz-progress-track{height:5px;border-radius:4px;overflow:hidden;background:#e3ecee}
+.quiz-progress-track>span{display:block;height:100%;background:#19737c}
+.quiz-progress p{margin:6px 0 10px;font-size:13px;line-height:1.5;color:#526a77}
+@media(max-width:600px){
+  .quiz-progress{padding:0 10px}
+  .quiz-progress>summary span{font-size:13px;margin-left:6px}
+  .quiz-progress>.select{right:6px;width:136px}
+  .quiz-progress[open]>summary{margin-right:138px}
+  .quiz-progress table{font-size:14px}
+  .quiz-progress th,.quiz-progress td{padding:5px 4px}
+  .quiz-progress-count{grid-template-columns:1fr;gap:3px}
+}
 .quiz-badge-core{background:#f3effa;color:#563c74}
 @media(max-width:640px){
   .quiz-difficulty{gap:8px}
