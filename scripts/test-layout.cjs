@@ -745,6 +745,50 @@ async function test(name, run) {
   const quizPath = url => String(url).split('?')[0];
   const quizCards = app => [...app.main().matchAll(/data-question-id="([^"]+)"/g)].map(m => m[1]);
 
+  await test('Hard and extra cases hide the concept until reveal and keep page numbers with their own volumes, including mixed practice', async () => {
+    const app = boot({fetchImpl: async url => quizResponse(quizPath(url)), withStudySrs: true});
+    await settle();
+    for (const [kind, file, id, pages] of [
+      ['hard', 'advanced', 'extra-20261022-q013', 'S13 PDF p.131, 132, 133, 137, 138, 139；S10 PDF p.50, 55, 56'],
+      ['extra', 'additional', 'extra-20261020-q110', 'S09 PDF p.332, 333, 334, 335, 339, 344, 345, 346, 347, 348, 349, 350, 385, 393；S11 PDF p.140, 141, 142, 202, 203, 209, 237'],
+      ['extra', 'additional', 'extra-20261020-q001', 'S06 PDF p.88, 90, 92, 93, 94']
+    ]) {
+      const q = readData('content/textbook-depth/' + file + '-practice.json').questions.find(x => x.id === id);
+      for (const mode of [kind, 'all-advanced']) {
+        app.action('quiz-bank', mode);
+        const search = app.element('#quiz-adv-search');
+        search.value = id;
+        app.handlers.get('input')({target: search});
+        await settle();
+        assert.deepEqual(quizCards(app), [id]);
+        const before = app.main();
+        assert(!before.includes('class="quiz-adv-concept"') && !before.includes(q.testConcept), mode + ' leaked ' + id);
+        assert.equal(before.match(/class="quiz-adv-pages">([^<]+)/)?.[1], 'BCSC ' + pages);
+        const order = html => [...html.matchAll(/data-option-src="(\d)"/g)].map(m => Number(m[1]));
+        const indices = order(before);
+        assert.deepEqual([...indices].sort(), [0, 1, 2, 3]);
+        const choice = mode === kind ? q.correctIndex : (q.correctIndex + 1) % 4;
+        app.action('quiz-adv-answer', id + '|' + choice);
+        const after = app.main();
+        assert.deepEqual(order(after), indices);
+        assert(after.includes('class="quiz-adv-concept">' + q.testConcept + '</span>'));
+        assert(after.includes('正確答案 ' + 'ABCD'[indices.indexOf(q.correctIndex)]));
+        assert.equal(app.qa.entries['textbook:extra-question:' + id].choice, choice);
+        assert.equal(app.qa.entries['study:srs:extra:' + id].attempt.correct, choice === q.correctIndex);
+        const detail = after.match(/class="small quiz-adv-source">來源頁碼：([^<]+)/)?.[1];
+        for (const ref of q.sourceRefs) {
+          const code = (ref.bookId || q.bookId).slice(-3).toUpperCase();
+          assert(detail.includes(code + ' PDF p.' + ref.pdfPages.join(', ') + ' · ' + ref.chapterHeading), id + ' ' + code);
+        }
+        app.action('quiz-adv-retry', id);
+        assert(!app.main().includes(q.testConcept));
+        app.action('quiz-adv-reveal', id);
+        assert(app.main().includes(q.testConcept));
+        app.action('quiz-adv-retry', id);
+      }
+    }
+  });
+
   await test('all 540 projected BCSC items preserve source order, edition, references, explanations and clinical updates', () => {
     const catalog = JSON.parse(appScript.match(/const QUIZ_INDEX=(.*?);\n/)?.[1]);
     const manifest = readData('content/textbook-manifest.json');
