@@ -474,3 +474,71 @@
   #study-manual-log time{display:block;font-size:12px}
   #study-manual-log li{gap:2px}
 }
+
+/* The 26-week scale uses the same goal for all bars. On phones it wraps
+   midway so the first week and the final two mock weeks are visible together. */
+#study-history{color:#10343a;font-size:14px}
+#study-history>summary{min-height:44px;scroll-margin-top:145px}
+#study-history>summary span{display:inline;float:right;padding:0}
+#history-content{padding:0 var(--pad) 16px;container-type:inline-size}
+#history-content h3{font-size:16px;color:#10343a}
+#history-content h4{font-size:14px;color:#155b64;margin:0 0 6px}
+#history-content b{font-size:17px;font-weight:650}
+#history-content :is(button,select){scroll-margin-block:150px 90px}
+#history-dates,.history-key,#history-period{color:#365962;font-size:13px}
+#history-chart{display:grid;grid-template-columns:repeat(26,minmax(0,1fr));gap:4px 0;margin-top:6px}
+#history-chart button{display:grid;grid-template-rows:66px 24px;align-items:end;background:none;color:#10343a;font-size:13px;line-height:24px;position:relative;border:0;border-radius:4px;padding:0;min-width:0}
+#history-chart button:is(:hover,[aria-pressed=true]){background:#e4f1f0}
+#history-chart button:focus-visible{z-index:1}
+#history-chart button[data-future=true]{color:#526a77}
+#history-chart button[data-met=true]::before{content:'✓';position:absolute;inset:0 0 auto;text-align:center;line-height:16px;font-weight:700;color:#155b64}
+#history-chart button i{display:flex;align-items:flex-end;height:48px;background:linear-gradient(#d7e3e8,#d7e3e8) bottom/100% 1px no-repeat}
+#history-chart button i::before{content:'';width:58%;margin:auto auto 0;height:var(--actual);background:#509496;border-radius:2px 2px 0 0}
+#history-chart button[data-future=true] i::before{height:var(--goal);box-shadow:inset 0 0 0 1px #d0dfe3;background:transparent}
+#history-chart button[data-met=true] i::before{background:#155b64}
+#history-chart button i::after{content:'';position:absolute;bottom:calc(24px + 48px * var(--goal-ratio));left:0;right:0;border-top:1px dashed #8c621d}
+#history-chart button[aria-pressed=true] span{border-radius:4px;background:#10343a;color:white;font-weight:650}
+.history-target{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:4px 0 8px;color:#365962;font-size:13px}
+#history-goal-total{display:block;flex:1 1 140px;width:100%;min-width:0;height:7px;border:0;border-radius:3px;overflow:hidden;background:#d8e7e8;accent-color:#155b64}
+#history-goal-total::-webkit-progress-bar{background:#d8e7e8}
+#history-goal-total::-webkit-progress-value{background:#155b64}
+#history-goal-total::-moz-progress-bar{background:#155b64}
+.history-key{margin-top:6px}
+#history-goal::before{content:'';display:inline-block;width:18px;margin-right:5px;vertical-align:middle;border-top:2px dashed #8c621d}
+#history-message:not(:empty),#history-capped:not(:empty){margin-top:6px;color:#70480e}
+#history-week{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.history-picker{display:flex;align-items:center;gap:6px}
+#history-current{border:1px solid #9ebcc0;border-radius:7px;background:#fff;color:#155b64;font-weight:650;padding:6px 10px}
+#history-current:hover{background:#edf7f6}
+#history-period{margin:6px 0 12px;gap:2px 12px}
+#history-period b{color:#10343a}
+.history-detail{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px 22px;margin-bottom:12px}
+#history-days button{display:grid;grid-template-columns:6em minmax(0,1fr) 5em;align-items:center;gap:4px;width:100%;text-align:left;background:white;border:0;border-top:1px solid var(--line);color:#10343a;font-size:14px;padding:4px 7px}
+#history-days button span:last-child{text-align:right}
+#history-days button:hover{background:#f5f8f9}
+#history-days button[data-future=true]{color:#526a77}
+#history-days button[aria-pressed=true]{background:#e4f1f0;box-shadow:inset 3px 0 #155b64;font-weight:650}
+.history-track{display:flex;background:#e0e9ea;height:10px;border-radius:2px;overflow:hidden}
+.history-app{background:#155b64}
+.history-bcsc{background:#389381}
+.history-reading{background:#416ea1}
+.history-course{background:#bd781b}
+.history-review{background:#7d5b90}
+.history-other{background:#72818b}
+#history-breakdown{width:100%;border-collapse:collapse;font-size:14px;line-height:1.3}
+#history-breakdown :is(th,td){text-align:right;font-size:inherit;height:41px;border-bottom:1px solid var(--line);padding:2px}
+#history-breakdown th:first-child{text-align:left;padding-left:0;font-weight:500}
+#history-breakdown i{display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:2px}
+#history-breakdown thead th{font-size:13px;font-weight:500;color:#526a77;height:28px}
+#history-breakdown tbody tr:last-child :is(th,td){font-weight:650;background:#eef7f6}
+@container (max-width:730px){
+  #history-chart{grid-template-columns:repeat(13,minmax(0,1fr))}
+  .history-detail{grid-template-columns:minmax(0,1fr)}
+  #history-breakdown :is(th,td){height:34px}
+}
+@container (max-width:355px){
+  #history-breakdown{font-size:12px;letter-spacing:-.015em}
+  #history-breakdown :is(th,td){padding-inline:1px}
+  #history-breakdown i{width:7px;margin-right:3px}
+  #history-days button,#history-dates,.history-key{font-size:12px}
+}

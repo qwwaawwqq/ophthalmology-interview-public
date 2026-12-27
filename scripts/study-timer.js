@@ -129,22 +129,90 @@ function studyManualChange(value,prior){
   return {ok:true,id};
 }
 
+// Project both the scheduler and history from the same validated time entries.
+// Scan once for all local dates, building the activity split only on request.
+const STUDY_HISTORY_KINDS={app:'App 計時',...STUDY_MANUAL_KINDS};
+function studyActivityTotals(){
+  return {app:0,bcsc:0,reading:0,course:0,review:0,other:0};
+}
+function studyLedger(today,details=false){
+  const days=new Map();
+  for(const key in entries){
+    if(!studyTimeKey(key))continue;
+    const v=entries[key],manual=key.startsWith(STUDY_MANUAL_KEY);
+    if(v.removed)continue;
+    const day=manual?v.date:key.slice(STUDY_TIME_KEY.length);
+    if(day>today)continue;
+    if(!days.has(day))days.set(day,{manual:0,byActivity:details?studyActivityTotals():null});
+    if(manual){
+      const row=days.get(day);
+      row.manual+=v.minutes*60;
+      if(details)row.byActivity[v.kind]+=v.minutes*60;
+    }
+  }
+  return days;
+}
+function studyDayTime(day,row){
+  if(!row)return {studied:0,manualSeconds:0};
+  const automatic=studyAutoSeconds(day);
+  // Concurrent offline logs can exceed one day after merging. Keep all
+  // records editable, preserve clock seconds and cap only the manual credit.
+  const manualSeconds=Math.min(row.manual,Math.max(0,86400-automatic));
+  return {studied:automatic+manualSeconds,manualSeconds};
+}
+function studyHistory(){
+  const {start,hours}=weeklyPlan(),today=weeklyDate(),end=weeklyShift(start,181);
+  const ledger=studyLedger(today,true),goalSeconds=hours*3600;
+  const summary=()=>({totalSeconds:0,byActivity:studyActivityTotals(),activeDays:0,capped:false});
+  const history={...summary(),start,end,hours,today,goalSeconds,planGoalSeconds:26*goalSeconds,
+    current:today<start?0:27,metWeeks:0,creditedSeconds:0,outsideSeconds:0,weeks:[]};
+  for(const [date,row] of ledger){
+    if(date<start||date>end)history.outsideSeconds+=studyDayTime(date,row).studied;
+  }
+  for(let i=0;i<26;i++){
+    const week={...summary(),week:i+1,days:[]};
+    for(let j=0;j<7;j++){
+      const date=weeklyShift(start,i*7+j),row=ledger.get(date);
+      const {studied,manualSeconds}=studyDayTime(date,row);
+      const byActivity=row?.byActivity||studyActivityTotals();
+      const capped=!!row&&manualSeconds<row.manual;
+      byActivity.app=studied-manualSeconds;
+      if(capped){
+        // Share the available manual seconds proportionally. Cumulative
+        // rounding preserves the exact daily total regardless of import order.
+        let sum=0,used=0;
+        for(const kind in STUDY_MANUAL_KINDS){
+          sum+=byActivity[kind];
+          const through=Math.round(manualSeconds*sum/row.manual);
+          byActivity[kind]=through-used;
+          used=through;
+        }
+      }
+      week.days.push({date,totalSeconds:studied,byActivity,capped});
+      if(date===today)history.current=week.week;
+      if(!studied)continue;
+      for(const group of [week,history]){
+        group.activeDays++;
+        group.totalSeconds+=studied;
+        group.capped||=capped;
+        for(const kind in STUDY_HISTORY_KINDS)group.byActivity[kind]+=byActivity[kind];
+      }
+    }
+    week.start=week.days[0].date;
+    week.end=week.days[6].date;
+    week.met=week.totalSeconds>=goalSeconds;
+    if(week.met)history.metWeeks++;
+    history.creditedSeconds+=Math.min(week.totalSeconds,goalSeconds);
+    history.weeks.push(week);
+  }
+  return history;
+}
+
 // Allocate integer seconds using cumulative rounding, so the last session
 // always closes the exact balance. Today's target is fixed by prior days.
 function studyBudget(start,hours,date){
-  const manual=new Map();
-  for(const key in entries){
-    if(!key.startsWith(STUDY_MANUAL_KEY))continue;
-    const v=entries[key];
-    if(!v.removed&&v.date<=date)manual.set(v.date,(manual.get(v.date)||0)+v.minutes*60);
-  }
-  function totals(day){
-    const automatic=day<=date?studyAutoSeconds(day):0;
-    // Concurrent offline logs can exceed one day after merging. Keep all
-    // records editable, preserve clock seconds and cap only the manual credit.
-    const manualSeconds=Math.min(manual.get(day)||0,Math.max(0,86400-automatic));
-    return {studied:automatic+manualSeconds,manualSeconds};
-  }
+  const ledger=studyLedger(date);
+  const totals=day=>studyDayTime(day,ledger.get(day));
   const days=Array.from({length:7},(_,i)=>{
     const day=weeklyShift(start,i),weekday=new Date(day).getUTCDay();
     const minutes=DAILY_BLOCKS[weekday].reduce((sum,[,n])=>sum+n*hours,0);
@@ -153,7 +221,7 @@ function studyBudget(start,hours,date){
   const today=days.find(d=>d.date===date);
   const goalSeconds=hours*3600,weekSeconds=days.reduce((n,d)=>n+d.studied,0);
   const leftSeconds=Math.max(0,goalSeconds-weekSeconds);
-  const adjusted=!!today&&(weekSeconds>0||manual.size>0||Object.keys(entries).some(k=>k.startsWith(STUDY_TIME_KEY)&&k.slice(STUDY_TIME_KEY.length)<date));
+  const adjusted=!!today&&ledger.size>0;
   if(adjusted){
     const rest=days.slice(days.indexOf(today)+1);
     const weight=rest.reduce((n,d)=>n+d.minutes,0);
@@ -317,7 +385,8 @@ function studyActivity(event){
   const c=studyClock;
   c.restoreHash='';
   if(c.status==='paused'||studyHidden()||(!c.manual&&!studyScreen()))return;
-  if(event.target?.closest?.('[data-action="weekly-timer"]')||event.target?.closest?.('#study-manual'))return;
+  if(event.target?.closest?.('[data-action="weekly-timer"]')||event.target?.closest?.('#study-manual')||
+    event.target?.closest?.('#study-history'))return;
   studyAccrue();
   if(c.status==='running')c.lastInput=Date.now();
   else{

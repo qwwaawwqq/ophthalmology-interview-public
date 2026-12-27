@@ -1013,6 +1013,88 @@ async function test(name, run) {
     assert(!Object.keys(other.app.qa.entries).some(k => k.startsWith('weekly:time:')));
   });
 
+  await test('the history chart compares seconds by day, week and plan without changing the practice week or answers', () => {
+    const {app, state, tick} = timerPlan('2028-01-12T12:00:00');
+    const {entries} = app.qa;
+    const at = '2028-01-12T03:59:00.000Z';
+    entries['weekly:plan'] = {start: '2028-01-03', hours: 10, manual: true, at};
+    entries['weekly:manual:history-demo1'] = {date: '2028-01-03', minutes: 660, kind: 'bcsc', at};
+    entries['weekly:manual:history-demo2'] = {date: '2028-01-10', minutes: 30, kind: 'review', at};
+    entries['weekly:manual:history-demo3'] = {date: '2028-01-12', minutes: 45, kind: 'course', at};
+    entries['weekly:manual:history-demo4'] = {date: '2028-01-01', minutes: 10, kind: 'other', at};
+    const before = JSON.stringify(entries);
+    app.action('tab', 'progress');
+    const node = id => app.element('#' + id), panel = node('study-history');
+    assert.match(app.main(), /id="study-history"/);
+    const toggle = open => {
+      panel.open = open;
+      app.document.dispatchEvent({type: 'toggle', target: panel});
+    };
+    toggle(true);
+    const overview = node('history-overview').dataset, week = node('history-week').dataset;
+    const rows = () => node('history-rows').innerHTML;
+    wellFormed(node('history-content').innerHTML);
+    wellFormed(rows());
+    assert.equal((node('history-content').innerHTML.match(/data-history-week=/g) || []).length, 26);
+    assert.equal((rows().match(/data-activity=/g) || []).length, 6);
+    assert.deepEqual([overview.current, overview.total, overview.met, overview.credited, overview.outside],
+      ['2', '44100', '1', '40500', '600']);
+    assert.equal(node('history-goal-total').value, 40500);
+    assert.equal(node('history-goal-total').max, 26 * 36000);
+    assert.equal(node('history-w1').dataset.met, 'true');
+    assert.deepEqual([week.week, week.date, week.total, week.left], ['2', '2028-01-12', '4500', '31500']);
+    assert.match(rows(), /data-activity="course" data-day="2700" data-week="2700" data-plan="2700"/);
+    app.action('weekly-history-day', '2028-01-10');
+    assert.match(rows(), /data-activity="review" data-day="1800" data-week="1800" data-plan="1800"/);
+    app.action('weekly-history-week', '1');
+    assert.equal(week.over, '3600');
+    assert.match(rows(), /data-activity="bcsc" data-day="39600" data-week="39600" data-plan="39600"/);
+    quizChange(app, 'history-week-select', '26');
+    assert.equal(week.week, '26');
+    assert.match(node('history-period').innerHTML, /尚未開始/);
+    assert.equal(node('history-w26').dataset.future, 'true');
+    assert.equal(node('history-w26').getAttribute('aria-pressed'), 'true');
+    app.action('weekly-history-week', '27');
+    app.action('weekly-history-day', '2028-01-12');
+    assert.equal(week.week, '26');
+    assert.notEqual(week.date, '2028-01-12');
+    app.action('weekly-history-current');
+    tick(5);
+    assert.equal(week.week, '2');
+    assert.equal(state().status, 'ready');
+    assert.equal(node('weekly-daily').dataset.rendered || app.document.getElementById('weekly-daily').dataset.date, '2028-01-12');
+    assert.match(app.main(), /id="weekly-plan"[^>]*data-week="2"/);
+    assert.equal(JSON.stringify(entries), before);
+    toggle(false);
+    assert.equal(node('history-content').innerHTML, '');
+    assert.equal(panel.dataset.date, '');
+    const other = timerPlan(undefined, '?s=neuro');
+    other.app.action('tab', 'progress');
+    assert.doesNotMatch(other.app.main(), /id="study-history"/);
+  });
+
+  await test('live history retains the chosen date and scrubs the chart on remote device clearing', () => {
+    const {app, control, tick} = timerPlan();
+    app.action('tab', 'progress');
+    const panel = app.element('#study-history');
+    panel.open = true;
+    app.document.dispatchEvent({type: 'toggle', target: panel});
+    assert.match(app.element('#history-message').textContent, /尚無學習紀錄/);
+    control('start');
+    tick(9);
+    assert.equal(app.element('#history-overview').dataset.total, '9');
+    assert.match(app.element('#history-rows').innerHTML, /data-activity="app" data-day="9" data-week="9" data-plan="9"/);
+    app.action('weekly-history-week', '2');
+    app.action('weekly-history-day', '2028-01-13');
+    tick(6);
+    assert.equal(app.element('#history-week').dataset.date, '2028-01-13');
+    assert.match(app.element('#history-rows').innerHTML, /data-activity="app" data-day="0" data-week="0" data-plan="15"/);
+    app.window.dispatchEvent({type: 'storage', key: null});
+    assert.equal(app.element('#history-content').innerHTML, '');
+    assert.equal(panel.dataset.which, '');
+    assert.equal(panel.dataset.date, '');
+  });
+
   await test('manual log form adds, edits and withdraws off-app minutes without pausing or crediting answers', () => {
     const {app, state, control, tick} = timerPlan();
     const field = name => app.element('#study-manual-' + name);
