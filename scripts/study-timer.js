@@ -192,6 +192,7 @@ function studyManualChange(value,prior){
     const start=!Object.keys(entries).length&&value.date>=weeklyShift(today,-6)?value.date:today;
     entries['weekly:plan']={start,hours:10,manual:false,at};
   }
+  if(!value.removed)weeklyCaptureBaseline(weeklyDate(),at,value.date);
   entries[key]={...value,at};
   studyCommitTime();
   return {ok:true,id};
@@ -276,10 +277,9 @@ function studyHistory(){
 
 // Allocate integer seconds using cumulative rounding, so the last session
 // always closes the exact balance. Today's target is fixed by prior days.
-function studyBudget(start,hours,date,fullWeek=false){
+function studyBudget(start,hours,date,fullWeek=false,ledger=studyLedger(date,true)){
   // A ticking clock needs only today's breakdown. The plan requests all
   // seven days, including catch-up weeks outside the history dashboard.
-  const ledger=studyLedger(date,true);
   const totals=day=>studyDayTime(day,ledger.get(day),fullWeek||day===date?date:null);
   const days=Array.from({length:7},(_,i)=>{
     const day=weeklyShift(start,i),weekday=new Date(day).getUTCDay();
@@ -343,8 +343,9 @@ function studyAddSeconds(from,to,at){
     const span={at,spans:[[from,end]]};
     const old=entries[key],kind=studyClock.activity;
     if(kind!=='app')span.activities=[[from,end,kind]];
-    entries[key]=old?studyTimeMerge(old,span):span;
     if(!entries['weekly:plan'])entries['weekly:plan']={start:day,hours:10,manual:false,at};
+    if(!old)weeklyCaptureBaseline(day,at);
+    entries[key]=old?studyTimeMerge(old,span):span;
     studyClock.unsaved+=end-from;
     from=end;
   }
@@ -476,7 +477,7 @@ function studyActivity(event){
   c.restoreHash='';
   if(c.status==='paused'||studyHidden()||(!c.manual&&!studyScreen()))return;
   if(event.target?.closest?.('[data-action="weekly-timer"]')||event.target?.closest?.('#study-manual')||
-    event.target?.closest?.('#study-history'))return;
+    event.target?.closest?.('#study-history')||event.target?.closest?.('#weekly-report'))return;
   studyAccrue();
   if(c.status==='running')c.lastInput=Date.now();
   else{

@@ -1099,6 +1099,93 @@ async function test(name, run) {
     assert.equal(state().weekSeconds, total);
   });
 
+  await test('weekly reports compare first attempts without changing practice, previewing answers or starting the clock', () => {
+    const {app, state} = timerPlan('2028-01-12T12:00:00');
+    const record = profile(app, -9);
+    record(progressIds.core[0], -8, true);
+    record(progressIds.core[1], -6, false, true);
+    record(progressIds.core[2], -1, false);
+    record(progressIds.bcsc[0], -1, true);
+    record(progressIds.hard[0], -1, false, false, true);
+    const {entries} = app.qa;
+    entries['weekly:manual:report-demo1'] = {date: '2028-01-10', minutes: 35, kind: 'review', at: '2028-01-12T03:00:00.000Z'};
+    const before = JSON.stringify(entries);
+    app.action('tab', 'progress');
+    const el = id => app.element('#report-' + id), panel = app.element('#weekly-report');
+    assert.match(app.main(), /<details id="weekly-report"/);
+    assert.doesNotMatch(app.main(), /id="report-chart"/);
+    panel.open = true;
+    app.document.dispatchEvent({type: 'toggle', target: panel});
+    const data = el('overview').dataset;
+    assert.deepEqual([data.week, data.first, data.correct, data.weak, data.done, data.total], ['2', '2', '1', '1', '3', '2100']);
+    assert.equal(data.source, 'estimate');
+    assert.equal((el('content').innerHTML.match(/data-report-week=/g) || []).length, 26);
+    for (const id of ['content', 'time-body', 'bank-body', 'topics']) wellFormed(el(id).innerHTML);
+    assert.match(el('time-body').innerHTML, /data-report-kind="mistakes" data-planned="\d+" data-actual="2100"/);
+    assert.match(el('time-body').innerHTML, /data-report-kind="total" data-planned="36000" data-actual="2100" data-delta="-33900"/);
+    quizChange(app, 'report-bank-select', 'core');
+    assert.match(el('readout').innerHTML, />0%<.*−50 個百分點/);
+    quizChange(app, 'report-bank-select', 'extra');
+    assert.match(el('readout').innerHTML, /尚無首答/);
+    assert.doesNotMatch(el('readout').innerHTML, /0%/);
+    app.action('weekly-report-week', '1');
+    assert.deepEqual([data.status, data.week, data.first, data.correct, data.weak], ['past', '1', '2', '1', '0']);
+    assert.equal(el('w1').getAttribute('aria-pressed'), 'true');
+    quizChange(app, 'report-week-select', '26');
+    assert.equal(data.source, 'preview');
+    assert.doesNotMatch(el('time-body').innerHTML, /data-actual/);
+    app.action('weekly-report-current');
+    assert.equal(data.week, '2');
+    assert.match(app.main(), /id="weekly-plan"[^>]*data-week="2"/);
+    assert.equal(state().status, 'ready');
+    assert.equal(JSON.stringify(entries), before);
+    const other = timerPlan(undefined, '?s=neuro');
+    other.app.action('tab', 'progress');
+    assert.doesNotMatch(other.app.main(), /id="weekly-report"/);
+  });
+
+  await test('an open weekly report follows the first saved allocation, timer ticks, earlier cross-tab baselines and clearing', () => {
+    const {app, control, tick} = timerPlan();
+    app.action('tab', 'progress');
+    const el = id => app.element('#report-' + id), panel = app.element('#weekly-report');
+    panel.open = true;
+    app.document.dispatchEvent({type: 'toggle', target: panel});
+    const data = el('overview').dataset;
+    assert.equal(data.source, 'estimate');
+    control('start');
+    tick(1);
+    assert.equal(data.source, 'saved');
+    assert.equal(data.total, '1');
+    const {entries} = app.qa;
+    const key = Object.keys(entries).find(k => k.startsWith('weekly:baseline:'));
+    const record = entries[key];
+    const seconds = {quiz: 18000, mistakes: 0, textbook: 6000, learn: 6000, practice: 6000};
+    entries[key] = {...record, seconds};
+    tick(2);
+    assert.match(el('time-body').innerHTML, /data-report-kind="quiz" data-planned="18000"/);
+    assert.match(el('time-body').innerHTML, /data-report-kind="other" data-planned="0" data-actual="3" data-delta="3"/);
+    app.window.dispatchEvent({type: 'storage', key: null});
+    assert.equal(el('content').innerHTML, '');
+    assert.equal(el('content').report, undefined);
+  });
+
+  await test('an unfinished blind retest masks topic details even in reports for earlier weeks', () => {
+    const {app} = timerPlan('2028-06-19T12:00:00');
+    const record = profile(app, -168);
+    record(progressIds.bcsc[0], -1, false);
+    app.action('tab', 'progress');
+    const panel = app.element('#weekly-report');
+    panel.open = true;
+    app.document.dispatchEvent({type: 'toggle', target: panel});
+    quizChange(app, 'report-week-select', '24');
+    const view = app.element('#report-overview').dataset;
+    assert.deepEqual([view.blind, view.weak, view.first], ['true', '1', '1']);
+    assert.match(app.element('#report-topics').innerHTML, /指定再測/);
+    assert.doesNotMatch(app.element('#report-topics').innerHTML, /<li>|bcsc-s01|S01 /);
+    app.action('weekly-prev');
+    assert.match(app.main(), /完成指定再測後，再查看弱項主題與錯題清單/);
+  });
+
   await test('the history chart compares seconds by day, week and plan without changing the practice week or answers', () => {
     const {app, state, tick} = timerPlan('2028-01-12T12:00:00');
     const {entries} = app.qa;

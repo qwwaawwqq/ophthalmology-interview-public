@@ -12,7 +12,7 @@ const payload = html.match(/<script type="application\/json" id="course-data">([
 const source = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 const end = /render\(\);\s*\}\)\(\);\s*$/;
 assert(end.test(source), 'The test hook must match the app bootstrap.');
-const hooked = source.replace(end, 'globalThis.__qa={D,S,get entries(){return entries;},get meta(){return meta;},get dirty(){return dirty;},put,syncNow,syncState,cloudConfig,progressPayload,mergeProgress,exportProgress,weeklyAdaptive,weeklyDaily,studyTimerState,studyTimerTick,studyHistory,studyManualSave,studyManualEntries,studyManualRemove,render,weeklyReport};render();})();');
+const hooked = source.replace(end, 'globalThis.__qa={D,S,get entries(){return entries;},get meta(){return meta;},get dirty(){return dirty;},put,syncNow,syncState,cloudConfig,progressPayload,mergeProgress,exportProgress,weeklyAdaptive,weeklyDaily,studyTimerState,studyTimerTick,studyHistory,studyManualSave,studyManualEntries,studyManualRemove,render,weeklyReport,weeklyProgressReport,weeklyReportBlind,weeklyOpeningPlan,weeklyRecordedPlan,weeklyRetest,weeklyIndex};render();})();');
 
 class MemoryStorage {
   constructor() { this.map = new Map(); }
@@ -410,7 +410,251 @@ const Q = JSON.parse(payload).questions;
       control(name) { app.action('weekly-timer', name); }};
   }
 
+  const reportStart = '2028-01-03';
+  function reportFixture(day, hours = 10) {
+    const date = offset => new Date(Date.parse(reportStart) + offset * 86400000).toISOString().slice(0,10);
+    const stamp = offset => date(offset) + 'T06:00:00.000Z';
+    const tab = timerTab(undefined, undefined, date(day) + 'T12:00:00'), {qa} = tab.app;
+    const merge = entries => qa.mergeProgress({format: 'ophthalmology-prep-progress-v3', entries});
+    merge({'weekly:plan': {start: reportStart, hours, manual: true, at: stamp(0)}});
+    const answer = (q, first, correct, last = first, latest = correct, legacy = false) => {
+      const pick = ok => ok ? q.correctIndex : (q.correctIndex + 1) % 4;
+      return {days: [...new Set([date(first), date(last)])].sort(), firstDay: date(first),
+        firstAt: stamp(first), at: stamp(last), choice: pick(correct), lastChoice: pick(latest), legacy};
+    };
+    return {qa, date, stamp, merge, answer};
+  }
+
+  await test('weekly trends attribute each first attempt once, separate later corrections and suppress unknown or future scores', () => {
+    const {qa, answer, merge} = reportFixture(14);
+    const one = bank => Array.from(qa.weeklyIndex().values()).find(q => q.bankKind === bank);
+    const bcsc = one('bcsc'), hard = one('hard'), extra = one('extra');
+    const items = {
+      ['weekly:question:' + Q[0].id]: answer(Q[0], 0, false, 8, true),
+      ['weekly:question:' + bcsc.id]: answer(bcsc, 1, false, 6, false),
+      ['weekly:question:' + hard.id]: answer(hard, 2, true, 7, false),
+      ['weekly:question:' + extra.id]: {...answer(extra, 7, true), days: ['2028-01-09', '2028-01-10']},
+      ['weekly:question:' + Q[1].id]: answer(Q[1], 3, false, 3, false, true),
+      ['weekly:question:' + Q[2].id]: answer(Q[2], 15, true),
+      ['weekly:question:' + Q[3].id]: answer(Q[3], 8, false, 15, true),
+      ['weekly:question:' + Q[4].id]: {...answer(Q[4], 15, false), days: ['2028-01-17','2028-01-18']}
+    };
+    merge(items);
+    merge(items);
+    const before = JSON.stringify(qa.entries);
+    const r = qa.weeklyProgressReport(1);
+    assert.equal(r.trend.length, 26);
+    assert.deepEqual([r.status, r.done, r.first, r.correct, r.weak, r.unknown], ['past', 5, 3, 1, 1, 0]);
+    assert.equal(r.first - r.correct - r.weak - r.unknown, 1);
+    assert.equal(r.banks.core.first, 1);
+    assert.equal(r.banks.bcsc.weak, 1);
+    assert.equal(r.banks.hard.correct, 1);
+    assert.equal(r.banks.extra.first, 0);
+    assert.equal(r.topics.reduce((n,t) => n + t.first - t.correct, 0), 2);
+    assert.equal(r.topics.reduce((n,t) => n + t.weak, 0), 1);
+    const next = r.trend[1];
+    assert.deepEqual([next.first, next.correct, next.weak, next.unknown], [2, 1, 0, 1]);
+    assert.equal(next.banks.extra.correct, 1);
+    assert.equal(next.banks.hard.first, 0);
+    assert.equal(r.trend[2].status, 'current');
+    assert.equal(r.trend[2].done, 1);
+    assert.equal(r.trend[2].first, 0);
+    const asOf = qa.weeklyReport('2028-01-17');
+    assert.equal(asOf.total.first, 5);
+    assert.deepEqual([asOf.weeks[2].done,asOf.weeks[2].first,asOf.weeks[2].weak.length], [1,0,0]);
+    assert.equal(qa.weeklyReport('2028-01-18').weeks[2].first, 2);
+    assert.equal(qa.weeklyReport('2028-01-18').weeks[2].weak.length, 1);
+    assert.equal(r.trend.reduce((n,w) => n + w.first, 0), 5);
+    for (const w of r.trend) {
+      for (const field of ['first', 'correct', 'done', 'weak', 'unknown']) {
+        assert.equal(Object.values(w.banks).reduce((n,b) => n+b[field], 0), w[field]);
+      }
+    }
+    const future = qa.weeklyProgressReport(4);
+    assert.deepEqual([future.status, future.source, future.planned, future.actual, future.delta],
+      ['future', 'preview', null, null, null]);
+    assert.equal(JSON.stringify(qa.entries), before);
+  });
+
+  await test('opening estimates use only information before the selected week, even after a retry or full overtime', () => {
+    const {qa, date, stamp, answer, merge} = reportFixture(7);
+    const first = qa.weeklyProgressReport(1);
+    const row = q => 'weekly:question:' + q.id;
+    const prior = Object.fromEntries(Q.slice(0, 12).map(q => [row(q), answer(q, 0, false)]));
+    merge(prior);
+    const opening = qa.weeklyProgressReport(2);
+    assert.equal(opening.source, 'estimate');
+    assert(opening.planned.mistakes > 0);
+    assert.deepEqual(qa.weeklyProgressReport(1).planned, first.planned);
+    for (const [kind, seconds] of Object.entries(opening.planned)) {
+      assert.equal(seconds, qa.weeklyDaily().days.reduce((n,d) => n + (d.focus[kind] || 0), 0));
+    }
+    const at = stamp(7), t = Date.parse(at) / 1000;
+    merge({
+      ...Object.fromEntries(Q.slice(0, 12).map(q => [row(q), answer(q, 0, false, 7, true)])),
+      [row(Q[12])]: answer(Q[12], 7, true),
+      [row(Q[13])]: answer(Q[13], 9, false),
+      ['weekly:time:' + date(7)]: {at, spans: [[t - 180, t]], activities: [[t - 180, t - 60, 'quiz']]},
+      'weekly:manual:weekday-book': {kind: 'bcsc', minutes: 600, date: date(7), at},
+      'weekly:manual:weekday-extra': {kind: 'reading', minutes: 5, date: date(7), at},
+      'weekly:manual:weekday-past': {kind: 'review', minutes: 60, date: date(1), at}
+    });
+    const updated = qa.weeklyProgressReport(2);
+    assert.deepEqual(updated.planned, opening.planned);
+    assert.equal(updated.totalSeconds, 36480);
+    assert.deepEqual({...updated.actual}, {quiz: 120, mistakes: 0, textbook: 36000, learn: 300, practice: 0, other: 60});
+    assert.equal(Object.values(updated.delta).reduce((a,b) => a+b, 0), 480);
+    for (const k of Object.keys(updated.actual)) assert.equal(updated.delta[k], updated.actual[k] - updated.planned[k]);
+    assert.equal(qa.weeklyProgressReport(1).weak, 0);
+    assert.equal(qa.weeklyProgressReport(1).first, 12);
+    assert.equal(qa.weeklyProgressReport(1).correct, 0);
+  });
+
+  await test('all opening estimates conserve seconds and never reveal a topic through a different week during pending retests', () => {
+    const {qa, merge, answer} = reportFixture(182, 3);
+    merge({['weekly:question:' + Q[0].id]: answer(Q[0], 0, false)});
+    const h = qa.studyHistory();
+    for (let week = 1; week <= 26; week++) {
+      const r = qa.weeklyProgressReport(week, h);
+      assert.equal(r.status, 'past');
+      assert.equal(r.blind, true);
+      assert.equal(r.topics.length, 0);
+      assert(Object.values(r.planned).every(n => Number.isInteger(n) && n >= 0));
+      assert.equal(Object.values(r.planned).reduce((a,b) => a+b, 0), 10800);
+      assert.equal(r.planned.other, 0);
+    }
+    for (const n of [25, 26]) {
+      assert(qa.weeklyReportBlind(h));
+      merge(Object.fromEntries(Array.from(qa.weeklyRetest(n).ids, id =>
+        ['weekly:question:' + id, answer(qa.weeklyIndex().get(id), 182, true)])));
+    }
+    const done = qa.weeklyProgressReport(1);
+    assert.equal(done.blind, false);
+    assert.equal(done.topics.length, 1);
+    assert.equal(done.trend.reduce((n,w) => n + w.first, 0), 1);
+  });
+
+  await test('reading the report cannot restart a manually started clock after idle', () => {
+    const tab = timerTab();
+    tab.control('start');
+    tab.tick(16);
+    assert.equal(tab.state().status, 'idle');
+    tab.app.handlers.get('keydown')({target: {closest: selector => selector === '#weekly-report'}});
+    tab.tick(5);
+    assert.equal(tab.state().status, 'idle');
+    assert.equal(tab.state().weekSeconds, 0);
+  });
+
   const reading = {date: '2028-01-03', minutes: 30, kind: 'bcsc'};
+  const baselineKey = 'weekly:baseline:2028-01-03:10:1';
+  await test('first submission saves the real prior corrections, not the historical estimate or current result', () => {
+    const {qa, merge, answer} = reportFixture(7);
+    const prior = Object.fromEntries(Q.slice(0, 13).map(q =>
+      ['weekly:question:' + q.id, answer(q, 0, false, 4, true)]));
+    merge(prior);
+    const base = qa.weeklyDaily(), preview = qa.weeklyProgressReport(2);
+    assert.equal(preview.source, 'estimate');
+    assert(preview.planned.mistakes > 0);
+    assert(!Object.keys(qa.entries).some(k => k.startsWith('weekly:baseline:')));
+    const submit = q => qa.put('q:' + q.id, {choice: (q.correctIndex + 1) % 4, correct: false});
+    submit(Q[18]);
+    const saved = qa.weeklyProgressReport(2);
+    assert.equal(saved.source, 'saved');
+    assert.equal(saved.planned.mistakes, 0);
+    for (const [kind,n] of Object.entries(saved.planned)) {
+      assert.equal(n, base.days.reduce((sum,d) => sum + (d.focus[kind] || 0), 0));
+    }
+    submit(Q[19]);
+    submit(Q[20]);
+    assert.deepEqual(qa.weeklyProgressReport(2).planned, saved.planned);
+    assert.equal(qa.weeklyProgressReport(2).first, 3);
+    assert.equal(qa.weeklyProgressReport(1).source, 'estimate');
+  });
+
+  await test('timer captures both weeks at midnight and preserves them through reload, export, clear and import', async () => {
+    const local = new MemoryStorage(), github = fakeGitHub();
+    const a = timerTab(local, github, '2028-01-09T23:59:57');
+    a.app.change('weekly-start', {value: reading.date});
+    await a.app.runTimers();
+    const before = JSON.stringify(a.app.qa.entries);
+    a.app.qa.weeklyProgressReport(1);
+    assert.equal(JSON.stringify(a.app.qa.entries), before);
+    a.control('start');
+    a.tick(7);
+    a.control('pause');
+    const open = () => timerTab(local, github, '2028-01-10T09:00:00').app;
+    const b = open();
+    for (const [week,seconds] of [[1,3],[2,4]]) {
+      const r = b.qa.weeklyProgressReport(week);
+      assert.deepEqual([r.source,r.totalSeconds], ['saved', seconds]);
+      assert.equal(Object.values(r.planned).reduce((n,x) => n+x, 0), 36000);
+    }
+    b.action('export');
+    const saved = JSON.parse(await b.blobs.at(-1).text());
+    assert.deepEqual(Object.keys(saved.entries[baselineKey]).sort(), ['at','date','seconds']);
+    b.action('sync-clear');
+    const c = open();
+    assert(!c.qa.entries[baselineKey]);
+    c.qa.mergeProgress(saved);
+    assert.equal(c.qa.weeklyProgressReport(2).source, 'saved');
+    c.change('weekly-hours', {value: '8'});
+    assert.equal(c.qa.weeklyProgressReport(2).source, 'estimate');
+    c.change('weekly-hours', {value: '10'});
+    assert.equal(c.qa.weeklyProgressReport(2).source, 'saved');
+    c.change('weekly-start', {value: '2028-01-04'});
+    assert.equal(c.qa.weeklyProgressReport(1).source, 'estimate');
+  });
+
+  await test('manual study captures once and earlier corrections, drafts and old activity never fabricate a baseline', () => {
+    const {qa, answer, date, stamp} = reportFixture(7);
+    assert(qa.studyManualSave(reading).ok);
+    assert.equal(qa.weeklyProgressReport(1).source, 'estimate');
+    assert.equal(qa.weeklyProgressReport(2).source, 'estimate');
+    assert(qa.studyManualSave({...reading, date: date(7)}).ok);
+    const r = qa.weeklyProgressReport(2);
+    assert.equal(r.source, 'saved');
+    assert.equal(r.actual.textbook, 1800);
+    assert(qa.studyManualRemove(qa.studyManualEntries().find(x => x.date === date(7))).ok);
+    assert.deepEqual(qa.weeklyProgressReport(2).planned, r.planned);
+    assert.equal(qa.weeklyProgressReport(2).totalSeconds, 0);
+    const tab = timerTab();
+    const q = require('../content/textbook-depth/bcsc-s13.json').questions[0];
+    tab.app.textbook.write('question', q.id, {choice: 1, revealed: false});
+    assert(!tab.app.qa.entries[baselineKey]);
+    tab.app.qa.mergeProgress({format: 'ophthalmology-prep-progress-v3', entries: {
+      ['weekly:question:' + Q[1].id]: answer(Q[1], 0, false)
+    }});
+    assert(tab.app.qa.studyManualSave(reading).ok);
+    assert.equal(tab.app.qa.weeklyProgressReport(1).source, 'estimate');
+    const clock = reportFixture(2);
+    clock.merge({['weekly:time:' + reading.date]: {at: stamp(0), spans: [[Date.parse(stamp(0))/1000-1, Date.parse(stamp(0))/1000]]}});
+    clock.qa.put('q:' + Q[1].id, {choice: 1, correct: false});
+    assert.equal(clock.qa.weeklyProgressReport(1).source, 'estimate');
+  });
+
+  await test('plan snapshots reject malformed values and merge the earliest valid baseline in either order', () => {
+    const {qa,merge,stamp} = reportFixture(0);
+    const seconds = {quiz: 12000, textbook: 12000, practice: 6000, learn: 6000, mistakes: 0};
+    const a = {at: stamp(0), date: reading.date, seconds};
+    for (const value of [
+      {...a, date: '2028-01-10'}, {...a, at: stamp(10)}, {...a, seconds: null},
+      {...a, seconds: {...seconds, practice: -1, learn: 12001}},
+      {...a, seconds: {...seconds, practice: 6000.5, learn: 5999.5}},
+      {...a, seconds: {...seconds, practice: 6001}},
+      {...a, seconds: {...seconds, other: 0}}
+    ]) merge({[baselineKey]: value});
+    for (const key of [baselineKey + ':0', baselineKey + 'a', 'weekly:baseline:2028-01-03:10:01',
+        'weekly:baseline:2028-01-03:10:27', 'weekly:baseline:2028-01-03:8:1']) merge({[key]: a});
+    assert(!Object.keys(qa.entries).some(k => k.startsWith('weekly:baseline:')));
+    const b = {...a, at: '2028-01-03T07:00:00.000Z', seconds: {...seconds, quiz: 13000, textbook: 11000}};
+    for (const pair of [[a,b],[b,a]]) {
+      const peer = reportFixture(1);
+      for (const item of pair) peer.merge({[baselineKey]: item});
+      assert.equal(peer.qa.entries[baselineKey].at, a.at);
+      assert.equal(peer.qa.weeklyProgressReport(1).planned.quiz, 12000);
+    }
+  });
+
   function checkDailyFocus(plan) {
     const sum = row => Object.values(row).reduce((n,x) => n+x, 0);
     assert.equal(sum(plan.focus.spent), plan.time.weekSeconds);

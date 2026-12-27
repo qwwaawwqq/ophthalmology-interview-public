@@ -582,3 +582,54 @@
   #history-breakdown i{width:7px;margin-right:3px}
   #history-days button,#history-dates,.history-key{font-size:12px}
 }
+
+/* Weekly report: aligned ledgers and a two-row, 26-week accuracy chart. */
+#weekly-report{border-bottom:1px solid #c6dadd}
+#weekly-report[open]>summary{background:#e4f1f0}
+#report-content{container-type:inline-size;padding:0 var(--pad)}
+#report-overview{padding:12px 0 16px;font-size:14px;line-height:1.55}
+#report-period{text-align:right}
+#report-current{border:1px solid #9ebcc0;border-radius:7px;background:white;color:#155b64;font-weight:650;padding:6px 10px}
+#report-current:hover{background:#edf7f6}
+.report-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.report-pair section{min-width:0;margin-top:12px;padding-top:12px;border-top:1px solid #c6dadd}
+#report-overview h3{font:650 18px/1.55 "Songti TC","Noto Serif TC","PMingLiU",serif;color:#10343a}
+#report-goal{color:#155b64}
+#report-overview :is(p,table,#report-readout){margin-top:7px}
+#report-overview table{width:100%;border-collapse:collapse;font-size:14px}
+#report-overview :is(th,td){font-size:inherit;text-align:right;line-height:1.4;vertical-align:middle;padding:7px 2px;border-bottom:1px solid var(--line)}
+#report-overview td{white-space:nowrap}
+#report-overview th:first-child{text-align:left;padding-left:0;font-weight:500}
+#report-overview thead th{font-weight:500;color:#526a77;font-size:13px}
+#report-overview tr:last-child[data-report-kind] :is(th,td),#report-overview tr[data-report-bank=all] :is(th,td){background:#eef7f6;color:#10343a;font-weight:650}
+#report-time-body i{display:block;width:100%;margin-top:3px;height:5px;background:linear-gradient(to right,#155b64 var(--used),#dce8eb var(--used));position:relative}
+#report-time-body i:after{content:"";position:absolute;left:var(--plan);top:-2px;bottom:-2px;width:2px;background:#876220}
+#report-readout{line-height:1.5;color:#445c6b}
+#report-readout strong{font-size:23px;color:#354d91}
+#report-chart{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));row-gap:9px;margin:11px 0}
+#report-chart button{padding:0 1px;position:relative;background:none;border:0;color:#2d4760;line-height:1;font-size:13px;min-width:0;cursor:pointer}
+#report-chart button:hover,#report-chart button:focus-visible{background:#e3edf7;z-index:1}
+#report-chart i{display:block;height:54px;position:relative;margin:0 2px;background:#edf2f6}
+#report-chart i::before{content:"";position:absolute;inset:auto 0 0;height:var(--score);min-height:3px;background:#354d91}
+#report-chart button[data-first="0"] i::before{content:"—";font-style:normal;height:100%;display:grid;place-items:center;background:none}
+#report-chart button[data-status=future] i{background:none;box-shadow:inset 0 0 0 1px #dae3e8}
+#report-chart button[data-status=future] i::before{display:none}
+#report-chart span{display:block;border-radius:4px;line-height:1.7;margin-top:3px}
+#report-chart button[aria-pressed=true] span{background:#10343a;color:white;font-weight:650}
+#report-chart button[aria-pressed=true] i{box-shadow:0 0 0 2px #155b64}
+#report-topics ul{padding:0;list-style:none}
+#report-topics li{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin:0;padding:8px 0;border-bottom:1px solid var(--line)}
+#report-topics li span:first-child{font-weight:600;color:#155b64}
+#report-topics li span:last-child{flex:none;text-align:right}
+@container (max-width:765px){
+  .report-pair{grid-template-columns:minmax(0,1fr);gap:0}
+  #report-period{text-align:left}
+}
+@container (max-width:355px){
+  #report-overview table,#report-overview thead th,#report-overview thead small{font-size:12px;letter-spacing:-.015em}
+  #report-overview :is(th,td){padding-inline:1px}
+}
+@container (max-width:311px){
+  #report-chart{grid-template-columns:repeat(7,minmax(0,1fr))}
+  #report-chart i{height:36px}
+}
