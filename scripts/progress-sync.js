@@ -39,7 +39,7 @@ function detachDevice(){
   cancelAutoSync();
   syncState.pending=false;
   studyTimerReset();
-  for(const key of Object.keys(entries))if(studyTimeKey(key))delete entries[key];
+  for(const key of Object.keys(entries))if(studyTimeKey(key)||key.startsWith(WEEKLY_BASELINE))delete entries[key];
   if(S.tab==='sync')render();
   syncStatus();
   toast('其他分頁已清除此裝置資料。請匯出要保留的進度，再重新整理。');
@@ -83,8 +83,16 @@ function absorbProgress(payload){
 function studyMergeStored(saved,clockOnly){
   if(!saved||!PROGRESS_FORMATS.includes(saved.format)||!saved.entries||typeof saved.entries!=='object'||Array.isArray(saved.entries))return false;
   if(clockOnly&&saved.generation!==deviceGeneration)return false;
-  for(const [key,item] of Object.entries(saved.entries)){
-    if(key!=='weekly:plan'&&!studyTimeKey(key))continue;
+  // Timer checkpoints carry only time records and the original allocations,
+  // never answer cards or drafts. Validate the separate metadata as on import.
+  const source=clockOnly?{...saved.entries}:saved.entries;
+  if(clockOnly&&saved.baselines&&typeof saved.baselines==='object'){
+    for(const [key,item] of Object.entries(saved.baselines)){
+      if(key.startsWith(WEEKLY_BASELINE))source[key]=item;
+    }
+  }
+  for(const [key,item] of Object.entries(source)){
+    if(key!=='weekly:plan'&&!studyTimeKey(key)&&!key.startsWith(WEEKLY_BASELINE))continue;
     const value=weeklyEntry(key,item);
     if(!value)continue;
     if(key==='weekly:plan'&&value.manual){
@@ -101,10 +109,15 @@ function saveStudyTime(repair=false){
   if(!s||!deviceSettings().autosave)return false;
   const saved=readJSON(s,STORE.study);
   const valid=studyMergeStored(saved,true);
-  const times={};
+  const times={},baselines={};
   let missing=false;
   for(const [key,value] of Object.entries(entries)){
     if(key==='weekly:plan'&&!value.manual)times[key]=value;
+    if(key.startsWith(WEEKLY_BASELINE)){
+      baselines[key]=value;
+      if(!valid||canonical(value)!==canonical(saved.baselines?.[key]))missing=true;
+      continue;
+    }
     if(!studyTimeKey(key))continue;
     times[key]=value;
     if(!valid||!saved.entries[key])missing=true;
@@ -114,7 +127,7 @@ function saveStudyTime(repair=false){
       JSON.stringify(value.activities)!==JSON.stringify(saved.entries[key].activities))missing=true;
   }
   if(repair&&!missing)return true;
-  const payload={format:SPEC.exportFormat,exportedAt:now(),generation:deviceGeneration,entries:times};
+  const payload={format:SPEC.exportFormat,exportedAt:now(),generation:deviceGeneration,entries:times,baselines};
   const ok=deviceSettings().autosave&&writeJSON(s,STORE.study,payload);
   // A successful timer checkpoint cannot mark a pending draft as saved.
   if(ok)syncState.lastLocal=Date.now();

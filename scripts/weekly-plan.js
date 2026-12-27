@@ -316,6 +316,7 @@ function studyTimerPaint(state){
   if(bar){bar.max=goalSeconds;bar.value=Math.min(weekSeconds,goalSeconds);}
   if(S.tab==='progress'){
     studyHistoryPaint();
+    weeklyReportPaint();
     if(!document.hidden)studyTimerReflow(state,refresh);
   }
 }
@@ -349,7 +350,7 @@ function studyTimerReflow(state,refresh){
     row.querySelector('[data-original-time]').hidden=day.targetSeconds===day.minutes*60&&day.date>state.date;
   }
   if(!refresh&&dailyFocusTick(panel,state))return;
-  const report=weeklyReport(),week=report.current;
+  const report=weeklyReport(weeklyDate()),week=report.current;
   const t=document.createElement('template');
   t.innerHTML=dailyPanel(report,report.weeks[week-1],WEEKLY_PLAN[week-1]);
   const updated=t.content.firstElementChild;
@@ -609,7 +610,7 @@ document.addEventListener('visibilitychange',refreshDailyPlan);
 
 function weeklyPlanMarkup(){
   if(SPEC.id!=='oph')return '';
-  const report=weeklyReport(),num=weeklyView.week||report.current;
+  const report=weeklyReport(weeklyDate()),num=weeklyView.week||report.current;
   const w=report.weeks[num-1],plan=WEEKLY_PLAN[num-1],credit=weeklyCredit(w,plan);
   const preview=report.today<w.start||report.today>w.end;
   const adaptive=preview?null:weeklyAdaptive(report);
@@ -628,6 +629,7 @@ function weeklyPlanMarkup(){
       </div>
       <p><b>${esc(plan.topic)}</b>${esc(plan.goal)}</p>
     </header>
+    ${weeklyReportPanel(num)}
     ${studyTimerMarkup()}
     ${dailyPanel(report,w,plan)}
     ${studyHistoryPanel()}
@@ -655,6 +657,8 @@ function weeklyPlanMarkup(){
 
 
 function weeklyWeakPanel(report,w){
+  if(weeklyReportBlind(report))return `<details id="weekly-weak"><summary>弱項與複習<span>指定再測進行中</span></summary>
+    <div class="weekly-inset"><p>完成指定再測後，再查看弱項主題與錯題清單。</p></div></details>`;
   const full=weeklyView.scope==='total',s=full?report.total:w;
   const scope=(value,label)=>`<button type="button" class="btn small" id="weekly-scope-${value}" data-action="weekly-scope" data-value="${value}" aria-pressed="${weeklyView.scope===value}">${label}</button>`;
   const topics=s.topics.filter(t=>t.correct<t.first).slice(0,5);
@@ -762,6 +766,7 @@ function weeklyChoose(num,focus='weekly-select'){
 function weeklyPlanAction(a,v,b){
   if(SPEC.id!=='oph'||!a?.startsWith('weekly-'))return false;
   if(a.startsWith('weekly-history-'))studyHistoryPaint(a.slice('weekly-history-'.length),v);
+  else if(a.startsWith('weekly-report-'))weeklyReportPaint(a.slice('weekly-report-'.length),v);
   else if(a==='weekly-timer')studyTimerAction(v);
   else if(a==='weekly-focus')dailyFocusOpen(v);
   else if(a.startsWith('weekly-manual-'))studyManualAction(a,v,b.dataset.at);
@@ -770,7 +775,7 @@ function weeklyPlanAction(a,v,b){
     switchTab('progress');
   }else if(a==='weekly-current')weeklyChoose(null,'weekly-current');
   else if(a==='weekly-prev'||a==='weekly-next'){
-    const num=(weeklyView.week||weeklyReport().current)+(a==='weekly-next'?1:-1);
+    const num=(weeklyView.week||weeklyReport(weeklyDate()).current)+(a==='weekly-next'?1:-1);
     weeklyChoose(num,num===1||num===26?'weekly-select':a);
   }else if(a==='weekly-go'||a==='weekly-due'){
     const [num,task]=String(v).split('|').map(Number);
@@ -787,18 +792,18 @@ function weeklyPlanAction(a,v,b){
     weeklyView.limit+=16;
     weeklyRerender('weekly-scope-'+weeklyView.scope);
   }else if(a==='weekly-daily'||a==='weekly-begin'){
-    const r=weeklyReport();
+    const r=weeklyReport(weeklyDate());
     if(v!==r.today||(weeklyView.week||r.current)!==r.current)weeklyChoose(null,'weekly-current');
     else if(a==='weekly-begin'){
       if(!entries['weekly:plan'])weeklySet({start:r.today});
       weeklyRerender('weekly-current');
     }else weeklyDailyStart(v);
   }else if(a==='weekly-adaptive'){
-    const report=weeklyReport();
+    const report=weeklyReport(weeklyDate());
     if(Number(v)!==report.current||(weeklyView.week||report.current)!==report.current)weeklyChoose(null,'weekly-current');
     else weeklyAdaptiveStart(Number(v));
   }else if(a==='weekly-practice'&&(WEEKLY_BANKS.includes(v)||v==='all-banks')){
-    const w=weeklyView.week||weeklyReport().current;
+    const w=weeklyView.week||weeklyReport(weeklyDate()).current;
     const book=WEEKLY_PLAN[w-1].book;
     weeklyPractice(v,v==='bcsc'&&book?'bcsc-s'+String(book).padStart(2,'0'):undefined,w);
   }else if(a==='weekly-review'){
@@ -812,6 +817,10 @@ function weeklyPlanAction(a,v,b){
   return true;
 }
 function weeklyPlanChange(el){
+  if(el?.id==='report-week-select'||el?.id==='report-bank-select'){
+    weeklyReportPaint(el.id==='report-week-select'?'week':'bank',el.value);
+    return true;
+  }
   if(el?.id==='history-week-select'){studyHistoryPaint('week',el.value);return true;}
   if(SPEC.id!=='oph'||!el?.id?.startsWith('weekly-'))return false;
   if(el.id==='weekly-select')weeklyChoose(Number(el.value));
@@ -830,7 +839,7 @@ function weeklyPlanChange(el){
     }
     const match=/^weekly-(?:daily-)?task-(\d+)$/.exec(el.id);
     if(!match||Number(match[1])>15)return false;
-    const r=weeklyReport(),week=Number(el.dataset?.forWeek)||weeklyView.week||r.current;
+    const r=weeklyReport(weeklyDate()),week=Number(el.dataset?.forWeek)||weeklyView.week||r.current;
     const w=r.weeks[week-1];
     if(!w)return false;
     const bit=1<<Number(match[1]);

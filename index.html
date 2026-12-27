@@ -572,7 +572,7 @@ footer span:first-child{max-width:70ch}
   .question-footer .btn{min-height:48px}
 }
 </style>
-<link rel="stylesheet" href="scripts/layout.css?v=34d3d4be47a4">
+<link rel="stylesheet" href="scripts/layout.css?v=0f43bdfa38e8">
 <link rel="stylesheet" href="scripts/cram-review.css?v=20261016">
 <script defer src="scripts/cram-review.js?v=20261103"></script>
 <link rel="stylesheet" href="scripts/written-qa.css">
@@ -1702,6 +1702,7 @@ function weeklyEntry(key,v){
   if(!key.startsWith('weekly:'))return undefined;
   if(SPEC.id!=='oph'||!v||typeof v!=='object'||Array.isArray(v)||!studyISO(v.at))return null;
   const {at}=v;
+  if(key.startsWith(WEEKLY_BASELINE))return weeklyBaselineEntry(key,v);
   if(key.startsWith(STUDY_TIME_KEY))return studyTimeEntry(key,v);
   if(key.startsWith(STUDY_MANUAL_KEY))return studyManualEntry(key,v);
   if(key==='weekly:plan'){
@@ -1769,6 +1770,7 @@ function weeklySubmit(key,value){
   // Only use the adjusted timestamp to order updates, never to place a practice day.
   const day=weeklyDate(new Date(submittedAt)),plan=entries['weekly:plan'];
   if(!plan||(!plan.manual&&day<plan.start))entries['weekly:plan']={start:day,hours:10,manual:false,at};
+  weeklyCaptureBaseline(day,submittedAt);
   if(old?.days.length){
     const days=old.days.includes(day)?old.days:[...old.days,day].sort();
     const latest=weeklyPracticeAt(old);
@@ -1836,6 +1838,8 @@ function weeklyReconcile(){
 }
 function weeklyMerge(key,a,b){
   if(!a)return b;
+  // Concurrent first sessions converge on the earliest original plan.
+  if(key.startsWith(WEEKLY_BASELINE))return a.at<b.at||a.at===b.at&&canonical(a)<=canonical(b)?a:b;
   if(key.startsWith(STUDY_TIME_KEY))return studyTimeMerge(a,b);
   // An offline edit or import of an old backup cannot revive a removed session.
   if(key.startsWith(STUDY_MANUAL_KEY)&&a.removed!==b.removed)return a.removed?a:b;
@@ -1871,8 +1875,10 @@ function weeklyGroup(){
   return {...weeklyCounts(),banks:{core:weeklyCounts(),bcsc:weeklyCounts(),hard:weeklyCounts(),extra:weeklyCounts()},
     byLevel:{basic:weeklyCounts(),moderate:weeklyCounts(),advanced:weeklyCounts()},topics:new Map(),weak:[]};
 }
-function weeklyReport(){
-  const {start,hours}=weeklyPlan(),today=weeklyDate();
+// With no cutoff the raw ledger retains clock-skewed dates for restore and rebasing.
+// Displayed progress includes only attempts observable by the selected local date.
+function weeklyReport(asOf=null){
+  const {start,hours}=weeklyPlan(),today=asOf||weeklyDate();
   const weekOf=d=>Math.floor((Date.parse(d)-Date.parse(start))/604800000);
   const current=Math.min(26,Math.max(1,weekOf(today)+1));
   const weeks=Array.from({length:26},(_,i)=>({
@@ -1887,10 +1893,14 @@ function weeklyReport(){
       if(record?.legacy||weeklyHasPrior(q))legacy++;
       continue;
     }
+    if(asOf&&record.days[0]>today)continue;
     if(record.legacy)legacy++;
-    const hit=new Set(record.days.map(weekOf).filter(i=>i>=0&&i<26));
+    const hit=new Set(record.days.filter(d=>!asOf||d<=today).map(weekOf).filter(i=>i>=0&&i<26));
     if(!hit.size)continue;
-    const first=record.legacy?-1:weekOf(weeklyFirstDay(record)),fresh=hit.values().next().value;
+    const first=record.legacy||(asOf&&weeklyFirstDay(record)>today)?-1:weekOf(weeklyFirstDay(record));
+    const fresh=hit.values().next().value;
+    const latestKnown=!asOf||record.days[record.days.length-1]<=today&&
+      (!record.lastAt||weeklyDate(new Date(record.lastAt))<=today);
     const bank=q.bankKind,level=quizQuestionLevel(q),topic=weeklyTopic(q);
     const add=(group,isFresh,isFirst)=>{
       if(!group.topics.has(topic))group.topics.set(topic,{topic,...weeklyCounts()});
@@ -1899,7 +1909,7 @@ function weeklyReport(){
         if(isFresh)row.fresh++;
         if(isFirst){row.first++;if(record.choice===q.correctIndex)row.correct++;}
       }
-      if(record.lastChoice!==q.correctIndex)group.weak.push({id:q.id,bank,topic,level});
+      if(latestKnown&&record.lastChoice!==q.correctIndex)group.weak.push({id:q.id,bank,topic,level});
     };
     add(total,true,hit.has(first));
     for(const i of hit)add(weeks[i],i===fresh,i===first);
@@ -1936,8 +1946,9 @@ function weeklyPace(row,min){
   if(row.correct*100<row.first*70)return 'support';
   return row.correct*100>=row.first*85?'stretch':'steady';
 }
-function weeklyAdaptive(report=weeklyReport(),daily=null){
+function weeklyAdaptive(report=weeklyReport(weeklyDate()),daily=null){
   const {today,start,current:week}=report,w=report.weeks[week-1],plan=WEEKLY_PLAN[week-1];
+  const ledger=daily?.opening||entries;
   const active=!!daily||today>=w.start&&today<=w.end;
   const since=daily?.start||w.start;
   const banks=Object.fromEntries(WEEKLY_BANKS.map(k=>[k,{
@@ -1959,7 +1970,7 @@ function weeklyAdaptive(report=weeklyReport(),daily=null){
   // A corrected clock can place a retry before the stored first day. Never
   // count a future submission, or use a future-only answer to rank a weakness.
   for(const q of weeklyIndex().values()){
-    const bank=q.bankKind,row=banks[bank],record=entries[WEEKLY_KEY+q.id];
+    const bank=q.bankKind,row=banks[bank],record=ledger[WEEKLY_KEY+q.id];
     const days=record?.days||[],inPlan=days.filter(d=>d>=start&&d<=today);
     const later=days.length>0&&days[days.length-1]>today;
     if(!inPlan.length){
@@ -1986,6 +1997,7 @@ function weeklyAdaptive(report=weeklyReport(),daily=null){
     const reviewed=thisWeek&&inPlan.length>1&&(!assigned||inPlan[inPlan.length-2]>=since);
     if(reviewed)result.reviewDone++;
     if(later||record.lastChoice===q.correctIndex||futureMock?.has(q.id)||(assigned&&!thisWeek))continue;
+    if(daily?.opening&&record.legacy)continue;
     // The last known submission from an old backup can delay a review.
     // It never creates an extra practice day or earns review credit.
     const imported=record.lastAt&&weeklyDate(new Date(record.lastAt));
@@ -2032,7 +2044,7 @@ function weeklyAdaptive(report=weeklyReport(),daily=null){
     result.reviewId=examples.get(result.focusTopic);
   }
   const limit=daily?.limits(result);
-  if(limit&&(limit.mock||limit.makeup||!limit.left))return result;
+  if(daily?.opening||limit&&(limit.mock||limit.makeup||!limit.left))return result;
   const levelOrder=['basic','moderate','advanced'];
   const rank=q=>{
     const bank=q.bankKind;
@@ -2232,15 +2244,16 @@ function dailyAllocateFocus(d,focus){
   return result;
 }
 
-function weeklyDaily(report=weeklyReport(),week=report.current){
+function weeklyDaily(report=weeklyReport(weeklyDate()),week=report.current,opening=null){
   const plan=WEEKLY_PLAN[week-1],w=report.weeks[week-1],date=report.today;
+  const ledger=opening||entries;
   const post=week===26&&date>w.end;
   // After the course, offer additional catch-up weeks without moving the
   // original dates or counting late submissions in the original report.
   const start=post?weeklyShift(w.start,7*Math.floor((Date.parse(date)-Date.parse(w.start))/604800000)):w.start;
   const days=dailyCalendar(start,report.hours,plan,post);
   const today=days.find(d=>d.date===date)||null;
-  const time=studyBudget(start,report.hours,date,true);
+  const time=studyBudget(start,report.hours,date,true,opening?new Map():undefined);
   const result={week,post,days,today,time,active:!!today,ids:[],nextReview:0,mock:false,mockWeek:null,
     carry:0,missed:0,deferred:0,remaining:0};
   if(!today){
@@ -2262,7 +2275,7 @@ function weeklyDaily(report=weeklyReport(),week=report.current){
     const release=report.weeks[n-1].start;
     for(const id of weeklyRetest(n).ids){
       if(n===week&&!post)current.add(id);
-      else if(!entries[WEEKLY_KEY+id]?.days.some(d=>d>=release&&d<start))makeup.add(id);
+      else if(!ledger[WEEKLY_KEY+id]?.days.some(d=>d>=release&&d<start))makeup.add(id);
     }
   }
   const assigned=new Set([...current,...makeup]);
@@ -2270,7 +2283,7 @@ function weeklyDaily(report=weeklyReport(),week=report.current){
     targets[bank]=WEEKLY_PLAN.slice(0,week).reduce((s,p)=>s+p[bank],0);
   }
   for(const q of weeklyIndex().values()){
-    const record=entries[WEEKLY_KEY+q.id],bank=q.bankKind;
+    const record=ledger[WEEKLY_KEY+q.id],bank=q.bankKind;
     const dates=record?.days.filter(d=>d>=report.start&&d<=date)||[];
     const before=dates.length&&dates[0]<start;
     const retest=assigned.has(q.id);
@@ -2316,13 +2329,14 @@ function weeklyDaily(report=weeklyReport(),week=report.current){
     }
     return today;
   };
-  const round=weeklyAdaptive(report,{start,targets,assigned,limits});
+  const round=weeklyAdaptive(report,{start,targets,assigned,limits,opening});
   result.focus=dailyFocus(time,pending,round);
   for(const d of pending){
     d.goal=d.done+d.left;
     d.focus=dailyAllocateFocus(d,result.focus);
   }
   result.remaining=result.deferred+pending.reduce((s,d)=>s+d.left,0);
+  if(opening)return result;
   if(today.mock||today.makeup){
     result.mock=true;
     const ids=today.mock?current:makeup;
@@ -2336,6 +2350,92 @@ function weeklyDaily(report=weeklyReport(),week=report.current){
   }
   return result;
 }
+// The ledger keeps dates, a first answer and the latest choice, not a
+// complete sequence of corrections. Recreate a stable opening comparison
+// from pre-week dates and verifiable first attempts only. In particular a
+// later retry, or the time already spent, cannot rewrite this baseline.
+function weeklyOpeningPlan(history,week){
+  const {start,hours,weeks}=history,today=weeks[week-1].start;
+  const opening={};
+  for(const {id} of weeklyIndex().values()){
+    const key=WEEKLY_KEY+id,v=entries[key];
+    if(!v?.days.length)continue;
+    const days=v.days.filter(d=>d>=start&&d<today);
+    if(!days.length)continue;
+    const firstDay=weeklyFirstDay(v),known=!v.legacy&&firstDay>=start&&firstDay<today;
+    // Old, undated scores still cannot establish a first attempt or error.
+    opening[key]={days,firstDay,legacy:!known,choice:known?v.choice:null,lastChoice:known?v.choice:null};
+  }
+  const plan=weeklyDaily({start,hours,weeks,today,current:week},week,opening);
+  const totals=dailyFocusSpent(studyActivityTotals());
+  for(const day of plan.days){
+    for(const k in day.focus)totals[k]+=day.focus[k];
+  }
+  return totals;
+}
+
+// Check the real calendar regardless of which week a learner is viewing.
+// Practice before the scheduled release never settles a blind retest.
+function weeklyReportBlind({weeks,today}){
+  for(const n of [25,26]){
+    const release=weeks[n-1].start;
+    if(today<release)break;
+    for(const id of weeklyRetest(n).ids){
+      if(!entries[WEEKLY_KEY+id]?.days.some(d=>d>=release&&d<=today))return true;
+    }
+  }
+  return false;
+}
+
+function weeklyProgressReport(week,history=studyHistory()){
+  const {start,today,goalSeconds,weeks}=history,selected=weeks[week-1];
+  if(!selected)return null;
+  const counts=()=>({first:0,correct:0,done:0,weak:0,unknown:0});
+  const summary=()=>({...counts(),banks:Object.fromEntries(WEEKLY_BANKS.map(b=>[b,counts()]))});
+  const trend=weeks.map(w=>({...summary(),week:w.week,start:w.start,end:w.end,
+    status:w.start>today?'future':w.end<today?'past':'current'}));
+  const row=trend[week-1],topics=new Map(),blind=weeklyReportBlind(history);
+  const weekOf=d=>Math.floor((Date.parse(d)-Date.parse(start))/604800000);
+  for(const q of weeklyIndex().values()){
+    const record=entries[WEEKLY_KEY+q.id];
+    if(!record?.days.length)continue;
+    const first=record.legacy||weeklyFirstDay(record)>today?-1:weekOf(weeklyFirstDay(record));
+    const days=record.days.filter(d=>d>=start&&d<=today&&d<=weeks[25].end);
+    if(!days.length)continue;
+    const unknown=record.days[record.days.length-1]>today||
+      (record.lastAt&&weeklyDate(new Date(record.lastAt))>today);
+    // A later mistake on a previously correct question is not a first miss.
+    // Latest status is tracked separately and never changes a week's score.
+    for(const i of new Set(days.map(weekOf))){
+      const groups=[trend[i]];
+      if(i===week-1&&!blind){
+        const name=weeklyTopic(q);
+        if(!topics.has(name))topics.set(name,{topic:name,...summary()});
+        groups.push(topics.get(name));
+      }
+      for(const group of groups){
+        for(const target of [group,group.banks[q.bankKind]]){
+          target.done++;
+          if(i!==first)continue;
+          target.first++;
+          if(record.choice===q.correctIndex)target.correct++;
+          else if(unknown)target.unknown++;
+          else if(record.lastChoice!==q.correctIndex)target.weak++;
+        }
+      }
+    }
+  }
+  const ranked=[...topics.values()].filter(t=>t.first>t.correct)
+    .sort((a,b)=>(b.first-b.correct)-(a.first-a.correct)||b.weak-a.weak);
+  const preview=row.status==='future';
+  const saved=!preview&&typeof weeklyRecordedPlan==='function'?weeklyRecordedPlan(history,week):null;
+  const planned=preview?null:saved||weeklyOpeningPlan(history,week);
+  const actual=preview?null:dailyFocusSpent(selected.byActivity);
+  const delta=preview?null:Object.fromEntries(Object.keys(actual).map(k=>[k,actual[k]-planned[k]]));
+  return {...row,trend,topics:ranked,blind,goalSeconds,totalSeconds:selected.totalSeconds,
+    source:preview?'preview':saved?'saved':'estimate',planned,actual,delta,capped:selected.capped};
+}
+
 function weeklyDailyStart(date){
   if(SPEC.id!=='oph')return;
   const daily=weeklyDaily();
@@ -2392,6 +2492,68 @@ function weeklyReview(id){
   quizAdvSearch=id;
   if(q.bankKind==='bcsc')quizAdvVolume=q.bookId;
   setQuizBankMode(q.bankKind);
+}
+// One immutable set of seconds for each plan start, hours and week.
+// The first real activity captures it. Opening a report never writes progress.
+const WEEKLY_BASELINE='weekly:baseline:';
+function weeklyBaselineKey({start,hours},week){
+  return WEEKLY_BASELINE+start+':'+hours+':'+week;
+}
+function weeklyBaselineEntry(key,value){
+  const [start,h,w]=key.slice(WEEKLY_BASELINE.length).split(':');
+  const hours=Number(h),week=Number(w);
+  if(!weeklyDay(start)||start>'2098-12-31'||!WEEKLY_HOURS.includes(hours)||
+     !Number.isInteger(week)||week<1||week>26||key!==weeklyBaselineKey({start,hours},week))return null;
+  const {at,date,seconds}=value;
+  const first=weeklyShift(start,(week-1)*7);
+  if(!weeklyDay(at.slice(0,10))||!weeklyDay(date)||date<first||date>weeklyShift(first,6)||
+     Math.abs(Date.parse(date)-Date.parse(at.slice(0,10)))>86400000)return null;
+  if(!seconds||typeof seconds!=='object'||Array.isArray(seconds))return null;
+  const split={};
+  let total=0;
+  for(const kind of Object.keys(STUDY_AUTO_KINDS)){
+    const n=seconds[kind];
+    if(!Number.isInteger(n)||n<0||n>hours*3600)return null;
+    split[kind]=n;
+    total+=n;
+  }
+  if(total!==hours*3600||Object.keys(seconds).length!==Object.keys(split).length)return null;
+  return {date,seconds:split,at};
+}
+function weeklyRecordedPlan(history,week){
+  const saved=entries[weeklyBaselineKey(history,week)];
+  return saved&&saved.date<=history.today?{...saved.seconds,other:0}:null;
+}
+function weeklyCaptureBaseline(date,at,activityDay=date){
+  const plan=weeklyPlan(),{start}=plan;
+  const offset=Math.floor((Date.parse(date)-Date.parse(start))/604800000);
+  if(offset<0||offset>=26)return;
+  const week=offset+1,key=weeklyBaselineKey(plan,week);
+  if(entries[key])return;
+  const first=weeklyShift(start,offset*7);
+  if(activityDay<first)return;
+  // No historical backfills or partial weeks masquerading as a fresh start.
+  // Even a later imported answer can have replaced an earlier latest result.
+  for(const [k,v] of Object.entries(entries)){
+    if(k.startsWith(STUDY_TIME_KEY)&&k.slice(STUDY_TIME_KEY.length)>=first)return;
+    if(k.startsWith(STUDY_MANUAL_KEY)&&!v.removed&&v.date>=first)return;
+    if(k.startsWith(WEEKLY_KEY)&&(v.days[v.days.length-1]>=first||
+       v.lastAt&&weeklyDate(new Date(v.lastAt))>=first))return;
+  }
+  for(const prior of weeklyPrior.values()){
+    const last=prior.latest||prior.earliest;
+    if(Number.isFinite(last)&&weeklyDate(new Date(last))>=first)return;
+  }
+  // Use the actual adaptive scheduler with the last known corrections before
+  // the first attempt or second is recorded. Preserve the full seven days.
+  const report=weeklyReport();
+  const daily=weeklyDaily({...report,today:first,current:week},week);
+  const seconds={};
+  for(const d of daily.days){
+    for(const kind in d.focus)seconds[kind]=(seconds[kind]||0)+d.focus[kind];
+  }
+  const record=weeklyEntry(key,{date,at,seconds});
+  if(record)entries[key]=record;
 }
 // UTC seconds in half-open intervals, grouped under the learner's local date.
 // Taking the union makes concurrent tabs and repeated imports idempotent.
@@ -2587,6 +2749,7 @@ function studyManualChange(value,prior){
     const start=!Object.keys(entries).length&&value.date>=weeklyShift(today,-6)?value.date:today;
     entries['weekly:plan']={start,hours:10,manual:false,at};
   }
+  if(!value.removed)weeklyCaptureBaseline(weeklyDate(),at,value.date);
   entries[key]={...value,at};
   studyCommitTime();
   return {ok:true,id};
@@ -2671,10 +2834,9 @@ function studyHistory(){
 
 // Allocate integer seconds using cumulative rounding, so the last session
 // always closes the exact balance. Today's target is fixed by prior days.
-function studyBudget(start,hours,date,fullWeek=false){
+function studyBudget(start,hours,date,fullWeek=false,ledger=studyLedger(date,true)){
   // A ticking clock needs only today's breakdown. The plan requests all
   // seven days, including catch-up weeks outside the history dashboard.
-  const ledger=studyLedger(date,true);
   const totals=day=>studyDayTime(day,ledger.get(day),fullWeek||day===date?date:null);
   const days=Array.from({length:7},(_,i)=>{
     const day=weeklyShift(start,i),weekday=new Date(day).getUTCDay();
@@ -2738,8 +2900,9 @@ function studyAddSeconds(from,to,at){
     const span={at,spans:[[from,end]]};
     const old=entries[key],kind=studyClock.activity;
     if(kind!=='app')span.activities=[[from,end,kind]];
-    entries[key]=old?studyTimeMerge(old,span):span;
     if(!entries['weekly:plan'])entries['weekly:plan']={start:day,hours:10,manual:false,at};
+    if(!old)weeklyCaptureBaseline(day,at);
+    entries[key]=old?studyTimeMerge(old,span):span;
     studyClock.unsaved+=end-from;
     from=end;
   }
@@ -2871,7 +3034,7 @@ function studyActivity(event){
   c.restoreHash='';
   if(c.status==='paused'||studyHidden()||(!c.manual&&!studyScreen()))return;
   if(event.target?.closest?.('[data-action="weekly-timer"]')||event.target?.closest?.('#study-manual')||
-    event.target?.closest?.('#study-history'))return;
+    event.target?.closest?.('#study-history')||event.target?.closest?.('#weekly-report'))return;
   studyAccrue();
   if(c.status==='running')c.lastInput=Date.now();
   else{
@@ -3083,6 +3246,192 @@ document.addEventListener('toggle',e=>{
   if(e.target?.id!=='study-history')return;
   if(e.target.open)studyHistoryPaint();
   else studyHistoryReset();
+},true);
+// Week selection is local to this disclosure. Never move the study plan or start a timer.
+function weeklyReportPanel(num){
+  const old=document.getElementById('weekly-report'),open=old?.open&&!deviceDetached();
+  const which=open&&old.dataset.base===String(num)?old.dataset.which:weeklyView.week||'';
+  const bank=open?old.dataset.bank:'all';
+  return `<details id="weekly-report" data-base="${num}" data-which="${esc(which||'')}" data-bank="${esc(bank||'all')}"${open?' open':''}>
+    <summary>每週進度報告<span id="report-summary">第 ${num} 週 · 計畫與實學、首答趨勢及弱項</span></summary>
+    <div id="report-content"></div>
+  </details>`;
+}
+
+function weeklyReportFrame(h){
+  const options=h.weeks.map(w=>`<option value="${w.week}">第 ${w.week} 週</option>`).join('');
+  const banks=WEEKLY_BANKS.map(k=>`<option value="${k}">${WEEKLY_LABELS[k]}</option>`).join('');
+  const chart=h.weeks.map(w=>`<button type="button" id="report-w${w.week}" data-report-week="${w.week}"
+    data-action="weekly-report-week" data-value="${w.week}" tabindex="-1"><i aria-hidden="true"></i><span>${w.week}</span></button>`).join('');
+  return `<div id="report-overview">
+    <div class="weekly-line">
+      <div class="history-picker">
+        <select id="report-week-select" aria-label="報告週次">${options}</select>
+        <button id="report-current" type="button" data-action="weekly-report-current">本週</button>
+      </div>
+      <div id="report-period" aria-live="polite"></div>
+    </div>
+    <div class="report-pair">
+      <section aria-labelledby="report-time-title">
+        <div class="weekly-line"><h3 id="report-time-title">計畫與實學</h3><b id="report-goal"></b></div>
+        <p id="report-basis" class="weekly-note"></p>
+        <table aria-label="各活動時數，時、分、秒">
+          <thead><tr><th scope="col">活動</th><th scope="col">週初計畫</th><th scope="col">實學</th><th scope="col">差額</th></tr></thead>
+          <tbody id="report-time-body"></tbody>
+        </table>
+        <p class="weekly-note" id="report-time-note"></p>
+      </section>
+      <section aria-labelledby="report-trend-title">
+        <div class="weekly-line"><h3 id="report-trend-title">首答正確率趨勢</h3>
+          <select id="report-bank-select" aria-label="選擇趨勢圖題庫"><option value="all">四庫合計</option>${banks}</select>
+        </div>
+        <div id="report-readout" aria-live="polite"></div>
+        <div id="report-chart" role="group" aria-label="第 1 至 26 週首答正確率，可用上方週次選單查閱">${chart}</div>
+        <p class="weekly-note">點選週次查看數值。滿格為 100%，底線為 0%，「—」代表沒有首答，空白為未到週次。</p>
+      </section>
+    </div>
+    <div class="report-pair">
+      <section aria-labelledby="report-bank-title">
+        <div class="weekly-line"><h3 id="report-bank-title">四庫首答</h3><span id="report-done"></span></div>
+        <table aria-label="各庫答對題數、首答題數、正確率、較前一週增減的百分點及錯題">
+          <thead><tr><th scope="col">題庫</th><th scope="col">答對 / 首答</th><th scope="col">正確率</th>
+            <th scope="col">較前週<small>百分點</small></th><th scope="col">首答錯<small>／仍錯</small></th></tr></thead>
+          <tbody id="report-bank-body"></tbody>
+        </table>
+        <p class="weekly-note">首答只算每題首次送出，排除重做和缺首答的舊紀錄。0% 表示全錯，「—」表示無首答或無法比較。</p>
+      </section>
+      <section aria-labelledby="report-weak-title">
+        <h3 id="report-weak-title">首答錯題與弱項</h3>
+        <p id="report-weak"></p>
+        <div id="report-topics"></div>
+      </section>
+    </div>
+  </div>`;
+}
+
+function weeklyReportTime(r){
+  const {actual,planned,goalSeconds:goal,totalSeconds:total}=r;
+  const sign=n=>n>0?'+':n<0?'−':'';
+  const row=(key,label,plan,used)=>{
+    const diff=used-plan;
+    if(!actual)return `<tr><th scope="row">${label}</th><td>—</td><td>—</td><td>—</td></tr>`;
+    const pct=n=>100*n/Math.max(goal,total);
+    return `<tr data-report-kind="${key}" data-planned="${plan}" data-actual="${used}" data-delta="${diff}">
+      <th scope="row">${label}<i style="--plan:${pct(plan)}%;--used:${pct(used)}%" aria-hidden="true"></i></th>
+      <td>${studyClockText(plan)}</td><td>${studyClockText(used)}</td><td>${sign(diff)}${studyClockText(Math.abs(diff))}</td></tr>`;
+  };
+  const labels={...STUDY_AUTO_KINDS,other:'其他／未分類'};
+  return Object.entries(labels).map(([k,label])=>row(k,label,planned?.[k],actual?.[k])).join('')+row('total','合計',goal,total);
+}
+
+function weeklyReportChange(now,prev){
+  if(!now.first||!prev?.first)return '—';
+  const diff=100*(now.correct/now.first-prev.correct/prev.first);
+  return (diff>0?'+':diff<0?'−':'')+(diff&&Math.abs(diff)<0.005?'＜0.01':Number(Math.abs(diff).toFixed(2)));
+}
+
+function weeklyReportScores(r,bank){
+  const get=id=>document.getElementById(id),prev=r.trend[r.week-2];
+  const pick=(w,b)=>b==='all'?w:w?.banks[b];
+  const score=s=>s.first?`答對 ${s.correct} / ${s.first} 題`:s.status==='future'?'尚未開始':'尚無首答';
+  const current=pick(r,bank),change=weeklyReportChange(current,pick(prev,bank));
+  const reading=r.status==='future'?'尚未開始':score(current);
+  const delta=change==='—'?'無法與前週比較':`較前週 ${change} 個百分點`;
+  get('report-readout').innerHTML=`<div class="weekly-line"><b>第 ${r.week} 週 · ${reading}</b><strong>${weeklyAccuracy(current)}</strong></div>${delta}`;
+  for(const w of r.trend){
+    const btn=get('report-w'+w.week),s=pick(w,bank),future=w.status==='future';
+    const label=`第 ${w.week} 週，${w.start} 至 ${w.end}，${future?'尚未開始':score(s)}${s.first?'，'+weeklyAccuracy(s):''}`;
+    btn.setAttribute('aria-label',label);
+    btn.setAttribute('aria-pressed',String(w.week===r.week));
+    btn.title=label;
+    btn.style.setProperty('--score',s.first?100*s.correct/s.first+'%':'0%');
+    Object.assign(btn.dataset,{first:String(s.first),correct:String(s.correct),status:w.status});
+  }
+  get('report-done').textContent=r.status==='future'?'尚未開始':`共練 ${r.done} 題，重做不重複計數`;
+  get('report-bank-body').innerHTML=[...WEEKLY_BANKS,'all'].map(b=>{
+    const s=pick(r,b),{first,correct,done,weak,unknown}=s;
+    const missed=first?`${first-correct} / ${weak}`:'—';
+    return `<tr data-report-bank="${b}" data-done="${done}" data-first="${first}" data-correct="${correct}" data-weak="${weak}" data-unknown="${unknown}">
+      <th scope="row">${WEEKLY_LABELS[b]||'合計'}</th><td>${first?correct+' / '+first:'—'}</td>
+      <td>${weeklyAccuracy(s)}</td><td>${weeklyReportChange(s,pick(prev,b))}</td><td>${missed}</td></tr>`;
+  }).join('');
+}
+
+function weeklyReportWeak(r){
+  const text=r.status==='future'?'這週尚未開始。':!r.first?'有首答紀錄後會列出各庫弱項。':
+    r.first===r.correct?'這週的首答全部正確。':
+    `首答錯 ${r.first-r.correct} 題，已訂正 ${r.first-r.correct-r.weak-r.unknown} 題，仍答錯 ${r.weak} 題${r.unknown?'，狀態不明 '+r.unknown+' 題':''}。`;
+  document.getElementById('report-weak').textContent=text;
+  const status=s=>`${s.weak} 題仍錯${s.unknown?'、'+s.unknown+' 題不明':''}`;
+  const banks=s=>WEEKLY_BANKS.filter(k=>s.banks[k].first>s.banks[k].correct).map(k=>WEEKLY_LABELS[k]);
+  const totals=WEEKLY_BANKS.filter(k=>r.banks[k].first>r.banks[k].correct)
+    .map(k=>WEEKLY_LABELS[k]+' '+status(r.banks[k])).join(' · ');
+  const list=r.topics.map(t=>`<li><span>${esc(t.topic)}<small>${banks(t).join('、')}</small></span>
+    <span>首答錯 ${t.first-t.correct} / ${t.first} 題<small>${status(t)}</small></span></li>`).join('');
+  document.getElementById('report-topics').innerHTML=(totals?`<p class="weekly-note">${totals}</p>`:'')+
+    (r.blind?'<p>指定再測尚未完成，暫時隱藏主題與題號。</p>':
+      list?`<ul>${list}</ul><p class="weekly-note">按首答錯題數排序。訂正狀態以截至今日的最近作答為準。</p>`:'');
+}
+
+function weeklyReportReset(){
+  const content=document.getElementById('report-content');
+  if(content){content.innerHTML='';delete content.report;}
+}
+
+function weeklyReportPaint(action='',value=''){
+  const get=id=>document.getElementById(id),panel=get('weekly-report');
+  if(!panel?.open||S.tab!=='progress'||SPEC.id!=='oph')return;
+  if(deviceDetached()){weeklyReportReset();return;}
+  const h=studyHistory(),view=panel.dataset,content=get('report-content');
+  if(action==='current')view.which='';
+  if(action==='week'&&h.weeks[Number(value)-1])view.which=String(Number(value));
+  if(action==='bank')view.bank=value;
+  const bank=WEEKLY_BANKS.includes(view.bank)?view.bank:'all';
+  const w=h.weeks[Number(view.which)-1]||h.weeks[Math.max(1,Math.min(h.current,26))-1];
+  // A tick only changes actual time. Mount the controls once and keep focus
+  // and native mobile selects intact, including when a bar is selected.
+  const cache=content.report;
+  // A first tick or another tab can install an earlier baseline mid-view.
+  const saved=JSON.stringify(weeklyRecordedPlan(h,w.week));
+  if(!cache)content.innerHTML=weeklyReportFrame(h);
+  const refresh=!!action||!cache||cache.today!==h.today||cache.start!==w.start||cache.goalSeconds!==h.goalSeconds||cache.saved!==saved;
+  if(refresh){
+    const r=weeklyProgressReport(w.week,h);
+    content.report={saved,today:h.today,start:w.start,goalSeconds:h.goalSeconds,planned:r.planned};
+    const {week,status,source,first,correct,done,weak,unknown,blind,start,end}=r;
+    const stage=status==='past'?'已結束':status==='current'?'本週進行中':'尚未開始';
+    get('report-week-select').value=String(week);
+    get('report-bank-select').value=bank;
+    get('report-current').textContent=h.current===0?'第一週':h.current===27?'最後一週':'本週';
+    get('report-summary').textContent=`第 ${week} 週 · ${stage}`;
+    const period=`第 ${week} 週 · ${esc(WEEKLY_PLAN[week-1].topic)}`;
+    get('report-period').innerHTML=`<b>${period}</b><small>${start} 至 ${end} · ${stage} · 截至&nbsp;${h.today}</small>`;
+    const data={week,status,source,first,correct,done,weak,unknown,blind,start,end,goal:r.goalSeconds};
+    for(const [key,val] of Object.entries(data))get('report-overview').dataset[key]=String(val);
+    get('report-basis').textContent=source==='saved'?'週初記錄 · 依開始日與每週目標相符的原始分配。':
+      source==='estimate'?'週初估算 · 依目前設定與週前紀錄重算，無原始記錄。':'尚未開始，暫無週初分配與實學紀錄。';
+    weeklyReportScores(r,bank);
+    weeklyReportWeak(r);
+  }
+  const planned=content.report.planned,actual=planned?dailyFocusSpent(w.byActivity):null;
+  const rows=weeklyReportTime({actual,planned,totalSeconds:w.totalSeconds,goalSeconds:h.goalSeconds});
+  if(content.report.rows!==rows){
+    content.report.rows=rows;
+    get('report-time-body').innerHTML=rows;
+  }
+  get('report-overview').dataset.total=String(w.totalSeconds);
+  const goal=`每週 ${studyDuration(h.goalSeconds)}`;
+  const done=planned?` · 達成 ${Math.floor(100*w.totalSeconds/h.goalSeconds)}%`:'';
+  if(get('report-goal').textContent!==goal+done)get('report-goal').textContent=goal+done;
+  const note=(planned&&!w.totalSeconds?'尚無計時或補登。':'')+'實學含計時及補登，差額為實學減週初計畫。深色條為實學，刻度為計畫。'+
+    (w.capped?'單日逾 24 小時，補登只計入剩餘時數。':'');
+  if(get('report-time-note').textContent!==note)get('report-time-note').textContent=note;
+}
+
+document.addEventListener('toggle',e=>{
+  if(e.target?.id!=='weekly-report'||e.target!==document.getElementById('weekly-report'))return;
+  if(e.target.open)weeklyReportPaint();
+  else weeklyReportReset();
 },true);
 // The weekly template contains no learner records. Its index is zero-based; dates and controls use weeks 1–26.
 const WEEKLY_PLAN=[
@@ -3402,6 +3751,7 @@ function studyTimerPaint(state){
   if(bar){bar.max=goalSeconds;bar.value=Math.min(weekSeconds,goalSeconds);}
   if(S.tab==='progress'){
     studyHistoryPaint();
+    weeklyReportPaint();
     if(!document.hidden)studyTimerReflow(state,refresh);
   }
 }
@@ -3435,7 +3785,7 @@ function studyTimerReflow(state,refresh){
     row.querySelector('[data-original-time]').hidden=day.targetSeconds===day.minutes*60&&day.date>state.date;
   }
   if(!refresh&&dailyFocusTick(panel,state))return;
-  const report=weeklyReport(),week=report.current;
+  const report=weeklyReport(weeklyDate()),week=report.current;
   const t=document.createElement('template');
   t.innerHTML=dailyPanel(report,report.weeks[week-1],WEEKLY_PLAN[week-1]);
   const updated=t.content.firstElementChild;
@@ -3695,7 +4045,7 @@ document.addEventListener('visibilitychange',refreshDailyPlan);
 
 function weeklyPlanMarkup(){
   if(SPEC.id!=='oph')return '';
-  const report=weeklyReport(),num=weeklyView.week||report.current;
+  const report=weeklyReport(weeklyDate()),num=weeklyView.week||report.current;
   const w=report.weeks[num-1],plan=WEEKLY_PLAN[num-1],credit=weeklyCredit(w,plan);
   const preview=report.today<w.start||report.today>w.end;
   const adaptive=preview?null:weeklyAdaptive(report);
@@ -3714,6 +4064,7 @@ function weeklyPlanMarkup(){
       </div>
       <p><b>${esc(plan.topic)}</b>${esc(plan.goal)}</p>
     </header>
+    ${weeklyReportPanel(num)}
     ${studyTimerMarkup()}
     ${dailyPanel(report,w,plan)}
     ${studyHistoryPanel()}
@@ -3741,6 +4092,8 @@ function weeklyPlanMarkup(){
 
 
 function weeklyWeakPanel(report,w){
+  if(weeklyReportBlind(report))return `<details id="weekly-weak"><summary>弱項與複習<span>指定再測進行中</span></summary>
+    <div class="weekly-inset"><p>完成指定再測後，再查看弱項主題與錯題清單。</p></div></details>`;
   const full=weeklyView.scope==='total',s=full?report.total:w;
   const scope=(value,label)=>`<button type="button" class="btn small" id="weekly-scope-${value}" data-action="weekly-scope" data-value="${value}" aria-pressed="${weeklyView.scope===value}">${label}</button>`;
   const topics=s.topics.filter(t=>t.correct<t.first).slice(0,5);
@@ -3848,6 +4201,7 @@ function weeklyChoose(num,focus='weekly-select'){
 function weeklyPlanAction(a,v,b){
   if(SPEC.id!=='oph'||!a?.startsWith('weekly-'))return false;
   if(a.startsWith('weekly-history-'))studyHistoryPaint(a.slice('weekly-history-'.length),v);
+  else if(a.startsWith('weekly-report-'))weeklyReportPaint(a.slice('weekly-report-'.length),v);
   else if(a==='weekly-timer')studyTimerAction(v);
   else if(a==='weekly-focus')dailyFocusOpen(v);
   else if(a.startsWith('weekly-manual-'))studyManualAction(a,v,b.dataset.at);
@@ -3856,7 +4210,7 @@ function weeklyPlanAction(a,v,b){
     switchTab('progress');
   }else if(a==='weekly-current')weeklyChoose(null,'weekly-current');
   else if(a==='weekly-prev'||a==='weekly-next'){
-    const num=(weeklyView.week||weeklyReport().current)+(a==='weekly-next'?1:-1);
+    const num=(weeklyView.week||weeklyReport(weeklyDate()).current)+(a==='weekly-next'?1:-1);
     weeklyChoose(num,num===1||num===26?'weekly-select':a);
   }else if(a==='weekly-go'||a==='weekly-due'){
     const [num,task]=String(v).split('|').map(Number);
@@ -3873,18 +4227,18 @@ function weeklyPlanAction(a,v,b){
     weeklyView.limit+=16;
     weeklyRerender('weekly-scope-'+weeklyView.scope);
   }else if(a==='weekly-daily'||a==='weekly-begin'){
-    const r=weeklyReport();
+    const r=weeklyReport(weeklyDate());
     if(v!==r.today||(weeklyView.week||r.current)!==r.current)weeklyChoose(null,'weekly-current');
     else if(a==='weekly-begin'){
       if(!entries['weekly:plan'])weeklySet({start:r.today});
       weeklyRerender('weekly-current');
     }else weeklyDailyStart(v);
   }else if(a==='weekly-adaptive'){
-    const report=weeklyReport();
+    const report=weeklyReport(weeklyDate());
     if(Number(v)!==report.current||(weeklyView.week||report.current)!==report.current)weeklyChoose(null,'weekly-current');
     else weeklyAdaptiveStart(Number(v));
   }else if(a==='weekly-practice'&&(WEEKLY_BANKS.includes(v)||v==='all-banks')){
-    const w=weeklyView.week||weeklyReport().current;
+    const w=weeklyView.week||weeklyReport(weeklyDate()).current;
     const book=WEEKLY_PLAN[w-1].book;
     weeklyPractice(v,v==='bcsc'&&book?'bcsc-s'+String(book).padStart(2,'0'):undefined,w);
   }else if(a==='weekly-review'){
@@ -3898,6 +4252,10 @@ function weeklyPlanAction(a,v,b){
   return true;
 }
 function weeklyPlanChange(el){
+  if(el?.id==='report-week-select'||el?.id==='report-bank-select'){
+    weeklyReportPaint(el.id==='report-week-select'?'week':'bank',el.value);
+    return true;
+  }
   if(el?.id==='history-week-select'){studyHistoryPaint('week',el.value);return true;}
   if(SPEC.id!=='oph'||!el?.id?.startsWith('weekly-'))return false;
   if(el.id==='weekly-select')weeklyChoose(Number(el.value));
@@ -3916,7 +4274,7 @@ function weeklyPlanChange(el){
     }
     const match=/^weekly-(?:daily-)?task-(\d+)$/.exec(el.id);
     if(!match||Number(match[1])>15)return false;
-    const r=weeklyReport(),week=Number(el.dataset?.forWeek)||weeklyView.week||r.current;
+    const r=weeklyReport(weeklyDate()),week=Number(el.dataset?.forWeek)||weeklyView.week||r.current;
     const w=r.weeks[week-1];
     if(!w)return false;
     const bit=1<<Number(match[1]);
@@ -4834,7 +5192,7 @@ function detachDevice(){
   cancelAutoSync();
   syncState.pending=false;
   studyTimerReset();
-  for(const key of Object.keys(entries))if(studyTimeKey(key))delete entries[key];
+  for(const key of Object.keys(entries))if(studyTimeKey(key)||key.startsWith(WEEKLY_BASELINE))delete entries[key];
   if(S.tab==='sync')render();
   syncStatus();
   toast('其他分頁已清除此裝置資料。請匯出要保留的進度，再重新整理。');
@@ -4878,8 +5236,16 @@ function absorbProgress(payload){
 function studyMergeStored(saved,clockOnly){
   if(!saved||!PROGRESS_FORMATS.includes(saved.format)||!saved.entries||typeof saved.entries!=='object'||Array.isArray(saved.entries))return false;
   if(clockOnly&&saved.generation!==deviceGeneration)return false;
-  for(const [key,item] of Object.entries(saved.entries)){
-    if(key!=='weekly:plan'&&!studyTimeKey(key))continue;
+  // Timer checkpoints carry only time records and the original allocations,
+  // never answer cards or drafts. Validate the separate metadata as on import.
+  const source=clockOnly?{...saved.entries}:saved.entries;
+  if(clockOnly&&saved.baselines&&typeof saved.baselines==='object'){
+    for(const [key,item] of Object.entries(saved.baselines)){
+      if(key.startsWith(WEEKLY_BASELINE))source[key]=item;
+    }
+  }
+  for(const [key,item] of Object.entries(source)){
+    if(key!=='weekly:plan'&&!studyTimeKey(key)&&!key.startsWith(WEEKLY_BASELINE))continue;
     const value=weeklyEntry(key,item);
     if(!value)continue;
     if(key==='weekly:plan'&&value.manual){
@@ -4896,10 +5262,15 @@ function saveStudyTime(repair=false){
   if(!s||!deviceSettings().autosave)return false;
   const saved=readJSON(s,STORE.study);
   const valid=studyMergeStored(saved,true);
-  const times={};
+  const times={},baselines={};
   let missing=false;
   for(const [key,value] of Object.entries(entries)){
     if(key==='weekly:plan'&&!value.manual)times[key]=value;
+    if(key.startsWith(WEEKLY_BASELINE)){
+      baselines[key]=value;
+      if(!valid||canonical(value)!==canonical(saved.baselines?.[key]))missing=true;
+      continue;
+    }
     if(!studyTimeKey(key))continue;
     times[key]=value;
     if(!valid||!saved.entries[key])missing=true;
@@ -4909,7 +5280,7 @@ function saveStudyTime(repair=false){
       JSON.stringify(value.activities)!==JSON.stringify(saved.entries[key].activities))missing=true;
   }
   if(repair&&!missing)return true;
-  const payload={format:SPEC.exportFormat,exportedAt:now(),generation:deviceGeneration,entries:times};
+  const payload={format:SPEC.exportFormat,exportedAt:now(),generation:deviceGeneration,entries:times,baselines};
   const ok=deviceSettings().autosave&&writeJSON(s,STORE.study,payload);
   // A successful timer checkpoint cannot mark a pending draft as saved.
   if(ok)syncState.lastLocal=Date.now();
