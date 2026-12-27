@@ -12,7 +12,7 @@ const payload = html.match(/<script type="application\/json" id="course-data">([
 const source = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 const end = /render\(\);\s*\}\)\(\);\s*$/;
 assert(end.test(source), 'The test hook must match the app bootstrap.');
-const hooked = source.replace(end, 'globalThis.__qa={D,S,get entries(){return entries;},get meta(){return meta;},get dirty(){return dirty;},put,syncNow,syncState,cloudConfig,progressPayload,mergeProgress,exportProgress,weeklyAdaptive,weeklyDaily,studyTimerState,studyTimerTick,studyHistory,studyManualSave,studyManualEntries,studyManualRemove,render,weeklyReport,weeklyProgressReport,weeklyReportBlind,weeklyOpeningPlan,weeklyRecordedPlan,weeklyRetest,weeklyIndex};render();})();');
+const hooked = source.replace(end, 'globalThis.__qa={D,S,get entries(){return entries;},get meta(){return meta;},get dirty(){return dirty;},put,syncNow,syncState,cloudConfig,progressPayload,mergeProgress,exportProgress,weeklyAdaptive,weeklyDaily,studyTimerState,studyTimerTick,studyHistory,studyManualSave,studyManualEntries,studyManualRemove,render,weeklyReport,weeklyProgressReport,weeklyReportBlind,weeklyOpeningPlan,weeklyRecordedPlan,weeklyRetest,weeklyIndex,weeklyNextPlan};render();})();');
 
 class MemoryStorage {
   constructor() { this.map = new Map(); }
@@ -543,6 +543,231 @@ const Q = JSON.parse(payload).questions;
     tab.tick(5);
     assert.equal(tab.state().status, 'idle');
     assert.equal(tab.state().weekSeconds, 0);
+  });
+
+  function nextPlan(qa, week) {
+    const entries = JSON.stringify(qa.entries), h = qa.studyHistory();
+    const next = qa.weeklyNextPlan(qa.weeklyProgressReport(week, h), h);
+    assert.equal(JSON.stringify(qa.entries), entries, 'viewing a forecast must be read-only');
+    if (next) {
+      assert.equal(next.week, week+1);
+      for (const plan of [next.planned, next.base].filter(Boolean)) {
+        assert(Object.values(plan).every(n => Number.isInteger(n) && n >= 0));
+        assert.equal(Object.values(plan).reduce((a,b) => a+b,0), h.goalSeconds);
+        assert.equal(plan.other, 0);
+      }
+      if (next.delta) {
+        assert.equal(Object.values(next.delta).reduce((a,b) => a+b,0), 0);
+        for (const k in next.planned) assert.equal(next.delta[k], next.planned[k] - next.base[k]);
+      }
+    }
+    return next;
+  }
+  function checkRollover(next, qa) {
+    // This second device has not opened the report. The new week must apply
+    // the same plan on its first visit with no interaction or saved preview.
+    const daily = qa.weeklyDaily();
+    checkDailyFocus(daily);
+    assert.equal(daily.week, next.week);
+    for (const [k,n] of Object.entries(next.planned)) {
+      assert.equal(daily.days.reduce((s,d) => s+(d.focus[k] || 0),0), n, k);
+    }
+    for (const [k,n] of Object.entries(next.practice)) {
+      assert.equal(k === 'deferred' ? daily.deferred : daily.days.reduce((s,d) => s+(d[k] || 0),0), n, k);
+    }
+    return daily;
+  }
+
+  await test('weekly activity mix changes the following schedule at equal time, with bounded carry and immutable opening seconds', () => {
+    const preview = (kind, minutes) => {
+      const a = reportFixture(6), b = reportFixture(7);
+      const log = {'weekly:manual:previous-week': {date: a.date(5), at: a.stamp(5), minutes, kind}};
+      a.merge(log);
+      b.merge(log);
+      const next = nextPlan(a.qa, 1);
+      assert.equal(next.source, 'forecast');
+      const daily = checkRollover(next, b.qa);
+      assert(daily.days.every(d => d.left <= d.capacity && d.capacity * 3 <= d.minutes));
+      if (next.adjustment?.limited) {
+        assert(daily.days.every(d => d.capacity <= d.base + Math.floor(d.minutes / 20)));
+      }
+      assert(b.qa.studyManualSave({date: b.date(7), minutes: 20, kind: 'course'}).ok);
+      const saved = b.qa.weeklyProgressReport(2);
+      assert.equal(saved.source, 'saved');
+      assert.deepEqual({...saved.planned}, {...next.planned});
+      assert(b.qa.studyManualSave({date: b.date(6), minutes: 60, kind: 'bcsc'}).ok);
+      assert.deepEqual(b.qa.weeklyProgressReport(2).planned, saved.planned);
+      const archive = nextPlan(b.qa, 1);
+      assert.equal(archive.source, 'saved');
+      assert.deepEqual(archive.planned, saved.planned);
+      assert.equal(archive.delta, undefined, 'no fabricated historical changes');
+      return next;
+    };
+    const book = preview('bcsc', 120), notes = preview('reading', 120);
+    assert(book.adjustment.byTime && book.adjustment.limited);
+    assert(book.planned.textbook < notes.planned.textbook);
+    assert(notes.planned.learn < book.planned.learn);
+    assert.deepEqual({...book.base}, {...notes.base});
+    assert.equal(preview('other', 120).adjustment.byTime, false);
+    assert.equal(preview('bcsc', 59).adjustment, null);
+    assert(preview('bcsc', 60).adjustment.limited);
+    const normal = preview('bcsc', 450);
+    assert(!normal.adjustment.limited && book.practice.fresh < normal.practice.fresh);
+  });
+
+  await test('opposite trends with the same pooled first accuracy and latest correct answers shift the next real session', () => {
+    const compare = (first, second, n = 10) => {
+      const a = reportFixture(13), b = reportFixture(14), rows = {};
+      for (let i = 0; i < 2*n; i++) {
+        const date = i < n ? 0 : 7;
+        rows['weekly:question:' + Q[i].id] = a.answer(Q[i], date, i%n < (i<n ? first : second), date+1, true);
+      }
+      a.merge(rows);
+      b.merge(rows);
+      const next = nextPlan(a.qa, 2);
+      checkRollover(next, b.qa);
+      assert.equal(next.practice.review, 0);
+      return next;
+    };
+    const improving = compare(7, 8), falling = compare(8, 7);
+    assert.equal(improving.adjustment.trend, 'up');
+    assert.equal(falling.adjustment.trend, 'down');
+    assert.deepEqual({...improving.base}, {...falling.base});
+    assert(improving.planned.practice > falling.planned.practice);
+    assert(falling.planned.textbook > improving.planned.textbook);
+    const sparse = compare(4, 0, 4);
+    assert.equal(sparse.adjustment, null);
+    assert.deepEqual(sparse.base, sparse.planned);
+    assert.equal(compare(5, 0, 5).adjustment.banks.core.trend, 'down');
+  });
+
+  await test('either of the four prior weak banks can lead a real round without changing first scores after correction', () => {
+    for (const bank of ['core','bcsc','hard','extra']) {
+      const a = reportFixture(6), b = reportFixture(7);
+      const questions = Array.from(a.qa.weeklyIndex().values()), rows = {};
+      let weak;
+      for (const key of ['core','bcsc','hard','extra']) {
+        // Only four Hard questions are due through week 2. Leave capacity
+        // in every bank to test priority independently of quota exhaustion.
+        for (const [i,q] of questions.filter(q => q.bankKind === key).slice(0,key === 'hard' ? 2 : 6).entries()) {
+          const correct = bank !== key || i > 0;
+          if (!correct) weak = q;
+          rows['weekly:question:' + q.id] = a.answer(q, 2, correct);
+        }
+      }
+      a.merge(rows);
+      b.merge(rows);
+      const next = nextPlan(a.qa, 1);
+      const daily = checkRollover(next, b.qa);
+      assert.equal(next.adjustment.bank, bank);
+      assert.equal(next.adjustment.weak, 1);
+      assert(next.adjustment.topic && next.practice.review === 1);
+      for (const ids of [daily.ids, b.qa.weeklyAdaptive().ids]) {
+        assert.equal(ids[0], weak.id);
+        assert.equal(b.qa.weeklyIndex().get(ids[1]).bankKind, bank, 'new material also favors the weak bank');
+      }
+      b.merge({['weekly:question:' + weak.id]: a.answer(weak, 2, false, 7, true)});
+      const previous = b.qa.weeklyProgressReport(1);
+      assert.deepEqual([previous.first, previous.correct, previous.weak], [20,19,0]);
+      assert(!b.qa.weeklyDaily().ids.includes(weak.id));
+      assert.equal(b.qa.weeklyDaily().adjustment, null);
+    }
+  });
+
+  await test('a single unresolved miss gets a retry even below trend thresholds, without exceeding a bank quota', () => {
+    const a = reportFixture(13), b = reportFixture(14);
+    const q = Array.from(a.qa.weeklyIndex().values()).find(q => q.bankKind === 'extra');
+    const records = {['weekly:question:' + q.id]: a.answer(q, 13, false),
+      'weekly:manual:sparse-minutes': {kind:'bcsc', date:a.date(8), at:a.stamp(8), minutes:106}};
+    a.merge(records);
+    b.merge(records);
+    const next = nextPlan(a.qa, 2), daily = checkRollover(next,b.qa);
+    assert.equal(next.adjustment.trend, 'sparse');
+    assert.equal(next.adjustment.banks.extra.trend, 'sparse');
+    assert.equal(next.practice.review, 1);
+    assert.equal(daily.ids[0], q.id);
+    assert.equal(daily.nextReview, 1);
+    assert.equal(daily.days.reduce((n,d) => n+d.base, 0), 56);
+    assert(daily.days.every(d => d.fresh >= d.base && d.left <= d.capacity));
+    const hard = Array.from(a.qa.weeklyIndex().values()).filter(q => q.bankKind === 'hard').slice(0,6);
+    b.merge(Object.fromEntries(hard.map((q,i) => ['weekly:question:' + q.id, a.answer(q,7,i > 1)])));
+    const after = b.qa.weeklyDaily();
+    assert.equal(after.adjustment.bank, 'hard');
+    assert(after.nextReview > 0);
+    assert(hard.slice(0,2).some(q => after.ids.slice(0, after.nextReview).includes(q.id)),
+      'reaching a bank’s cumulative new quota cannot block an available retry');
+    assert(after.ids.slice(after.nextReview).every(id => b.qa.weeklyIndex().get(id).bankKind !== 'hard'));
+  });
+
+  await test('weak topics come from the chosen bank and a large carry leaves room for review', () => {
+    const a = reportFixture(13), b = reportFixture(14);
+    const records = {}, seen = new Set();
+    for (const q of Q) {
+      if (seen.has(q.topicId)) continue;
+      seen.add(q.topicId);
+      records['weekly:question:' + q.id] = a.answer(q, 7, false);
+      if (seen.size === 4) break;
+    }
+    const book = require('../content/textbook-depth/bcsc-s01.json');
+    for (const [i,q] of book.questions.slice(0,6).entries()) {
+      records['weekly:question:' + q.id] = a.answer(q, 7, i >= 3);
+    }
+    a.merge(records);
+    b.merge(records);
+    const next = nextPlan(a.qa, 2), daily = checkRollover(next, b.qa);
+    assert.equal(next.adjustment.bank, 'core');
+    const topic = a.qa.weeklyProgressReport(2).topics.find(t => t.topic === next.adjustment.topic);
+    assert(topic.banks.core.weak > 0);
+    assert(next.practice.deferred > 0 && next.practice.review > 0);
+    assert(daily.nextReview && daily.ids.length <= daily.today.left);
+  });
+
+  await test('an older backlog in another bank cannot displace the sole reserved retry from last week', () => {
+    const a = reportFixture(55), b = reportFixture(56), records = {};
+    const book = require('../content/textbook-depth/bcsc-s01.json');
+    for (const q of book.questions.slice(0,10)) records['weekly:question:' + q.id] = a.answer(q, 42, false);
+    for (const [i,q] of Q.slice(0,21).entries()) {
+      records['weekly:question:' + q.id] = a.answer(q, 55, i !== 20);
+    }
+    a.merge(records);
+    b.merge(records);
+    const next = nextPlan(a.qa, 8), daily = checkRollover(next,b.qa);
+    assert.equal(next.adjustment.bank, 'core');
+    assert.equal(next.practice.review, 1);
+    assert.equal(daily.nextReview, 1);
+    assert.equal(daily.focus.reviewId, Q[20].id);
+    assert.equal(daily.ids[0], Q[20].id);
+    assert.equal(b.qa.weeklyAdaptive().ids[0], Q[20].id);
+    assert.equal(daily.focus.topic, next.adjustment.topic);
+  });
+
+  await test('all 25 transitions apply at the week boundary, preserve retests and stop after week 26', () => {
+    for (let i = 1; i < 26; i++) {
+      const hours = [3,6,8,10,12][i%5];
+      const a = reportFixture(7*i-1,hours), b = reportFixture(7*i,hours);
+      const rows = {'weekly:manual:sample-in-week': {kind:'bcsc',minutes:hours*20,
+        date:a.date(7*i-2),at:a.stamp(7*i-2)}};
+      for (const q of Q.slice(0, 10)) rows['weekly:question:' + q.id] = a.answer(q, 7*i-2, false);
+      a.merge(rows);
+      b.merge(rows);
+      const next = nextPlan(a.qa, i);
+      const daily = checkRollover(next, b.qa);
+      assert.equal(next.adjustment.from, i);
+      assert.equal(next.adjustment.blind, i >= 24);
+      if (i >= 24) {
+        assert.equal(next.adjustment.topic, '');
+        assert.equal(next.adjustment.bank, '');
+        assert.equal(next.adjustment.limited, false);
+        assert(next.practice.mock > 0);
+        assert.equal(next.practice.review, 0);
+        assert.equal(daily.focus.reviewId, '');
+      }
+    }
+    const {qa} = reportFixture(0);
+    assert.equal(nextPlan(qa,1).adjustment, null);
+    assert.equal(nextPlan(qa,2), null);
+    assert.equal(nextPlan(reportFixture(175).qa,26), null);
+    assert.equal(reportFixture(182).qa.weeklyDaily().adjustment, null);
   });
 
   const reading = {date: '2028-01-03', minutes: 30, kind: 'bcsc'};

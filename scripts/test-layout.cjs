@@ -1186,6 +1186,108 @@ async function test(name, run) {
     assert.match(app.main(), /完成指定再測後，再查看弱項主題與錯題清單/);
   });
 
+  function openNextWeek(app) {
+    app.action('tab', 'progress');
+    const panel = app.element('#weekly-report');
+    panel.open = true;
+    app.document.dispatchEvent({type: 'toggle', target: panel});
+    const data = app.element('#report-next').dataset;
+    const body = () => app.element('#report-next-body').innerHTML;
+    const slots = () => [...body().matchAll(/data-next-kind="(\w+)" data-base="(\d+)" data-planned="(\d+)" data-delta="(-?\d+)"/g)]
+      .map(([, kind, base, planned, delta]) => ({kind, base: Number(base), planned: Number(planned), delta: Number(delta)}));
+    return {data, body, slots};
+  }
+
+  await test('the next seven days show a conserved forecast independent of chart filters and apply it on rollover', () => {
+    const {app, tick, state} = timerPlan('2028-01-16T23:59:50');
+    const record = profile(app, -13);
+    const {entries} = app.qa;
+    for (const bank of ['core', 'bcsc', 'hard', 'extra']) {
+      for (const [i, id] of progressIds[bank].slice(0, 20).entries()) {
+        record(id, i < 10 ? -10 : -2, bank !== 'bcsc' || i < 10 || i >= 18);
+      }
+    }
+    entries['weekly:manual:next-week-demo'] = {date: '2028-01-12', kind: 'bcsc', minutes: 480, at: '2028-01-12T04:00:00.000Z'};
+    const before = JSON.stringify(entries);
+    const {data, body, slots} = openNextWeek(app);
+    const readout = body(), plan = slots();
+    wellFormed(readout);
+    assert.deepEqual([data.from, data.week, data.source, data.trend, data.weak, data.bank, data.byTime],
+      ['2', '3', 'forecast', 'down', '8', 'bcsc', 'true']);
+    assert.deepEqual(plan.map(o => o.kind), ['quiz', 'mistakes', 'textbook', 'learn', 'practice']);
+    assert.equal(plan.reduce((n, o) => n + o.planned, 0), 36000);
+    assert.equal(plan.reduce((n, o) => n + o.base, 0), 36000);
+    assert(plan.every(o => o.planned - o.base === o.delta));
+    assert(plan.some(o => o.delta > 0));
+    assert.match(readout, /data-review="[1-9]/);
+    quizChange(app, 'report-bank-select', 'extra');
+    assert.equal(body(), readout);
+    app.action('weekly-report-week', '1');
+    assert.equal(data.source, 'estimate');
+    assert.doesNotMatch(body(), /data-delta|report-next-practice|data-next-bank/);
+    app.action('weekly-report-week', '7');
+    assert.equal(data.source, 'future');
+    assert.equal(slots().length, 0);
+    app.action('weekly-report-current');
+    assert.equal(body(), readout);
+    assert.equal(state().status, 'ready');
+    assert.equal(JSON.stringify(entries), before);
+    tick(15);
+    app.action('tab', 'progress');
+    const daily = app.qa.weeklyDaily();
+    assert.equal(daily.week, 3);
+    for (const o of plan) assert.equal(daily.days.reduce((s, d) => s + d.focus[o.kind], 0), o.planned);
+    assert(progressIds.bcsc.slice(10, 18).includes(daily.ids[0]));
+    assert.match(app.main(), /id="daily-adjustment" data-from="2" data-bank="bcsc"/);
+    app.action('weekly-report-origin', '2');
+    assert.equal(data.from, '2');
+    assert.equal(app.qa.weeklyDaily().week, 3);
+  });
+
+  await test('the next plan shows the correct sample gate and settles the clock at its minute boundary', () => {
+    const {app, control, tick, study} = timerPlan('2028-01-12T12:00:00');
+    const record = profile(app, -9);
+    for (const [i, id] of progressIds.hard.slice(0, 20).entries()) record(id, i < 10 ? -8 : -1, true);
+    const {entries} = app.qa;
+    const {data, body, slots} = openNextWeek(app);
+    assert(slots().every(o => o.delta === 0));
+    assert.match(body(), /10 \/ 10 · 持平/);
+    entries['weekly:manual:next-week-time'] = {date: '2028-01-11', kind: 'review', minutes: 59, at: '2028-01-11T04:00:00.000Z'};
+    control('start');
+    tick(1);
+    const key = app.element('#report-content').report.nextKey;
+    study(58); // Send real one-second ticks, avoiding the suspension guard.
+    assert.equal(data.limited, 'false');
+    assert.equal(app.element('#report-content').report.nextKey, key);
+    tick();
+    assert.notEqual(app.element('#report-content').report.nextKey, key);
+    assert.equal(data.limited, 'true');
+    assert.equal(data.byTime, 'false'); // Unclassified timer seconds count toward attendance only.
+    app.window.dispatchEvent({type: 'storage', key: null});
+    assert.equal(app.element('#report-content').innerHTML, '');
+  });
+
+  await test('next-week disclosure never identifies blind retest topics or proposes a week after 26', () => {
+    for (const week of [24, 25, 26]) {
+      const {app} = timerPlan('2028-06-19T12:00:00');
+      const record = profile(app, -(week - 1) * 7 - 2);
+      record(progressIds.bcsc[0], -1, false);
+      const {data, body} = openNextWeek(app);
+      assert.equal(data.from, String(week));
+      assert.equal(data.bank, '');
+      assert.doesNotMatch(body(), /data-next-bank|S01 |bcsc-s01|第 27 週/);
+      if (week === 26) {
+        assert.equal(data.source, 'final');
+        assert.equal(data.week, '');
+        assert.equal(app.element('#report-next-body').textContent.includes('結束'), true);
+      } else {
+        assert.equal(data.blind, 'true');
+        assert.match(body(), /data-mock="50"/);
+        assert.match(body(), /保留指定再測/);
+      }
+    }
+  });
+
   await test('the history chart compares seconds by day, week and plan without changing the practice week or answers', () => {
     const {app, state, tick} = timerPlan('2028-01-12T12:00:00');
     const {entries} = app.qa;

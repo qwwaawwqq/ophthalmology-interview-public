@@ -299,6 +299,9 @@ function weeklyAdaptive(report=weeklyReport(weeklyDate()),daily=null){
     reviewLimit:0,reviewDone:0,reviewGoal:0,reviewLeft:0,mockDone:0,
     ids:[],fresh:0,review:0,levels:{basic:0,moderate:0,advanced:0}};
   if(!active)return result;
+  const adjustment=daily?daily.adjustment:weeklyTransition(report,week);
+  const priority=adjustment&&!adjustment.blind?adjustment:null;
+  const sourceWeek=priority&&report.weeks[priority.from-1];
   const recent=weeklyShift(since,-21)<start?start:weeklyShift(since,-21);
   const targetBook=plan.book?'bcsc-s'+String(plan.book).padStart(2,'0'):'';
   const mock=daily?.assigned||weeklyRetest(week)?.ids,futureMock=week===25?weeklyRetest(26).ids:null;
@@ -337,7 +340,7 @@ function weeklyAdaptive(report=weeklyReport(weeklyDate()),daily=null){
     const reviewed=thisWeek&&inPlan.length>1&&(!assigned||inPlan[inPlan.length-2]>=since);
     if(reviewed)result.reviewDone++;
     if(later||record.lastChoice===q.correctIndex||futureMock?.has(q.id)||(assigned&&!thisWeek))continue;
-    if(daily?.opening&&record.legacy)continue;
+    if(record.lastChoice==null)continue;
     // The last known submission from an old backup can delay a review.
     // It never creates an extra practice day or earns review credit.
     const imported=record.lastAt&&weeklyDate(new Date(record.lastAt));
@@ -348,7 +351,11 @@ function weeklyAdaptive(report=weeklyReport(weeklyDate()),daily=null){
     if(daily&&!examples.has(topic))examples.set(topic,q.id);
     if(reviewed)continue;
     if(inPlan[inPlan.length-1]===today||imported===today)result.cooling++;
-    else reviews.push({q,topic,day:inPlan[inPlan.length-1]});
+    else{
+      const targeted=!!sourceWeek&&!record.legacy&&firstDay>=sourceWeek.start&&
+        firstDay<=sourceWeek.end&&record.choice!==q.correctIndex;
+      reviews.push({q,topic,day:inPlan[inPlan.length-1],targeted});
+    }
   }
   result.mode=weeklyPace(result,10);
   const pace=WEEKLY_PACING[result.mode];
@@ -367,6 +374,12 @@ function weeklyAdaptive(report=weeklyReport(weeklyDate()),daily=null){
     const need=row.first>=5?1-row.correct/row.first:.25;
     needs[key]=need;
     weights[key]=Math.sqrt(row.remaining)*(1+2*need+Math.min(1,row.weak/4));
+    if(priority){
+      const source=priority.banks[key];
+      const emphasis=(source.trend==='down'?0.3:0)+Math.min(.4,source.unresolved*.1);
+      weights[key]*=1+emphasis;
+      needs[key]+=emphasis;
+    }
   }
   result.mockDone=(mock?.size||0)-unsolved.size;
   if(unsolved.size&&!daily){
@@ -381,6 +394,7 @@ function weeklyAdaptive(report=weeklyReport(weeklyDate()),daily=null){
     for(const [topic,n] of topics){
       if(n>(topics.get(result.focusTopic)||0))result.focusTopic=topic;
     }
+    if(topics.has(priority?.topic))result.focusTopic=priority.topic;
     result.reviewId=examples.get(result.focusTopic);
   }
   const limit=daily?.limits(result);
@@ -389,9 +403,9 @@ function weeklyAdaptive(report=weeklyReport(weeklyDate()),daily=null){
   const rank=q=>{
     const bank=q.bankKind;
     const volume=bank==='bcsc'&&q.bookId===targetBook?1:0;
-    const weak=Math.min(4,topics.get(weeklyTopic(q))||0);
+    const topic=weeklyTopic(q),weak=Math.min(4,topics.get(topic)||0);
     const distance=Math.abs(levelOrder.indexOf(quizQuestionLevel(q))-levelOrder.indexOf(banks[bank].level));
-    return volume*100+weak*10-distance*2-Number(weeklyHasPrior(q));
+    return volume*100+weak*10+Number(topic===priority?.topic)*10-distance*2-Number(weeklyHasPrior(q));
   };
   const take=q=>{
     const topic=weeklyTopic(q);
@@ -399,17 +413,25 @@ function weeklyAdaptive(report=weeklyReport(weeklyDate()),daily=null){
     result.ids.push(q.id);
     result.levels[quizQuestionLevel(q)]++;
   };
-  // Oldest unresolved errors first within the most frequent weak areas.
-  reviews.sort((a,b)=>topics.get(b.topic)-topics.get(a.topic)||(a.day<b.day?-1:a.day>b.day?1:0));
+  // Recent unresolved first misses in the recommended bank get the first
+  // available slot, even if an older bank has a larger backlog.
+  reviews.sort((a,b)=>Number(b.targeted)-Number(a.targeted)||
+    Number(b.topic===priority?.topic)-Number(a.topic===priority?.topic)||
+    topics.get(b.topic)-topics.get(a.topic)||(a.day<b.day?-1:a.day>b.day?1:0));
   // Take one per eligible bank before taking a second from any bank.
+  const reviewRank=b=>b.items[0].targeted?(b.key===priority.bank?2:1):0;
   const queues=WEEKLY_BANKS.map(key=>({key,items:reviews.filter(r=>r.q.bankKind===key)}))
     .filter(b=>b.items.length)
-    .sort((a,b)=>needs[b.key]-needs[a.key]||b.items.length-a.items.length);
+    .sort((a,b)=>reviewRank(b)-reviewRank(a)||needs[b.key]-needs[a.key]||b.items.length-a.items.length);
   const slots=Math.min(result.reviewLeft,pace.perRound,limit?.review??10);
   for(let i=0;i<slots&&result.review<slots;i++){
     for(const {key,items} of queues){
       if(result.review===slots)break;
       if(!items[i])continue;
+      if(daily&&!result.review&&priority?.weak){
+        result.reviewId=items[i].q.id;
+        result.focusTopic=items[i].topic;
+      }
       take(items[i].q);
       result.review++;
       banks[key].review++;
@@ -421,9 +443,10 @@ function weeklyAdaptive(report=weeklyReport(weeklyDate()),daily=null){
   }
   // First pass offers one from each bank with room. Subsequent picks use a
   // weighted fair share and stop at each bank's remaining weekly target.
+  const order=priority?.bank?[priority.bank,...WEEKLY_BANKS.filter(k=>k!==priority.bank)]:WEEKLY_BANKS;
   while(result.ids.length<10&&result.fresh<(limit?.fresh??10)){
     let best,score=-1;
-    for(const key of WEEKLY_BANKS){
+    for(const key of order){
       const row=banks[key];
       if(row.fresh>=row.remaining||row.fresh>=pools[key].length)continue;
       const priority=row.fresh?weights[key]/(row.fresh+1):Infinity;
@@ -455,11 +478,15 @@ function dailyCalendar(start,hours,plan,post){
 
 // Rebuild the rest of a week from this morning's balance. Never spread a
 // partially answered session over all days again when returning to the plan.
-function dailySpread(days,kind,total,useBase){
+function dailySpread(days,kind,total,useBase,reserve=0){
   const today=days[0],done=today.counts[kind];
   const room=days.map(d=>{
     const cap=kind==='mock'||kind==='makeup'?Math.min(25,d.capacity):d.capacity;
-    return Math.max(0,cap-d.left-d.practiced+(d===today?done:0));
+    const available=Math.max(0,cap-d.left-d.practiced+(d===today?done:0));
+    // Keep up to one catch-up slot per day for a previous week's errors,
+    // without cutting into the syllabus or the assigned retest.
+    if(reserve>0&&available>d.base){reserve--;return available-1;}
+    return available;
   });
   const slots=days.map((d,i)=>useBase?Math.min(d.base,room[i]):0);
   let spare=total-slots.reduce((n,v)=>n+v,0);
@@ -506,7 +533,7 @@ const DAILY_FOCUS_WEIGHTS={
   stretch:{quiz:40,mistakes: 7,textbook:15,learn:14,practice:24}
 };
 const DAILY_PRIORITY=['mistakes','textbook','textbook','quiz','quiz','learn','practice'];
-function dailyFocus(time,pending,round){
+function dailyFocus(time,pending,round,adjustment){
   const {first,correct,mode,weak,banks}=round;
   const today=dailyFocusSpent(time.days.find(d=>d.date===time.date).byActivity);
   const spent=dailyFocusSpent(studyActivityTotals());
@@ -522,6 +549,9 @@ function dailyFocus(time,pending,round){
   weights.mistakes=reviewId?weights.mistakes+2*boost:0;
   weights.textbook+=2*boost;
   if(!pending.some(d=>d.left>d.review))weights.quiz=0;
+  if(adjustment){
+    for(const k in weights)weights[k]*=adjustment.factors[k];
+  }
   const total=Object.values(weights).reduce((a,b)=>a+b,0);
   const balance={};
   for(const k in weights)balance[k]=time.goalSeconds*weights[k]/total-(spent[k]-today[k]);
@@ -584,7 +614,7 @@ function dailyAllocateFocus(d,focus){
   return result;
 }
 
-function weeklyDaily(report=weeklyReport(weeklyDate()),week=report.current,opening=null){
+function weeklyDaily(report=weeklyReport(weeklyDate()),week=report.current,opening=null,adjustment){
   const plan=WEEKLY_PLAN[week-1],w=report.weeks[week-1],date=report.today;
   const ledger=opening||entries;
   const post=week===26&&date>w.end;
@@ -606,6 +636,8 @@ function weeklyDaily(report=weeklyReport(weeklyDate()),week=report.current,openi
     return result;
   }
   const past=days.slice(0,days.indexOf(today)),pending=days.slice(past.length);
+  if(adjustment===undefined)adjustment=post?null:weeklyTransition(report,week,opening);
+  result.adjustment=adjustment;
   const byDate=new Map(days.map(d=>[d.date,d]));
   const targets={},current=new Set(),makeup=new Set();
   const reserved=week===25?weeklyRetest(26).ids:new Set();
@@ -640,6 +672,9 @@ function weeklyDaily(report=weeklyReport(weeklyDate()),week=report.current,openi
     if(review)byDate.get(review).counts.review++;
   }
   studyApplyBudget(days,time);
+  if(adjustment?.limited){
+    for(const d of pending)d.capacity=Math.min(d.capacity,d.base+Math.floor(d.minutes/20));
+  }
   // Cap daily credit by bank as well as by unique question. A second
   // submission on the same date never creates a second credit.
   const room={...targets};
@@ -658,19 +693,19 @@ function weeklyDaily(report=weeklyReport(weeklyDate()),week=report.current,openi
   const ahead=plan.mock?0:plan.total-baseline;
   result.missed=Math.max(0,past.reduce((n,d)=>n+d.base,0)-ahead-prior(plan.mock?'mock':'fresh'));
   result.deferred=dailySpread(pending,'mock',current.size-prior('mock'),!!current.size)
-    +dailySpread(pending,'makeup',makeup.size-prior('makeup'),false)
-    +dailySpread(pending,'fresh',fresh-prior('fresh'),!plan.mock);
+    +dailySpread(pending,'makeup',makeup.size-prior('makeup'),false);
   const limits=stats=>{
-    // Reviews are optional, based on eligible errors now. They cannot
-    // displace required coverage or turn into a second backlog.
+    const reserve=Math.min(adjustment?.weak||0,stats.reviewLeft);
+    result.deferred+=dailySpread(pending,'fresh',fresh-prior('fresh'),!plan.mock,reserve);
+    // Reviews are optional. They do not become a second backlog.
     // Finishing a blind test must not append another session today.
     if(!today.counts.mock&&!today.counts.makeup){
       dailySpread(pending,'review',stats.reviewLeft+today.counts.review,false);
     }
     return today;
   };
-  const round=weeklyAdaptive(report,{start,targets,assigned,limits,opening});
-  result.focus=dailyFocus(time,pending,round);
+  const round=weeklyAdaptive(report,{start,targets,assigned,limits,opening,adjustment});
+  result.focus=dailyFocus(time,pending,round,adjustment);
   for(const d of pending){
     d.goal=d.done+d.left;
     d.focus=dailyAllocateFocus(d,result.focus);
@@ -707,6 +742,9 @@ function weeklyOpeningPlan(history,week){
     opening[key]={days,firstDay,legacy:!known,choice:known?v.choice:null,lastChoice:known?v.choice:null};
   }
   const plan=weeklyDaily({start,hours,weeks,today,current:week},week,opening);
+  return weeklyPlanTotals(plan);
+}
+function weeklyPlanTotals(plan){
   const totals=dailyFocusSpent(studyActivityTotals());
   for(const day of plan.days){
     for(const k in day.focus)totals[k]+=day.focus[k];
@@ -727,17 +765,17 @@ function weeklyReportBlind({weeks,today}){
   return false;
 }
 
-function weeklyProgressReport(week,history=studyHistory()){
-  const {start,today,goalSeconds,weeks}=history,selected=weeks[week-1];
-  if(!selected)return null;
+// Shared numerator and denominator for the report and the following week.
+// This pass reads answers only. It never opens a plan or saves a baseline.
+function weeklyScoreRows(week,{start,today,weeks},ledger=entries,blind=false){
   const counts=()=>({first:0,correct:0,done:0,weak:0,unknown:0});
   const summary=()=>({...counts(),banks:Object.fromEntries(WEEKLY_BANKS.map(b=>[b,counts()]))});
   const trend=weeks.map(w=>({...summary(),week:w.week,start:w.start,end:w.end,
     status:w.start>today?'future':w.end<today?'past':'current'}));
-  const row=trend[week-1],topics=new Map(),blind=weeklyReportBlind(history);
+  const row=trend[week-1],topics=new Map();
   const weekOf=d=>Math.floor((Date.parse(d)-Date.parse(start))/604800000);
   for(const q of weeklyIndex().values()){
-    const record=entries[WEEKLY_KEY+q.id];
+    const record=ledger[WEEKLY_KEY+q.id];
     if(!record?.days.length)continue;
     const first=record.legacy||weeklyFirstDay(record)>today?-1:weekOf(weeklyFirstDay(record));
     const days=record.days.filter(d=>d>=start&&d<=today&&d<=weeks[25].end);
@@ -767,13 +805,121 @@ function weeklyProgressReport(week,history=studyHistory()){
   }
   const ranked=[...topics.values()].filter(t=>t.first>t.correct)
     .sort((a,b)=>(b.first-b.correct)-(a.first-a.correct)||b.weak-a.weak);
+  return {...row,trend,topics:ranked,blind};
+}
+
+function weeklyProgressReport(week,history=studyHistory()){
+  const {goalSeconds,weeks}=history,selected=weeks[week-1];
+  if(!selected)return null;
+  const row=weeklyScoreRows(week,history,entries,weeklyReportBlind(history));
   const preview=row.status==='future';
   const saved=!preview&&typeof weeklyRecordedPlan==='function'?weeklyRecordedPlan(history,week):null;
   const planned=preview?null:saved||weeklyOpeningPlan(history,week);
   const actual=preview?null:dailyFocusSpent(selected.byActivity);
   const delta=preview?null:Object.fromEntries(Object.keys(actual).map(k=>[k,actual[k]-planned[k]]));
-  return {...row,trend,topics:ranked,blind,goalSeconds,totalSeconds:selected.totalSeconds,
+  return {...row,goalSeconds,totalSeconds:selected.totalSeconds,
     source:preview?'preview':saved?'saved':'estimate',planned,actual,delta,capped:selected.capped};
+}
+
+// Compare unrounded ratios. Ten percentage points in either direction are
+// meaningful for scheduling only when both weeks have enough observations.
+function weeklyDirection(row,before,min){
+  if(row.first<min||!before||before.first<min)return 'sparse';
+  const diff=10*(row.correct*before.first-before.correct*row.first);
+  const cutoff=row.first*before.first;
+  return diff>=cutoff?'up':diff<=-cutoff?'down':'stable';
+}
+
+// Compute the adjustment from the preceding report's dates. Recent
+// corrections can retire errors without changing either week's first score.
+// Historical estimates never guess the earlier time ledger as it stood then.
+function weeklyTransition(report,week,estimate=null){
+  if(week<2||week>26)return null;
+  const from=week-1,blind=week>=25,goalSeconds=report.hours*3600;
+  const source=weeklyScoreRows(from,report,estimate||entries,blind);
+  const prior=source.trend[from-2],trend=weeklyDirection(source,prior,10);
+  const banks={},factors={quiz:1,mistakes:1,textbook:1,learn:1,practice:1};
+  let weak=0,bank='',priority=0,topic='',top=0;
+  for(const k of WEEKLY_BANKS){
+    const current=source.banks[k],direction=weeklyDirection(current,prior?.banks[k],5);
+    // One observed error merits a retry even if there is not enough evidence
+    // to draw a conclusion about the bank's accuracy trend.
+    const unresolved=blind?0:current.weak;
+    banks[k]={...current,trend:direction,unresolved};
+    weak+=unresolved;
+    const rank=unresolved*2+Number(direction==='down');
+    if(!blind&&rank>priority){bank=k;priority=rank;}
+  }
+  // A bank's priority and its displayed topic must describe the same errors.
+  for(const t of source.topics){
+    const count=bank&&banks[bank].unresolved?t.banks[bank].weak:0;
+    if(count>top){topic=t.topic;top=count;}
+  }
+  const actual=dailyFocusSpent(studyActivityTotals());
+  let seconds=0;
+  if(!estimate){
+    const budget=studyBudget(report.weeks[from-1].start,report.hours,report.today,true);
+    seconds=budget.weekSeconds;
+    for(const d of budget.days){
+      const used=dailyFocusSpent(d.byActivity);
+      for(const k in actual)actual[k]+=used[k];
+    }
+  }
+  // A few seconds or missing logs are not evidence of an unsustainable load.
+  const classified=seconds-actual.other,byTime=classified>=goalSeconds/10;
+  const limited=!blind&&seconds>=goalSeconds/10&&seconds*4<goalSeconds*3;
+  if(!byTime&&!limited&&!bank&&trend!=='up'&&trend!=='down')return null;
+  const saved=byTime&&weeklyRecordedPlan(report,from);
+  if(byTime){
+    for(const k in factors){
+      const share=saved?saved[k]/goalSeconds:DAILY_FOCUS_WEIGHTS.start[k]/100;
+      factors[k]+=Math.max(-.2,Math.min(.2,share-actual[k]/classified));
+    }
+  }
+  if(limited)factors.quiz*=.9;
+  if(trend==='up'){
+    factors.quiz*=1.15;
+    factors.practice*=1.15;
+  }
+  if(trend==='down'||weak){
+    const need=trend==='down'?1:Math.min(1,weak/5);
+    factors.mistakes*=1+.25*need;
+    factors.textbook*=1+.15*need;
+  }
+  return {from,blind,seconds,goalSeconds,byTime,timeSource:saved?'saved':'default',limited,
+    trend,weak,topic,bank,banks,factors};
+}
+
+// Forecast from today's observable data only. Use the real scheduler twice
+// with exactly the same inputs to isolate the effect of this week's report.
+// Never present a recomputed comparison as a previously delivered schedule.
+function weeklyNextPlan(row,history=studyHistory()){
+  if(!row||row.status==='future'||row.week>=26)return null;
+  const week=row.week+1,{start,end}=history.weeks[week-1];
+  if(row.status==='past'){
+    const saved=weeklyRecordedPlan(history,week);
+    return {week,start,end,source:saved?'saved':'estimate',planned:saved||weeklyOpeningPlan(history,week)};
+  }
+  const opening={};
+  for(const {id} of weeklyIndex().values()){
+    const key=WEEKLY_KEY+id,v=entries[key];
+    if(!v?.days.length)continue;
+    const days=v.days.filter(d=>d<=history.today);
+    if(!days.length)continue;
+    const known=days.length===v.days.length&&(!v.lastAt||weeklyDate(new Date(v.lastAt))<=history.today);
+    opening[key]={...v,days,legacy:v.legacy||weeklyFirstDay(v)>history.today,lastChoice:known?v.lastChoice:null};
+  }
+  const next={...history,today:start,current:week};
+  const adjustment=weeklyTransition(history,week);
+  const plan=weeklyDaily(next,week,opening,adjustment);
+  const planned=weeklyPlanTotals(plan);
+  const base=adjustment?weeklyPlanTotals(weeklyDaily(next,week,opening,null)):{...planned};
+  const delta=Object.fromEntries(Object.keys(base).map(k=>[k,planned[k]-base[k]]));
+  const practice={fresh:0,review:0,mock:0,makeup:0,deferred:plan.deferred};
+  for(const d of plan.days){
+    for(const k of ['fresh','review','mock','makeup'])practice[k]+=d[k]||0;
+  }
+  return {week,start,end,source:'forecast',planned,base,delta,practice,adjustment};
 }
 
 function weeklyDailyStart(date){
