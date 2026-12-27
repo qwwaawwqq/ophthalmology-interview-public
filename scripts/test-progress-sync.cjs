@@ -411,6 +411,146 @@ const Q = JSON.parse(payload).questions;
   }
 
   const reading = {date: '2028-01-03', minutes: 30, kind: 'bcsc'};
+  function checkDailyFocus(plan) {
+    const sum = row => Object.values(row).reduce((n,x) => n+x, 0);
+    assert.equal(sum(plan.focus.spent), plan.time.weekSeconds);
+    assert.equal(sum(plan.focus.today), plan.time.todaySeconds);
+    let remaining = 0;
+    for (const day of plan.days) {
+      if (day.date < plan.today.date) {
+        assert.equal(day.focus, undefined);
+        continue;
+      }
+      const f = day.focus;
+      assert(Object.values(f).every(x => Number.isInteger(x) && x >= 0));
+      assert.equal(sum(f), day.remainingSeconds);
+      assert(f.quiz >= (day.left - day.review) * 180);
+      assert(f.mistakes >= day.review * 180);
+      if (day.left === day.review) assert.equal(f.quiz, 0);
+      const blocks = Object.values(f).filter(Boolean);
+      if (blocks.length > 1) assert(blocks.every(x => x >= 180));
+      remaining += sum(f);
+    }
+    assert.equal(remaining, plan.time.leftSeconds);
+    assert(plan.ids.length <= plan.today.left);
+    assert.equal(new Set(plan.ids).size, plan.ids.length);
+  }
+
+  await test('equal time in different activities changes today and later days, corrections restore the original mix', () => {
+    const {app: {qa}} = timerTab();
+    const original = qa.weeklyDaily();
+    const pick = kind => {
+      assert(qa.studyManualSave({...reading, kind}, qa.studyManualEntries()[0]).ok);
+      const plan = qa.weeklyDaily();
+      checkDailyFocus(plan);
+      assert.equal(plan.today.remainingSeconds, 1800);
+      assert.equal(plan.today.done, 0);
+      assert.equal(plan.focus.first, 0);
+      return plan;
+    };
+    const book = pick('bcsc'), notes = pick('reading'), course = pick('course'), other = pick('other');
+    assert.equal(book.today.focus.textbook, 0);
+    assert.equal(notes.today.focus.learn, 0);
+    assert(book.today.focus.learn > notes.today.focus.learn);
+    assert(notes.today.focus.textbook > book.today.focus.textbook);
+    assert(notes.days[1].focus.textbook > book.days[1].focus.textbook);
+    assert.deepEqual(course.today.focus, notes.today.focus);
+    assert.equal(other.focus.today.other, 1800);
+    assert(qa.studyManualRemove(qa.studyManualEntries()[0]).ok);
+    assert.deepEqual(qa.weeklyDaily().today.focus, original.today.focus);
+  });
+
+  await test('four-bank first attempts and unresolved mistakes independently change the available study blocks', () => {
+    const data = {
+      core: Q,
+      bcsc: require('../content/textbook-depth/bcsc-s02.json').questions,
+      hard: require('../content/textbook-depth/advanced-practice.json').questions,
+      extra: require('../content/textbook-depth/additional-practice.json').questions
+    };
+    function profile(correct, unresolved) {
+      const {app: {qa}} = timerTab(undefined, undefined, '2028-01-04T12:00:00');
+      const at = '2028-01-03T07:00:00.000Z';
+      const entries = {'weekly:plan': {start: reading.date, hours: 10, manual: true, at}};
+      for (const questions of Object.values(data)) {
+        questions.slice(0, 5).forEach(({id, correctIndex}, i) => {
+          const miss = (correctIndex + 1) % 4;
+          entries['weekly:question:' + id] = {days: [reading.date], firstAt: at, at, legacy: false,
+            choice: i < correct ? correctIndex : miss, lastChoice: i >= 5 - unresolved ? miss : correctIndex};
+        });
+      }
+      qa.mergeProgress({format: 'ophthalmology-prep-progress-v3', entries});
+      const snapshot = JSON.stringify(qa.entries), plan = qa.weeklyDaily(), f = plan.focus;
+      checkDailyFocus(plan);
+      assert.equal(JSON.stringify(qa.entries), snapshot);
+      assert.deepEqual([f.first, f.correct, f.weak], [20, 4 * correct, 4 * unresolved]);
+      for (const k of Object.keys(data)) {
+        const row = f.banks[k];
+        assert.deepEqual([row.first, row.correct, row.weak], [5, correct, unresolved]);
+      }
+      if (unresolved) {
+        assert(f.topic && f.reviewId && plan.nextReview > 0);
+        assert.equal(entries['weekly:question:' + f.reviewId].lastChoice,
+          entries['weekly:question:' + f.reviewId].choice);
+      } else {
+        assert(!f.topic && !f.reviewId);
+        assert.equal(plan.today.focus.mistakes, 0);
+      }
+      return plan;
+    }
+    const strong = profile(5, 0), corrected = profile(2, 0), pending = profile(2, 2);
+    assert.equal(strong.focus.mode, 'stretch');
+    assert.equal(corrected.focus.mode, 'support');
+    assert(corrected.today.focus.textbook > strong.today.focus.textbook);
+    assert(pending.today.focus.mistakes > corrected.today.focus.mistakes);
+    assert.equal(pending.today.remainingSeconds, corrected.today.remainingSeconds);
+  });
+
+  await test('unlogged days redistribute their unused hours before the first timer tick without assigning a marathon', () => {
+    const tab = timerTab(undefined, undefined, '2028-01-09T12:00:00');
+    const {qa} = tab.app;
+    qa.mergeProgress({format: 'ophthalmology-prep-progress-v3', entries: {
+      'weekly:plan': {start: reading.date, hours: 10, manual: true, at: '2028-01-03T01:00:00.000Z'}
+    }});
+    const first = qa.weeklyDaily();
+    checkDailyFocus(first);
+    assert.equal(first.today.remainingSeconds, 36000);
+    assert.equal(first.today.capacity, 10);
+    assert.equal(first.deferred, 46);
+    assert(first.days.every(d => !d.studied && !d.done));
+    tab.control('start');
+    tab.tick(1);
+    const next = qa.weeklyDaily();
+    checkDailyFocus(next);
+    assert.equal(next.today.remainingSeconds, 35999);
+    assert.deepEqual(next.ids, first.ids);
+    assert.equal(next.today.capacity, first.today.capacity);
+    assert.equal(next.deferred, first.deferred);
+  });
+
+  await test('activity recommendations preserve the last seconds at capacity, in each plan week and after the course', () => {
+    const tab = timerTab();
+    assert(tab.app.qa.studyManualSave({...reading, minutes: 56}).ok);
+    tab.control('start');
+    for (const n of [59, 1, 1, 178, 1]) {
+      for (let elapsed = 0; elapsed < n; elapsed += 10) tab.tick(Math.min(10, n - elapsed));
+      const day = tab.app.qa.weeklyDaily();
+      checkDailyFocus(day);
+      assert.equal(day.today.remainingSeconds, tab.state().dayLeftSeconds);
+    }
+    assert.equal(tab.state().dayLeftSeconds, 0);
+    for (let i = 0; i <= 26; i++) {
+      const at = new Date(2028, 0, 3 + i * 7, 12).toISOString();
+      const {app} = timerTab(undefined, undefined, at);
+      app.qa.mergeProgress({format: 'ophthalmology-prep-progress-v3', entries: {
+        'weekly:plan': {start: reading.date, hours: [3, 6, 8, 10, 12][i % 5], manual: true, at}
+      }});
+      const plan = app.qa.weeklyDaily();
+      checkDailyFocus(plan);
+      assert.equal(plan.post, i === 26);
+      assert.equal(plan.days.reduce((n, d) => n + d.remainingSeconds, 0), plan.time.goalSeconds);
+    }
+  });
+
   await test('study history sums all six activities and follows corrections, removal and timer ticks without writing progress', () => {
     const tab = timerTab(), {qa} = tab.app;
     const empty = qa.studyHistory();
@@ -428,6 +568,9 @@ const Q = JSON.parse(payload).questions;
     const h = qa.studyHistory();
     assert.equal(JSON.stringify(qa.entries), before);
     assert.equal(h.activeDays, 1);
+    const plan = qa.weeklyDaily();
+    checkDailyFocus(plan);
+    assert.deepEqual({...plan.focus.spent}, {quiz: 0, mistakes: 1200, textbook: 2100, learn: 4200, practice: 0, other: 311});
     assert.equal(h.totalSeconds, tab.state().weekSeconds);
     for (const group of [h, h.weeks[0], h.weeks[0].days[0]]) {
       assert.deepEqual({...group.byActivity}, {quiz: 0, mistakes: 0, textbook: 0, learn: 0, practice: 0,
@@ -471,6 +614,9 @@ const Q = JSON.parse(payload).questions;
     assert.deepEqual({...totals()}, {quiz: 8, mistakes: 6, textbook: 0, learn: 10, practice: 4,
       app: 5, bcsc: 0, reading: 0, course: 0, review: 0, other: 0});
     assert.equal(t.state().todaySeconds, 33);
+    const plan = app.qa.weeklyDaily();
+    checkDailyFocus(plan);
+    assert.deepEqual({...plan.focus.today}, {quiz: 8, mistakes: 6, textbook: 0, learn: 10, practice: 4, other: 5});
     assert.equal(t.state().leftSeconds, 36000 - 33);
     app.action('export');
     const payload = JSON.parse(await app.blobs.at(-1).text());
@@ -694,6 +840,11 @@ const Q = JSON.parse(payload).questions;
       assert.equal(group.byActivity.course + group.byActivity.bcsc, 86400 - 37);
     }
     assert.equal(qa.studyManualEntries().length, 2);
+    const plan = qa.weeklyDaily();
+    checkDailyFocus(plan);
+    assert.equal(plan.focus.spent.textbook, h.byActivity.bcsc);
+    assert.equal(plan.focus.spent.learn, h.byActivity.course);
+    assert.equal(plan.ids.length, 0);
   });
 
 

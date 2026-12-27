@@ -361,7 +361,7 @@
 
 /* A dated log, above the full-week practice choices. */
 .today-daily{margin-bottom:18px}
-#weekly-daily{color:#10343a;font-size:14px}
+#weekly-daily{color:#10343a;font-size:14px;container-type:inline-size}
 .daily-session{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(195px,1fr);gap:12px 24px;align-items:center;padding:16px var(--pad) 10px}
 .daily-agenda h3{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:17px;color:#10343a}
 .daily-agenda h3 span{font-size:14px;font-weight:600;color:#155b64;margin-left:6px}
@@ -380,7 +380,7 @@
 #weekly-days ol{list-style:none;padding:0}
 #weekly-days li{display:grid;grid-template-columns:6.6em minmax(0,1fr) auto;gap:5px;align-items:baseline;border-bottom:1px solid var(--line);padding:8px 6px}
 #weekly-days li[aria-current=date]{background:#edf7f6;box-shadow:inset 3px 0 #155b64;font-weight:650}
-#weekly-days li span:last-child{text-align:right}
+#weekly-days li>span:nth-child(3){text-align:right}
 #weekly-days small{font-size:13px}
 @media(max-width:760px){
   .daily-session{grid-template-columns:minmax(0,1fr);padding-top:12px;gap:5px}
@@ -391,6 +391,40 @@
 }
 @media(max-width:405px){
   #weekly-days li{grid-template-columns:6em minmax(0,1fr) auto;font-size:13px}
+}
+
+/* The remaining day uses the activity colors from the history ledger. */
+#weekly-focus{padding:12px var(--pad) 14px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+#weekly-focus h3{font-size:16px}
+#weekly-focus [data-focus-why]{color:#365260;margin:3px 0 9px}
+#weekly-focus .weekly-line b{color:#155b64}
+.daily-focus-strip{display:flex;height:7px;overflow:hidden;border-radius:2px;background:#e0e9ea}
+#weekly-focus table{width:100%;border-collapse:collapse;margin:5px 0 8px}
+#weekly-focus :is(th,td){font-size:14px;line-height:1.4;text-align:right;border-bottom:1px solid var(--line);padding:3px 5px;white-space:nowrap}
+#weekly-focus th:first-child{text-align:left;padding-left:0}
+#weekly-focus thead th{font-size:13px;font-weight:500;color:#526a77;padding-block:5px}
+#weekly-focus :is(th,td):last-child{padding-right:0;width:6.4em}
+#weekly-focus [data-focus-left]{font-weight:650}
+#weekly-focus button{background:none;border:none;color:#155b64;font-weight:650;text-decoration:underline;text-underline-offset:3px;font-size:inherit;min-width:48px;padding:0 6px}
+#weekly-focus button:hover{background:#e5f1f0}
+#weekly-focus th i,#weekly-days [data-day-kind] i{display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:2px}
+#weekly-focus[data-next=quiz] #weekly-focus-quiz,#weekly-focus[data-next=mistakes] #weekly-focus-mistakes,
+#weekly-focus[data-next=textbook] #weekly-focus-textbook,#weekly-focus[data-next=learn] #weekly-focus-learn,
+#weekly-focus[data-next=practice] #weekly-focus-practice{color:white;background:#155b64;border-radius:7px;text-decoration:none}
+#weekly-days [data-day-focus]{display:flex;flex-wrap:wrap;gap:1px 14px;grid-column:1/-1;font-size:13px;color:#365260;font-weight:400}
+#weekly-days [data-day-kind]{white-space:nowrap}
+#weekly-days [data-day-focus]:not(:has([data-day-kind]:not([hidden]))){display:none}
+@container (max-width:440px){
+  #weekly-focus :is(th,td){font-size:13px;padding:0 2px;height:44px}
+  #weekly-focus thead th{height:32px;font-size:12px}
+  #weekly-focus :is(th,td):last-child{width:auto}
+  #weekly-focus button{padding:0 4px}
+}
+@container (max-width:330px){
+  #weekly-focus :is(th,td){font-size:12px;padding-inline:1px}
+  #weekly-focus th i,#weekly-days [data-day-kind] i{width:7px;margin-right:3px}
+  #weekly-focus button{padding:0 2px}
+  #weekly-days [data-day-focus]{font-size:12px;gap:2px 8px}
 }
 
 /* Elapsed time uses the same baseline and colors as the weekly ledger. */

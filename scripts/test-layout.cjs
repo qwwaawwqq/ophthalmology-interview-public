@@ -1286,6 +1286,103 @@ async function test(name, run) {
     }
   });
 
+  await test('the daily activity table and seven-day plan partition the remaining time and only launch useful actions', async () => {
+    const {app, tick, state} = timerPlan();
+    const {weeklyDaily, entries, S} = app.qa;
+    const kinds = ['quiz', 'mistakes', 'textbook', 'learn', 'practice'];
+    app.action('tab', 'progress');
+    function check() {
+      const t = state(), daily = weeklyDaily();
+      const html = app.main();
+      const rows = [...html.matchAll(/data-focus-kind="(\w+)" data-seconds="(\d+)" data-spent="(\d+)"/g)];
+      assert.deepEqual(rows.map(r => r[1]), kinds);
+      assert.equal(rows.reduce((n, r) => n + Number(r[2]), 0), t.dayLeftSeconds);
+      assert.equal(rows.reduce((n, r) => n + Number(r[3]), daily.focus.spent.other), t.weekSeconds);
+      const days = [...html.matchAll(/<li data-daily-date="([\d-]+)"[^>]*>([\s\S]*?)<\/li>/g)];
+      assert.equal(days.length, 7);
+      let left = 0;
+      for (const [i, day] of days.entries()) {
+        const d = daily.days[i];
+        assert.equal(day[1], d.date);
+        const parts = [...day[2].matchAll(/data-day-kind="(\w+)" data-seconds="(\d+)"/g)];
+        assert.deepEqual(parts.map(p => p[1]), d.date < t.date ? [] : kinds);
+        const seconds = parts.reduce((n, p) => n + Number(p[2]), 0);
+        assert.equal(seconds, d.remainingSeconds);
+        if (d.date === t.date) assert.deepEqual(parts.map(p => p[2]), rows.map(r => r[2]));
+        left += seconds;
+      }
+      assert.equal(left, t.leftSeconds);
+      return Object.fromEntries(rows.map(r => [r[1], Number(r[2])]));
+    }
+    const cold = check();
+    assert(cold.textbook > 0 && cold.quiz >= 180 * weeklyDaily().today.left);
+    assert.doesNotMatch(app.main(), /id="weekly-focus-mistakes"/);
+    assert.deepEqual(Object.keys(entries), []);
+    app.action('weekly-next');
+    assert.doesNotMatch(app.main(), /id="weekly-focus"|data-day-kind=/);
+    app.action('weekly-current');
+    app.action('weekly-focus', 'textbook|2028-01-03');
+    assert.equal(S.tab, 'textbook');
+    assert.equal(app.location.hash, '#textbook-bcsc-s02');
+    tick(12);
+    app.action('tab', 'progress');
+    assert.equal(state().todaySeconds, 12);
+    assert(check().textbook < cold.textbook);
+    assert.equal(weeklyDaily().today.done, 0);
+    for (const key of ['learn', 'practice', 'quiz']) {
+      app.action('weekly-focus', key + '|2028-01-03');
+      await settle();
+      assert.equal(state().activity, key);
+      if (key === 'quiz') assert.deepEqual(quizCards(app), Array.from(weeklyDaily().ids));
+      tick(3);
+      app.action('tab', 'progress');
+      check();
+    }
+    assert.equal(state().todaySeconds, 21);
+    assert.equal(weeklyDaily().today.done, 0);
+    app.action('weekly-focus', 'quiz|2028-01-02');
+    assert.equal(S.tab, 'progress', 'a stale action must not launch a new group');
+    entries['weekly:manual:activity-met'] = {date: '2028-01-03', kind: 'bcsc', minutes: 600, at: new Date('2028-01-03T10:00:00').toISOString()};
+    app.action('weekly-current');
+    assert.equal(check().quiz, 0);
+    assert.doesNotMatch(app.main(), /data-action="weekly-focus"/);
+  });
+
+  await test('weak-area shortcuts reuse assigned reviews and hide prior misses during a blind retest', async () => {
+    const {app} = timerPlan();
+    const mark = profile(app, -7);
+    // Give the second week enough free slots to include an assigned retry.
+    for (const bank of studyBanks)
+      for (const id of progressIds[bank].slice(0, 6)) mark(id, -1, bank !== 'bcsc');
+    app.action('tab', 'progress');
+    const daily = app.qa.weeklyDaily();
+    assert(daily.nextReview > 0 && progressIds.bcsc.slice(0, 6).includes(daily.ids[0]));
+    assert.match(app.main(), /href="#textbook-bcsc-s02"/, 'the syllabus still points to the planned volume');
+    app.action('weekly-focus', 'textbook|2028-01-03');
+    assert.equal(app.location.hash, '#textbook-bcsc-s01', 'the study block targets the weak volume');
+    app.action('tab', 'progress');
+    assert.match(app.main(), /data-next="mistakes"/);
+    assert.match(app.main(), /id="weekly-focus-mistakes"/);
+    app.action('weekly-focus', 'mistakes|2028-01-03');
+    await settle();
+    assert.deepEqual(quizCards(app), Array.from(daily.ids));
+    assert.equal(app.qa.studyTimerState().activity, 'mistakes');
+    assert.doesNotMatch(app.main(), /作答解析|option-status/);
+    const mock = timerPlan(new Date(2028, 0, 3 + 24 * 7 + 2, 12).toISOString());
+    const miss = profile(mock.app, -24 * 7 - 2);
+    for (const id of mock.app.qa.weeklyRetest(25).ids) miss(id, -10, false);
+    mock.app.action('tab', 'progress');
+    const round = mock.app.qa.weeklyDaily();
+    assert(round.mock);
+    assert.match(mock.app.main(), /data-next="quiz"/);
+    assert.doesNotMatch(mock.app.main(), /id="weekly-focus-mistakes"/);
+    mock.app.action('weekly-focus', 'quiz|' + round.today.date);
+    await settle();
+    assert.deepEqual(quizCards(mock.app), Array.from(round.ids));
+    assert.equal(mock.state().activity, 'quiz');
+    assert.doesNotMatch(mock.app.main(), /作答解析|option-status/);
+  });
+
   await test('a live study tick updates the active daily schedule in place without replacing the form', () => {
     const {app, control, tick} = timerPlan();
     app.action('tab', 'progress');

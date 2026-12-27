@@ -155,6 +155,7 @@ function studyManualRefresh(){
   if(!log)return;
   const rows=studyManualRows();
   if(log.innerHTML!==rows)log.innerHTML=rows;
+  if(S.tab==='progress')studyTimerReflow(studyTimerState(),true);
 }
 function studyManualMarkup(state){
   // An unrelated re-render (e.g. a downloaded schedule) can finish while
@@ -331,6 +332,12 @@ function studyScheduleText(d,date){
 function studyTimerReflow(state,refresh){
   const panel=document.getElementById('weekly-daily');
   if(!panel?.dataset?.rendered)return;
+  if(deviceDetached()){
+    dailyFocusCache=null;
+    panel.querySelector?.('#weekly-focus')?.remove();
+    panel.querySelectorAll?.('[data-day-focus]').forEach(line=>line.remove());
+    return;
+  }
   if(refreshDailyPlan())return;
   if(panel.dataset.active!=='true'||!panel.querySelector)return;
   for(const day of state.days){
@@ -341,7 +348,7 @@ function studyTimerReflow(state,refresh){
     if(node&&node.textContent!==text)node.textContent=text;
     row.querySelector('[data-original-time]').hidden=day.targetSeconds===day.minutes*60&&day.date>state.date;
   }
-  if(!refresh)return;
+  if(!refresh&&dailyFocusTick(panel,state))return;
   const report=weeklyReport(),week=report.current;
   const t=document.createElement('template');
   t.innerHTML=dailyPanel(report,report.weeks[week-1],WEEKLY_PLAN[week-1]);
@@ -355,15 +362,17 @@ function studyTimerReflow(state,refresh){
     current.replaceWith(practice);
     if(focused)(practice.querySelector('button')||schedule.querySelector('summary')).focus({preventScroll:true});
   }
+  const oldFocus=panel.querySelector('#weekly-focus'),nextFocus=updated.querySelector('#weekly-focus');
+  if(oldFocus&&nextFocus&&oldFocus.innerHTML!==nextFocus.innerHTML){
+    const id=oldFocus.contains(document.activeElement)?document.activeElement.id:'';
+    oldFocus.replaceWith(nextFocus);
+    if(id)(document.getElementById(id)||document.getElementById('weekly-focus-title')).focus({preventScroll:true});
+  }
   const next=updated.querySelector('#weekly-days');
   // Preserve the disclosure itself and any active controls around it.
   schedule.querySelector('.weekly-inset').replaceWith(next.querySelector('.weekly-inset'));
   const target=panel.querySelector('[data-daily-target]');
   if(target)target.textContent=updated.querySelector('[data-daily-target]').textContent;
-  const tasks=updated.querySelectorAll('.daily-task p b');
-  panel.querySelectorAll('.daily-task p b').forEach((label,i)=>{
-    if(tasks[i]&&label.textContent!==tasks[i].textContent)label.textContent=tasks[i].textContent;
-  });
   if(entries['weekly:plan'])panel.querySelector('.daily-start')?.remove();
 }
 
@@ -376,14 +385,148 @@ function dailyTasks(plan,day,w){
     plan.mock?'完成指定題再測，分開整理誤讀和推理錯誤。':day.weekday===3?'作答後挑一題說明其他選項為何不合適。':'檢討錯因，記下一個會改變判斷的線索。',
     `先遮住說明，描述影像。${esc(plan.deliver)}`,esc(plan.oral),esc(plan.simulation),esc(plan.recall)
   ];
-  // Saturday shares the available time between oral and simulation (2:3).
-  const oralSeconds=Math.round(day.targetSeconds*2/5);
   return day.blocks.map(({task})=>`<div class="daily-task">
-    <p><b>${DAILY_TASKS[task]}${day.blocks.length>1&&day.targetSeconds?' · '+studyDuration(task===3?oralSeconds:day.targetSeconds-oralSeconds):''}</b>　${text[task]}</p>
+    <p><b>${DAILY_TASKS[task]}</b>　${text[task]}</p>
     <label><input type="checkbox" id="weekly-daily-task-${task}" data-for-week="${w.week}" data-date="${day.date}"${w.tasks&(1<<task)?' checked':''}>週自評　${DAILY_TASKS[task]}整週已完成</label>
   </div>`).join('');
 }
+// The completed time is grouped exactly as in the learning history. A
+// recommendation is a use of the remaining time, never another time entry.
+const DAILY_FOCUS_KEYS=['quiz','mistakes','textbook','learn','practice'];
+let dailyFocusCache=null;
+// Link to the actual volume of a weak BCSC item. Don't infer a book
+// from a topic label, or disclose the subject of a pending blind test.
+function dailyFocusBook(daily,plan){
+  const id=daily.focus.reviewId;
+  const q=!daily.mock&&id&&weeklyIndex().get(id);
+  if(q?.bankKind==='bcsc'&&BCSC_VOLUMES.some(v=>v[0]===q.bookId))return Number(q.bookId.slice(-2));
+  return plan.book;
+}
+function dailyFocusActions(daily,plan){
+  const book=dailyFocusBook(daily,plan);
+  return {
+    quiz:daily.ids.length>daily.nextReview?(daily.mock?'再測':'練題組'):'',
+    mistakes:daily.nextReview?'練錯題':daily.focus.reviewId&&!daily.mock?'看錯題':'',
+    textbook:book?'第 '+book+' 冊':'選章節',
+    learn:'讀教材',practice:'練面試'
+  };
+}
+function dailyFocusFirst(daily,actions,split){
+  if(daily.mock&&split.quiz&&actions.quiz)return 'quiz';
+  if(split.mistakes&&actions.mistakes)return 'mistakes';
+  let best='';
+  for(const k of DAILY_FOCUS_KEYS)if(actions[k]&&split[k]>(split[best]||0))best=k;
+  return best;
+}
+function dailyFocusWhy(daily){
+  const f=daily.focus,d=daily.today;
+  if(!d.remainingSeconds)return '今天的時數已達標。若繼續學習，會再調整本週剩餘時段。';
+  if(daily.mock)return '今天先做指定再測。交卷前不提示題目弱項。';
+  const first=f.first?`近 4 週首答 ${f.correct} / ${f.first} 題正確（${weeklyAccuracy(f)}）。`:'尚無可確認的首答紀錄。';
+  const reason={
+    start:'累積 10 題首答後依正確率調整。',
+    support:'先鞏固基礎，留時間檢討錯因。',
+    steady:'兼顧新題與複習。',
+    stretch:'優先挑戰進階題。'
+  };
+  const weak=f.topic?`尚有 ${f.weak} 題待補強，優先複習「${esc(f.topic)}」。`:'';
+  const full=d.left&&d.left*180===d.remainingSeconds;
+  return first+(full?'今天的剩餘時間全留給排定題目。':reason[f.mode])+weak;
+}
+function dailyFocusPanel(daily,plan){
+  const f=daily.focus,d=daily.today,actions=dailyFocusActions(daily,plan),first=dailyFocusFirst(daily,actions,d.focus);
+  const rows=DAILY_FOCUS_KEYS.map(k=>{
+    const seconds=d.focus[k],label=STUDY_AUTO_KINDS[k];
+    const action=seconds&&actions[k]?`<button type="button" id="weekly-focus-${k}" data-action="weekly-focus" data-value="${k}|${d.date}" aria-label="${label}，${actions[k]}">${actions[k]}</button>`:'—';
+    return `<tr data-focus-kind="${k}" data-seconds="${seconds}" data-spent="${f.spent[k]}">
+      <th scope="row"><i class="history-${k}" aria-hidden="true"></i>${label}</th>
+      <td data-focus-spent>${studyClockText(f.spent[k])}</td><td data-focus-left>${studyClockText(seconds)}</td><td>${action}</td></tr>`;
+  }).join('');
+  const suggestion={quiz:daily.mock?'先完成指定再測。':'先做今日題組。',mistakes:'先複習錯題。',
+    textbook:'先讀 BCSC 章節。',learn:'先讀其他教材。',practice:'先練面試。'};
+  return `<section id="weekly-focus" aria-labelledby="weekly-focus-title" data-mode="${f.mode}" data-first="${f.first}" data-correct="${f.correct}" data-weak="${f.weak}" data-next="${first}" data-other="${f.spent.other}">
+    <div class="weekly-line"><h3 id="weekly-focus-title" tabindex="-1">今日時間分配</h3>
+      <b>剩餘 <span data-focus-total>${studyClockText(d.remainingSeconds)}</span></b></div>
+    <p data-focus-why>${dailyFocusWhy(daily)}${d.targetSeconds>d.minutes*60&&d.remainingSeconds?'本週未用時數已重新分配，請依今天能安排的時間選做。':''}</p>
+    <div class="daily-focus-strip" aria-hidden="true">${DAILY_FOCUS_KEYS.map(k=>`<i class="history-${k}" style="width:${100*d.focus[k]/(d.remainingSeconds||1)}%"></i>`).join('')}</div>
+    <table aria-labelledby="weekly-focus-title">
+      <thead><tr><th scope="col">活動</th><th scope="col">本週實學</th><th scope="col">今日剩餘</th><th scope="col">前往</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <p class="weekly-note">${suggestion[first]||''}每道排定題先留 3 分鐘。其餘時間依首答與弱項分配，已學時數優先抵同類活動。${daily.nextReview&&daily.ids.length>daily.nextReview?'今日題組先複習，再做新題。':''}<span data-focus-other>${dailyFocusOther(f.spent.other)}</span></p>
+  </section>`;
+}
+function dailyFocusOther(seconds){
+  return seconds?'本週未分類與其他補登 '+studyClockText(seconds)+'，已計入總時數。':'';
+}
+function dailyFocusOpen(value){
+  const [k,date]=String(value).split('|');
+  const daily=weeklyDaily(),d=daily.today,plan=WEEKLY_PLAN[daily.week-1];
+  if(!d||d.date!==date||(weeklyView.week||daily.week)!==daily.week||
+     !DAILY_FOCUS_KEYS.includes(k)||!d.focus[k]||!dailyFocusActions(daily,plan)[k]){
+    weeklyChoose(null,'weekly-current');return;
+  }
+  if(k==='quiz'||k==='mistakes'&&daily.nextReview)weeklyDailyStart(date);
+  else if(k==='mistakes')weeklyPlanAction('weekly-review',daily.focus.reviewId);
+  else if(k==='textbook'){
+    const book=dailyFocusBook(daily,plan);
+    const hash=book?'#textbook-bcsc-s'+String(book).padStart(2,'0'):'#textbook';
+    window.history?.replaceState?.(null,'',hash);
+    switchTab('textbook');
+  }else switchTab(k==='practice'?'interview':'learn');
+}
+function dailyFocusLine(split){
+  return DAILY_FOCUS_KEYS.map(k=>`<span data-day-kind="${k}" data-seconds="${split[k]}"${split[k]?'':' hidden'}><i class="history-${k}" aria-hidden="true"></i>${STUDY_AUTO_KINDS[k]} ${studyClockText(split[k])}</span>`).join('');
+}
+// A tick only updates text and bar lengths. Cross a question capacity or
+// action boundary and the complete daily plan is rebuilt below.
+function dailyFocusTick(panel,state){
+  const daily=dailyFocusCache,el=panel.querySelector('#weekly-focus');
+  if(!el)return true;
+  if(!daily?.focus||daily.today.date!==state.date)return false;
+  const now=state.days.find(d=>d.date===state.date);
+  if(!now?.byActivity)return false;
+  const base=daily.focus,today=dailyFocusSpent(now.byActivity);
+  const f={...base,today};
+  const actions=dailyFocusActions(daily,WEEKLY_PLAN[daily.week-1]);
+  for(const [i,day] of state.days.entries()){
+    const d=daily.days[i];
+    if(!d.focus)continue;
+    if(d.left*180>day.remainingSeconds||
+       d.practiced+Math.floor(day.remainingSeconds/180)<d.capacity)return false;
+    const split=dailyAllocateFocus({...d,remainingSeconds:day.remainingSeconds},f);
+    const line=panel.querySelector(`[data-daily-date="${day.date}"] [data-day-focus]`);
+    if(line&&DAILY_FOCUS_KEYS.some(k=>Number(line.querySelector(`[data-day-kind="${k}"]`).dataset.seconds)!==split[k]))
+      line.innerHTML=dailyFocusLine(split);
+    if(day!==now)continue;
+    if(dailyFocusFirst(daily,actions,split)!==el.dataset.next)return false;
+    for(const k of DAILY_FOCUS_KEYS){
+      const row=el.querySelector(`[data-focus-kind="${k}"]`);
+      if(Boolean(row.querySelector('button'))!==Boolean(split[k]&&actions[k]))return false;
+      const spent=base.spent[k]-base.today[k]+today[k];
+      if(Number(row.dataset.spent)!==spent){
+        row.dataset.spent=String(spent);
+        row.querySelector('[data-focus-spent]').textContent=studyClockText(spent);
+      }
+      if(Number(row.dataset.seconds)!==split[k]){
+        row.dataset.seconds=String(split[k]);
+        row.querySelector('[data-focus-left]').textContent=studyClockText(split[k]);
+      }
+      el.querySelector('.daily-focus-strip .history-'+k).style.width=100*split[k]/(now.remainingSeconds||1)+'%';
+    }
+    el.querySelector('[data-focus-total]').textContent=studyClockText(now.remainingSeconds);
+    const other=base.spent.other-base.today.other+today.other;
+    if(Number(el.dataset.other)!==other){
+      el.dataset.other=String(other);
+      el.querySelector('[data-focus-other]').textContent=dailyFocusOther(other);
+    }
+  }
+  return true;
+}
+
+
 function dailyCalendarMarkup(daily,hours){
+  const active=daily.active&&!deviceDetached();
   const rows=daily.days.map(d=>{
     const current=d.date===daily.today?.date;
     const title=d.blocks.map(b=>DAILY_TASKS[b.task]).join('與');
@@ -393,20 +536,24 @@ function dailyCalendarMarkup(daily,hours){
       <time datetime="${d.date}">${dailyDateLabel(d)}</time>
       <span>${title}<small data-day-time>${studyScheduleText(d,daily.time.date)}</small><small data-original-time${d.targetSeconds===d.minutes*60&&d.date>daily.time.date?' hidden':''}>原排 ${d.minutes} 分鐘</small></span>
       <span>${tally}${sub?`<small>${sub}</small>`:''}</span>
+      ${active&&d.focus?`<div data-day-focus>${dailyFocusLine(d.focus)}</div>`:''}
     </li>`;
   }).join('');
   return `<details id="weekly-days">
     <summary>七日課表<span>每週 ${hours} 小時</span></summary>
-    <div class="weekly-inset"><ol aria-label="每日學習時間與題量">${rows}</ol>
+    <div class="weekly-inset">
+    <p class="weekly-note">${daily.active?'今天起列出每日剩餘活動時間（時分秒）。':'這是原訂課表。進入該週後，會依實學時間、首答與錯題調整。'}</p>
+    <ol aria-label="每日學習時間與題量">${rows}</ol>
     ${!daily.active&&daily.deferred?`<p class="daily-adjust">預估有 ${daily.deferred} 題超出該週時段，將順延。</p>`:''}
     ${daily.active?`<p>週內還有 ${daily.remaining-daily.deferred} 題待練${daily.deferred?'，另有 '+daily.deferred+' 題順延到下週':''}。</p>`:''}
     <p class="weekly-note">進入教材或練習時自動計時，也能手動開始。切到背景或 5 分鐘沒有操作會暫停。手動暫停後請按「繼續計時」。</p>
-    <p class="weekly-note">有計時紀錄後，將本週剩餘時間按原課表比例分配給今天和後續時段。每日時間已含練題，漏練自動重排，排不下的新題與指定再測順延。複習依現有弱項重排。</p>
+    <p class="weekly-note">本週剩餘時間按原課表比例分給今天和後續時段，包含練題。漏練會自動重排，補課不超過原訂每日題量上限。排不下的新題與指定再測順延，複習依弱項重排。</p>
     <p class="weekly-note">題目送出後自動記錄。檢核勾選代表整週完成該項，和下方「練習與能力檢核」共用，不會抵銷題量。</p></div>
   </details>`;
 }
 function dailyPanel(report,w,plan){
   const daily=weeklyDaily(report,w.week),d=daily.today;
+  dailyFocusCache=d?daily:null;
   const size=daily.ids.length;
   const full=d&&d.practiced>=d.capacity&&daily.remaining>0;
   const note=[];
@@ -421,7 +568,7 @@ function dailyPanel(report,w,plan){
     data-size="${size}" data-practiced="${d?.practiced||0}" data-capacity="${d?.capacity||0}" data-goal="${d?.goal||0}" data-done="${d?.done||0}" data-left="${d?.left||0}" data-review="${d?.review||0}" data-next-review="${daily.nextReview||0}">
     ${d?`<div class="daily-session">
       <div class="daily-agenda">
-        <h3>今日${daily.post?'補課':''}　<time datetime="${d.date}">${dailyDateLabel(d)}</time><span data-daily-target>${d.targetSeconds===d.minutes*60?d.minutes+' 分鐘':d.targetSeconds?'目標 '+studyDuration(d.targetSeconds):'本週時數達標'}</span></h3>
+        <h3>今日${daily.post?'補課':''}　<time datetime="${d.date}">${dailyDateLabel(d)}</time><span data-daily-target>${d.targetSeconds===d.minutes*60?d.minutes+' 分鐘':d.targetSeconds?'可分配 '+studyDuration(d.targetSeconds):'本週時數達標'}</span></h3>
         ${daily.post?`<p class="weekly-note">${daily.days[0].date} 至 ${daily.days[6].date} 為補課週。${daily.remaining?'補足缺題後再回顧錯因。':'已無待補題目。'}</p>`:dailyTasks(plan,d,w)}
       </div>
       <div class="daily-practice">
@@ -434,6 +581,7 @@ function dailyPanel(report,w,plan){
       </div>
     </div>`:''}
     ${d&&!entries['weekly:plan']?`<div class="daily-start"><span>計時、補登、練習或勾選後，會自動固定開始日。</span>${btn('從今天開始','weekly-begin',d.date,'small')}</div>`:''}
+    ${d&&!deviceDetached()?dailyFocusPanel(daily,plan):''}
     ${dailyCalendarMarkup(daily,report.hours)}
   </section>`;
 }
@@ -551,7 +699,7 @@ function weeklyTasksPanel(report,w,plan){
   return `<details id="weekly-tasks"><summary>練習與能力檢核<span>${weeklyCount(w.tasks)} / 6 項 · ${report.hours} 小時</span></summary>
     <div class="weekly-inset">
       <p class="weekly-note">自評不改變題庫統計。只用教學資料或模擬情境，臨床操作由院方授權及督導。</p>
-      <div class="weekly-checklist">${six.map(([title,text,minutes],i)=>mark(i,`<b>${title} · ${minutes*report.hours} 分鐘</b>${esc(text)}`)).join('')}</div>
+      <div class="weekly-checklist">${six.map(([title,text,minutes],i)=>mark(i,`<b>${title} · 原排 ${minutes*report.hours} 分鐘</b>${esc(text)}`)).join('')}</div>
       <h3>90 秒口述 · ${oral} / 5</h3>
       ${checks.map((t,i)=>mark(i+6,t)).join('')}
       <h3>判讀與觀察</h3>
@@ -615,6 +763,7 @@ function weeklyPlanAction(a,v,b){
   if(SPEC.id!=='oph'||!a?.startsWith('weekly-'))return false;
   if(a.startsWith('weekly-history-'))studyHistoryPaint(a.slice('weekly-history-'.length),v);
   else if(a==='weekly-timer')studyTimerAction(v);
+  else if(a==='weekly-focus')dailyFocusOpen(v);
   else if(a.startsWith('weekly-manual-'))studyManualAction(a,v,b.dataset.at);
   else if(a==='weekly-open'){
     Object.assign(weeklyView,{week:null,scope:'week',limit:8});
