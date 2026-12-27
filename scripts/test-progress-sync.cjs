@@ -303,6 +303,74 @@ const Q = JSON.parse(payload).questions;
     }
   });
 
+  await test('clock skew across weeks preserves the real retry day and the original first day through restore and rebasing', () => {
+    const open = () => boot({local: new MemoryStorage(), session: new MemoryStorage(), github: fakeGitHub()});
+    const a = open(), q = Q[0], key = 'q:' + q.id, wk = 'weekly:question:' + q.id;
+    const wrong = (q.correctIndex + 1) % 4;
+    a.qa.put(key, {choice: wrong, correct: false});
+    const saved = JSON.parse(JSON.stringify(a.qa.progressPayload()));
+    const today = saved.entries[wk].days[0];
+    const shift = n => new Date(Date.parse(today) + n * 86400000).toISOString().slice(0, 10);
+    const next = shift(7), future = next + 'T12:00:00.000Z';
+    saved.entries[key].at = saved.entries[wk].firstAt = saved.entries[wk].at = future;
+    saved.entries[wk].days = [next];
+    saved.entries['weekly:plan'].start = next;
+    const b = open();
+    b.qa.mergeProgress(saved);
+    b.qa.put(key, {choice: q.correctIndex, correct: true});
+    const c = open();
+    c.qa.mergeProgress(JSON.parse(JSON.stringify(b.qa.progressPayload())));
+    c.qa.mergeProgress(saved);
+    const check = (app, i) => {
+      const ledger = app.qa.entries[wk], {weeks, total} = app.qa.weeklyReport();
+      assert.deepEqual(Array.from(ledger.days), [today, next]);
+      assert(ledger.at > future);
+      assert.equal(ledger.firstAt, future);
+      assert.equal(ledger.choice, wrong);
+      assert.deepEqual([weeks[i].done, weeks[i].first, weeks[i+1].done, weeks[i+1].first], [1, 0, 1, 1]);
+      assert.deepEqual([total.done, total.first, total.correct, total.weak.length], [1, 1, 0, 0]);
+    };
+    check(b, 0);
+    check(c, 0);
+    c.action('tab', 'progress');
+    c.change('weekly-start', {value: shift(-7)});
+    check(c, 1);
+  });
+
+  await test('a newer draft cannot erase legacy submissions on reload or export in either merge order', async () => {
+    const book = require('../content/textbook-depth/bcsc-s03.json').questions[0];
+    const key = 'textbook:question:' + book.id, wk = 'weekly:question:' + book.id;
+    const payload = (choice, revealed, at) => ({
+      format: 'ophthalmology-prep-progress-v2',
+      entries: {[key]: {choice, revealed, at: new Date(at).toISOString()}}
+    });
+    const old = payload((book.correctIndex + 1) % 4, true, Date.now() - 10000);
+    const draft = payload(book.correctIndex, false, Date.now() + 7 * 86400000);
+    for (const order of [[old, draft], [draft, old]]) {
+      const local = new MemoryStorage();
+      const open = (storage = local) => boot({local: storage, session: new MemoryStorage(), github: fakeGitHub()});
+      const app = open();
+      app.qa.mergeProgress(order[0]);
+      assert(!app.qa.entries[wk], 'no eager ledger for standalone legacy entries');
+      app.qa.mergeProgress(order[1]);
+      await app.runTimers(t => t.ms === 400);
+      const fromBackup = open(new MemoryStorage());
+      fromBackup.qa.mergeProgress(JSON.parse(JSON.stringify(app.qa.progressPayload())));
+      for (const restored of [open(), fromBackup]) {
+        assert.equal(restored.qa.entries[key].revealed, false);
+        assert.equal(restored.qa.entries[key].lastSubmittedChoice, undefined);
+        assert.equal(restored.qa.entries[wk].days.length, 0);
+        assert.equal(restored.qa.weeklyReport().total.done, 0);
+        restored.textbook.write('question', book.id, {choice: book.correctIndex, revealed: true});
+        const after = open(new MemoryStorage());
+        after.qa.mergeProgress(JSON.parse(JSON.stringify(restored.qa.progressPayload())));
+        const {total, weeks} = after.qa.weeklyReport();
+        assert.deepEqual([total.done, total.first, total.correct, total.weak.length], [1, 0, 0, 0]);
+        assert.equal(weeks[0].done, 1);
+      }
+    }
+  });
+
   await test('v1–v3 latest-only history and retries of old questions never inflate weekly first accuracy', () => {
     const a = boot({local: new MemoryStorage(), session: new MemoryStorage(), github: fakeGitHub()});
     const [book, extra] = [require('../content/textbook-depth/bcsc-s01.json'), require('../content/textbook-depth/additional-practice.json')].map(p => p.questions[0]);

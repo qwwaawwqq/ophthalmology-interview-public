@@ -1591,6 +1591,15 @@ function weeklyId(key){
 function weeklySubmitted(key,v){
   return quizValidChoice(v?.choice)&&(key.startsWith('q:')||v.revealed===true);
 }
+// A retry on a slower clock can precede the original first day on the calendar.
+// Store exceptions only, so existing ledgers and ordinary submissions stay compact.
+function weeklyFirstDay(v){return v.firstDay??v.days[0];}
+function weeklyPracticeAt(v){return v.practiceAt??v.at;}
+function weeklyDates(record,firstDay,practiceAt){
+  if(firstDay!==record.days[0])record.firstDay=firstDay;
+  if(practiceAt!==record.at)record.practiceAt=practiceAt;
+  return record;
+}
 function weeklyEntry(key,v){
   if(!key.startsWith('weekly:'))return undefined;
   if(SPEC.id!=='oph'||!v||typeof v!=='object'||Array.isArray(v)||!studyISO(v.at))return null;
@@ -1611,8 +1620,10 @@ function weeklyEntry(key,v){
   if(!days.every((d,i)=>weeklyDay(d)&&(!i||d>days[i-1])))return null;
   // Local dates differ by at most one day from the same instant in UTC.
   const near=(day,iso)=>Math.abs(Date.parse(day)-Date.parse(iso.slice(0,10)))<=86400000;
-  if(!near(days[0],firstAt)||!near(days[days.length-1],at))return null;
-  const result={days,firstAt,choice,legacy,at,lastChoice};
+  const firstDay=weeklyFirstDay(v),practiceAt=weeklyPracticeAt(v);
+  if(!studyISO(practiceAt)||practiceAt<firstAt||practiceAt>at)return null;
+  if(!days.includes(firstDay)||!near(firstDay,firstAt)||!near(days[days.length-1],practiceAt))return null;
+  const result=weeklyDates({days,firstAt,choice,legacy,at,lastChoice},firstDay,practiceAt);
   if(studyISO(v.lastAt)&&v.lastAt>at)result.lastAt=v.lastAt;
   return result;
 }
@@ -1648,21 +1659,24 @@ function weeklySubmit(key,value){
   if(SPEC.id!=='oph')return;
   const id=weeklyId(key);
   if(!id)return;
-  const k=WEEKLY_KEY+id,old=entries[k];
+  const k=WEEKLY_KEY+id,old=entries[k],submittedAt=value.at;
   // This answer causally follows any result just restored from another
   // device, even when its clock was ahead. Use the same time in put().
   const prior=Math.max(...[old?.at,old?.lastAt,entries[key]?.at].map(t=>Date.parse(t)||0));
   if(prior>=Date.parse(value.at)&&prior<Date.parse('2100-01-01'))value.at=new Date(prior+1).toISOString();
   if(!weeklySubmitted(key,value))return;
   const {at,choice}=value;
-  const day=weeklyDate(new Date(at));
-  if(!entries['weekly:plan'])entries['weekly:plan']={start:day,hours:10,manual:false,at};
+  // Only use the adjusted timestamp to order updates, never to place a practice day.
+  const day=weeklyDate(new Date(submittedAt)),plan=entries['weekly:plan'];
+  if(!plan||(!plan.manual&&day<plan.start))entries['weekly:plan']={start:day,hours:10,manual:false,at};
   if(old?.days.length){
     const days=old.days.includes(day)?old.days:[...old.days,day].sort();
-    entries[k]={days,firstAt:old.firstAt,choice:old.choice,legacy:old.legacy,at,lastChoice:choice};
+    const latest=weeklyPracticeAt(old);
+    entries[k]=weeklyDates({days,firstAt:old.firstAt,choice:old.choice,legacy:old.legacy,at,lastChoice:choice},
+      weeklyFirstDay(old),latest>submittedAt?latest:submittedAt);
   }else{
     const legacy=!!old||weeklyHasPrior(weeklyIndex().get(id));
-    entries[k]={days:[day],firstAt:at,choice,legacy,at,lastChoice:choice};
+    entries[k]=weeklyDates({days:[day],firstAt:submittedAt,choice,legacy,at,lastChoice:choice},day,submittedAt);
   }
 }
 // When an old backup is merged, a valid previous result is evidence of earlier
@@ -1699,7 +1713,17 @@ function weeklyReconcile(){
   let count=0;
   for(const [id,prior] of weeklyPrior){
     const key=WEEKLY_KEY+id,v=entries[key];
-    if(!v?.days.length)continue;
+    if(!v){
+      // A newer draft can win the answer merge without carrying the submitted
+      // choice. Keep the evidence of a retry even after exporting or reloading.
+      const q=weeklyIndex().get(id);
+      if(entries[quizAdvKey(q)]&&quizLastChoice(q)===null){
+        entries[key]={days:[],legacy:true,at:new Date(Number.isFinite(prior.earliest)?prior.earliest:0).toISOString()};
+        count++;
+      }
+      continue;
+    }
+    if(!v.days.length)continue;
     const legacy=v.legacy||prior.earliest<Date.parse(v.firstAt);
     // A confirmed answer from an older app can resolve a weakness. Its save
     // date is not necessarily its practice day: never add it to the weekly counts.
@@ -1721,12 +1745,15 @@ function weeklyMerge(key,a,b){
     const kept=a.days.length?a:b.days.length?b:a.at>b.at?a:b;
     return kept.legacy?kept:{...kept,legacy:true};
   }
-  const first=a.firstAt<b.firstAt||a.firstAt===b.firstAt&&a.choice<=b.choice?a:b;
+  const first=a.firstAt<b.firstAt||a.firstAt===b.firstAt&&
+    (a.choice<b.choice||a.choice===b.choice&&weeklyFirstDay(a)<=weeklyFirstDay(b))?a:b;
   const at=a.at>b.at?a.at:b.at;
   const ta=a.lastAt||a.at,tb=b.lastAt||b.at;
   const last=ta>tb||ta===tb&&a.lastChoice>=b.lastChoice?a:b;
   const days=Array.from(new Set([...a.days,...b.days])).sort();
-  const merged={days,firstAt:first.firstAt,choice:first.choice,legacy:a.legacy||b.legacy,at,lastChoice:last.lastChoice};
+  const pa=weeklyPracticeAt(a),pb=weeklyPracticeAt(b);
+  const merged=weeklyDates({days,firstAt:first.firstAt,choice:first.choice,legacy:a.legacy||b.legacy,at,lastChoice:last.lastChoice},
+    weeklyFirstDay(first),pa>pb?pa:pb);
   if(last.lastAt>at)merged.lastAt=last.lastAt;
   return canonical(merged)===canonical(a)?a:merged;
 }
@@ -1760,7 +1787,7 @@ function weeklyReport(){
     if(record.legacy)legacy++;
     const hit=new Set(record.days.map(weekOf).filter(i=>i>=0&&i<26));
     if(!hit.size)continue;
-    const first=record.legacy?-1:weekOf(record.days[0]),fresh=hit.values().next().value;
+    const first=record.legacy?-1:weekOf(weeklyFirstDay(record)),fresh=hit.values().next().value;
     const bank=q.bankKind,level=quizQuestionLevel(q),topic=weeklyTopic(q);
     const add=(group,isFresh,isFirst)=>{
       if(!group.topics.has(topic))group.topics.set(topic,{topic,...weeklyCounts()});
