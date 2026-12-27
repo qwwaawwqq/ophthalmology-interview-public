@@ -65,11 +65,60 @@ function weeklyRows(w,plan){
     </tr>`;
   }).join('');
 }
+function weeklyAdaptivePanel(a){
+  const ready=a.ids.length>0,mockGoal=WEEKLY_PLAN[a.week-1].mock;
+  const reasons={
+    start:'累積 10 題首答後調整整體難度。',
+    support:'先鞏固基礎，提高複習上限。',
+    steady:'優先練中等題，有弱項時穿插複習。',
+    stretch:'優先挑戰進階題，降低複習上限。'
+  };
+  const message={
+    mock:'請從「四庫混合再測」完成本週指定題組，完成後再依錯題安排適性複習。',
+    exhausted:'剩餘配額的題庫已沒有新題。可自選題庫複習，或回顧下方的弱項。',
+    complete:a.cooling?`本週題量已達標。今天答錯的 ${a.cooling} 題最早明天再排，可先整理錯因。`:'本週題量已達標，目前沒有待安排的複習。可繼續做下方的能力檢核。'
+  };
+  const total=a.first?`${a.first} 題，答對 ${a.correct} 題（${weeklyAccuracy(a)}）`:'尚無紀錄';
+  const rows=WEEKLY_BANKS.map(bank=>{
+    const r=a.banks[bank];
+    return `<tr data-adaptive-bank="${bank}" data-first="${r.first}" data-correct="${r.correct}" data-fresh="${r.fresh}" data-review="${r.review}" data-level="${r.level}" data-weak="${r.weak}">
+      <th scope="row">${WEEKLY_LABELS[bank]}</th><td>${r.first?r.correct+' / '+r.first:'—'}</td><td>${QUIZ_DIFFICULTIES[r.level]}</td><td>${r.fresh}</td><td>${r.review}</td>
+    </tr>`;
+  }).join('');
+  return `<section id="weekly-adaptive" aria-labelledby="weekly-adaptive-title" data-mode="${a.mode}" data-reason="${a.reason}" data-level="${a.level}"
+    data-mock-done="${a.mockDone}" data-mock-goal="${mockGoal}" data-first="${a.first}" data-correct="${a.correct}" data-fresh="${a.fresh}" data-review="${a.review}" data-size="${a.ids.length}" data-weak="${a.weak}" data-remaining="${a.remaining}"
+    data-review-done="${a.reviewDone}" data-review-goal="${a.reviewGoal}" data-review-limit="${a.reviewLimit}" data-review-left="${a.reviewLeft}" data-cooling="${a.cooling}">
+    <div class="adaptive-next">
+      <div>
+        ${mockGoal?`<strong>指定再測 ${a.mockDone} / ${mockGoal} 題</strong>`:''}
+        <h3 id="weekly-adaptive-title">${ready?`下一組　新練 ${a.fresh} 題 · 複習 ${a.review} 題`:'本週適性練習'}</h3>
+        <p>${ready?`${a.first?'近 4 週首答 '+total:'近 4 週尚無首答紀錄'}，${reasons[a.mode]}`:message[a.reason]}</p>
+        ${ready&&a.topic?`<p class="adaptive-focus">優先補強　${esc(a.topic)}</p>`:''}
+      </div>
+      ${ready?btn('開始適性練習 · '+a.ids.length+' 題','weekly-adaptive',a.week,'primary'):''}
+    </div>
+    ${a.reason!=='mock'?`<details id="weekly-rationale">
+      <summary>${ready?'這組怎麼選？':'查看調整依據'}<span>${a.reviewGoal?'本週跨日複習 '+a.reviewDone+' / '+a.reviewGoal+' 題':'本週暫無跨日複習'}</span></summary>
+      <div class="adaptive-info">
+        ${ready?`<p>本組實際分配　基礎 ${a.levels.basic} 題 · 中等 ${a.levels.moderate} 題 · 進階 ${a.levels.advanced} 題</p>`:`<p>${a.first?'近 4 週首答 '+total:'近 4 週尚無首答紀錄'}。</p>`}
+        <table aria-label="各庫近 4 週首答與下一組題量">
+          <thead><tr><th scope="col">題庫</th><th scope="col">答對/首答</th><th scope="col">優先難度</th><th scope="col">新練</th><th scope="col">複習</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <p>計畫內最近 4 週（含本週）累積 10 題首答後調整整體難度，各庫滿 5 題就分開調整。首答正確率低於 70% 優先基礎，達 85% 優先進階，其餘優先中等。單庫不足時沿用整體難度，整體不足時從中等開始。</p>
+        <p>本週自動安排的跨日複習上限為 ${a.reviewLimit} 題，依待練錯題調整。每題每週最多計一次複習，手動多練仍記錄實際題數。${a.week>24?'指定題本週第一次作答不佔複習額度，本週另一天再練才計入。':'複習不抵新練配額。'}${a.cooling?`今日新錯的 ${a.cooling} 題最早明天再排。`:''}</p>
+        <p>每次開練會重新選題。作答途中題組固定，若某難度題量不足會改選其他難度。</p>
+      </div>
+    </details>`:''}
+  </section>`;
+}
+
 function weeklyPlanMarkup(){
   if(SPEC.id!=='oph')return '';
   const report=weeklyReport(),num=weeklyView.week||report.current;
   const w=report.weeks[num-1],plan=WEEKLY_PLAN[num-1],credit=weeklyCredit(w,plan);
   const preview=report.today<w.start||report.today>w.end;
+  const adaptive=preview?null:weeklyAdaptive(report);
   const options=WEEKLY_PLAN.map((p,i)=>`<option value="${i+1}"${i+1===num?' selected':''}>第 ${i+1} 週${i+1===num?'':'　'+esc(p.topic)}</option>`).join('');
   const dateInfo=report.today<report.start?'尚未開始，開始日以前的作答不計入計畫。':
     report.today>report.weeks[25].end?'這期計畫已結束。可在課表調整開始日，重新檢視作答。':
@@ -85,18 +134,19 @@ function weeklyPlanMarkup(){
       </div>
       <p><b>${esc(plan.topic)}</b>${esc(plan.goal)}</p>
     </header>
+    ${adaptive?weeklyAdaptivePanel(adaptive):''}
     <div class="weekly-body">
       ${dateInfo?`<p class="weekly-notice">${dateInfo}</p>`:''}
       <div class="weekly-line weekly-stats" aria-live="polite">
-        <div><span>${plan.mock?'模擬進度':'四庫配額'} <strong>${credit} / ${plan.total}</strong></span> <span>首答正確率 <strong>${weeklyAccuracy(w)}</strong></span></div>
-        ${btn(plan.mock?'四庫混合再測':'四庫混合練習','weekly-practice','all-banks','primary small')}
+        <div><span>${plan.mock?'本週練習量':'四庫配額'} <strong>${credit} / ${plan.total}</strong></span> <span>首答正確率 <strong>${weeklyAccuracy(w)}</strong></span></div>
+        ${btn(plan.mock?'四庫混合再測':'四庫混合練習','weekly-practice','all-banks',adaptive?.ids.length?'small':'primary small')}
       </div>
       <table class="weekly-table" aria-label="第 ${num} 週各題庫進度與首答正確率">
-        <thead><tr><th scope="col">選題庫</th><th scope="col">${plan.mock?'再測':'新練'}/目標</th>
+        <thead><tr><th scope="col">選題庫</th><th scope="col">${plan.mock?'練習':'新練'}/目標</th>
           <th scope="col">週作答</th><th scope="col">答對/首答</th><th scope="col">正確率</th></tr></thead>
         <tbody>${weeklyRows(w,plan)}</tbody>
       </table>
-      <p class="weekly-note">${plan.mock?'練習兩組各 25 題。當週相同題號只算一次，四庫可自由分配，既有題目重做不列首答。':
+      <p class="weekly-note">${plan.mock?'本週練習量計入所有題庫的不同題號，最多計 50 題。指定再測分兩組各 25 題，只計本週已作答的指定題號。':
         '新練指計畫內第一次練的題，每庫最多計至該週目標。週作答含複習，同週同題只算一次。'}</p>
       <p class="weekly-note">首答只計可確認為首次送出的題目。重做不改分數，舊紀錄缺首答的題目不列入分母。${report.legacy?`目前有 ${report.legacy} 題缺首答紀錄。`:''}</p>
     </div>
@@ -195,7 +245,7 @@ function weeklySchedulePanel(report,num){
 }
 
 function weeklyRerender(focus,opened,scroll=false){
-  const panels=opened||['weekly-schedule','weekly-tasks','weekly-weak'].filter(id=>document.getElementById(id)?.open);
+  const panels=opened||['weekly-rationale','weekly-schedule','weekly-tasks','weekly-weak'].filter(id=>document.getElementById(id)?.open);
   render();
   for(const id of panels){
     const panel=document.getElementById(id);
@@ -235,6 +285,10 @@ function weeklyPlanAction(a,v,b){
   }else if(a==='weekly-more'){
     weeklyView.limit+=16;
     weeklyRerender('weekly-scope-'+weeklyView.scope);
+  }else if(a==='weekly-adaptive'){
+    const report=weeklyReport();
+    if(Number(v)!==report.current||(weeklyView.week||report.current)!==report.current)weeklyChoose(null,'weekly-current');
+    else weeklyAdaptiveStart(Number(v));
   }else if(a==='weekly-practice'&&(WEEKLY_BANKS.includes(v)||v==='all-banks')){
     const w=weeklyView.week||weeklyReport().current;
     const book=WEEKLY_PLAN[w-1].book;

@@ -448,10 +448,10 @@ function ensureQuizAdvLoaded(mode){
   for(const pack of packs)loadQuizPack(pack);
   return packs;
 }
-function setQuizBankMode(mode,week){
+function setQuizBankMode(mode,week,session){
   if(SPEC.id!=='oph'||!QUIZ_BANK_MODES.includes(mode))return false;
   window.OphStudy?.leave?.();
-  weeklyMock=mode==='all-banks'?weeklyRetest(week):null;
+  weeklyMock=mode==='all-banks'?(session||weeklyRetest(week)):null;
   if(mode==='all-banks')quizAdvVolume=quizAdvDomain='all';
   quizBankMode=mode;quizAdvLimit=25;quizAdvFeedbackIds.clear();
   if(mode==='written')window.OphWritten?.ensureLoaded?.('oph');
@@ -757,7 +757,7 @@ function quizAdvPageMarkup(){
   const hasPartialError=isError&&hydrated.length>0;
   const errBanner=hasPartialError?`<div class="card quiz-adv-partial-error" data-quiz-adv-error><p>部分進階題庫載入失敗 · <button type="button" class="btn small" data-action="quiz-adv-retry-load" data-quiz-adv-retry>重試載入題庫</button></p></div>`:'';
   let listHtml='';
-  if(isLoading&&!hydrated.length){
+  if(isLoading&&(!hydrated.length||weeklyMock?.adaptive)){
     listHtml='<div class="card empty"><p role="status">正在載入進階題庫…</p></div>';
   }else if(isError&&!hydrated.length){
     listHtml=`<div class="card empty" data-quiz-adv-error><h2>進階題庫暫時無法載入</h2><p>請檢查網路連線後重試載入。</p><p><button type="button" class="btn primary" data-action="quiz-adv-retry-load" data-quiz-adv-retry>重試載入題庫</button></p></div>`;
@@ -765,6 +765,14 @@ function quizAdvPageMarkup(){
     listHtml=errBanner+`<div class="card empty"><h2>目前篩選條件下沒有符合的題目</h2><p>請調整難度或清除篩選，再試一次。</p></div>`;
   }else{
     listHtml=errBanner+hydrated.map((q,i)=>quizAdvCardMarkup(q,i,filtered.length)).join('')+(isLoading?'<div class="card"><p role="status">正在載入此卷題目…</p></div>':'')+(filtered.length>shown.length?`<div class="quiz-adv-more"><button type="button" class="btn primary" data-action="quiz-adv-more">載入更多題目（已顯示 ${shown.length} / ${filtered.length} 題，顯示下 25 題）</button></div>`:'');
+  }
+  if(weeklyMock?.adaptive){
+    const count=weeklyMock.submitted.size,done=count===filtered.length;
+    const back=btn(done?'查看下一組':'返回本週計畫','weekly-open','','small');
+    return heading('',`第 ${weeklyMock.week} 週適性練習`,
+      `本組已答 ${count} / ${filtered.length} 題。回到計畫後會依最新作答重新選題。`,back)+
+      `<div id="quizList" class="quiz-adv-list" data-quiz-adv-list data-weekly-adaptive-session>${listHtml}</div>`+
+      (done?btn('回到計畫看本週進度','weekly-open','','primary'):'');
   }
   if(weeklyMock){
     return heading('',`第 ${weeklyMock.week} 週四庫混合再測`,

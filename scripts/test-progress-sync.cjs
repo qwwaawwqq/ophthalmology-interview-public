@@ -12,7 +12,7 @@ const payload = html.match(/<script type="application\/json" id="course-data">([
 const source = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 const end = /render\(\);\s*\}\)\(\);\s*$/;
 assert(end.test(source), 'The test hook must match the app bootstrap.');
-const hooked = source.replace(end, 'globalThis.__qa={D,S,get entries(){return entries;},get meta(){return meta;},get dirty(){return dirty;},put,syncNow,syncState,cloudConfig,progressPayload,mergeProgress,exportProgress,render,weeklyReport};render();})();');
+const hooked = source.replace(end, 'globalThis.__qa={D,S,get entries(){return entries;},get meta(){return meta;},get dirty(){return dirty;},put,syncNow,syncState,cloudConfig,progressPayload,mergeProgress,exportProgress,weeklyAdaptive,render,weeklyReport};render();})();');
 
 class MemoryStorage {
   constructor() { this.map = new Map(); }
@@ -391,6 +391,35 @@ const Q = JSON.parse(payload).questions;
     a.checkQuizTotals(3, 3);
   });
 
+
+  await test('adaptive selections survive reload and v3 merge without saving a second recommendation history', async () => {
+    const local = new MemoryStorage(), github = fakeGitHub();
+    const open = () => boot({local, session: new MemoryStorage(), github});
+    const a = open();
+    a.qa.mergeProgress({format: 'ophthalmology-prep-progress-v1', entries: {['q:' + Q[0].id]: {choice: 2}}});
+    for (const q of Q.slice(0, 11)) a.qa.put('q:' + q.id, {choice: (q.correctIndex + 1) % 4, correct: false});
+    const snapshot = app => {
+      const before = JSON.stringify(app.qa.entries);
+      const pick = app.qa.weeklyAdaptive();
+      assert.equal(JSON.stringify(app.qa.entries), before);
+      assert.deepEqual([pick.first, pick.correct, pick.mode], [10, 0, 'support']);
+      assert(pick.ids.length && pick.ids.every(id => !Q.slice(0, 11).some(q => q.id === id)));
+      return Array.from(pick.ids);
+    };
+    const ids = snapshot(a);
+    await a.runTimers(t => t.ms === 400);
+    const b = open();
+    assert.deepEqual(snapshot(b), ids);
+    b.action('export');
+    const saved = JSON.parse(await b.blobs.at(-1).text());
+    assert(!Object.keys(saved.entries).some(k => k.includes('adaptive')));
+    const c = boot({local: new MemoryStorage(), session: new MemoryStorage(), github});
+    c.qa.mergeProgress(saved);
+    assert.deepEqual(snapshot(c), ids);
+    c.action('sync-clear');
+    const reset = c.qa.weeklyAdaptive();
+    assert.deepEqual([reset.mode, reset.first, reset.correct, reset.weak], ['start', 0, 0, 0]);
+  });
 
   await test('a pending save is flushed when the tab is closed before the debounce fires', async () => {
     const local = new MemoryStorage(), github = fakeGitHub();

@@ -71,7 +71,7 @@ function boot({search = '', fetchImpl, withStudySrs = false} = {}) {
     vm.runInContext(studySrsScript, context);
     window.OphStudy = context.window.OphStudy;
   }
-  const script = appScript.replace(end, 'globalThis.__qa={D,S,navs,get entries(){return entries;},render,parseRoute,normalizeLinkUrl,currentLocationHash,tabAllowed,WEEKLY_PLAN,weeklyReport};render();})();');
+  const script = appScript.replace(end, 'globalThis.__qa={D,S,navs,get entries(){return entries;},render,parseRoute,normalizeLinkUrl,currentLocationHash,tabAllowed,mergeProgress,weeklyRetest,weeklyAdaptive,weeklyIndex,weeklyTopic,WEEKLY_PLAN,weeklyReport};render();})();');
   vm.runInContext(script, context, {timeout: 10000});
   const qa = context.__qa;
   windowHandlers.get('load')?.();
@@ -858,6 +858,337 @@ async function test(name, run) {
     assert(!other.main().includes('id="weekly-plan"'));
     other.action('tab', 'quiz');
     assert(!other.main().includes('data-action="weekly-open"'));
+  });
+
+  const studyBanks = ['core', 'bcsc', 'hard', 'extra'];
+  const questionBank = new Map(studyBanks.flatMap(b => progressIds[b].map(id => [id, b])));
+  const adaptiveApp = () => boot({fetchImpl: async url => quizResponse(quizPath(url)), withStudySrs: true});
+
+  // Put historical first and latest choices on specific local calendar days.
+  // This fixture bypasses the ranking algorithm. The drill tests below use real answer actions.
+  function profile(app, start = -8) {
+    const {entries, weeklyReport, weeklyIndex} = app.qa;
+    const today = weeklyReport().today;
+    const day = n => new Date(Date.parse(today) + n * DAY).toISOString().slice(0, 10);
+    const stamp = n => new Date(day(n) + 'T12:00:00').toISOString();
+    entries['weekly:plan'] = {start: day(start), hours: 10, manual: true, at: stamp(start)};
+    return (id, offset, right, latest = right, legacy = false) => {
+      const answer = weeklyIndex().get(id).correctIndex, wrong = (answer + 1) % 4;
+      const choice = right ? answer : wrong, lastChoice = latest ? answer : wrong;
+      const at = stamp(offset);
+      entries['weekly:question:' + id] = {days: [day(offset)], choice, lastChoice, firstAt: at, at, legacy};
+      const bank = questionBank.get(id);
+      const prefix = bank === 'core' ? 'q:' : bank === 'bcsc' ? 'textbook:question:' : 'textbook:extra-question:';
+      entries[prefix + id] = {choice: lastChoice, at, ...(bank === 'core' ? {correct: latest} : {revealed: true})};
+    };
+  }
+
+  await test('the adaptive group follows real four-bank quotas, remains blind and stable and recalculates on return', async () => {
+    const app = adaptiveApp(), {entries, weeklyAdaptive, weeklyIndex, weeklyReport} = app.qa;
+    app.action('tab', 'progress');
+    const initial = weeklyAdaptive(), ids = Array.from(initial.ids);
+    assert.deepEqual([initial.mode, initial.first, initial.correct, initial.fresh, initial.review], ['start', 0, 0, 10, 0]);
+    assert.equal(new Set(ids).size, 10);
+    assert.deepEqual(new Set(ids.map(id => questionBank.get(id))), new Set(studyBanks));
+    assert(ids.filter(id => questionBank.get(id) === 'bcsc').every(id => id.startsWith('bcsc-s02-')));
+    const tag = app.main().match(/<[^>]*id="weekly-adaptive"[^>]*>/)?.[0];
+    assert(tag?.includes('data-size="10"') && tag.includes('data-first="0"'));
+    assert.match(app.main(), /data-action="weekly-adaptive"/);
+    const before = JSON.stringify(entries);
+    app.action('weekly-adaptive', '1');
+    await settle();
+    assert.equal(JSON.stringify(entries), before);
+    assert.deepEqual(quizCards(app), ids);
+    assert.doesNotMatch(app.main(), /作答解析|option-status|quiz-adv-concept|quiz-adv-reveal|quiz-adv-open-source/);
+    wellFormed(app.main());
+    const outside = progressIds.core.find(id => !ids.includes(id));
+    app.action('quiz-adv-answer', outside + '|0');
+    assert.equal(JSON.stringify(entries), before);
+    for (const [i, id] of ids.entries()) {
+      app.action('quiz-adv-answer', id + '|' + ((weeklyIndex().get(id).correctIndex + (i % 2)) % 4));
+      assert.deepEqual(quizCards(app), ids);
+      assert.equal(app.main().split('aria-label="作答解析"').length - 1, i + 1);
+    }
+    assert.match(app.main(), /data-action="weekly-open"/);
+    app.action('weekly-open');
+    const next = weeklyAdaptive();
+    assert.deepEqual([app.qa.S.tab, next.first, next.correct, next.mode, next.remaining], ['progress', 10, 5, 'support', 46]);
+    assert.equal(weeklyReport().total.weak.length, 5);
+    assert.equal(next.cooling, 5);
+    assert(next.ids.length && next.ids.every(id => !ids.includes(id)), 'no same-day loop');
+    app.action('weekly-adaptive', '1');
+    await settle();
+    assert.deepEqual(quizCards(app), Array.from(next.ids));
+    app.action('quiz-bank', 'all-banks');
+    await settle();
+    assert.equal(quizCards(app).length, 25);
+  });
+
+  await test('four-bank first-attempt accuracy shifts actual difficulty even with identical latest answers', () => {
+    const app = adaptiveApp(), mark = profile(app);
+    const sample = studyBanks.flatMap(bank => progressIds[bank].slice(0, 5));
+    const groups = [];
+    for (const [n, mode, cap] of [[0, 'support', 16], [13, 'support', 16], [14, 'steady', 10], [16, 'steady', 10], [17, 'stretch', 4], [20, 'stretch', 4]]) {
+      sample.forEach((id, i) => mark(id, -7, i < n, true));
+      const plan = app.qa.weeklyAdaptive();
+      assert.deepEqual([plan.first, plan.correct, plan.mode, plan.reviewLimit, plan.review], [20, n, mode, cap, 0]);
+      assert(plan.ids.every(id => !sample.includes(id)));
+      groups.push(plan.ids.map(id => difficulty[id]));
+    }
+    const count = (rows, level) => rows.filter(item => item === level).length;
+    assert(count(groups[0], 'basic') > count(groups.at(-1), 'basic'));
+    assert(count(groups[0], 'advanced') < count(groups.at(-1), 'advanced'));
+    const sparse = adaptiveApp(), record = profile(sparse, -28);
+    sample.slice(0, 9).forEach(id => record(id, -21, true));
+    record(sample[9], -22, true);              // earlier than the four-week window
+    record(sample[10], 1, false);              // future calendar day
+    record(sample[11], -1, false, true, true); // no reliable first attempt
+    const a = sparse.qa.weeklyAdaptive();
+    assert.deepEqual([a.first, a.correct, a.mode, a.reviewLimit], [9, 9, 'start', 6]);
+    record(sample[12], -1, true);
+    assert.equal(sparse.qa.weeklyAdaptive().mode, 'stretch');
+  });
+
+  await test('each bank can supply a blind review and fixing it preserves its first attempt', async () => {
+    for (const bank of studyBanks) {
+      const app = adaptiveApp(), mark = profile(app);
+      const id = progressIds[bank][0], q = app.qa.weeklyIndex().get(id);
+      mark(id, -7, false);
+      app.action('tab', 'progress');
+      const group = app.qa.weeklyAdaptive();
+      assert.equal(group.banks[bank].review, 1);
+      assert(group.ids.includes(id));
+      app.action('weekly-adaptive', '2');
+      await settle();
+      assert.deepEqual(quizCards(app), Array.from(group.ids));
+      assert.doesNotMatch(app.main(), /作答解析|option-status/);
+      app.action('quiz-adv-answer', id + '|' + q.correctIndex);
+      app.action('weekly-open');
+      const after = app.qa.weeklyAdaptive();
+      assert.deepEqual([after.first, after.correct, after.weak, after.reviewDone, after.remaining], [1, 0, 0, 1, 56]);
+      assert(!after.ids.includes(id));
+      const w = app.qa.weeklyReport().weeks[1].banks[bank];
+      assert.deepEqual([w.done, w.fresh, w.first], [1, 0, 0]);
+    }
+  });
+
+  await test('the same 75% first accuracy shifts new and review IDs toward whichever of the four banks is weak', () => {
+    const app = adaptiveApp(), record = profile(app);
+    const sample = studyBanks.flatMap(b => progressIds[b].slice(0, 5));
+    const allocation = studyBanks.map(weak => {
+      for (const id of sample) record(id, -7, questionBank.get(id) !== weak);
+      const plan = app.qa.weeklyAdaptive();
+      assert.deepEqual([plan.first, plan.correct, plan.mode], [20, 15, 'steady']);
+      const reviews = plan.ids.filter(id => sample.includes(id));
+      assert.equal(reviews.length, 3);
+      assert(reviews.every(id => questionBank.get(id) === weak));
+      const fresh = plan.ids.filter(id => !sample.includes(id));
+      return studyBanks.map(b => {
+        const n = fresh.filter(id => questionBank.get(id) === b).length;
+        assert(n > 0 && n === plan.banks[b].fresh, b);
+        assert.equal(plan.banks[b].level, b === weak ? 'basic' : 'advanced');
+        return n;
+      });
+    });
+    studyBanks.forEach((bank, i) => {
+      assert(allocation[i][i] > allocation[(i + 1) % studyBanks.length][i], bank);
+    });
+  });
+
+  await test('an adaptive round spreads eligible reviews across banks and explains the problems it actually chose', () => {
+    const app = adaptiveApp(), record = profile(app), {weeklyAdaptive, weeklyIndex, weeklyTopic} = app.qa;
+    const misses = studyBanks.flatMap(b => progressIds[b].slice(0, 5));
+    for (const id of misses) record(id, -7, false);
+    const group = weeklyAdaptive();
+    const chosen = group.ids.filter(id => misses.includes(id));
+    assert.deepEqual([group.mode, group.review, chosen.length], ['support', 4, 4]);
+    assert.deepEqual(new Set(chosen.map(id => questionBank.get(id))), new Set(studyBanks));
+    assert(group.topic && group.ids.some(id => weeklyTopic(weeklyIndex().get(id)) === group.topic));
+    assert.deepEqual(Array.from(weeklyAdaptive().ids), Array.from(group.ids));
+
+    // A missed BCSC subject can be reinforced by an unfamiliar case until
+    // its bank fills up. Keep this week’s designated BCSC volume.
+    const fresh = adaptiveApp(), today = profile(fresh);
+    const wrong = progressIds.bcsc.find(id => id.startsWith('bcsc-s01-'));
+    today(wrong, 0, false);
+    const cross = fresh.qa.weeklyAdaptive();
+    assert(cross.topic.startsWith('S01 '));
+    const subjects = cross.ids.filter(id => fresh.qa.weeklyTopic(fresh.qa.weeklyIndex().get(id)) === cross.topic);
+    assert(subjects.length && subjects.every(id => questionBank.get(id) === 'extra'));
+    assert(cross.ids.filter(id => questionBank.get(id) === 'bcsc').every(id => id.startsWith('bcsc-s02-')));
+    for (const id of progressIds.extra.slice(0, fresh.qa.WEEKLY_PLAN[1].extra)) today(id, 0, true);
+    const waiting = fresh.qa.weeklyAdaptive();
+    assert.equal(waiting.cooling, 1);
+    assert.equal(waiting.topic, '');
+    assert(!waiting.ids.includes(wrong));
+  });
+
+  await test('a weak subject prioritizes related new questions, and review caps constrain the queued IDs', () => {
+    const app = adaptiveApp(), record = profile(app);
+    const topics = new Map();
+    for (const q of app.qa.D.questions) {
+      if (!topics.has(q.topicId)) topics.set(q.topicId, []);
+      topics.get(q.topicId).push(q.id);
+    }
+    const cold = new Set(app.qa.weeklyAdaptive().ids);
+    const ids = [...topics.values()].find(ids => ids.length >= 6 && ids.every(id => !cold.has(id)));
+    assert(ids, 'need a well represented subject outside the cold-start group');
+    for (const id of ids.slice(0, 5)) record(id, -7, false);
+    const warm = app.qa.weeklyAdaptive();
+    assert.equal(warm.banks.core.level, 'basic');
+    assert(warm.ids.some(id => ids.slice(5).includes(id)));
+    assert.equal(warm.review, 2);
+    for (const id of progressIds.bcsc.slice(0, 12)) record(id, -7, false);
+    const low = app.qa.weeklyAdaptive();
+    assert.deepEqual([low.mode, low.review, low.reviewLeft, low.ids.length], ['support', 4, 16, 10]);
+    assert.equal(low.ids.filter(id => app.qa.entries['weekly:question:' + id]).length, 4);
+    assert(low.ids.filter(id => questionBank.get(id) === 'hard').length <= 2);
+    const today = app.qa.weeklyReport().today;
+    for (const id of app.qa.weeklyIndex().keys()) {
+      const rec = app.qa.entries['weekly:question:' + id];
+      if (!rec) continue;
+      // A second day of practice counts once towards this week's follow-up budget.
+      rec.days.push(today);
+      rec.at = new Date().toISOString();
+    }
+    const full = app.qa.weeklyAdaptive();
+    assert.deepEqual([full.review, full.reviewLeft, full.reviewDone], [0, 0, 17]);
+    assert(full.ids.every(id => !app.qa.entries['weekly:question:' + id]));
+  });
+
+  await test('adaptive recommendations respect week boundaries, quota limits and exhausted banks', () => {
+    const app = adaptiveApp();
+    app.action('tab', 'progress');
+    app.action('weekly-next');
+    assert.doesNotMatch(app.main(), /id="weekly-adaptive"|data-action="weekly-adaptive"/);
+    for (const offset of [1, -182]) {
+      profile(app, offset);
+      app.action('weekly-current');
+      const pick = app.qa.weeklyAdaptive();
+      assert.deepEqual([pick.reason, pick.ids.length], ['inactive', 0]);
+      assert.doesNotMatch(app.main(), /data-action="weekly-adaptive"/);
+    }
+    const record = profile(app), week = app.qa.WEEKLY_PLAN[1];
+    for (const b of studyBanks) for (const id of progressIds[b].slice(0, week[b] - Number(b === 'bcsc'))) record(id, 0, true);
+    const one = app.qa.weeklyAdaptive();
+    assert.equal(one.ids.length, 1);
+    assert.equal(questionBank.get(one.ids[0]), 'bcsc');
+    record(one.ids[0], 0, true);
+    app.action('weekly-current');
+    assert.equal(app.qa.weeklyAdaptive().reason, 'complete');
+    assert.doesNotMatch(app.main(), /data-action="weekly-adaptive"/);
+    for (const id of progressIds['all-banks']) record(id, -7, true);
+    const empty = app.qa.weeklyAdaptive();
+    assert.deepEqual([empty.ids.length, empty.reason], [0, 'exhausted']);
+  });
+
+  await test('a newer v2 submission delays a review without adding a practice day', () => {
+    for (const offset of [-1, 0, 1]) {
+      const app = adaptiveApp(), record = profile(app);
+      const {weeklyIndex, weeklyReport, weeklyAdaptive, mergeProgress, entries} = app.qa;
+      const id = progressIds.bcsc[0], q = weeklyIndex().get(id);
+      record(id, -7, true);
+      const first = entries['weekly:question:' + id].days[0];
+      const stamp = new Date(weeklyReport().today + 'T08:00:00');
+      stamp.setDate(stamp.getDate() + offset);
+      const at = stamp.toISOString(), choice = (q.correctIndex + 1) % 4;
+      mergeProgress({format: 'ophthalmology-prep-progress-v2',
+        entries: {['textbook:question:' + id]: {at, choice, revealed: true}}});
+      const rec = entries['weekly:question:' + id], next = weeklyAdaptive();
+      assert.equal(rec.lastAt, at);
+      assert.deepEqual(Array.from(rec.days), [first]);
+      assert.deepEqual([next.first, next.correct, next.reviewDone], [1, 1, 0]);
+      assert.equal(next.weak, Number(offset <= 0));
+      assert.equal(next.cooling, Number(offset === 0));
+      assert.equal(next.ids.includes(id), offset < 0);
+    }
+  });
+
+  await test('missed retest questions become eligible the next day only after the designated set is finished', async () => {
+    for (const week of [25, 26]) {
+      const app = adaptiveApp(), record = profile(app, -(week - 1) * 7 - 2);
+      const {weeklyIndex, weeklyReport, weeklyAdaptive, weeklyRetest, entries} = app.qa;
+      const assigned = Array.from(weeklyRetest(week).ids);
+      for (const [i, id] of assigned.entries()) {
+        if (i === 49) assert.equal(weeklyAdaptive().reason, 'mock');
+        record(id, -1, false);
+        // Half have a previous week on record. Their first retest this week still costs no review.
+        if (i % 2) {
+          const rec = entries['weekly:question:' + id];
+          const earlier = new Date(rec.days[0] + 'T12:00:00');
+          earlier.setDate(earlier.getDate() - 7);
+          rec.firstAt = earlier.toISOString();
+          rec.days.unshift(new Date(Date.parse(rec.days[0]) - 7 * DAY).toISOString().slice(0, 10));
+        }
+      }
+      const yesterday = entries['weekly:question:' + assigned[0]].days[0];
+      const waiting = weeklyAdaptive({...weeklyReport(), today: yesterday});
+      assert.deepEqual([waiting.weak, waiting.cooling, waiting.reviewDone, waiting.ids.length], [50, 50, 0, 0]);
+      const due = weeklyAdaptive();
+      assert.deepEqual([due.weak, due.review, due.reviewDone, due.fresh], [50, 4, 0, 0]);
+      assert(due.ids.every(id => assigned.includes(id)));
+      app.action('weekly-open');
+      app.action('weekly-adaptive', String(week));
+      await settle();
+      assert.deepEqual(quizCards(app), Array.from(due.ids));
+      assert.doesNotMatch(app.main(), /作答解析|option-status/);
+      for (const id of due.ids) app.action('quiz-adv-answer', id + '|' + weeklyIndex().get(id).correctIndex);
+      app.action('weekly-open');
+      const next = weeklyAdaptive();
+      assert.deepEqual([next.weak, next.reviewDone, next.mockDone], [46, 4, 50]);
+      assert(next.ids.every(id => assigned.includes(id) && !due.ids.includes(id)));
+    }
+  });
+
+  await test('mock progress counts designated IDs separately from the weekly practice target', async () => {
+    for (const week of [25, 26]) {
+      const app = adaptiveApp(), record = profile(app, -(week - 1) * 7);
+      app.action('tab', 'progress');
+      app.action('weekly-practice', 'all-banks');
+      await settle();
+      app.action('quiz-adv-more');
+      await settle();
+      const assigned = quizCards(app);
+      assert.equal(new Set(assigned).size, 50);
+      const other = progressIds.core.filter(id => !assigned.includes(id)).slice(0, 50);
+      assert.equal(other.length, 50);
+      for (const id of other) record(id, 0, true);
+      for (const n of [0, 1, 49, 50]) {
+        for (const id of assigned.slice(0, n)) record(id, 0, true);
+        app.action('weekly-open');
+        const result = app.qa.weeklyAdaptive();
+        assert.equal(result.mockDone, n);
+        assert.equal(result.reason, n < 50 ? 'mock' : 'complete');
+        assert.match(app.main(), /本週練習量 <strong>50 \/ 50<\/strong>/);
+        assert(app.main().includes('指定再測 ' + n + ' / 50 題'));
+        assert.doesNotMatch(app.main(), /模擬進度|四庫可自由分配/);
+      }
+    }
+  });
+
+  await test('adaptive review cannot reveal final-week mock answers or preselect future mock IDs', async () => {
+    const app = adaptiveApp(), record = profile(app, -168);
+    const rounds = [];
+    for (const week of [25, 26]) {
+      app.action('tab', 'progress');
+      app.action('weekly-go', String(week));
+      app.action('weekly-practice', 'all-banks');
+      await settle();
+      app.action('quiz-adv-more');
+      await settle();
+      rounds.push(quizCards(app));
+    }
+    assert.equal(new Set(rounds.flat()).size, 100);
+    const other = progressIds.core.find(id => !rounds.flat().includes(id));
+    for (const id of [other, ...rounds.flat()]) record(id, -7, false);
+    app.action('weekly-open');
+    const before = app.qa.weeklyAdaptive();
+    assert.deepEqual([before.week, before.reason, before.ids.length], [25, 'mock', 0]);
+    assert.doesNotMatch(app.main(), /data-action="weekly-adaptive"/);
+    for (const id of rounds[0]) record(id, 0, true);
+    const after = app.qa.weeklyAdaptive();
+    assert.deepEqual(Array.from(after.ids), [other]);
+    assert.deepEqual([after.review, after.fresh], [1, 0]);
   });
 
   await test('weekly due links focus their matching day 1, 7 and 28 checkboxes', () => {
