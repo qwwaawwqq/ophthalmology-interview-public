@@ -103,9 +103,75 @@ function loadKnowledgeMapAssets(){
     document.getElementById('main').prepend(retry);
   });
 }
+// Only the active view decides what is being timed. Card focus stays in
+// memory and never writes a choice, changes SRS, or starts a paused timer.
+let studyCardId='',studyReviewId='',studyQuizScope=[];
+function studyQuizActivity(){
+  if(quizBankMode==='written')return 'quiz';
+  if(quizBankMode==='core'){
+    const id=S.ids?.[S.qi];
+    return ['wrong','due','srs-weak','uncertain'].includes(S.mode)||
+      id&&(id===studyReviewId||S.round?.[id]?.correct===false)?'mistakes':'quiz';
+  }
+  if(!weeklyMock&&['wrong','due','today','srs-weak'].includes(quizAdvStatus))return 'mistakes';
+  const id=studyCardId||weeklyMock?.ids.values().next().value;
+  if(!id)return 'quiz';
+  if(id===studyReviewId)return 'mistakes';
+  // Never expose the previous result of a blind mock. An adaptive session
+  // can mix targeted retries with new questions on the same screen.
+  if(weeklyMock&&!weeklyMock.submitted.has(id))return weeklyMock.reviewIds?.has(id)?'mistakes':'quiz';
+  const q=weeklyIndex().get(id);
+  if(!q)return 'quiz';
+  const choice=quizLastChoice(q);
+  return quizValidChoice(choice)&&choice!==q.correctIndex?'mistakes':'quiz';
+}
+function studyCurrentActivity(){
+  if(S.tab==='quiz')return studyQuizActivity();
+  if(S.tab==='study')return 'mistakes';
+  const view=selector=>document.getElementById(S.tab+'-root')?.querySelector?.(selector);
+  if(S.tab==='textbook'){
+    if(view('.tb-question-toolbar'))return view('.tb-options .wrong')?'mistakes':'quiz';
+    return view('[data-written-slot="bcsc-book"]')?'quiz':'textbook';
+  }
+  if(S.tab==='advanced'||S.tab==='project'){
+    if(view('.advanced-review, .project-result'))return 'mistakes';
+    if(view('.project-exam-head, #advanced-written-title'))return 'quiz';
+    return S.tab==='advanced'?'learn':'practice';
+  }
+  if(S.tab==='cram')return ['due','review'].includes(view('[data-cram-filter]')?.value)?'mistakes':'learn';
+  if(['notebook','learn','originals','map','tutor'].includes(S.tab))return 'learn';
+  if(['interview','pbl','workflow','workshop'].includes(S.tab))return 'practice';
+  return 'app';
+}
+function studyCardFocus(target){
+  if(S.tab!=='quiz'||quizBankMode==='core'||quizBankMode==='written')return;
+  const id=target?.closest?.('[data-question-id]')?.dataset?.questionId;
+  if(!id||studyCardId===id)return;
+  studyCardId=id;
+  studyActivityChanged();
+}
+if(SPEC.id==='oph'){
+  // These lazy modules replace their own view without navigating the shell.
+  // Ignore nested updates (in particular, ticks of the exam countdown).
+  if(typeof MutationObserver==='function'&&document.getElementById('main')){
+    new MutationObserver(records=>{
+      if(['textbook','advanced','project','cram'].includes(S.tab)&&
+         records.some(r=>r.target.id===S.tab+'-root'||r.target.id==='main'))studyActivityChanged();
+    }).observe(document.getElementById('main'),{childList:true,subtree:true});
+  }
+  for(const type of ['focusin','pointerdown'])window.addEventListener(type,e=>studyCardFocus(e.target),true);
+  window.addEventListener('scroll',()=>{
+    if(S.tab==='quiz'&&quizBankMode!=='core'&&quizBankMode!=='written')
+      studyCardFocus(document.elementFromPoint?.(window.innerWidth/2,window.innerHeight/2));
+  },{passive:true});
+}
 let prevLayoutTab=null;
 function layoutChrome(){
   if(S.tab!=='quiz'||quizBankMode!=='all-banks')weeklyMock=null;
+  const scope=S.tab!=='quiz'?[]:quizBankMode==='core'?[quizBankMode,S.ids,S.qi]:
+    [quizBankMode,weeklyMock,quizAdvStatus,quizAdvSearch,quizAdvDomain,quizAdvVolume,quizDifficulty,quizAdvSeed];
+  if(scope.length!==studyQuizScope.length||scope.some((v,i)=>v!==studyQuizScope[i]))studyCardId=studyReviewId='';
+  studyQuizScope=scope;
   if(S.tab==='map')loadKnowledgeMapAssets();
   ensureQuizAdvStudyHook();
   if(prevLayoutTab==='quiz'&&S.tab!=='quiz')window.OphStudy?.leave?.();
@@ -117,6 +183,10 @@ function layoutChrome(){
 }
 function layoutDismiss(e){
   const t=e?.target;if(!t||typeof t.closest!=='function')return;
+  if(S.tab==='quiz'&&quizBankMode==='core'&&t.closest('[data-action]')?.dataset?.action==='retry'){
+    const id=S.ids[S.qi];
+    if(S.round[id]?.correct===false)studyReviewId=id;
+  }
   if($('.topbar')?.classList.contains('menu-open')&&!t.closest('.top-menu-toggle')&&(!t.closest('.top-actions')||t.closest('[data-action]')||t.closest('.app-install-entry')))setTopMenu(false);
   if(specState.open&&!t.closest('.spec-switch')){specState.open=false;const nav=$('#nav');if(nav)nav.innerHTML=navMarkup();}
 }
@@ -144,6 +214,7 @@ function layoutAction(a,v,b){
   if(a==='quiz-adv-answer'){return handleQuizAdvAnswer(v);}
   if(a==='quiz-adv-reveal'||a==='quiz-adv-retry'){
     const q=quizAdvFindQuestion(v);if(!q)return true;
+    studyCardId=q.id;
     window.OphStudy?.clearCard?.(quizStudyPool(q),q.id);
     quizAdvFeedbackIds.add(q.id);
     if(weeklyMock)weeklyMock.submitted.delete(q.id);
@@ -550,6 +621,7 @@ function handleQuizAdvAnswer(val){
   const [id,rawIdx]=String(val||'').split('|'),choice=Number(rawIdx);
   const q=quizAdvFindQuestion(id);
   if(!q||!Number.isInteger(choice)||choice<0||choice>3||quizAdvIsRevealed(q))return true;
+  studyCardId=q.id;
   const studyPool=quizStudyPool(q),isCorrect=choice===q.correctIndex;
   quizAdvFeedbackIds.add(q.id);
   ensureQuizAdvStudyHook();

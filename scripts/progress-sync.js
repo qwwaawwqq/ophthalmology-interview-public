@@ -110,7 +110,8 @@ function saveStudyTime(repair=false){
     if(!valid||!saved.entries[key])missing=true;
     else if(key.startsWith(STUDY_MANUAL_KEY)){
       if(canonical(value)!==canonical(saved.entries[key]))missing=true;
-    }else if(JSON.stringify(value.spans)!==JSON.stringify(saved.entries[key].spans))missing=true;
+    }else if(value.at!==saved.entries[key].at||JSON.stringify(value.spans)!==JSON.stringify(saved.entries[key].spans)||
+      JSON.stringify(value.activities)!==JSON.stringify(saved.entries[key].activities))missing=true;
   }
   if(repair&&!missing)return true;
   const payload={format:SPEC.exportFormat,exportedAt:now(),generation:deviceGeneration,entries:times};

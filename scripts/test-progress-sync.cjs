@@ -430,7 +430,8 @@ const Q = JSON.parse(payload).questions;
     assert.equal(h.activeDays, 1);
     assert.equal(h.totalSeconds, tab.state().weekSeconds);
     for (const group of [h, h.weeks[0], h.weeks[0].days[0]]) {
-      assert.deepEqual({...group.byActivity}, {app: 11, bcsc: 2100, reading: 1500, course: 2700, review: 1200, other: 300});
+      assert.deepEqual({...group.byActivity}, {quiz: 0, mistakes: 0, textbook: 0, learn: 0, practice: 0,
+        app: 11, bcsc: 2100, reading: 1500, course: 2700, review: 1200, other: 300});
       assert.equal(group.totalSeconds, 130 * 60 + 11);
       assert(!group.capped);
     }
@@ -446,6 +447,182 @@ const Q = JSON.parse(payload).questions;
     assert.equal(qa.studyHistory().totalSeconds, 95 * 60 + 14);
     tab.app.action('sync-clear');
     assert.equal(qa.studyHistory().totalSeconds, 0);
+  });
+
+  await test('automatic activity tags partition timer seconds across screen changes, pause, export and import', async () => {
+    const local = new MemoryStorage(), t = timerTab(local), {app} = t;
+    const totals = () => app.qa.studyHistory().byActivity;
+    app.action('tab', 'quiz');
+    assert.equal(t.state().activity, 'quiz');
+    t.tick(8);
+    app.action('tab', 'study');
+    assert.equal(t.state().activity, 'mistakes');
+    t.tick(6);
+    t.control('pause');
+    app.action('tab', 'notebook');
+    t.tick(8);
+    t.control('resume');
+    t.tick(10);
+    app.action('tab', 'interview');
+    t.tick(4);
+    app.action('tab', 'progress');
+    t.tick(5);
+    t.control('pause');
+    assert.deepEqual({...totals()}, {quiz: 8, mistakes: 6, textbook: 0, learn: 10, practice: 4,
+      app: 5, bcsc: 0, reading: 0, course: 0, review: 0, other: 0});
+    assert.equal(t.state().todaySeconds, 33);
+    assert.equal(t.state().leftSeconds, 36000 - 33);
+    app.action('export');
+    const payload = JSON.parse(await app.blobs.at(-1).text());
+    const e = payload.entries['weekly:time:2028-01-03'];
+    assert.deepEqual(Object.keys(e).sort(), ['activities', 'at', 'spans']);
+    assert.equal(e.activities.length, 4);
+    assert.deepEqual({...timerTab(local).app.qa.studyHistory().byActivity}, {...totals()});
+    const copy = timerTab();
+    for (let i = 0; i < 2; i++) copy.app.qa.mergeProgress(payload);
+    assert.deepEqual({...copy.app.qa.studyHistory().byActivity}, {...totals()});
+    assert.equal(copy.state().weekSeconds, 33);
+  });
+
+  await test('midnight and hidden intervals preserve the active category and split only actual time', () => {
+    const tab = timerTab(undefined, undefined, '2028-01-09T23:59:56');
+    const {app} = tab;
+    app.action('tab', 'quiz');
+    tab.tick(7);
+    app.windowHandlers.get('blur')();
+    tab.tick(14);
+    app.windowHandlers.get('focus')();
+    tab.tick(5);
+    tab.control('pause');
+    const h = app.qa.studyHistory();
+    assert.equal(h.weeks[0].days[0].byActivity.quiz, 4);
+    assert.equal(h.weeks[0].days[1].byActivity.quiz, 8);
+    assert.equal(h.byActivity.quiz, 12);
+    assert.equal(h.totalSeconds, 12);
+  });
+
+  await test('overlapping labels use a stable priority and cannot extend or bridge timer coverage', () => {
+    const start = Date.parse('2028-01-03T06:30:00') / 1000;
+    const at = new Date((start + 200) * 1000).toISOString(), key = 'weekly:time:2028-01-03';
+    const spans = [[start, start + 40], [start + 50, start + 80]];
+    const packet = activities => ({format: 'ophthalmology-prep-progress-v3', entries: {
+      [key]: {at, spans, activities}
+    }});
+    const packs = [
+      packet(undefined),
+      packet([[start - 10, start + 60, 'textbook'], [start + 60, start + 65, 'textbook']]),
+      packet([[start + 5, start + 30, 'mistakes'], [start + 20, start + 55, 'quiz']]),
+      packet([null, 'bad', [], [start, start, 'quiz'], [start, start + 77.5, 'quiz'], [start, start + 70, 'review'],
+        [start, start + 88, 'practice', 123], [start, start + 80, '__proto__'], [start, start + 80, 'unrecognized']])
+    ];
+    const tags = [[0, 5, 'textbook'], [5, 20, 'mistakes'], [20, 40, 'quiz'], [50, 55, 'quiz'], [55, 65, 'textbook']]
+      .map(([a, b, k]) => [start + a, start + b, k]);
+    for (const order of [[0,1,2,3], [3,2,1,0], [2,0,3,1]]) {
+      const {app, state} = timerTab();
+      for (const n of order.concat(order)) app.qa.mergeProgress(packs[n]);
+      assert.deepEqual(JSON.parse(JSON.stringify(app.qa.entries[key].activities)), tags);
+      const h = app.qa.studyHistory();
+      for (const section of [h, h.weeks[0], h.weeks[0].days[0]]) {
+        assert.deepEqual({...section.byActivity}, {quiz: 25, mistakes: 15, textbook: 15, learn: 0,
+          practice: 0, app: 15, bcsc: 0, reading: 0, course: 0, review: 0, other: 0});
+        assert.equal(section.totalSeconds, 70);
+      }
+      assert.equal(state().todaySeconds, 70);
+    }
+  });
+
+  await test('a label from another time zone survives on the day that owns the second', () => {
+    const t = Date.parse('2028-01-03T20:00:00Z') / 1000, at = '2028-01-04T10:00:00.000Z';
+    const tab = timerTab(undefined, undefined, '2028-01-05T09:00:00');
+    tab.app.qa.mergeProgress({format: 'ophthalmology-prep-progress-v3', entries: {
+      'weekly:plan': {start: '2028-01-03', hours: 10, manual: true, at},
+      'weekly:time:2028-01-03': {spans: [[t, t + 20]], at},
+      'weekly:time:2028-01-04': {spans: [[t + 8, t + 30]], activities: [[t + 8, t + 30, 'textbook']], at}
+    }});
+    const h = tab.app.qa.studyHistory(), days = h.weeks[0].days;
+    assert.equal(days[0].byActivity.textbook, 12);
+    assert.equal(days[0].byActivity.app, 8);
+    assert.equal(days[1].byActivity.textbook, 10);
+    assert.equal(h.byActivity.textbook, 22);
+    assert.equal(h.totalSeconds, 30);
+    assert.equal(tab.state().weekSeconds, 30);
+  });
+
+  await test('equal-span peer repair and private sync retain categories without creating time', async () => {
+    const store = 'oph-prep:study-time-v1', key = 'weekly:time:2028-01-03';
+    const github = fakeGitHub(), local = new MemoryStorage();
+    const a = timerTab(local, github), b = timerTab(undefined, github);
+    a.app.action('tab', 'quiz');
+    b.app.action('tab', 'study');
+    a.tick(8);
+    b.tick(8);
+    a.control('pause');
+    b.control('pause');
+    const old = JSON.parse(local.getItem(store));
+    delete old.entries[key].activities;
+    local.setItem(store, JSON.stringify(old));
+    a.app.windowHandlers.get('storage')({key: store, newValue: local.getItem(store)});
+    assert.equal(JSON.parse(local.getItem(store)).entries[key].activities[0][2], 'quiz');
+    github.add('me/p', 'tok');
+    for (const {app} of [b, a]) {
+      app.action('tab', 'sync');
+      app.type('sync-owner', 'me');
+      app.type('sync-repo', 'p');
+      app.type('sync-token', 'tok');
+      app.action('sync-connect');
+      await app.settle();
+    }
+    const file = github.repos.get('me/p');
+    assert.equal(JSON.parse(file.file.text).entries[key].activities[0][2], 'quiz');
+    const commits = file.commits.length;
+    assert(await b.app.qa.syncNow('manual'));
+    assert.equal(b.app.qa.studyHistory().byActivity.quiz, 8);
+    assert.equal(b.app.qa.studyHistory().byActivity.mistakes, 0);
+    assert.equal(b.state().todaySeconds, 8);
+    assert.equal(file.commits.length, commits);
+  });
+
+  await test('same-span legacy replay and labeled activity sync converge with an answer and a separate draft', async () => {
+    const key = 'weekly:time:2028-01-03', question = 'q:' + Q[0].id;
+    const draft = require('../content/textbook-depth/bcsc-s02.json').questions[0];
+    const github = fakeGitHub(), a = timerTab(undefined, github), b = timerTab(undefined, github);
+    a.app.action('tab', 'quiz');
+    a.tick(12);
+    a.control('pause');
+    a.app.qa.put(question, {choice: Q[0].correctIndex, correct: true});
+    const t = a.app.qa.entries[key].spans[0][0], at = new Date((t + 90) * 1000).toISOString();
+    const legacy = {format: 'ophthalmology-prep-progress-v3', entries: {[key]: {at, spans: [[t, t + 12]]}}};
+    b.app.qa.mergeProgress(legacy);
+    b.app.textbook.write('question', draft.id, {choice: 1, revealed: false});
+    github.add('me/p', 'tok');
+    for (const {app} of [a, b]) {
+      app.action('tab', 'sync');
+      app.type('sync-owner', 'me');
+      app.type('sync-repo', 'p');
+      app.type('sync-token', 'tok');
+      app.action('sync-connect');
+      await app.settle();
+    }
+    const repo = github.repos.get('me/p');
+    assert(await a.app.qa.syncNow('manual'));
+    const commits = repo.commits.length;
+    for (let i = 0; i < 3; i++) {
+      for (const {app, state} of [b, a]) {
+        app.qa.mergeProgress(legacy);
+        assert(await app.qa.syncNow('manual'));
+        assert.equal(state().todaySeconds, 12);
+        assert.equal(app.qa.studyHistory().byActivity.quiz, 12);
+        assert.equal(app.qa.entries[key].at, at);
+        assert.equal(app.qa.entries[question].correct, true);
+        const pending = app.qa.entries['textbook:question:' + draft.id];
+        assert.equal(pending.revealed, false);
+        assert.equal(pending.choice, 1);
+        assert.equal(app.qa.weeklyReport().total.done, 1);
+      }
+    }
+    assert.equal(repo.commits.length, commits);
+    const current = JSON.parse(repo.file.text).entries[key];
+    assert.deepEqual(current, {at, spans: [[t, t + 12]], activities: [[t, t + 12, 'quiz']]});
   });
 
   await test('study history uses 26 consecutive seven-day windows and preserves independent weekly goals', () => {
@@ -685,6 +862,8 @@ const Q = JSON.parse(payload).questions;
     first.tick(11);
     first.control('pause');
     await first.app.runTimers();
+    const unclassified = first.app.qa.progressPayload().entries['weekly:time:2028-01-03'];
+    assert.deepEqual(Object.keys(unclassified).sort(), ['at', 'spans']);
     const tab = timerTab(local, github, '2028-01-03T16:00:00');
     tab.app.action('tab', 'quiz');
     tab.tick(6);
@@ -699,7 +878,10 @@ const Q = JSON.parse(payload).questions;
     const saved = JSON.parse(await reload.app.blobs.at(-1).text());
     assert.equal(saved.format, 'ophthalmology-prep-progress-v3');
     const rec = saved.entries['weekly:time:2028-01-03'];
-    assert.deepEqual(Object.keys(rec).sort(), ['at', 'spans']);
+    assert.deepEqual(Object.keys(rec).sort(), ['activities', 'at', 'spans']);
+    assert.deepEqual(rec.activities, [[...rec.spans[1], 'quiz']]);
+    assert.equal(reload.app.qa.studyHistory().byActivity.app, 11);
+    assert.equal(reload.app.qa.studyHistory().byActivity.quiz, 8);
     assert.equal(rec.spans.length, 2);
     reload.app.action('sync-clear');
     assert.equal(reload.state().weekSeconds, 0);

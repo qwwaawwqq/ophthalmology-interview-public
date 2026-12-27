@@ -579,7 +579,9 @@ function weeklyDailyStart(date){
   if(!entries['weekly:plan'])weeklySet({start:date});
   weeklyFilters();
   const session={week:daily.week,adaptive:true,daily:date,mock:daily.mock,mockWeek:daily.mockWeek,
-    ids:new Set(daily.ids),submitted:new Set()};
+    // Adaptive rounds put assigned reviews first. Mock and makeup sessions
+    // carry no review IDs, regardless of the user's prior answers.
+    reviewIds:new Set(daily.ids.slice(0,daily.nextReview)),ids:new Set(daily.ids),submitted:new Set()};
   setQuizBankMode('all-banks',daily.week,session);
 }
 
@@ -591,7 +593,8 @@ function weeklyAdaptiveStart(week){
     return;
   }
   weeklyFilters();
-  const session={week:round.week,adaptive:true,ids:new Set(round.ids),submitted:new Set()};
+  const session={week:round.week,adaptive:true,reviewIds:new Set(round.ids.slice(0,round.review)),
+    ids:new Set(round.ids),submitted:new Set()};
   setQuizBankMode('all-banks',round.week,session);
 }
 function weeklyPractice(bank,book,week){

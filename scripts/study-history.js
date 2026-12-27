@@ -39,7 +39,7 @@ function studyHistoryFrame(h){
         </table>
       </div>
     </div>
-    <p class="weekly-note">App 計時合併顯示，其他活動依補登分類。時數依目前每週目標比較，超額不抵其他週。</p>
+    <p class="weekly-note">App 依學習活動自動分類。舊紀錄與未指定活動的計時列為「未分類」。每週依目前目標計算，超額不抵其他週。</p>
     <p id="history-capped" class="weekly-note"></p>
   </section>`;
 }
@@ -123,13 +123,17 @@ function studyHistoryPaint(action='',value=''){
   }
   text('history-activity-title',day.date+' 活動明細（時分秒）');
   text('history-date',dateLabel(day.date));
-  const rows=kinds.concat('total').map(k=>{
-    const key=k==='total',seconds=o=>key?o.totalSeconds:o.byActivity[k];
-    const label=key?'合計':`<i class="history-${k}" aria-hidden="true"></i>`+STUDY_HISTORY_KINDS[k];
-    return `<tr ${key?'data-history-total':'data-activity="'+k+'"'} data-day="${seconds(day)}" data-week="${seconds(w)}" data-plan="${seconds(h)}"><th scope="row">${label}</th>`+
-      [day,w,h].map(o=>`<td>${studyClockText(seconds(o))}</td>`).join('')+'</tr>';
-  }).join('');
-  html('history-rows',rows);
+  const row=(attr,label,seconds)=>
+    `<tr ${attr} data-day="${seconds(day)}" data-week="${seconds(w)}" data-plan="${seconds(h)}"><th scope="row">${label}</th>`+
+    [day,w,h].map(o=>`<td>${studyClockText(seconds(o))}</td>`).join('')+'</tr>';
+  const group=(manual,label)=>{
+    const keys=kinds.filter(k=>Object.hasOwn(STUDY_MANUAL_KINDS,k)===manual);
+    return row('class="history-category"',label,o=>keys.reduce((n,k)=>n+o.byActivity[k],0))+
+      keys.map(k=>row(`data-activity="${k}"`,
+        `<i class="history-${k}" aria-hidden="true"></i>`+(k==='app'?'未分類':STUDY_HISTORY_KINDS[k]),
+        o=>o.byActivity[k])).join('');
+  };
+  html('history-rows',group(false,'App 計時')+group(true,'手動補登')+row('data-history-total','合計',o=>o.totalSeconds));
   text('history-capped',h.capped?'部分日期合計超過 24 小時，保留 App 計時，補登按比例計入當天剩餘時間。':'');
 }
 document.addEventListener('toggle',e=>{

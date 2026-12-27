@@ -1013,6 +1013,92 @@ async function test(name, run) {
     assert(!Object.keys(other.app.qa.entries).some(k => k.startsWith('weekly:time:')));
   });
 
+  await test('study controls switch the live label and balance each day, week and plan column by activity', async () => {
+    const {app, tick, state, control} = timerPlan();
+    const {D, S, weeklyIndex} = app.qa;
+    const totals = {quiz: 0, mistakes: 0, textbook: 0, learn: 0, practice: 0, app: 0};
+    const labels = {quiz: '答題', mistakes: '錯題複習', textbook: 'BCSC 章節', learn: '其他教材', practice: '面試與演練'};
+    function spend(key, seconds) {
+      assert.equal(state().activity, key);
+      tick(seconds);
+      totals[key] += seconds;
+      const mini = app.document.getElementById('study-timer-mini');
+      assert.equal(mini.dataset.activity, key);
+      assert.equal(mini.querySelector('[data-clock=label]').textContent, labels[key]);
+      assert.equal(state().todaySeconds, Object.values(totals).reduce((n, t) => n + t, 0));
+    }
+    app.action('tab', 'quiz');
+    spend('quiz', 3);
+    const core = D.questions.find(q => q.id === S.ids[S.qi]);
+    app.handlers.get('change')({target: {...app.element('#answer'), name: 'answer', value: String((core.correctIndex + 1) % 4)}});
+    app.action('submit');
+    spend('mistakes', 2);
+    app.action('retry');
+    spend('mistakes', 1);
+    for (const mode of ['wrong', 'due', 'uncertain', 'srs-weak']) {
+      quizChange(app, 'mode-filter', mode);
+      spend('mistakes', 1);
+    }
+    quizChange(app, 'mode-filter', 'all');
+    spend('quiz', 1);
+    for (const bank of ['bcsc', 'hard', 'extra', 'all-banks']) {
+      app.action('quiz-bank', bank);
+      await settle();
+      spend('quiz', 2);
+      // The mixed view also contains disabled cards answered earlier in this run.
+      const [first, second] = quizCards(app).filter(id => !app.qa.entries['weekly:question:' + id]);
+      assert(second);
+      const wrong = (weeklyIndex().get(first).correctIndex + 1) % 4;
+      app.action('quiz-adv-answer', first + '|' + wrong);
+      spend('mistakes', 3);
+      app.window.dispatchEvent({type: 'focusin', target: {closest: () => ({dataset: {questionId: second}})}});
+      spend('quiz', 4);
+      for (const filter of ['wrong', 'today', 'srs-weak', 'due']) {
+        quizChange(app, 'quiz-adv-status', filter);
+        spend('mistakes', 1);
+      }
+      quizChange(app, 'quiz-adv-status', 'all');
+      spend('quiz', 2);
+    }
+    app.action('tab', 'progress');
+    app.action('weekly-review', core.id);
+    spend('mistakes', 2);
+    app.action('tab', 'study');
+    spend('mistakes', 3);
+    app.action('tab', 'notebook');
+    spend('learn', 4);
+    app.action('tab', 'interview');
+    spend('practice', 5);
+    app.action('tab', 'textbook');
+    spend('textbook', 6);
+    const mounted = new Set();
+    app.element('#textbook-root').querySelector = selector => mounted.has(selector);
+    mounted.add('.tb-question-toolbar');
+    app.qa.render();
+    spend('quiz', 7);
+    mounted.add('.tb-options .wrong');
+    app.qa.render();
+    spend('mistakes', 8);
+    mounted.clear();
+    app.qa.render();
+    spend('textbook', 9);
+    control('pause');
+    app.action('tab', 'quiz');
+    tick(8);
+    app.action('tab', 'progress');
+    const panel = app.element('#study-history');
+    panel.open = true;
+    app.document.dispatchEvent({type: 'toggle', target: panel});
+    const rows = app.element('#history-rows').innerHTML;
+    for (const [key, n] of Object.entries(totals))
+      assert(rows.includes('data-activity="' + key + '" data-day="' + n + '" data-week="' + n + '" data-plan="' + n + '"'));
+    const total = Object.values(totals).reduce((n, t) => n + t, 0);
+    assert(rows.includes('class="history-category" data-day="' + total + '" data-week="' + total +
+      '" data-plan="' + total + '"><th scope="row">App 計時'));
+    assert.equal(state().status, 'paused');
+    assert.equal(state().weekSeconds, total);
+  });
+
   await test('the history chart compares seconds by day, week and plan without changing the practice week or answers', () => {
     const {app, state, tick} = timerPlan('2028-01-12T12:00:00');
     const {entries} = app.qa;
@@ -1036,7 +1122,9 @@ async function test(name, run) {
     wellFormed(node('history-content').innerHTML);
     wellFormed(rows());
     assert.equal((node('history-content').innerHTML.match(/data-history-week=/g) || []).length, 26);
-    assert.equal((rows().match(/data-activity=/g) || []).length, 6);
+    assert.deepEqual([...rows().matchAll(/data-activity="([^"]+)"/g)].map(m => m[1]),
+      ['quiz', 'mistakes', 'textbook', 'learn', 'practice', 'app', 'bcsc', 'reading', 'course', 'review', 'other']);
+    assert.match(rows(), /class="history-category" data-day="2700" data-week="4500" data-plan="44100"><th scope="row">手動補登/);
     assert.deepEqual([overview.current, overview.total, overview.met, overview.credited, overview.outside],
       ['2', '44100', '1', '40500', '600']);
     assert.equal(node('history-goal-total').value, 40500);
@@ -1509,7 +1597,14 @@ async function test(name, run) {
     app.action('weekly-current');
     app.action('weekly-daily', after.today.date);
     await settle();
+    const focus = id => app.window.dispatchEvent({type: 'focusin', target: {closest: () => ({dataset: {questionId: id}})}});
+    assert.equal(app.qa.studyTimerState().activity, 'mistakes');
+    for (const id of quizCards(app)) {
+      focus(id);
+      assert.equal(app.qa.studyTimerState().activity, id === review ? 'mistakes' : 'quiz');
+    }
     app.action('quiz-adv-answer', review + '|' + weeklyIndex().get(review).correctIndex);
+    assert.equal(app.qa.studyTimerState().activity, 'quiz');
     app.action('weekly-open');
     const corrected = weeklyDaily();
     assert.deepEqual([corrected.today.goal, corrected.today.done, corrected.today.review], [20, 2, 0]);
@@ -1712,6 +1807,7 @@ async function test(name, run) {
       await settle();
       assert.deepEqual(quizCards(app), Array.from(group.ids));
       assert.doesNotMatch(app.main(), /作答解析|option-status/);
+      assert.equal(app.qa.studyTimerState().activity, 'mistakes');
       app.action('quiz-adv-answer', id + '|' + q.correctIndex);
       app.action('weekly-open');
       const after = app.qa.weeklyAdaptive();
@@ -1882,6 +1978,7 @@ async function test(name, run) {
       await settle();
       assert.deepEqual(quizCards(app), Array.from(due.ids));
       assert.doesNotMatch(app.main(), /作答解析|option-status/);
+      assert.equal(app.qa.studyTimerState().activity, 'mistakes', 'post-test adaptive review');
       for (const id of due.ids) app.action('quiz-adv-answer', id + '|' + weeklyIndex().get(id).correctIndex);
       app.action('weekly-open');
       const next = weeklyAdaptive();
@@ -1958,6 +2055,27 @@ async function test(name, run) {
     }
   });
 
+  await test('old wrong answers never change the timer label on a blind retest, including daily makeup', async () => {
+    for (const days of [24 * 7 + 2, 25 * 7, 25 * 7 + 2, 26 * 7]) {
+      const {app, state} = timerPlan(new Date(2028, 0, 3 + days, 12).toISOString());
+      const record = profile(app, -days);
+      for (const week of [25, 26]) {
+        for (const id of app.qa.weeklyRetest(week).ids) record(id, -days, false);
+      }
+      const daily = app.qa.weeklyDaily();
+      assert(daily.mock && daily.ids.length);
+      app.action('tab', 'progress');
+      app.action('weekly-daily', daily.today.date);
+      await settle();
+      assert.deepEqual(quizCards(app), Array.from(daily.ids));
+      for (const id of daily.ids) {
+        app.window.dispatchEvent({type: 'focusin', target: {closest: () => ({dataset: {questionId: id}})}});
+        assert.equal(state().activity, 'quiz');
+      }
+      assert.doesNotMatch(app.main(), /作答解析|option-status/);
+    }
+  });
+
   await test('weeks 25 and 26 start distinct mixed retests without exposing old answers or changing scores', async () => {
     const app = boot({fetchImpl: async url => quizResponse(quizPath(url)), withStudySrs: true});
     const {entries} = app.qa;
@@ -1976,6 +2094,10 @@ async function test(name, run) {
         await settle();
         assert.equal(quizCards(app).length, n);
         assert.equal(new Set(quizCards(app)).size, n);
+        for (const id of quizCards(app)) {
+          app.window.dispatchEvent({type: 'focusin', target: {closest: () => ({dataset: {questionId: id}})}});
+          assert.equal(app.qa.studyTimerState().activity, 'quiz');
+        }
         for (const kind of ['core', 'bcsc', 'hard', 'extra']) assert(app.main().includes('data-bank-kind="' + kind + '"'));
         assert.doesNotMatch(app.main(), /作答解析|option-status|quiz-adv-concept|quiz-adv-reveal|quiz-adv-open-source/);
         const options = app.main().match(/<button[^>]+data-action="quiz-adv-answer"[^>]*>/g);
