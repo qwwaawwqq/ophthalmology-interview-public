@@ -130,7 +130,8 @@ function studyTimerReadout(state){
   const label={ready:'尚未計時',running:'計時中',paused:'已暫停',idle:'閒置暫停',hidden:'背景暫停'}[status];
   const control=action==='pause'?'暫停計時':action==='resume'||todaySeconds>state.todayManualSeconds?'繼續計時':'開始計時';
   const text={
-    label:status==='ready'&&todaySeconds?'計時器待機':label,
+    label:status==='running'&&state.activity!=='app'?STUDY_HISTORY_KINDS[state.activity]:
+      status==='ready'&&todaySeconds?'計時器待機':label,
     elapsed:studyClockText(todaySeconds),
     manual:studyManualSummary(state),
     day:waiting?'開始日前不計入課表':dayLeftSeconds?'今日剩 '+studyClockText(dayLeftSeconds):'今日時數達標',
@@ -259,7 +260,7 @@ function studyTimerMarkup(mini=false){
   const button=`<button type="button" class="study-clock-toggle" data-action="weekly-timer" data-value="${action}" aria-label="${text.control}">
     <span data-clock="control">${text.control}</span></button>`;
   const display=`<span role="timer" aria-label="今日實學時間" data-clock="elapsed">${text.elapsed}</span>`;
-  const attrs=`data-status="${status}" data-today="${todaySeconds}" data-week="${weekSeconds}" data-goal="${goalSeconds}" data-left="${leftSeconds}" data-day-left="${dayLeftSeconds}" data-today-manual="${state.todayManualSeconds}" data-week-manual="${state.weekManualSeconds}"`;
+  const attrs=`data-status="${status}" data-activity="${state.activity}" data-today="${todaySeconds}" data-week="${weekSeconds}" data-goal="${goalSeconds}" data-left="${leftSeconds}" data-day-left="${dayLeftSeconds}" data-today-manual="${state.todayManualSeconds}" data-week-manual="${state.weekManualSeconds}"`;
   if(mini)return `<div id="study-timer-mini" ${attrs}>
     <div><span data-clock="label">${text.label}</span>${display}</div>${button}</div>`;
   return `<section id="study-timer" aria-label="學習計時" ${attrs}>
@@ -293,7 +294,7 @@ function studyTimerPaint(state){
   const old=box.dataset;
   const refresh=old.status!==status||Math.floor(Number(old.dayLeft)/60)!==Math.floor(dayLeftSeconds/60)||
     Math.floor(Number(old.week)/60)!==Math.floor(weekSeconds/60)||(!Number(old.week)&&weekSeconds>0);
-  Object.assign(box.dataset,{status,today:String(todaySeconds),week:String(weekSeconds),goal:String(goalSeconds),left:String(leftSeconds),dayLeft:String(dayLeftSeconds),
+  Object.assign(box.dataset,{status,activity:state.activity,today:String(todaySeconds),week:String(weekSeconds),goal:String(goalSeconds),left:String(leftSeconds),dayLeft:String(dayLeftSeconds),
     todayManual:String(state.todayManualSeconds),weekManual:String(state.weekManualSeconds)});
   const {text,action}=studyTimerReadout(state);
   for(const [key,value] of Object.entries(text)){
@@ -651,7 +652,13 @@ function weeklyPlanAction(a,v,b){
     const w=weeklyView.week||weeklyReport().current;
     const book=WEEKLY_PLAN[w-1].book;
     weeklyPractice(v,v==='bcsc'&&book?'bcsc-s'+String(book).padStart(2,'0'):undefined,w);
-  }else if(a==='weekly-review')weeklyReview(v);
+  }else if(a==='weekly-review'){
+    weeklyReview(v);
+    if(S.tab==='quiz'&&weeklyIndex().has(v)){
+      studyReviewId=studyCardId=v;
+      studyActivityChanged();
+    }
+  }
   else return false;
   return true;
 }

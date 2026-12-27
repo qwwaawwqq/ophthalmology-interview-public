@@ -6,8 +6,11 @@ const STUDY_MANUAL_KINDS={bcsc:'BCSC 閱讀',reading:'其他閱讀',course:'課�
 function studyTimeKey(key){
   return key.startsWith(STUDY_TIME_KEY)||key.startsWith(STUDY_MANUAL_KEY);
 }
+// A timer can switch context without leaving its tab. This order also resolves
+// conflicts when two devices label the same instant differently.
+const STUDY_AUTO_KINDS={quiz:'答題',mistakes:'錯題複習',textbook:'BCSC 章節',learn:'其他教材',practice:'面試與演練'};
 const STUDY_IDLE_MS=300000;
-const studyClock={status:'ready',tab:null,manual:false,cursor:0,lastInput:0,unsaved:0,interval:null,blurred:false};
+const studyClock={status:'ready',activity:'app',tab:null,manual:false,cursor:0,lastInput:0,unsaved:0,interval:null,blurred:false};
 function studyTimeUnion(spans){
   const union=[];
   for(const [a,b] of spans.slice().sort((x,y)=>x[0]-y[0])){
@@ -20,6 +23,40 @@ function studyTimeUnion(spans){
 function studyTimeTotal(spans){
   return spans.reduce((sum,[a,b])=>sum+b-a,0);
 }
+// Return the unclaimed part of a sorted interval union. When categorizing,
+// record only the part of the claim inside the remaining clock coverage.
+function studyUnclaimed(spans,claims,kind,out){
+  const rest=[];
+  let i=0;
+  for(let [start,end] of spans){
+    while(i<claims.length&&claims[i][1]<=start)i++;
+    for(let j=i;j<claims.length&&claims[j][0]<end;j++){
+      const [a,b]=claims[j];
+      if(start<a)rest.push([start,a]);
+      if(kind)out.push([Math.max(start,a),Math.min(end,b),kind]);
+      start=Math.min(end,b);
+    }
+    if(start<end)rest.push([start,end]);
+  }
+  return rest;
+}
+// v3 spans alone determine credit. Optional tags can only partition them.
+// A legacy file has no tags, so merging it cannot overwrite a known label.
+function studyLabels(spans,tags){
+  const out=[],groups=new Map();
+  for(const part of tags){
+    if(!Array.isArray(part)||part.length!==3)continue;
+    const [a,b,kind]=part;
+    if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a>=b||
+       typeof kind!=='string'||!Object.hasOwn(STUDY_AUTO_KINDS,kind))continue;
+    if(!groups.has(kind))groups.set(kind,[]);
+    groups.get(kind).push([a,b]);
+  }
+  for(const kind of Object.keys(STUDY_AUTO_KINDS)){
+    if(groups.has(kind))spans=studyUnclaimed(spans,studyTimeUnion(groups.get(kind)),kind,out);
+  }
+  return out.sort((x,y)=>x[0]-y[0]);
+}
 function studyTimeEntry(key,v){
   const day=key.slice(STUDY_TIME_KEY.length),spans=v.spans;
   if(!weeklyDay(day)||!Array.isArray(spans)||!spans.length||spans.length>90000)return null;
@@ -31,7 +68,13 @@ function studyTimeEntry(key,v){
     if(pair[0]<midnight-14*3600||pair[1]>until||pair[0]>=pair[1])return null;
   }
   const merged=studyTimeUnion(spans);
-  return studyTimeTotal(merged)<=25*3600?{spans:merged,at:v.at}:null;
+  if(studyTimeTotal(merged)>25*3600)return null;
+  const value={spans:merged,at:v.at};
+  if(Array.isArray(v.activities)&&v.activities.length<=90000){
+    const tags=studyLabels(merged,v.activities);
+    if(tags.length)value.activities=tags;
+  }
+  return value;
 }
 function studyTimeMerge(a,b){
   const spans=studyTimeUnion([...a.spans,...b.spans]);
@@ -47,11 +90,19 @@ function studyTimeMerge(a,b){
     }
     available-=end-start;
   }
-  if(spans.length===a.spans.length&&spans.every(([x,y],i)=>a.spans[i][0]===x&&a.spans[i][1]===y))return a;
-  return {spans,at:a.at>b.at?a.at:b.at};
+  const merged={spans,at:a.at>b.at?a.at:b.at};
+  if(a.activities||b.activities){
+    const tags=studyLabels(spans,(a.activities||[]).concat(b.activities||[]));
+    if(tags.length)merged.activities=tags;
+  }
+  // Even identical coverage must converge on one timestamp so alternating
+  // private syncs do not keep writing each device's version of the same day.
+  if(merged.at===a.at&&spans.length===a.spans.length&&spans.every(([x,y],i)=>a.spans[i][0]===x&&a.spans[i][1]===y)&&
+    JSON.stringify(merged.activities)===JSON.stringify(a.activities))return a;
+  return merged;
 }
-function studyAutoSeconds(day){
-  const spans=entries[STUDY_TIME_KEY+day]?.spans;
+function studyAutoSeconds(day,byActivity,today){
+  const record=entries[STUDY_TIME_KEY+day],spans=record?.spans;
   if(!spans)return 0;
   // Two devices may label one UTC interval with different local dates.
   // Count each second on the earliest recorded date, including across weeks.
@@ -61,8 +112,25 @@ function studyAutoSeconds(day){
     const earlier=entries[STUDY_TIME_KEY+weeklyShift(day,offset)]?.spans;
     if(earlier&&earlier[earlier.length-1][1]>spans[0][0])previous.push(...earlier);
   }
-  if(!previous.length)return studyTimeTotal(spans);
-  return studyTimeTotal(studyTimeUnion(previous.concat(spans)))-studyTimeTotal(studyTimeUnion(previous));
+  const credited=previous.length?studyUnclaimed(spans,studyTimeUnion(previous)):spans;
+  const total=studyTimeTotal(credited);
+  if(!byActivity||!total)return total;
+  // A device on the far side of midnight may own the only label for an
+  // already counted second. Keep its kind on the day that owns the time.
+  let tags=record.activities||[];
+  for(const offset of [1,2]){
+    const next=weeklyShift(day,offset);
+    if(next>today)break;
+    const later=entries[STUDY_TIME_KEY+next]?.activities;
+    if(later&&later[0][0]<spans[spans.length-1][1])tags=tags.concat(later);
+  }
+  if(tags.length&&(previous.length||tags!==record.activities))tags=studyLabels(credited,tags);
+  byActivity.app=total;
+  for(const [a,b,kind] of tags){
+    byActivity[kind]+=b-a;
+    byActivity.app-=b-a;
+  }
+  return total;
 }
 
 // Off-screen work has a local date and duration, never fabricated clock intervals.
@@ -131,9 +199,9 @@ function studyManualChange(value,prior){
 
 // Project both the scheduler and history from the same validated time entries.
 // Scan once for all local dates, building the activity split only on request.
-const STUDY_HISTORY_KINDS={app:'App 計時',...STUDY_MANUAL_KINDS};
+const STUDY_HISTORY_KINDS={...STUDY_AUTO_KINDS,app:'App 計時',...STUDY_MANUAL_KINDS};
 function studyActivityTotals(){
-  return {app:0,bcsc:0,reading:0,course:0,review:0,other:0};
+  return {quiz:0,mistakes:0,textbook:0,learn:0,practice:0,app:0,bcsc:0,reading:0,course:0,review:0,other:0};
 }
 function studyLedger(today,details=false){
   const days=new Map();
@@ -152,9 +220,9 @@ function studyLedger(today,details=false){
   }
   return days;
 }
-function studyDayTime(day,row){
+function studyDayTime(day,row,today){
   if(!row)return {studied:0,manualSeconds:0};
-  const automatic=studyAutoSeconds(day);
+  const automatic=studyAutoSeconds(day,today&&row.byActivity,today);
   // Concurrent offline logs can exceed one day after merging. Keep all
   // records editable, preserve clock seconds and cap only the manual credit.
   const manualSeconds=Math.min(row.manual,Math.max(0,86400-automatic));
@@ -173,10 +241,9 @@ function studyHistory(){
     const week={...summary(),week:i+1,days:[]};
     for(let j=0;j<7;j++){
       const date=weeklyShift(start,i*7+j),row=ledger.get(date);
-      const {studied,manualSeconds}=studyDayTime(date,row);
+      const {studied,manualSeconds}=studyDayTime(date,row,today);
       const byActivity=row?.byActivity||studyActivityTotals();
       const capped=!!row&&manualSeconds<row.manual;
-      byActivity.app=studied-manualSeconds;
       if(capped){
         // Share the available manual seconds proportionally. Cumulative
         // rounding preserves the exact daily total regardless of import order.
@@ -245,7 +312,9 @@ function studyBudget(start,hours,date){
 function studyTimerState(){
   const date=weeklyDate(),plan=weeklyPlan();
   const week=Math.max(0,Math.floor((Date.parse(date)-Date.parse(plan.start))/604800000));
-  return studyBudget(weeklyShift(plan.start,week*7),plan.hours,date);
+  const state=studyBudget(weeklyShift(plan.start,week*7),plan.hours,date);
+  state.activity=studyClock.status==='running'?studyClock.activity:'app';
+  return state;
 }
 function studyApplyBudget(days,time){
   days.forEach((d,i)=>{
@@ -266,7 +335,8 @@ function studyAddSeconds(from,to,at){
     const local=new Date(from*1000),day=weeklyDate(local),key=STUDY_TIME_KEY+day;
     const end=Math.min(to,local.setHours(24,0,0,0)/1000);
     const span={at,spans:[[from,end]]};
-    const old=entries[key];
+    const old=entries[key],kind=studyClock.activity;
+    if(kind!=='app')span.activities=[[from,end,kind]];
     entries[key]=old?studyTimeMerge(old,span):span;
     if(!entries['weekly:plan'])entries['weekly:plan']={start:day,hours:10,manual:false,at};
     studyClock.unsaved+=end-from;
@@ -298,6 +368,16 @@ function studyClockStop(status){
   c.status=status;
   studyCheckpoint();
 }
+function studyDetectedKind(){
+  const kind=typeof studyCurrentActivity==='function'?studyCurrentActivity():'app';
+  return typeof kind==='string'&&Object.hasOwn(STUDY_AUTO_KINDS,kind)?kind:'app';
+}
+function studyActivityChanged(){
+  const c=studyClock;
+  if(c.status!=='running'||c.activity===studyDetectedKind())return;
+  studyAccrue();
+  studyTimerPaintNow();
+}
 function studyAccrue(){
   const c=studyClock;
   if(c.status!=='running')return;
@@ -314,6 +394,8 @@ function studyAccrue(){
     studyAddSeconds(from,from+seconds,new Date(stamp).toISOString());
     c.cursor+=seconds*1000;
   }
+  // Charge completed seconds to the previous context before switching.
+  c.activity=studyDetectedKind();
   if(stamp>=c.lastInput+STUDY_IDLE_MS)studyClockStop('idle');
   else if(c.unsaved>=60)studyCheckpoint();
 }
@@ -329,6 +411,7 @@ function studyTimerTick(){
 function studyStart(){
   const c=studyClock;
   if(studyHidden()){c.status='hidden';return;}
+  c.activity=studyDetectedKind();
   c.cursor=c.lastInput=Date.now();
   c.status='running';
   c.interval=window.setInterval?.(studyTimerTick,1000)??null;
@@ -371,7 +454,8 @@ function studyTimerNav(){
     c.restoreHash='';
     if(restored)return;
   }
-  if(previous===S.tab||c.status==='paused')return;
+  if(c.status==='paused')return;
+  if(previous===S.tab){studyActivityChanged();return;}
   studyAccrue();
   if(studyScreen()){
     if(c.status!=='running')studyStart();

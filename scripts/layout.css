@@ -519,17 +519,23 @@
 #history-days button[data-future=true]{color:#526a77}
 #history-days button[aria-pressed=true]{background:#e4f1f0;box-shadow:inset 3px 0 #155b64;font-weight:650}
 .history-track{display:flex;background:#e0e9ea;height:10px;border-radius:2px;overflow:hidden}
-.history-app{background:#155b64}
+.history-quiz{background:#155b64}
+.history-mistakes{background:#bf5942}
+.history-textbook{background:#354d91}
+.history-learn{background:#764384}
+.history-practice{background:#5d782e}
+.history-app{background:#53616b}
 .history-bcsc{background:#389381}
 .history-reading{background:#416ea1}
 .history-course{background:#bd781b}
 .history-review{background:#7d5b90}
 .history-other{background:#72818b}
 #history-breakdown{width:100%;border-collapse:collapse;font-size:14px;line-height:1.3}
-#history-breakdown :is(th,td){text-align:right;font-size:inherit;height:41px;border-bottom:1px solid var(--line);padding:2px}
+#history-breakdown :is(th,td){text-align:right;font-size:inherit;height:31px;border-bottom:1px solid var(--line);padding:2px}
 #history-breakdown th:first-child{text-align:left;padding-left:0;font-weight:500}
 #history-breakdown i{display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:2px}
 #history-breakdown thead th{font-size:13px;font-weight:500;color:#526a77;height:28px}
+#history-breakdown .history-category :is(th,td){background:#f3f6f7;color:#365260;font-weight:650}
 #history-breakdown tbody tr:last-child :is(th,td){font-weight:650;background:#eef7f6}
 @container (max-width:730px){
   #history-chart{grid-template-columns:repeat(13,minmax(0,1fr))}
