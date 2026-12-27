@@ -12,7 +12,7 @@ const payload = html.match(/<script type="application\/json" id="course-data">([
 const source = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 const end = /render\(\);\s*\}\)\(\);\s*$/;
 assert(end.test(source), 'The test hook must match the app bootstrap.');
-const hooked = source.replace(end, 'globalThis.__qa={D,S,get entries(){return entries;},get meta(){return meta;},get dirty(){return dirty;},put,syncNow,syncState,cloudConfig,progressPayload,mergeProgress,exportProgress,weeklyAdaptive,weeklyDaily,studyTimerState,studyTimerTick,studyManualSave,studyManualEntries,studyManualRemove,render,weeklyReport};render();})();');
+const hooked = source.replace(end, 'globalThis.__qa={D,S,get entries(){return entries;},get meta(){return meta;},get dirty(){return dirty;},put,syncNow,syncState,cloudConfig,progressPayload,mergeProgress,exportProgress,weeklyAdaptive,weeklyDaily,studyTimerState,studyTimerTick,studyHistory,studyManualSave,studyManualEntries,studyManualRemove,render,weeklyReport};render();})();');
 
 class MemoryStorage {
   constructor() { this.map = new Map(); }
@@ -411,6 +411,115 @@ const Q = JSON.parse(payload).questions;
   }
 
   const reading = {date: '2028-01-03', minutes: 30, kind: 'bcsc'};
+  await test('study history sums all six activities and follows corrections, removal and timer ticks without writing progress', () => {
+    const tab = timerTab(), {qa} = tab.app;
+    const empty = qa.studyHistory();
+    assert.equal(empty.totalSeconds, 0);
+    assert.equal(empty.metWeeks, 0);
+    assert.equal(empty.planGoalSeconds, 26 * 36000);
+    assert.equal(Object.keys(qa.entries).length, 0);
+    const manual = {bcsc: 35, reading: 25, course: 45, review: 20, other: 5};
+    for (const [kind, minutes] of Object.entries(manual)) {
+      assert(qa.studyManualSave({...reading, kind, minutes}).ok);
+    }
+    tab.control('start');
+    tab.tick(11);
+    const before = JSON.stringify(qa.entries);
+    const h = qa.studyHistory();
+    assert.equal(JSON.stringify(qa.entries), before);
+    assert.equal(h.activeDays, 1);
+    assert.equal(h.totalSeconds, tab.state().weekSeconds);
+    for (const group of [h, h.weeks[0], h.weeks[0].days[0]]) {
+      assert.deepEqual({...group.byActivity}, {app: 11, bcsc: 2100, reading: 1500, course: 2700, review: 1200, other: 300});
+      assert.equal(group.totalSeconds, 130 * 60 + 11);
+      assert(!group.capped);
+    }
+    tab.tick(3);
+    assert.equal(qa.studyHistory().byActivity.app, 14);
+    tab.control('pause');
+    const first = qa.studyManualEntries().find(x => x.kind === 'bcsc');
+    assert(qa.studyManualSave({...reading, minutes: 35, kind: 'course'}, first).ok);
+    assert.equal(qa.studyHistory().byActivity.course, 80 * 60);
+    assert.equal(qa.studyHistory().byActivity.bcsc, 0);
+    assert(qa.studyManualRemove(qa.studyManualEntries().find(x => x.id === first.id)).ok);
+    assert.equal(qa.studyHistory().byActivity.course, 45 * 60);
+    assert.equal(qa.studyHistory().totalSeconds, 95 * 60 + 14);
+    tab.app.action('sync-clear');
+    assert.equal(qa.studyHistory().totalSeconds, 0);
+  });
+
+  await test('study history uses 26 consecutive seven-day windows and preserves independent weekly goals', () => {
+    const tab = timerTab(undefined, undefined, '2028-07-08T12:00:00'), {qa} = tab.app;
+    const at = '2028-07-08T04:00:00.000Z';
+    const plan = {start: '2028-01-05', hours: 8, manual: true, at};
+    const day = i => new Date(Date.parse(plan.start) + i * 86400000).toISOString().slice(0, 10);
+    const entries = {'weekly:plan': plan};
+    for (const [offset, minutes] of [[-1, 5], [0, 480], [6, 120], [7, 360], [55, 40], [181, 480], [182, 7]]) {
+      entries['weekly:manual:example-item-' + offset] = {...reading, minutes, date: day(offset), at};
+    }
+    const payload = {format: 'ophthalmology-prep-progress-v3', entries};
+    qa.mergeProgress(payload);
+    qa.mergeProgress(payload);
+    const h = qa.studyHistory();
+    assert.equal(h.end, day(181));
+    assert.equal(h.current, 27);
+    assert.equal(h.weeks.length, 26);
+    assert.equal(h.goalSeconds, 8 * 3600);
+    assert.equal(h.planGoalSeconds, 26 * h.goalSeconds);
+    assert.equal(h.metWeeks, 2);
+    assert.equal(h.creditedSeconds, h.totalSeconds - 120 * 60);
+    assert.equal(h.totalSeconds, (600 + 360 + 40 + 480) * 60);
+    assert.equal(h.outsideSeconds, 12 * 60);
+    assert.equal(h.activeDays, 5);
+    assert.equal(h.weeks[0].activeDays, 2);
+    assert(h.weeks[0].met && !h.weeks[1].met && h.weeks[25].met);
+    for (const [i, week] of h.weeks.entries()) {
+      assert.equal(week.week, i + 1);
+      assert.equal(week.start, day(i * 7));
+      assert.equal(week.end, day(i * 7 + 6));
+      assert.equal(week.days.length, 7);
+      assert.equal(week.days.reduce((sum, d) => sum + d.totalSeconds, 0), week.totalSeconds);
+      week.days.forEach((d, j) => assert.equal(d.date, day(7 * i + j)));
+    }
+    assert.equal(h.weeks[7].days[6].date, '2028-02-29');
+    const early = timerTab(undefined, undefined, '2028-01-04T12:00:00');
+    early.app.qa.mergeProgress(payload);
+    const prior = early.app.qa.studyHistory();
+    assert.equal(prior.current, 0);
+    assert.equal(prior.activeDays, 0);
+    assert.equal(prior.totalSeconds, 0);
+    assert.equal(prior.outsideSeconds, 5 * 60);
+    const middle = timerTab(undefined, undefined, '2028-01-12T12:00:00');
+    middle.app.qa.mergeProgress(payload);
+    const part = middle.app.qa.studyHistory();
+    assert.equal(part.current, 2);
+    assert.equal(part.totalSeconds, 960 * 60);
+    assert.equal(part.weeks[1].totalSeconds, middle.state().weekSeconds);
+    assert.equal(part.metWeeks, 1);
+    assert.equal(part.creditedSeconds, 840 * 60);
+  });
+
+  await test('offline manual overflow preserves clock seconds and reconciles integer activity shares after a merge', () => {
+    const tab = timerTab(), {qa} = tab.app;
+    const at = '2028-01-03T07:00:00.000Z', t = Date.parse(at) / 1000;
+    qa.mergeProgress({format: 'ophthalmology-prep-progress-v3', entries: {
+      'weekly:time:2028-01-03': {at, spans: [[t - 37, t]]},
+      'weekly:manual:course-backfill': {...reading, kind: 'course', minutes: 720, at},
+      'weekly:manual:bcsc-backfill': {...reading, minutes: 1440, at}
+    }});
+    const h = qa.studyHistory();
+    assert.equal(h.totalSeconds, tab.state().weekSeconds);
+    for (const group of [h, h.weeks[0], h.weeks[0].days[0]]) {
+      assert(group.capped);
+      assert.equal(group.totalSeconds, 86400);
+      assert.equal(group.byActivity.app, 37);
+      assert.equal(group.byActivity.bcsc, Math.round((86400 - 37) * 2 / 3));
+      assert.equal(group.byActivity.course + group.byActivity.bcsc, 86400 - 37);
+    }
+    assert.equal(qa.studyManualEntries().length, 2);
+  });
+
+
   await test('manual reading and the clock share the weekly budget without fabricating answers or clock intervals', () => {
     const local = new MemoryStorage(), a = timerTab(local);
     a.control('start');
@@ -870,6 +979,10 @@ const Q = JSON.parse(payload).questions;
         const tab = timerTab(undefined, undefined, '2028-01-05T09:00:00');
         for (const packet of order.concat(order)) tab.app.qa.mergeProgress(packet);
         assert.equal(tab.state().weekSeconds, 120 + offset);
+        const history = tab.app.qa.studyHistory();
+        assert.equal(history.totalSeconds, 120 + offset);
+        assert.equal(history.weeks[0].days[0].byActivity.app, 120);
+        assert.equal(history.weeks[0].days[1].byActivity.app, offset);
         const days = tab.app.qa.weeklyDaily().days;
         assert.equal(days.reduce((sum, d) => sum + d.studied, 0), 120 + offset);
         assert.equal(days.reduce((sum, d) => sum + d.remainingSeconds, 0), 36000 - 120 - offset);

@@ -312,7 +312,10 @@ function studyTimerPaint(state){
   }
   const bar=box.querySelector?.('progress');
   if(bar){bar.max=goalSeconds;bar.value=Math.min(weekSeconds,goalSeconds);}
-  if(S.tab==='progress'&&!document.hidden)studyTimerReflow(state,refresh);
+  if(S.tab==='progress'){
+    studyHistoryPaint();
+    if(!document.hidden)studyTimerReflow(state,refresh);
+  }
 }
 
 function studyScheduleText(d,date){
@@ -478,6 +481,7 @@ function weeklyPlanMarkup(){
     </header>
     ${studyTimerMarkup()}
     ${dailyPanel(report,w,plan)}
+    ${studyHistoryPanel()}
     ${adaptive?weeklyAdaptivePanel(adaptive):''}
     <div class="weekly-body">
       ${dateInfo?`<p class="weekly-notice">${dateInfo}</p>`:''}
@@ -608,7 +612,8 @@ function weeklyChoose(num,focus='weekly-select'){
 }
 function weeklyPlanAction(a,v,b){
   if(SPEC.id!=='oph'||!a?.startsWith('weekly-'))return false;
-  if(a==='weekly-timer')studyTimerAction(v);
+  if(a.startsWith('weekly-history-'))studyHistoryPaint(a.slice('weekly-history-'.length),v);
+  else if(a==='weekly-timer')studyTimerAction(v);
   else if(a.startsWith('weekly-manual-'))studyManualAction(a,v,b.dataset.at);
   else if(a==='weekly-open'){
     Object.assign(weeklyView,{week:null,scope:'week',limit:8});
@@ -651,6 +656,7 @@ function weeklyPlanAction(a,v,b){
   return true;
 }
 function weeklyPlanChange(el){
+  if(el?.id==='history-week-select'){studyHistoryPaint('week',el.value);return true;}
   if(SPEC.id!=='oph'||!el?.id?.startsWith('weekly-'))return false;
   if(el.id==='weekly-select')weeklyChoose(Number(el.value));
   else if(el.id==='weekly-hours'||el.id==='weekly-start'){
