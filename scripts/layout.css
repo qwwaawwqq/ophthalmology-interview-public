@@ -610,6 +610,14 @@
 
 #weekly-report{border-bottom:1px solid #c6dadd}
 #weekly-report[open]>summary{background:#e4f1f0}
+#report-refine{margin-top:14px;padding-top:10px;border-top:1px solid #adc8ca}
+#report-refine .refine-shift{display:flex;gap:4px 16px;flex-wrap:wrap;margin-top:6px;color:#10343a;font-weight:600;font-variant-numeric:tabular-nums}
+#report-refine .refine-row{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(280px,2fr);gap:3px 12px;align-items:baseline;margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+#report-refine .refine-row span,#report-refine .refine-shift span{display:inline-block}
+#report-refine .refine-row small,.refine-brief{display:block;font-size:13px;color:#365260;line-height:1.55;text-wrap:pretty}
+@container (max-width:530px){
+  #report-refine .refine-row{grid-template-columns:minmax(0,1fr)}
+}
 #report-content{container-type:inline-size;padding:0 var(--pad)}
 #report-overview{padding:12px 0 16px;font-size:14px;line-height:1.55}
 #report-period{text-align:right}

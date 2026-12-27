@@ -191,6 +191,72 @@ function weeklyNextPractice(n,r,blind){
     <p class="weekly-note">${time}</p>`;
 }
 
+// Every number in this section comes from the same decision as the schedule.
+// The ordinary report deltas above use a different (pre-report) comparison.
+function weeklyRefinementActions(info,blind){
+  return (info?.actions||[]).filter(a=>!blind||a.kind!=='bank');
+}
+
+function weeklyRefinementBrief(info,blind,priority){
+  const actions=weeklyRefinementActions(info,blind).filter(a=>!a.bank||priority===undefined||priority===a.bank);
+  if(!actions.length)return '';
+  const weeks=[...new Set(actions.flatMap(a=>a.weeks))].sort((a,b)=>a-b);
+  const areas=actions.map(a=>{
+    if(a.bank)return (a.effect==='reinforce'?'提高 ':'調低 ')+WEEKLY_LABELS[a.bank]+' 額外優先度';
+    const more=(a.direction==='more')===(a.effect==='reinforce');
+    return (more?'增加':'減少')+' '+STUDY_AUTO_KINDS[a.kind]+' 時間';
+  });
+  return `<small class="refine-brief">另依第 ${weeks.join('、')} 週成效，${areas.join('、')}。</small>`;
+}
+
+function weeklyRefinementView(n,blind){
+  const info=n.refinement;
+  if(!info)return '';
+  const actions=weeklyRefinementActions(info,blind);
+  const attrs=`id="report-refine" data-through="${info.through}" data-reason="${info.reason}"`;
+  if(!actions.length){
+    if(n.source!=='forecast'||info.reason==='applied')return '';
+    const reasons={
+      early:'尚無兩週同方向的調整紀錄',
+      insufficient:'同方向的調整週次、作答樣本或可調時間不足',
+      mixed:'以往調整後的表現未呈現一致方向',
+      'no-signal':'這次沒有適合微調的項目',
+      unrecorded:'缺少當時的調整紀錄'
+    };
+    return `<p ${attrs} class="weekly-note">${reasons[info.reason]}，保留一般週報安排。</p>`;
+  }
+  const evidence=actions.map(a=>{
+    const bank=a.kind==='bank',name=bank?WEEKLY_LABELS[a.bank]:STUDY_AUTO_KINDS[a.kind];
+    const good=a.effect==='reinforce';
+    const more=a.direction==='more';
+    const decision=bank?(good?'提高練習優先度':'調低額外優先度，增加閱讀比重'):
+      good?(more?'再增加時間':'再減少時間'):(more?'減少原先增列的時間':'補回部分減少的時間');
+    const positive=good?a.positive:a.negative;
+    const result=bank?(good?'首答率上升且訂正至少三分之二':'首答率下降且訂正至多三分之一'):(good?'首答率上升':'首答率下降');
+    const counts=v=>v.correct+' / '+v.first;
+    return `<div class="refine-row" data-refine-action="${a.kind}" data-bank="${a.bank}" data-effect="${a.effect}"
+      data-direction="${a.direction}" data-weeks="${a.weeks.join(',')}" data-positive="${a.positive}" data-negative="${a.negative}" data-neutral="${a.neutral}"
+      data-corrected="${a.corrected}" data-retested="${a.retested}" data-first="${a.after.first}" data-correct="${a.after.correct}"
+      data-before-first="${a.before.first}" data-before-correct="${a.before.correct}">
+      <div><strong>${name}</strong>　${decision}</div>
+      <div><span>第 ${a.weeks.join('、')} 週</span>　<span>${positive} / ${a.weeks.length} 週${result}</span>
+        <small><span>${bank?'單庫':'四庫'}首答　${counts(a.before)} → ${counts(a.after)}</span>${bank?'　<span>訂正 / 可確認重答　'+a.corrected+' / '+a.retested+'</span>':''}</small></div></div>`;
+  }).join('');
+  const changes=DAILY_FOCUS_KEYS.map(k=>{
+    const d=info.delta[k];
+    return d?`<span data-refine-kind="${k}" data-seconds="${d}">${STUDY_AUTO_KINDS[k]} ${d>0?'+':'−'}${studyClockText(Math.abs(d))}</span>`:'';
+  }).filter(Boolean);
+  const shift=changes.length?changes.join('　'):'各活動總時數不變';
+  return `<section ${attrs} aria-labelledby="refine-title">
+    <h4 id="refine-title">依過去成效微調</h4>
+    <div class="refine-shift">${shift}</div>
+    <p class="weekly-note">以上增減是和只看單週報告的安排相比，已算入表內，週目標不變。</p>
+    ${evidence}
+    <p class="weekly-note">只看已結束且有調整紀錄的週。逐週和前週配對後合計答對／首答，連續比較會用到同一週。題目難度不同，不能據此判定因果。</p>
+  </section>`;
+}
+
+
 function weeklyNextPaint(r,h){
   const box=document.getElementById('report-next'),title=document.getElementById('report-next-title');
   const body=document.getElementById('report-next-body');
@@ -208,13 +274,14 @@ function weeklyNextPaint(r,h){
   title.innerHTML=`<span>第 ${n.week} 週${forecast?'暫定安排':source==='saved'?'週初記錄':'週初估算'}</span> <span>${esc(WEEKLY_PLAN[n.week-1].topic)}</span>`;
   const dates=`<div class="weekly-line"><span>${n.start} 至 ${n.end}</span><b>合計 ${studyDuration(r.goalSeconds)}</b></div>`;
   const note=forecast?'原安排為套用本週報前的下週課表。增減以原安排為準，下週自動套用調整。':
-    source==='saved'?'顯示當週保存的配時。未記錄調整前的分配與練習順序。':
+    source==='saved'?'顯示當週保存的配時，不推測當時的題組順序。':
     '無當時的週初記錄，依可確認的週前首答估算，未採用上週實學或推測練習順序。';
   const details=forecast?weeklyNextPractice(n,r,blind):'';
   const extra=forecast?'計時中每分鐘更新。下週依實際進度重排，每題至少留 3 分鐘。':'';
   body.innerHTML=`<div class="report-pair"><div>${dates}<p class="weekly-note">${note}</p>${weeklyNextTable(n)}
     ${forecast?`<p>${weeklyNextShift(n,r)}</p>`:''}</div>
-    <div>${details}<p class="weekly-note">${extra}</p></div></div>`;
+    <div>${details}<p class="weekly-note">${extra}</p></div></div>
+    ${weeklyRefinementView(n,blind)}`;
 }
 
 function dailyAdjustmentMarkup(daily){
@@ -222,7 +289,8 @@ function dailyAdjustmentMarkup(daily){
   const a=daily.adjustment,blind=daily.week>=25||a?.blind;
   const from=daily.week-1,bank=blind?'':a?.bank||'';
   return `<div id="daily-adjustment" data-from="${from}" data-bank="${bank}" data-trend="${a?.trend||''}">
-    <span><b>依第 ${from} 週報告</b>　${weeklyAdjustmentText(a,blind,daily.focus.topic)}${a?.byTime?'已依實學占比調整配時。':''}</span>
+    <span><b>依第 ${from} 週報告</b>　${weeklyAdjustmentText(a,blind,daily.focus.topic)}${a?.byTime?'已依實學占比調整配時。':''}
+      ${weeklyRefinementBrief(a?.refinement,blind,bank)}</span>
     <button id="daily-origin" type="button" data-action="weekly-report-origin" data-value="${from}">查看上週報告</button></div>`;
 }
 
@@ -264,7 +332,10 @@ function weeklyReportPaint(action='',value=''){
   const used=running?[Math.floor(w.totalSeconds/60),!!w.totalSeconds]:w.byActivity;
   const following=w.week<h.current&&w.week<26?weeklyRecordedPlan(h,w.week+1):null;
   const nextKey=JSON.stringify([h.today,h.start,h.goalSeconds,w.week,saved,used,following]);
-  const forecast=!cache||cache.nextKey!==nextKey;
+  // A peer may supply an older baseline while this report is open.
+  const baselines=WEEKLY_PLAN.map((_,i)=>entries[weeklyBaselineKey(h,i+1)]);
+  const forecast=!cache||cache.nextKey!==nextKey||action==='storage'||
+    baselines.some((entry,i)=>entry!==cache.baselines[i]);
   const r=refresh||forecast?weeklyProgressReport(w.week,h):null;
   if(refresh){
     content.report={saved,today:h.today,start:w.start,goalSeconds:h.goalSeconds,planned:r.planned};
@@ -285,6 +356,7 @@ function weeklyReportPaint(action='',value=''){
   }
   if(forecast)weeklyNextPaint(r,h);
   content.report.nextKey=nextKey;
+  content.report.baselines=baselines;
   const planned=content.report.planned,actual=planned?dailyFocusSpent(w.byActivity):null;
   const rows=weeklyReportTime({actual,planned,totalSeconds:w.totalSeconds,goalSeconds:h.goalSeconds});
   if(content.report.rows!==rows){
@@ -300,6 +372,9 @@ function weeklyReportPaint(action='',value=''){
   if(get('report-time-note').textContent!==note)get('report-time-note').textContent=note;
 }
 
+if(SPEC.id==='oph')window.addEventListener('storage',e=>{
+  if(e.key===STORE.state&&e.newValue)weeklyReportPaint('storage');
+});
 document.addEventListener('toggle',e=>{
   if(e.target?.id!=='weekly-report'||e.target!==document.getElementById('weekly-report'))return;
   if(e.target.open)weeklyReportPaint();

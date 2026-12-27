@@ -174,7 +174,7 @@ function impactSelection(report,w,bank){
   const result=evidence==='applied'?` <span>${IMPACT_DIRECTIONS[m.direction]}</span>`:'';
   get('impact-detail').innerHTML=`<div class="weekly-line"><h3><span>第 ${week} 週　${name}</span>${result}</h3><span>${stage}</span></div>
     <small><span>${start} 至 ${end}</span>　<span>${IMPACT_STATES[evidence]}</span></small>
-    <p>${impactEvidence(w,report.blind)}</p>`;
+    <p>${impactEvidence(w,report.blind)}</p>${weeklyRefinementBrief(w.adjustment?.refinement,report.blind)}`;
   get('impact-score-title').hidden=get('impact-target-title').hidden=future;
   get('impact-score').innerHTML=future?'':impactScores(w,bank,m,report.minimum);
   get('impact-weak').innerHTML=future?'':impactWeak(w,m,report.blind);
