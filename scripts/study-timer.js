@@ -221,12 +221,24 @@ function studyLedger(today,details=false){
   return days;
 }
 function studyDayTime(day,row,today){
-  if(!row)return {studied:0,manualSeconds:0};
-  const automatic=studyAutoSeconds(day,today&&row.byActivity,today);
+  const byActivity=today?(row?.byActivity||studyActivityTotals()):null;
+  const automatic=row?studyAutoSeconds(day,byActivity,today):0;
   // Concurrent offline logs can exceed one day after merging. Keep all
   // records editable, preserve clock seconds and cap only the manual credit.
-  const manualSeconds=Math.min(row.manual,Math.max(0,86400-automatic));
-  return {studied:automatic+manualSeconds,manualSeconds};
+  const manual=row?.manual||0,manualSeconds=Math.min(manual,Math.max(0,86400-automatic));
+  const capped=manualSeconds<manual;
+  if(capped&&byActivity){
+    // Both the dashboard and the schedule must use the same capped shares.
+    // Cumulative rounding preserves the exact daily total after imports.
+    let sum=0,used=0;
+    for(const kind in STUDY_MANUAL_KINDS){
+      sum+=byActivity[kind];
+      const through=Math.round(manualSeconds*sum/manual);
+      byActivity[kind]=through-used;
+      used=through;
+    }
+  }
+  return {studied:automatic+manualSeconds,manualSeconds,byActivity,capped};
 }
 function studyHistory(){
   const {start,hours}=weeklyPlan(),today=weeklyDate(),end=weeklyShift(start,181);
@@ -241,20 +253,7 @@ function studyHistory(){
     const week={...summary(),week:i+1,days:[]};
     for(let j=0;j<7;j++){
       const date=weeklyShift(start,i*7+j),row=ledger.get(date);
-      const {studied,manualSeconds}=studyDayTime(date,row,today);
-      const byActivity=row?.byActivity||studyActivityTotals();
-      const capped=!!row&&manualSeconds<row.manual;
-      if(capped){
-        // Share the available manual seconds proportionally. Cumulative
-        // rounding preserves the exact daily total regardless of import order.
-        let sum=0,used=0;
-        for(const kind in STUDY_MANUAL_KINDS){
-          sum+=byActivity[kind];
-          const through=Math.round(manualSeconds*sum/row.manual);
-          byActivity[kind]=through-used;
-          used=through;
-        }
-      }
+      const {studied,byActivity,capped}=studyDayTime(date,row,today);
       week.days.push({date,totalSeconds:studied,byActivity,capped});
       if(date===today)history.current=week.week;
       if(!studied)continue;
@@ -277,9 +276,11 @@ function studyHistory(){
 
 // Allocate integer seconds using cumulative rounding, so the last session
 // always closes the exact balance. Today's target is fixed by prior days.
-function studyBudget(start,hours,date){
-  const ledger=studyLedger(date);
-  const totals=day=>studyDayTime(day,ledger.get(day));
+function studyBudget(start,hours,date,fullWeek=false){
+  // A ticking clock needs only today's breakdown. The plan requests all
+  // seven days, including catch-up weeks outside the history dashboard.
+  const ledger=studyLedger(date,true);
+  const totals=day=>studyDayTime(day,ledger.get(day),fullWeek||day===date?date:null);
   const days=Array.from({length:7},(_,i)=>{
     const day=weeklyShift(start,i),weekday=new Date(day).getUTCDay();
     const minutes=DAILY_BLOCKS[weekday].reduce((sum,[,n])=>sum+n*hours,0);
@@ -288,7 +289,9 @@ function studyBudget(start,hours,date){
   const today=days.find(d=>d.date===date);
   const goalSeconds=hours*3600,weekSeconds=days.reduce((n,d)=>n+d.studied,0);
   const leftSeconds=Math.max(0,goalSeconds-weekSeconds);
-  const adjusted=!!today&&ledger.size>0;
+  // An elapsed day without a timer entry still leaves its full budget.
+  // Do not wait for the first recorded second to redistribute those hours.
+  const adjusted=!!today&&(date>start||ledger.size>0);
   if(adjusted){
     const rest=days.slice(days.indexOf(today)+1);
     const weight=rest.reduce((n,d)=>n+d.minutes,0);
@@ -304,10 +307,11 @@ function studyBudget(start,hours,date){
     }
   }
   for(const d of days)if(d.date>=date)d.remainingSeconds=Math.max(0,d.targetSeconds-d.studied);
+  const current=today||totals(date);
   return {status:studyClock.status,date,start,end:days[6].date,days,adjusted,goalSeconds,weekSeconds,leftSeconds,
-    todayManualSeconds:today?.manualSeconds??totals(date).manualSeconds,
+    todayManualSeconds:current.manualSeconds,
     weekManualSeconds:days.reduce((n,d)=>n+d.manualSeconds,0),
-    todaySeconds:today?.studied??totals(date).studied,dayTargetSeconds:today?.targetSeconds??0,dayLeftSeconds:today?.remainingSeconds??0};
+    todaySeconds:current.studied,dayTargetSeconds:today?.targetSeconds??0,dayLeftSeconds:today?.remainingSeconds??0};
 }
 function studyTimerState(){
   const date=weeklyDate(),plan=weeklyPlan();
@@ -323,7 +327,9 @@ function studyApplyBudget(days,time){
     if(!time.adjusted||d.date<time.date)return;
     // Do not charge a completed question both its actual time and a second
     // three-minute estimate. The estimate only bounds still-unanswered items.
-    d.capacity=Math.min(d.base+Math.floor(targetSeconds/600),Math.floor(targetSeconds/180),
+    // A large time balance (especially on Sunday) should not turn a short
+    // session into a marathon. Keep the original day's catch-up ceiling.
+    d.capacity=Math.min(d.capacity,d.base+Math.floor(targetSeconds/600),Math.floor(targetSeconds/180),
       d.practiced+Math.floor(remainingSeconds/180));
   });
 }

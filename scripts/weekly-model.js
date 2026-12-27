@@ -294,6 +294,7 @@ function weeklyAdaptive(report=weeklyReport(),daily=null){
   const unsolved=new Set(mock);
   const pools=Object.fromEntries(WEEKLY_BANKS.map(k=>[k,[]]));
   const topics=new Map(),reviews=[],morning={first:0,correct:0};
+  const examples=new Map();
   for(const key of WEEKLY_BANKS)banks[key].remaining=daily?daily.targets[key]:plan[key];
   // A corrected clock can place a retry before the stored first day. Never
   // count a future submission, or use a future-only answer to rank a weakness.
@@ -332,6 +333,7 @@ function weeklyAdaptive(report=weeklyReport(),daily=null){
     result.weak++;row.weak++;
     const topic=weeklyTopic(q);
     topics.set(topic,(topics.get(topic)||0)+1);
+    if(daily&&!examples.has(topic))examples.set(topic,q.id);
     if(reviewed)continue;
     if(inPlan[inPlan.length-1]===today||imported===today)result.cooling++;
     else reviews.push({q,topic,day:inPlan[inPlan.length-1]});
@@ -361,6 +363,14 @@ function weeklyAdaptive(report=weeklyReport(),daily=null){
   }
   result.reviewLeft=unsolved.size?0:Math.min(reviews.length,Math.max(0,result.reviewLimit-result.reviewDone));
   result.reviewGoal=Math.min(result.reviewLimit,result.reviewDone+result.reviewLeft);
+  // A session can have no slots left but still needs a topic for reflection.
+  // Never suggest a question from an unfinished blind test or its makeup.
+  if(daily&&!unsolved.size){
+    for(const [topic,n] of topics){
+      if(n>(topics.get(result.focusTopic)||0))result.focusTopic=topic;
+    }
+    result.reviewId=examples.get(result.focusTopic);
+  }
   const limit=daily?.limits(result);
   if(limit&&(limit.mock||limit.makeup||!limit.left))return result;
   const levelOrder=['basic','moderate','advanced'];
@@ -468,6 +478,100 @@ function dailySpread(days,kind,total,useBase){
   return spare;
 }
 
+// Off-screen work and the timer share the history ledger. Unlabelled time
+// pays down the total but does not imply any particular skill was practised.
+function dailyFocusSpent(a){
+  return {quiz:a.quiz,mistakes:a.mistakes+a.review,textbook:a.textbook+a.bcsc,
+    learn:a.learn+a.reading+a.course,practice:a.practice,other:a.app+a.other};
+}
+
+// Relative priorities, not pass probabilities. Required questions are
+// reserved before allocating the flexible part of each remaining session.
+const DAILY_FOCUS_WEIGHTS={
+  start:  {quiz:36,mistakes:12,textbook:21,learn:15,practice:16},
+  support:{quiz:31,mistakes:18,textbook:26,learn:13,practice:12},
+  steady: {quiz:36,mistakes:12,textbook:20,learn:14,practice:18},
+  stretch:{quiz:40,mistakes: 7,textbook:15,learn:14,practice:24}
+};
+const DAILY_PRIORITY=['mistakes','textbook','textbook','quiz','quiz','learn','practice'];
+function dailyFocus(time,pending,round){
+  const {first,correct,mode,weak,banks}=round;
+  const today=dailyFocusSpent(time.days.find(d=>d.date===time.date).byActivity);
+  const spent=dailyFocusSpent(studyActivityTotals());
+  for(const day of time.days){
+    const used=dailyFocusSpent(day.byActivity);
+    for(const key in used)spent[key]+=used[key];
+  }
+  const weights={...DAILY_FOCUS_WEIGHTS[mode]};
+  const topic=round.focusTopic||'',reviewId=round.reviewId||'';
+  // More unresolved errors call for both retrieval and guided rereading.
+  // Don't give an empty error queue its own study block.
+  const boost=reviewId?Math.min(6,weak):0;
+  weights.mistakes=reviewId?weights.mistakes+2*boost:0;
+  weights.textbook+=2*boost;
+  if(!pending.some(d=>d.left>d.review))weights.quiz=0;
+  const total=Object.values(weights).reduce((a,b)=>a+b,0);
+  const balance={};
+  for(const k in weights)balance[k]=time.goalSeconds*weights[k]/total-(spent[k]-today[k]);
+  for(const d of pending){
+    balance.quiz-=180*(d.left-d.review);
+    balance.mistakes-=180*d.review;
+  }
+  return {first,correct,mode,weak,banks,topic,reviewId,spent,today,date:time.date,balance,weights};
+}
+
+// No question scan on clock ticks. Repeat the split from today's opening
+// balance with updated seconds so doing a block reduces that same block first.
+function dailyAllocateFocus(d,focus){
+  const {balance,weights,today}=focus;
+  const current=d.date===focus.date,priority=DAILY_PRIORITY[d.weekday];
+  const result={quiz:180*(d.left-d.review),mistakes:180*d.review,textbook:0,learn:0,practice:0};
+  const free=d.remainingSeconds-180*d.left;
+  if(!free)return result;
+  const eligible=Object.keys(weights).filter(k=>weights[k]&&(k!=='quiz'||result.quiz));
+  const demand={};
+  let sum=0,logged=0;
+  for(const k of eligible){
+    const need=balance[k]-(current?0:today[k]);
+    demand[k]=Math.max(0,need)*(k===priority?3:1);
+    sum+=demand[k];
+    if(current)logged+=today[k];
+  }
+  // All remaining eligible activities can be above their weekly share
+  // when practice is concentrated on a different day.
+  if(!sum){
+    for(const k of eligible){
+      demand[k]=weights[k];
+      sum+=demand[k];
+    }
+  }
+  let left=0;
+  for(const k of eligible){
+    demand[k]=Math.max(0,(free+logged)*demand[k]/sum-(current?today[k]:0));
+    left+=demand[k];
+  }
+  // Integer cumulative rounding keeps seconds exact down to the final tick.
+  let cumulative=0,allocated=0;
+  for(const k of eligible){
+    cumulative+=demand[k];
+    const through=Math.round(free*cumulative/left);
+    result[k]+=through-allocated;
+    allocated=through;
+  }
+  // Avoid steering the learner into a separate sub-three-minute activity.
+  // Keep every reserved question and fold fragments into the day's focus,
+  // or the largest available block. Under three minutes, suggest one action.
+  const keys=Object.keys(result);
+  const main=result[priority]>=180?priority:keys.reduce((a,b)=>result[a]>=result[b]?a:b);
+  for(const k of keys){
+    if(k!==main&&result[k]<180){
+      result[main]+=result[k];
+      result[k]=0;
+    }
+  }
+  return result;
+}
+
 function weeklyDaily(report=weeklyReport(),week=report.current){
   const plan=WEEKLY_PLAN[week-1],w=report.weeks[week-1],date=report.today;
   const post=week===26&&date>w.end;
@@ -476,7 +580,7 @@ function weeklyDaily(report=weeklyReport(),week=report.current){
   const start=post?weeklyShift(w.start,7*Math.floor((Date.parse(date)-Date.parse(w.start))/604800000)):w.start;
   const days=dailyCalendar(start,report.hours,plan,post);
   const today=days.find(d=>d.date===date)||null;
-  const time=studyBudget(start,report.hours,date);
+  const time=studyBudget(start,report.hours,date,true);
   const result={week,post,days,today,time,active:!!today,ids:[],nextReview:0,mock:false,mockWeek:null,
     carry:0,missed:0,deferred:0,remaining:0};
   if(!today){
@@ -553,7 +657,11 @@ function weeklyDaily(report=weeklyReport(),week=report.current){
     return today;
   };
   const round=weeklyAdaptive(report,{start,targets,assigned,limits});
-  for(const d of pending)d.goal=d.done+d.left;
+  result.focus=dailyFocus(time,pending,round);
+  for(const d of pending){
+    d.goal=d.done+d.left;
+    d.focus=dailyAllocateFocus(d,result.focus);
+  }
   result.remaining=result.deferred+pending.reduce((s,d)=>s+d.left,0);
   if(today.mock||today.makeup){
     result.mock=true;
