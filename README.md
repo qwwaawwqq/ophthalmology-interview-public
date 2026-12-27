@@ -126,6 +126,16 @@
 
 回看過去的週報時，下一週有相符的週初紀錄就顯示當時保存的活動時間。沒有紀錄就依週前的作答日期和可確認首答估算，不回推當時的實學比重或練習順序。補登、更正及重答會更新目前的建議，保留已保存的週初分配。
 
+#### 依過去成效微調
+
+「下週安排」先依本週報告排課，再比對過去採用相同做法後的表現。額外列出的活動增減以只看本週報告的結果為基準，已包含在上方的安排中。這些數字描述個人練習的前後變化，不能證明特定做法造成進步或退步。
+
+- **採計範圍**　只採同一開始日及每週時數下，有週初紀錄且確實改過安排的已結束週。各做法分別取最近 6 個可比較的週，每一週只和緊鄰前週比較。預覽第 5 週時用第 4 週報告排課，第 2、3 週可提供歷史成效。觸發排課的第 4 週不納入歷史成效，確保預覽和換週使用相同範圍。
+- **活動配時**　按活動分開找增減方向一致、調整量達週目標 1% 的紀錄，並要求調整前後兩週四庫合計各至少 10 題首答。首答率增加或降低至少 10 個百分點，分別支持延續或縮小原增減幅度。每次最多微調一種活動，優先看同向週數，再看原排變化的絕對秒數。
+- **題庫優先度**　只有本次優先庫與當時相同，當時確實改過選題順序，且該庫前後兩週各至少 5 題首答，才進一步看原弱題。可判定的重答需至少 3 題並涵蓋至少半數追蹤題。首答率升至少 10 個百分點且已知重答至少三分之二訂正，支持加強該庫優先度和錯因複習。首答率降至少 10 個百分點且已知重答至多三分之一訂正，支持縮小額外優先度並加強教材閱讀。其他結果算中性。未重答、結果不明均不當作答錯。
+- **限度**　同一方向至少得到 2 週支持且超過可比週的一半才採用。活動權重最多增減 5%，週初每項額外時差限週目標 2% 以內，收斂時保留至少一半原增減量。必要時縮小幅度或沿用一般週報安排。題庫權重只改額外優先的部分，加強時提高 20%（係數最多增加 0.1），收斂時減半。各庫原配額、基礎複習、日課上限與指定再測規則不變。第 25、26 週只考慮活動配時。
+- **更新與回看**　第一次實際學習時隨週初紀錄保存本次微調的依據及差額，之後繼續依實學和訂正重排。每次均從當週一般適性安排算一次，不會因多次重開或同步而疊加。舊紀錄缺少微調證據時不回推。沿用原進度匯出、裝置保存及私人同步設定。
+
 ### 調整後的學習成效
 
 在「學習進度」展開「調整後的學習成效」，選擇要觀察的週次和題庫。第 2 至 26 週以所選週對照前一週。第 1 週沒有前一週，進行中的週只列到今天。各週依設定的開始日連續計算七天。週末不必開啟 App 結算。這些前後差異也會受到題目組成、題數和實際練習影響，無法證明調整造成了改變。
@@ -290,7 +300,7 @@ PBL 與流程內容於 2026-10-13 由獨立審稿依 AAO／EyeWiki、AAP、ACR�
 - `content/interview-detailed.json`：45 題面試演練的詳細參考答案與追問回答。
 - `content/pbl-cases.json`、`content/clinical-workflows.json`：PBL 情境與臨床流程；來源 ID 必須是章節資源中已有的連結。
 - `scripts/progress-sync.js`：自動保存、回到上次畫面、GitHub 私人 repo 同步與裝置設定 QR，由建置腳本嵌入。
-- `scripts/weekly-model.js`、`scripts/weekly-baseline.js`、`scripts/weekly-impact-model.js`、`scripts/weekly-report.js` 與 `scripts/weekly-impact.js` 負責週計畫和報告資料、週初分配與訂正紀錄保存及報告畫面。修改後執行 `python3 scripts/apply-layout.py` 重新嵌入首頁，再以 `node scripts/test-progress-sync.cjs` 及 `node scripts/test-layout.cjs` 驗證。
+- `scripts/weekly-model.js`、`scripts/weekly-baseline.js`、`scripts/weekly-impact-model.js`、`scripts/weekly-refinement.js`、`scripts/weekly-report.js` 與 `scripts/weekly-impact.js` 負責週計畫和報告資料、週初分配與訂正紀錄保存、歷史成效微調及報告畫面。修改後執行 `python3 scripts/apply-layout.py` 重新嵌入首頁，再以 `node scripts/test-progress-sync.cjs` 及 `node scripts/test-layout.cjs` 驗證。
 - `scripts/specialty-registry.js`：科別登錄表（共 5 個臨床科別，僅保留有甄選面試的科別），由 `apply-enrichment.py` 以 `<script id="specialty-boot">` 嵌入（必須帶屬性，建置會改寫所有無屬性的 `<script>`），每個非眼科科別（`ent`、`rad`、`nm`、`neuro`）都有獨立的 `course-data-<科>` 索引，記錄教材 SHA-256 和腳本完整性摘要。首頁與左側欄皆可切換科別（眼科 `./`、其他科 `./?s=<科別代碼>`；未登錄或已移除的代碼，例如舊的 `?s=pmr`，會回到眼科）；尚未匯入教材的段落會顯示「內容待補」，不混入眼科題目或章節。各科使用自己的本機保存前綴（`<科>-prep:`）、雲端檔案（`progress-<科>.json`）與進度格式（`<科>-prep-progress-v1`），彼此不能互相匯入。眼科維持原本的 `course-data`、`oph-prep:`、`progress.json` 與 v1／v2／v3 格式。
 - `scripts/vendor/qrcode.js`：[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4（MIT，授權見 `scripts/vendor/qrcode-generator.LICENSE`），僅在顯示設定 QR code 時載入。
 - 建置會把產生的程式區塊放回原位，不移動其他工具（例如共筆考前衝刺）加入的程式。

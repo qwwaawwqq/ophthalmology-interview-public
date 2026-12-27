@@ -381,7 +381,9 @@ function weeklyAdaptive(report=weeklyReport(weeklyDate()),daily=null){
     weights[key]=Math.sqrt(row.remaining)*(1+2*need+Math.min(1,row.weak/4));
     if(priority){
       const source=priority.banks[key];
-      const emphasis=(source.trend==='down'?0.3:0)+Math.min(.4,source.unresolved*.1);
+      let emphasis=(source.trend==='down'?0.3:0)+Math.min(.4,source.unresolved*.1);
+      const prior=priority.refinement?.actions.find(a=>a.bank===key&&priority.bank===key);
+      if(prior)emphasis=prior.effect==='reinforce'?emphasis+Math.min(.1,emphasis*.2):emphasis*.5;
       weights[key]*=1+emphasis;
       needs[key]+=emphasis;
     }
@@ -620,6 +622,28 @@ function dailyAllocateFocus(d,focus){
 }
 
 function weeklyDaily(report=weeklyReport(weeklyDate()),week=report.current,opening=null,adjustment){
+  const w=report.weeks[week-1];
+  if(adjustment===undefined){
+    adjustment=report.today>=w.start&&report.today<=w.end?weeklyTransition(report,week,opening):null;
+  }
+  const daily=weeklySchedule(report,week,opening,adjustment);
+  const ref=adjustment?.refinement;
+  if(ref?.actions.length&&daily.active){
+    // Compare identical calendars. Reuse the unadjusted plan at capture
+    // and preview instead of running the scheduler a third time.
+    if(ref.pending)daily.original=weeklySchedule(report,week,opening,null);
+    weeklyApplyRefinement(daily,ref);
+    // A bank can already have influenced the candidate list. If no bounded
+    // split was possible, discard those picks as well as the proposed dose.
+    if(ref.pending&&ref.actions.some(a=>a.bank)&&!adjustment.refinement.actions.length){
+      const regular=weeklySchedule(report,week,opening,adjustment);
+      regular.original=daily.original;
+      return regular;
+    }
+  }
+  return daily;
+}
+function weeklySchedule(report,week,opening,adjustment){
   const plan=WEEKLY_PLAN[week-1],w=report.weeks[week-1],date=report.today;
   const ledger=opening||entries;
   const post=week===26&&date>w.end;
@@ -641,7 +665,6 @@ function weeklyDaily(report=weeklyReport(weeklyDate()),week=report.current,openi
     return result;
   }
   const past=days.slice(0,days.indexOf(today)),pending=days.slice(past.length);
-  if(adjustment===undefined)adjustment=post?null:weeklyTransition(report,week,opening);
   result.adjustment=adjustment;
   const byDate=new Map(days.map(d=>[d.date,d]));
   const targets={},current=new Set(),makeup=new Set();
@@ -893,8 +916,10 @@ function weeklyTransition(report,week,estimate=null,targets=null){
     factors.mistakes*=1+.25*need;
     factors.textbook*=1+.15*need;
   }
-  return {from,blind,seconds,goalSeconds,byTime,timeSource:saved?'saved':'default',limited,
+  const result={from,blind,seconds,goalSeconds,byTime,timeSource:saved?'saved':'default',limited,
     trend,weak,topic,bank,banks,factors};
+  if(!estimate)result.refinement=weeklyRefinement(report,week,source.trend,bank);
+  return result;
 }
 
 // Forecast from today's observable data only. Use the real scheduler twice
@@ -905,7 +930,9 @@ function weeklyNextPlan(row,history=studyHistory()){
   const week=row.week+1,{start,end}=history.weeks[week-1];
   if(row.status==='past'){
     const saved=weeklyRecordedPlan(history,week);
-    return {week,start,end,source:saved?'saved':'estimate',planned:saved||weeklyOpeningPlan(history,week)};
+    const evidence=saved&&entries[weeklyBaselineKey(history,week)].impact?.refinement;
+    return {week,start,end,source:saved?'saved':'estimate',planned:saved||weeklyOpeningPlan(history,week),
+      refinement:weeklyPublicRefinement(evidence,row.blind)};
   }
   const opening={};
   for(const {id} of weeklyIndex().values()){
@@ -920,13 +947,14 @@ function weeklyNextPlan(row,history=studyHistory()){
   const adjustment=weeklyTransition(history,week);
   const plan=weeklyDaily(next,week,opening,adjustment);
   const planned=weeklyPlanTotals(plan);
-  const base=adjustment?weeklyPlanTotals(weeklyDaily(next,week,opening,null)):{...planned};
+  const base=adjustment?weeklyPlanTotals(plan.original||weeklySchedule(next,week,opening,null)):{...planned};
   const delta=Object.fromEntries(Object.keys(base).map(k=>[k,planned[k]-base[k]]));
   const practice={fresh:0,review:0,mock:0,makeup:0,deferred:plan.deferred};
   for(const d of plan.days){
     for(const k of ['fresh','review','mock','makeup'])practice[k]+=d[k]||0;
   }
-  return {week,start,end,source:'forecast',planned,base,delta,practice,adjustment};
+  const refinement=adjustment?.refinement||weeklyRefinementEmpty(week,'no-signal');
+  return {week,start,end,source:'forecast',planned,base,delta,practice,adjustment,refinement};
 }
 
 function weeklyDailyStart(date){

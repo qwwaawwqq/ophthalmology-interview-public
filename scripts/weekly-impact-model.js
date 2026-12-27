@@ -4,7 +4,7 @@
 function weeklyImpactCapture(report,daily,targets){
   const a=daily.adjustment;
   if(!a)return {applied:false};
-  const original=weeklyDaily(report,daily.week,null,null);
+  const original=daily.original||weeklySchedule(report,daily.week,null,null);
   const changed=keys=>daily.days.some((day,i)=>keys.some(k=>day[k]!==original.days[i][k]));
   const loadChanged=changed(['fresh','review','mock','makeup']);
   const timeChanged=daily.days.some((day,i)=>
@@ -19,8 +19,10 @@ function weeklyImpactCapture(report,daily,targets){
     const q=weeklyIndex().get(id);
     return q.bankKind===a.bank&&weeklyTopic(q)===a.topic;
   });
-  return {applied:true,base,orderChanged,loadChanged,timeChanged,seconds:a.seconds,
+  const result={applied:true,base,orderChanged,loadChanged,timeChanged,seconds:a.seconds,
     limited:a.limited,byTime:a.byTime,trend:a.trend,bank:a.bank,focus:focus||'',targets};
+  if(a.refinement?.reason==='applied')result.refinement=a.refinement;
+  return result;
 }
 
 // Reject only the optional evidence on a malformed import. A valid older
@@ -39,7 +41,10 @@ function weeklyImpactEntry(value,week,hours,split){
      targets.some(id=>!weeklyIndex().has(id))||blind&&(targets.length||bank||loadChanged||orderChanged)||
      (targets.length?(!targets.includes(focus)||weeklyIndex().get(focus).bankKind!==bank):focus!=='')||
      (!byTime&&!limited&&!bank&&trend!=='up'&&trend!=='down'))return null;
-  return {applied:true,base,orderChanged,loadChanged,timeChanged,seconds,limited,byTime,trend,bank,focus,targets:[...targets]};
+  const result={applied:true,base,orderChanged,loadChanged,timeChanged,seconds,limited,byTime,trend,bank,focus,targets:[...targets]};
+  const refinement=weeklyRefinementEntry(value.refinement,week,hours,bank,split);
+  if(refinement)result.refinement=refinement;
+  return result;
 }
 
 // At most seven distinct week starts can immediately follow a question's
@@ -187,6 +192,7 @@ function weeklyImpactReport(history=studyHistory()){
     if(!a?.applied)return row;
     const {limited,byTime,seconds,trend:direction,orderChanged,loadChanged,timeChanged}=a;
     row.adjustment={limited,byTime,seconds,trend:direction,orderChanged,loadChanged,timeChanged,
+      refinement:weeklyPublicRefinement(a.refinement,blind),
       bank:blind?'':a.bank,topic:!blind&&a.focus?weeklyTopic(weeklyIndex().get(a.focus)):'',
       delta:Object.fromEntries(Object.keys(a.base).map(k=>[k,saved.seconds[k]-a.base[k]]))};
     const topics=new Map();

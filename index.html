@@ -572,7 +572,7 @@ footer span:first-child{max-width:70ch}
   .question-footer .btn{min-height:48px}
 }
 </style>
-<link rel="stylesheet" href="scripts/layout.css?v=dc5b8b596880">
+<link rel="stylesheet" href="scripts/layout.css?v=ed1739518a4e">
 <link rel="stylesheet" href="scripts/cram-review.css?v=20261016">
 <script defer src="scripts/cram-review.js?v=20261103"></script>
 <link rel="stylesheet" href="scripts/written-qa.css">
@@ -2041,7 +2041,9 @@ function weeklyAdaptive(report=weeklyReport(weeklyDate()),daily=null){
     weights[key]=Math.sqrt(row.remaining)*(1+2*need+Math.min(1,row.weak/4));
     if(priority){
       const source=priority.banks[key];
-      const emphasis=(source.trend==='down'?0.3:0)+Math.min(.4,source.unresolved*.1);
+      let emphasis=(source.trend==='down'?0.3:0)+Math.min(.4,source.unresolved*.1);
+      const prior=priority.refinement?.actions.find(a=>a.bank===key&&priority.bank===key);
+      if(prior)emphasis=prior.effect==='reinforce'?emphasis+Math.min(.1,emphasis*.2):emphasis*.5;
       weights[key]*=1+emphasis;
       needs[key]+=emphasis;
     }
@@ -2280,6 +2282,28 @@ function dailyAllocateFocus(d,focus){
 }
 
 function weeklyDaily(report=weeklyReport(weeklyDate()),week=report.current,opening=null,adjustment){
+  const w=report.weeks[week-1];
+  if(adjustment===undefined){
+    adjustment=report.today>=w.start&&report.today<=w.end?weeklyTransition(report,week,opening):null;
+  }
+  const daily=weeklySchedule(report,week,opening,adjustment);
+  const ref=adjustment?.refinement;
+  if(ref?.actions.length&&daily.active){
+    // Compare identical calendars. Reuse the unadjusted plan at capture
+    // and preview instead of running the scheduler a third time.
+    if(ref.pending)daily.original=weeklySchedule(report,week,opening,null);
+    weeklyApplyRefinement(daily,ref);
+    // A bank can already have influenced the candidate list. If no bounded
+    // split was possible, discard those picks as well as the proposed dose.
+    if(ref.pending&&ref.actions.some(a=>a.bank)&&!adjustment.refinement.actions.length){
+      const regular=weeklySchedule(report,week,opening,adjustment);
+      regular.original=daily.original;
+      return regular;
+    }
+  }
+  return daily;
+}
+function weeklySchedule(report,week,opening,adjustment){
   const plan=WEEKLY_PLAN[week-1],w=report.weeks[week-1],date=report.today;
   const ledger=opening||entries;
   const post=week===26&&date>w.end;
@@ -2301,7 +2325,6 @@ function weeklyDaily(report=weeklyReport(weeklyDate()),week=report.current,openi
     return result;
   }
   const past=days.slice(0,days.indexOf(today)),pending=days.slice(past.length);
-  if(adjustment===undefined)adjustment=post?null:weeklyTransition(report,week,opening);
   result.adjustment=adjustment;
   const byDate=new Map(days.map(d=>[d.date,d]));
   const targets={},current=new Set(),makeup=new Set();
@@ -2553,8 +2576,10 @@ function weeklyTransition(report,week,estimate=null,targets=null){
     factors.mistakes*=1+.25*need;
     factors.textbook*=1+.15*need;
   }
-  return {from,blind,seconds,goalSeconds,byTime,timeSource:saved?'saved':'default',limited,
+  const result={from,blind,seconds,goalSeconds,byTime,timeSource:saved?'saved':'default',limited,
     trend,weak,topic,bank,banks,factors};
+  if(!estimate)result.refinement=weeklyRefinement(report,week,source.trend,bank);
+  return result;
 }
 
 // Forecast from today's observable data only. Use the real scheduler twice
@@ -2565,7 +2590,9 @@ function weeklyNextPlan(row,history=studyHistory()){
   const week=row.week+1,{start,end}=history.weeks[week-1];
   if(row.status==='past'){
     const saved=weeklyRecordedPlan(history,week);
-    return {week,start,end,source:saved?'saved':'estimate',planned:saved||weeklyOpeningPlan(history,week)};
+    const evidence=saved&&entries[weeklyBaselineKey(history,week)].impact?.refinement;
+    return {week,start,end,source:saved?'saved':'estimate',planned:saved||weeklyOpeningPlan(history,week),
+      refinement:weeklyPublicRefinement(evidence,row.blind)};
   }
   const opening={};
   for(const {id} of weeklyIndex().values()){
@@ -2580,13 +2607,14 @@ function weeklyNextPlan(row,history=studyHistory()){
   const adjustment=weeklyTransition(history,week);
   const plan=weeklyDaily(next,week,opening,adjustment);
   const planned=weeklyPlanTotals(plan);
-  const base=adjustment?weeklyPlanTotals(weeklyDaily(next,week,opening,null)):{...planned};
+  const base=adjustment?weeklyPlanTotals(plan.original||weeklySchedule(next,week,opening,null)):{...planned};
   const delta=Object.fromEntries(Object.keys(base).map(k=>[k,planned[k]-base[k]]));
   const practice={fresh:0,review:0,mock:0,makeup:0,deferred:plan.deferred};
   for(const d of plan.days){
     for(const k of ['fresh','review','mock','makeup'])practice[k]+=d[k]||0;
   }
-  return {week,start,end,source:'forecast',planned,base,delta,practice,adjustment};
+  const refinement=adjustment?.refinement||weeklyRefinementEmpty(week,'no-signal');
+  return {week,start,end,source:'forecast',planned,base,delta,practice,adjustment,refinement};
 }
 
 function weeklyDailyStart(date){
@@ -2732,7 +2760,7 @@ function weeklyCaptureBaseline(date,at,activityDay=date){
 function weeklyImpactCapture(report,daily,targets){
   const a=daily.adjustment;
   if(!a)return {applied:false};
-  const original=weeklyDaily(report,daily.week,null,null);
+  const original=daily.original||weeklySchedule(report,daily.week,null,null);
   const changed=keys=>daily.days.some((day,i)=>keys.some(k=>day[k]!==original.days[i][k]));
   const loadChanged=changed(['fresh','review','mock','makeup']);
   const timeChanged=daily.days.some((day,i)=>
@@ -2747,8 +2775,10 @@ function weeklyImpactCapture(report,daily,targets){
     const q=weeklyIndex().get(id);
     return q.bankKind===a.bank&&weeklyTopic(q)===a.topic;
   });
-  return {applied:true,base,orderChanged,loadChanged,timeChanged,seconds:a.seconds,
+  const result={applied:true,base,orderChanged,loadChanged,timeChanged,seconds:a.seconds,
     limited:a.limited,byTime:a.byTime,trend:a.trend,bank:a.bank,focus:focus||'',targets};
+  if(a.refinement?.reason==='applied')result.refinement=a.refinement;
+  return result;
 }
 
 // Reject only the optional evidence on a malformed import. A valid older
@@ -2767,7 +2797,10 @@ function weeklyImpactEntry(value,week,hours,split){
      targets.some(id=>!weeklyIndex().has(id))||blind&&(targets.length||bank||loadChanged||orderChanged)||
      (targets.length?(!targets.includes(focus)||weeklyIndex().get(focus).bankKind!==bank):focus!=='')||
      (!byTime&&!limited&&!bank&&trend!=='up'&&trend!=='down'))return null;
-  return {applied:true,base,orderChanged,loadChanged,timeChanged,seconds,limited,byTime,trend,bank,focus,targets:[...targets]};
+  const result={applied:true,base,orderChanged,loadChanged,timeChanged,seconds,limited,byTime,trend,bank,focus,targets:[...targets]};
+  const refinement=weeklyRefinementEntry(value.refinement,week,hours,bank,split);
+  if(refinement)result.refinement=refinement;
+  return result;
 }
 
 // At most seven distinct week starts can immediately follow a question's
@@ -2915,6 +2948,7 @@ function weeklyImpactReport(history=studyHistory()){
     if(!a?.applied)return row;
     const {limited,byTime,seconds,trend:direction,orderChanged,loadChanged,timeChanged}=a;
     row.adjustment={limited,byTime,seconds,trend:direction,orderChanged,loadChanged,timeChanged,
+      refinement:weeklyPublicRefinement(a.refinement,blind),
       bank:blind?'':a.bank,topic:!blind&&a.focus?weeklyTopic(weeklyIndex().get(a.focus)):'',
       delta:Object.fromEntries(Object.keys(a.base).map(k=>[k,saved.seconds[k]-a.base[k]]))};
     const topics=new Map();
@@ -2947,6 +2981,182 @@ function weeklyImpactReport(history=studyHistory()){
     return row;
   });
   return {today,current,blind,minimum,weeks,summary:summaries.all,summaries};
+}
+// Compare like-for-like, saved changes only. The report triggering the next
+// schedule is deliberately excluded, so the same pairs are available in the
+// preview and on rollover. No forecasts or inferred plans enter this history.
+function weeklyRefinementEmpty(week,reason){
+  return {through:Math.max(0,week-2),reason,actions:[],
+    delta:{quiz:0,mistakes:0,textbook:0,learn:0,practice:0}};
+}
+function weeklyPublicRefinement(ref,blind){
+  if(!ref||blind&&ref.actions.some(a=>a.bank))return null;
+  return ref;
+}
+function weeklyRefinement(report,week,trend,bank){
+  const current=entries[weeklyBaselineKey(report,week)];
+  if(current&&current.date<=report.today)return current.impact?.refinement||null;
+  if(week<5)return weeklyRefinementEmpty(week,'early');
+  const goal=report.hours*3600;
+  const groups=new Map();
+  let records=0;
+  const add=(kind,direction,after,before,retested=0,corrected=0)=>{
+    const key=kind+direction,byBank=kind==='bank';
+    const change=weeklyDirection(after,before,byBank?5:10);
+    if(change==='sparse')return;
+    if(!groups.has(key))groups.set(key,{kind,bank:byBank?bank:'',direction,weeks:[],
+      before:{first:0,correct:0},after:{first:0,correct:0},
+      positive:0,negative:0,neutral:0,retested:0,corrected:0});
+    const g=groups.get(key);
+    if(g.weeks.length>=6)return;
+    g.weeks.unshift(number);
+    for(const k of ['first','correct']){
+      g.before[k]+=before[k];
+      g.after[k]+=after[k];
+    }
+    g.retested+=retested;g.corrected+=corrected;
+    if(change==='up'&&(!byBank||3*corrected>=2*retested))g.positive++;
+    else if(change==='down'&&(!byBank||3*corrected<=retested))g.negative++;
+    else g.neutral++;
+  };
+  let number=week-2;
+  for(;number>=2;number--){
+    const prior=trend[number-2],row=trend[number-1];
+    const saved=entries[weeklyBaselineKey(report,number)],a=saved?.impact;
+    if(!a?.applied||row.end>=report.today||saved.date>row.end)continue;
+    records++;
+    if(a.timeChanged){
+      for(const kind in a.base){
+        const shift=saved.seconds[kind]-a.base[kind];
+        if(Math.abs(shift)*100>=goal)add(kind,shift>0?'more':'less',row,prior);
+      }
+    }
+    if(!bank||week>=25||bank!==a.bank||!a.orderChanged||groups.get('bankmore')?.weeks.length===6)continue;
+    let targeted=0,retested=0,corrected=0;
+    for(const id of a.targets){
+      const q=weeklyIndex().get(id);
+      if(q.bankKind!==bank)continue;
+      targeted++;
+      const outcome=weeklyImpactStatus(q,{start:row.start,end:row.end,date:saved.date},row.end);
+      if(outcome==='corrected')corrected++;
+      if(outcome==='corrected'||outcome==='stillWrong')retested++;
+    }
+    if(retested>=3&&2*retested>=targeted)add('bank','more',row.banks[bank],prior.banks[bank],retested,corrected);
+  }
+  const comparable=[...groups.values()].filter(g=>g.weeks.length>=2);
+  const actions=[];
+  for(const g of comparable){
+    const votes=Math.max(g.positive,g.negative);
+    if(votes<2||2*votes<=g.weeks.length)continue;
+    actions.push({...g,effect:g.positive>g.negative?'reinforce':'revise'});
+  }
+  if(!actions.length)return weeklyRefinementEmpty(week,!records?'unrecorded':comparable.length?'mixed':'insufficient');
+  // Only after the ordinary schedule has been allocated can we match
+  // directions in real seconds (a weight change alone is not sufficient).
+  return {...weeklyRefinementEmpty(week,'insufficient'),actions,pending:true};
+}
+
+function weeklyRefinementKind(a){
+  return a.bank?(a.effect==='reinforce'?'mistakes':'textbook'):a.kind;
+}
+function weeklyRefinementSign(a){
+  return a.bank||((a.direction==='more')===(a.effect==='reinforce'))?1:-1;
+}
+function weeklyRefinementSplit(daily,actions,rate){
+  const old=daily.focus,weights={...old.weights},balance={...old.balance};
+  const sum=w=>Object.values(w).reduce((n,v)=>n+v,0);
+  for(const a of actions)weights[weeklyRefinementKind(a)]*=1+rate*weeklyRefinementSign(a);
+  const total=sum(weights),previous=sum(old.weights);
+  for(const k in weights){
+    balance[k]+=daily.time.goalSeconds*(weights[k]/total-old.weights[k]/previous);
+  }
+  const focus={...old,weights,balance};
+  const days=daily.days.map(day=>day.focus?{...day,focus:dailyAllocateFocus(day,focus)}:day);
+  return {days,focus};
+}
+function weeklyApplyRefinement(daily,ref){
+  const a=daily.adjustment;
+  if(!ref.pending){
+    // Reuse exactly one recorded dose. The ordinary focus still reacts to
+    // new work, and a bank no longer prioritized gets no extra emphasis.
+    const actions=ref.actions.filter(x=>!x.bank||x.bank===a.bank);
+    if(actions.length)weeklyRefinementUpdate(daily,weeklyRefinementSplit(daily,actions,ref.rate));
+    return;
+  }
+  const normal=weeklyPlanTotals(daily),base=weeklyPlanTotals(daily.original);
+  const goal=daily.time.goalSeconds;
+  const bank=ref.actions.find(x=>x.bank);
+  const gap=x=>normal[x.kind]-base[x.kind];
+  const votes=x=>Math.max(x.positive,x.negative);
+  const candidates=ref.actions.filter(x=>!x.bank&&Math.abs(gap(x))*100>=goal&&
+    (gap(x)>0)===(x.direction==='more')&&(!bank||x.kind!==weeklyRefinementKind(bank)))
+    .sort((x,y)=>votes(y)-votes(x)||Math.abs(gap(y))-Math.abs(gap(x)));
+  const actions=bank?[bank]:[];
+  if(candidates.length)actions.push(candidates[0]);
+  a.refinement=weeklyRefinementEmpty(daily.week,'insufficient');
+  if(!actions.length)return;
+  // The same controls apply at 3–12 h/week. Reduce the dose on a tight
+  // schedule. Never erase a protected block or reverse the immediate signal.
+  for(const selected of bank&&actions.length>1?[actions,[bank]]:[actions]){
+    for(const rate of [.05,.025,.0125,.00625]){
+      const split=weeklyRefinementSplit(daily,selected,rate),totals=weeklyPlanTotals(split);
+      const delta=Object.fromEntries(Object.keys(a.refinement.delta).map(k=>[k,totals[k]-normal[k]]));
+      if(Object.values(delta).some(n=>Math.abs(n)*50>goal))continue;
+      if(selected.some(x=>{
+        const diff=delta[weeklyRefinementKind(x)];
+        if(x.bank)return diff<0;
+        return diff*weeklyRefinementSign(x)<=0||x.effect==='revise'&&Math.abs(diff)*2>Math.abs(gap(x));
+      }))continue;
+      weeklyRefinementUpdate(daily,split);
+      a.refinement={through:ref.through,reason:'applied',actions:selected,rate,delta};
+      return;
+    }
+  }
+}
+function weeklyRefinementUpdate(daily,split){
+  daily.focus=split.focus;
+  for(let i=0;i<daily.days.length;i++)if(split.days[i].focus)daily.days[i].focus=split.days[i].focus;
+}
+
+// Optional bounded v3 metadata. A bad extension cannot invalidate a saved
+// opening allocation, change a historical target, or supply arbitrary labels.
+function weeklyRefinementEntry(value,week,hours,bank,split){
+  if(!value||value.reason!=='applied'||week<5||value.through!==week-2||
+     ![.05,.025,.0125,.00625].includes(value.rate)||!Array.isArray(value.actions)||
+     !value.actions.length||value.actions.length>2||!value.delta||typeof value.delta!=='object'||
+     Array.isArray(value.delta)||Object.keys(value.delta).length!==5)return null;
+  const ref=weeklyRefinementEmpty(week,'applied'),goal=3600*hours;
+  for(const k in ref.delta){
+    const n=value.delta[k];
+    if(!Number.isInteger(n)||Math.abs(n)*50>goal||split[k]-n<0)return null;
+    ref.delta[k]=n;
+  }
+  if(Object.values(ref.delta).reduce((s,n)=>s+n,0)!==0)return null;
+  const count=n=>Number.isInteger(n)&&n>=0&&n<=weeklyIndex().size;
+  for(const a of value.actions){
+    if(!a||!Array.isArray(a.weeks)||a.weeks.length<2||a.weeks.length>6||
+      a.weeks.some((n,i)=>!Number.isInteger(n)||n<2||n>week-2||i&&n<=a.weeks[i-1]))return null;
+    const {kind,direction,effect,positive,negative,neutral,retested,corrected,before,after}=a;
+    if(typeof kind!=='string'||typeof a.bank!=='string')return null;
+    const byBank=kind==='bank',n=a.weeks.length;
+    if(byBank?(!bank||bank!==a.bank||week>=25||direction!=='more'):(!Object.hasOwn(split,kind)||a.bank!==''))return null;
+    if(!['more','less'].includes(direction)||!['reinforce','revise'].includes(effect)||
+       ![positive,negative,neutral,retested,corrected].every(count)||positive+negative+neutral!==n||
+       (effect==='reinforce'?positive:negative)*2<=n||corrected>retested||
+       (byBank?retested<3*n:retested!==0)||
+       ref.actions.some(x=>!!x.bank===byBank||weeklyRefinementKind(x)===weeklyRefinementKind(a)))return null;
+    for(const r of [before,after]){
+      if(!count(r?.first)||!count(r.correct)||r.correct>r.first||r.first<(byBank?5:10)*n)return null;
+    }
+    if(byBank&&(corrected<2*positive||retested-corrected<2*negative||retested>before.first-before.correct))return null;
+    const change=ref.delta[weeklyRefinementKind(a)]*weeklyRefinementSign(a);
+    if(byBank?change<0:change<=0)return null;
+    const pair=r=>({first:r.first,correct:r.correct});
+    ref.actions.push({kind,bank:a.bank,direction,effect,weeks:[...a.weeks],positive,negative,neutral,
+      corrected,retested,before:pair(before),after:pair(after)});
+  }
+  ref.rate=value.rate;
+  return ref;
 }
 // UTC seconds in half-open intervals, grouped under the learner's local date.
 // Taking the union makes concurrent tabs and repeated imports idempotent.
@@ -3834,6 +4044,72 @@ function weeklyNextPractice(n,r,blind){
     <p class="weekly-note">${time}</p>`;
 }
 
+// Every number in this section comes from the same decision as the schedule.
+// The ordinary report deltas above use a different (pre-report) comparison.
+function weeklyRefinementActions(info,blind){
+  return (info?.actions||[]).filter(a=>!blind||a.kind!=='bank');
+}
+
+function weeklyRefinementBrief(info,blind,priority){
+  const actions=weeklyRefinementActions(info,blind).filter(a=>!a.bank||priority===undefined||priority===a.bank);
+  if(!actions.length)return '';
+  const weeks=[...new Set(actions.flatMap(a=>a.weeks))].sort((a,b)=>a-b);
+  const areas=actions.map(a=>{
+    if(a.bank)return (a.effect==='reinforce'?'提高 ':'調低 ')+WEEKLY_LABELS[a.bank]+' 額外優先度';
+    const more=(a.direction==='more')===(a.effect==='reinforce');
+    return (more?'增加':'減少')+' '+STUDY_AUTO_KINDS[a.kind]+' 時間';
+  });
+  return `<small class="refine-brief">另依第 ${weeks.join('、')} 週成效，${areas.join('、')}。</small>`;
+}
+
+function weeklyRefinementView(n,blind){
+  const info=n.refinement;
+  if(!info)return '';
+  const actions=weeklyRefinementActions(info,blind);
+  const attrs=`id="report-refine" data-through="${info.through}" data-reason="${info.reason}"`;
+  if(!actions.length){
+    if(n.source!=='forecast'||info.reason==='applied')return '';
+    const reasons={
+      early:'尚無兩週同方向的調整紀錄',
+      insufficient:'同方向的調整週次、作答樣本或可調時間不足',
+      mixed:'以往調整後的表現未呈現一致方向',
+      'no-signal':'這次沒有適合微調的項目',
+      unrecorded:'缺少當時的調整紀錄'
+    };
+    return `<p ${attrs} class="weekly-note">${reasons[info.reason]}，保留一般週報安排。</p>`;
+  }
+  const evidence=actions.map(a=>{
+    const bank=a.kind==='bank',name=bank?WEEKLY_LABELS[a.bank]:STUDY_AUTO_KINDS[a.kind];
+    const good=a.effect==='reinforce';
+    const more=a.direction==='more';
+    const decision=bank?(good?'提高練習優先度':'調低額外優先度，增加閱讀比重'):
+      good?(more?'再增加時間':'再減少時間'):(more?'減少原先增列的時間':'補回部分減少的時間');
+    const positive=good?a.positive:a.negative;
+    const result=bank?(good?'首答率上升且訂正至少三分之二':'首答率下降且訂正至多三分之一'):(good?'首答率上升':'首答率下降');
+    const counts=v=>v.correct+' / '+v.first;
+    return `<div class="refine-row" data-refine-action="${a.kind}" data-bank="${a.bank}" data-effect="${a.effect}"
+      data-direction="${a.direction}" data-weeks="${a.weeks.join(',')}" data-positive="${a.positive}" data-negative="${a.negative}" data-neutral="${a.neutral}"
+      data-corrected="${a.corrected}" data-retested="${a.retested}" data-first="${a.after.first}" data-correct="${a.after.correct}"
+      data-before-first="${a.before.first}" data-before-correct="${a.before.correct}">
+      <div><strong>${name}</strong>　${decision}</div>
+      <div><span>第 ${a.weeks.join('、')} 週</span>　<span>${positive} / ${a.weeks.length} 週${result}</span>
+        <small><span>${bank?'單庫':'四庫'}首答　${counts(a.before)} → ${counts(a.after)}</span>${bank?'　<span>訂正 / 可確認重答　'+a.corrected+' / '+a.retested+'</span>':''}</small></div></div>`;
+  }).join('');
+  const changes=DAILY_FOCUS_KEYS.map(k=>{
+    const d=info.delta[k];
+    return d?`<span data-refine-kind="${k}" data-seconds="${d}">${STUDY_AUTO_KINDS[k]} ${d>0?'+':'−'}${studyClockText(Math.abs(d))}</span>`:'';
+  }).filter(Boolean);
+  const shift=changes.length?changes.join('　'):'各活動總時數不變';
+  return `<section ${attrs} aria-labelledby="refine-title">
+    <h4 id="refine-title">依過去成效微調</h4>
+    <div class="refine-shift">${shift}</div>
+    <p class="weekly-note">以上增減是和只看單週報告的安排相比，已算入表內，週目標不變。</p>
+    ${evidence}
+    <p class="weekly-note">只看已結束且有調整紀錄的週。逐週和前週配對後合計答對／首答，連續比較會用到同一週。題目難度不同，不能據此判定因果。</p>
+  </section>`;
+}
+
+
 function weeklyNextPaint(r,h){
   const box=document.getElementById('report-next'),title=document.getElementById('report-next-title');
   const body=document.getElementById('report-next-body');
@@ -3851,13 +4127,14 @@ function weeklyNextPaint(r,h){
   title.innerHTML=`<span>第 ${n.week} 週${forecast?'暫定安排':source==='saved'?'週初記錄':'週初估算'}</span> <span>${esc(WEEKLY_PLAN[n.week-1].topic)}</span>`;
   const dates=`<div class="weekly-line"><span>${n.start} 至 ${n.end}</span><b>合計 ${studyDuration(r.goalSeconds)}</b></div>`;
   const note=forecast?'原安排為套用本週報前的下週課表。增減以原安排為準，下週自動套用調整。':
-    source==='saved'?'顯示當週保存的配時。未記錄調整前的分配與練習順序。':
+    source==='saved'?'顯示當週保存的配時，不推測當時的題組順序。':
     '無當時的週初記錄，依可確認的週前首答估算，未採用上週實學或推測練習順序。';
   const details=forecast?weeklyNextPractice(n,r,blind):'';
   const extra=forecast?'計時中每分鐘更新。下週依實際進度重排，每題至少留 3 分鐘。':'';
   body.innerHTML=`<div class="report-pair"><div>${dates}<p class="weekly-note">${note}</p>${weeklyNextTable(n)}
     ${forecast?`<p>${weeklyNextShift(n,r)}</p>`:''}</div>
-    <div>${details}<p class="weekly-note">${extra}</p></div></div>`;
+    <div>${details}<p class="weekly-note">${extra}</p></div></div>
+    ${weeklyRefinementView(n,blind)}`;
 }
 
 function dailyAdjustmentMarkup(daily){
@@ -3865,7 +4142,8 @@ function dailyAdjustmentMarkup(daily){
   const a=daily.adjustment,blind=daily.week>=25||a?.blind;
   const from=daily.week-1,bank=blind?'':a?.bank||'';
   return `<div id="daily-adjustment" data-from="${from}" data-bank="${bank}" data-trend="${a?.trend||''}">
-    <span><b>依第 ${from} 週報告</b>　${weeklyAdjustmentText(a,blind,daily.focus.topic)}${a?.byTime?'已依實學占比調整配時。':''}</span>
+    <span><b>依第 ${from} 週報告</b>　${weeklyAdjustmentText(a,blind,daily.focus.topic)}${a?.byTime?'已依實學占比調整配時。':''}
+      ${weeklyRefinementBrief(a?.refinement,blind,bank)}</span>
     <button id="daily-origin" type="button" data-action="weekly-report-origin" data-value="${from}">查看上週報告</button></div>`;
 }
 
@@ -3907,7 +4185,10 @@ function weeklyReportPaint(action='',value=''){
   const used=running?[Math.floor(w.totalSeconds/60),!!w.totalSeconds]:w.byActivity;
   const following=w.week<h.current&&w.week<26?weeklyRecordedPlan(h,w.week+1):null;
   const nextKey=JSON.stringify([h.today,h.start,h.goalSeconds,w.week,saved,used,following]);
-  const forecast=!cache||cache.nextKey!==nextKey;
+  // A peer may supply an older baseline while this report is open.
+  const baselines=WEEKLY_PLAN.map((_,i)=>entries[weeklyBaselineKey(h,i+1)]);
+  const forecast=!cache||cache.nextKey!==nextKey||action==='storage'||
+    baselines.some((entry,i)=>entry!==cache.baselines[i]);
   const r=refresh||forecast?weeklyProgressReport(w.week,h):null;
   if(refresh){
     content.report={saved,today:h.today,start:w.start,goalSeconds:h.goalSeconds,planned:r.planned};
@@ -3928,6 +4209,7 @@ function weeklyReportPaint(action='',value=''){
   }
   if(forecast)weeklyNextPaint(r,h);
   content.report.nextKey=nextKey;
+  content.report.baselines=baselines;
   const planned=content.report.planned,actual=planned?dailyFocusSpent(w.byActivity):null;
   const rows=weeklyReportTime({actual,planned,totalSeconds:w.totalSeconds,goalSeconds:h.goalSeconds});
   if(content.report.rows!==rows){
@@ -3943,6 +4225,9 @@ function weeklyReportPaint(action='',value=''){
   if(get('report-time-note').textContent!==note)get('report-time-note').textContent=note;
 }
 
+if(SPEC.id==='oph')window.addEventListener('storage',e=>{
+  if(e.key===STORE.state&&e.newValue)weeklyReportPaint('storage');
+});
 document.addEventListener('toggle',e=>{
   if(e.target?.id!=='weekly-report'||e.target!==document.getElementById('weekly-report'))return;
   if(e.target.open)weeklyReportPaint();
@@ -4124,7 +4409,7 @@ function impactSelection(report,w,bank){
   const result=evidence==='applied'?` <span>${IMPACT_DIRECTIONS[m.direction]}</span>`:'';
   get('impact-detail').innerHTML=`<div class="weekly-line"><h3><span>第 ${week} 週　${name}</span>${result}</h3><span>${stage}</span></div>
     <small><span>${start} 至 ${end}</span>　<span>${IMPACT_STATES[evidence]}</span></small>
-    <p>${impactEvidence(w,report.blind)}</p>`;
+    <p>${impactEvidence(w,report.blind)}</p>${weeklyRefinementBrief(w.adjustment?.refinement,report.blind)}`;
   get('impact-score-title').hidden=get('impact-target-title').hidden=future;
   get('impact-score').innerHTML=future?'':impactScores(w,bank,m,report.minimum);
   get('impact-weak').innerHTML=future?'':impactWeak(w,m,report.blind);

@@ -12,7 +12,7 @@ const payload = html.match(/<script type="application\/json" id="course-data">([
 const source = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 const end = /render\(\);\s*\}\)\(\);\s*$/;
 assert(end.test(source), 'The test hook must match the app bootstrap.');
-const hooked = source.replace(end, 'globalThis.__qa={D,S,get entries(){return entries;},get meta(){return meta;},get dirty(){return dirty;},put,syncNow,syncState,cloudConfig,progressPayload,mergeProgress,exportProgress,weeklyAdaptive,weeklyDaily,studyTimerState,studyTimerTick,studyHistory,studyManualSave,studyManualEntries,studyManualRemove,render,weeklyReport,weeklyProgressReport,weeklyReportBlind,weeklyOpeningPlan,weeklyRecordedPlan,weeklyRetest,weeklyIndex,weeklyNextPlan,weeklyImpactReport};render();})();');
+const hooked = source.replace(end, 'globalThis.__qa={D,S,get entries(){return entries;},get meta(){return meta;},get dirty(){return dirty;},put,syncNow,syncState,cloudConfig,progressPayload,mergeProgress,exportProgress,weeklyAdaptive,weeklyDaily,studyTimerState,studyTimerTick,studyHistory,studyManualSave,studyManualEntries,studyManualRemove,render,weeklyReport,weeklyProgressReport,weeklyReportBlind,weeklyOpeningPlan,weeklyRecordedPlan,weeklyRetest,weeklyIndex,weeklyNextPlan,weeklyImpactReport,weeklySchedule,weeklyTransition};render();})();');
 
 class MemoryStorage {
   constructor() { this.map = new Map(); }
@@ -989,6 +989,121 @@ const Q = JSON.parse(payload).questions;
     after.merge(last.qa.entries);
     assert.equal(after.qa.weeklyImpactReport().weeks.length,26);
     assert.equal(after.qa.weeklyImpactReport().weeks[25].status,'past');
+  });
+
+  // Each step is a fresh device with only the previous device's v3 progress.
+  // No test subscribes to a report in order to create the evidence it reads.
+  function refinementSeries(bank, scores, correct, size = 10) {
+    let entries = {};
+    for (let week = 0; week < scores.length; week++) {
+      const f = reportFixture(week * 7), {qa} = f;
+      f.merge(entries);
+      const group = Array.from(qa.weeklyIndex().values()).filter(q => q.bankKind === bank);
+      assert(qa.studyManualSave({kind:'bcsc',minutes:600,date:f.date(week*7)}).ok);
+      if (week) {
+        for (let j = scores[week-1]; j < size; j++) {
+          impactSubmit(qa,group[(week-1)*size+j],correct);
+        }
+      }
+      for (let j = 0; j < size; j++) impactSubmit(qa,group[week*size+j],j < scores[week]);
+      entries = qa.entries;
+    }
+    return entries;
+  }
+  const openingKey = week => 'weekly:baseline:2028-01-03:10:' + week;
+  function refinementPreview(entries, week=4) {
+    const f=reportFixture(week*7-1);
+    f.merge(entries);
+    const before = JSON.stringify(f.qa.entries);
+    const n = nextPlan(f.qa,week);
+    assert.equal(JSON.stringify(f.qa.entries),before);
+    return n;
+  }
+  const stronger = refinementSeries('bcsc',[4,6,8,6],true);
+  await test('repeatable bank gains and setbacks change real plans, relative only to the ordinary weekly update', () => {
+    for (const [bank,records,effect] of [
+      ['bcsc',stronger,'reinforce'], ['hard',refinementSeries('hard',[7,5,3,5],false),'revise'],
+      ['extra',refinementSeries('extra',[4,6,8,6],true),'reinforce'],
+      ['core',refinementSeries('core',[7,5,3,5],false),'revise']
+    ]) {
+      const next = refinementPreview(records),ref=next.refinement;
+      assert.deepEqual([ref.reason,ref.through],['applied',3]);
+      const priority=ref.actions.find(a=>a.kind==='bank');
+      assert.equal(priority.bank,bank);
+      assert.deepEqual([...priority.weeks],[2,3]);
+      assert.deepEqual([priority.effect,priority.before.first,priority.after.first],[effect,20,20]);
+      assert.equal(priority.positive+priority.negative,2);
+      assert.equal(priority.retested,effect==='reinforce'?10:8);
+      assert.equal(priority.corrected,effect==='reinforce'?10:0);
+      assert(ref.delta[effect==='reinforce'?'mistakes':'textbook']>0);
+      const f=reportFixture(28),{qa}=f;
+      f.merge(records);
+      const daily=checkRollover(next,qa);
+      const report=qa.weeklyReport(),ordinary=qa.weeklyTransition(report,5);
+      delete ordinary.refinement;
+      const normal=qa.weeklySchedule(report,5,null,ordinary);
+      for (const k in ref.delta) {
+        const total=p=>p.days.reduce((sum,d)=>sum+d.focus[k],0);
+        assert.equal(total(daily)-total(normal),ref.delta[k]);
+        assert(Math.abs(ref.delta[k])<=720);
+      }
+      assert.equal(Object.values(ref.delta).reduce((s,n)=>s+n,0),0);
+      assert.deepEqual(daily.days.map(d=>[d.left,d.fresh,d.review,d.capacity]),
+        normal.days.map(d=>[d.left,d.fresh,d.review,d.capacity]));
+      assert.deepEqual(JSON.parse(JSON.stringify(daily.adjustment.refinement)),JSON.parse(JSON.stringify(ref)));
+    }
+  });
+  await test('inconsistent retries, conflicting evidence, missing history and sparse weeks do not justify bank boosts', () => {
+    const conflict = refinementPreview(refinementSeries('bcsc',[4,6,8,6],false)).refinement;
+    assert(!conflict.actions.some(a=>a.bank));
+    const activity = refinementPreview(refinementSeries('bcsc',[7,5,3,5],true)).refinement;
+    assert(activity.actions.some(a=>a.kind==='textbook'&&a.direction==='less'&&a.effect==='revise'));
+    assert(activity.delta.textbook>0 && !activity.actions.some(a=>a.bank));
+    const mixed=refinementPreview(refinementSeries('core',[4,6,4,6],true)).refinement;
+    assert.equal(mixed.reason,'mixed');
+    assert.equal(mixed.actions.length,0);
+    const sparse=refinementPreview(refinementSeries('bcsc',[1,2,3,4],true,4)).refinement;
+    assert.equal(sparse.actions.length,0);
+    const partial={...stronger};
+    // Week 4 is still the trigger, even when all of its questions are done.
+    delete partial[openingKey(2)];
+    assert.equal(refinementPreview(partial).refinement.actions.length,0);
+    delete partial[openingKey(3)];
+    assert.equal(refinementPreview(partial).refinement.reason,'unrecorded');
+    assert.equal(refinementPreview(stronger,3).refinement.actions.length,0);
+  });
+  await test('a recorded refinement survives reload, repeated merges and later work; corrupt additions preserve the baseline', () => {
+    const f=reportFixture(28),{qa}=f;
+    f.merge(stronger);
+    const preview=refinementPreview(stronger);
+    impactSubmit(qa,Q[40],true);
+    const key=openingKey(5),saved=qa.entries[key],evidence=saved.impact.refinement;
+    assert.deepEqual({...evidence.delta},{...preview.refinement.delta});
+    assert.equal(evidence.actions[0].effect,'reinforce');
+    const later=reportFixture(42);
+    later.merge(qa.entries);
+    later.merge(qa.entries);
+    const before=JSON.stringify(later.qa.entries[key]);
+    impactSubmit(later.qa,Q[40],false);
+    assert.equal(JSON.stringify(later.qa.entries[key]),before);
+    assert.deepEqual({...nextPlan(later.qa,4).refinement.delta},{...evidence.delta});
+    assert.equal(later.qa.weeklyImpactReport().weeks[4].adjustment.refinement.rate,evidence.rate);
+    for (const bad of [{rate:5},{through:5},{delta:{...evidence.delta,quiz:100000}},
+             {actions:[{...evidence.actions[0],corrected:0}]},
+             {actions:[{...evidence.actions[0],kind:{toString:null}}]},
+             {actions:[{...evidence.actions[1],kind:['textbook']}]},
+             {actions:[{...evidence.actions[0],weeks:[2,4]}]}]) {
+      const test=reportFixture(42);
+      test.merge({[key]:{...saved,impact:{...saved.impact,refinement:{...evidence,...bad}}}});
+      assert.equal(test.qa.weeklyProgressReport(5).source,'saved');
+      assert(!test.qa.entries[key].impact.refinement);
+      assert(test.qa.entries[key].impact.applied);
+    }
+    const blind=reportFixture(168);
+    blind.merge(qa.entries);
+    assert.equal(nextPlan(blind.qa,4).refinement,null);
+    assert.equal(blind.qa.weeklyImpactReport().weeks[4].adjustment.refinement,null);
+    assert(!blind.qa.weeklyDaily().adjustment?.refinement?.actions.some(a=>a.bank));
   });
 
   await test('first submission saves the real prior corrections, not the historical estimate or current result', () => {

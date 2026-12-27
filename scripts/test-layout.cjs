@@ -1403,6 +1403,104 @@ async function test(name, run) {
     assert.doesNotMatch(app.main(), /作答解析|option-status|quiz-adv-concept|quiz-adv-reveal|quiz-adv-open-source/);
   });
 
+  function refinementProfile(up, size = 10) {
+    const {app, tick, control} = timerPlan('2028-03-06T12:00:00');
+    const {entries, weeklyIndex} = app.qa;
+    const record = profile(app, 0), scores = size < 5 ? [0, 1, 2, 0] : up ? [4, 6, 8, 6] : [7, 5, 3, 5];
+    app.action('tab', 'progress');
+    const field = name => app.element('#study-manual-' + name);
+    for (let i = 0; i < scores.length; i++) {
+      if (i) tick(604800);
+      const day = app.qa.weeklyReport().today;
+      field('date').value = day;
+      field('kind').value = 'bcsc';
+      field('minutes').value = '600';
+      app.document.dispatchEvent({type: 'submit', target: field('form'), preventDefault() {}});
+      assert.equal(field('status').dataset.error, 'false');
+      const base = entries['weekly:baseline:2028-03-06:10:' + (i + 1)];
+      assert(base && (i === 0 || base.impact.applied));
+      if (i) {
+        const at = new Date(day + 'T12:00:00').toISOString();
+        for (const id of progressIds.bcsc.slice((i - 1) * size + scores[i - 1], i * size)) {
+          const entry = entries['weekly:question:' + id];
+          entry.days.push(day);
+          entry.at = at;
+          entry.lastChoice = up ? weeklyIndex().get(id).correctIndex : entry.choice;
+          entry.follow = [[day, day, at, entry.lastChoice]];
+        }
+      }
+      for (let j = 0; j < size; j++) record(progressIds.bcsc[i * size + j], i * 7, j < scores[i]);
+    }
+    return {app, tick, control};
+  }
+
+  await test('confirmed changes inform the preview, rollover and saved report without counting the open week', () => {
+    for (const up of [true, false]) {
+      const {app, tick, control} = refinementProfile(up);
+      const before = JSON.stringify(app.qa.entries);
+      const {data, body, slots} = openNextWeek(app);
+      const prior = body(), planned = slots();
+      wellFormed(prior);
+      assert.equal(data.week, '5');
+      assert.match(prior, /data-through="3" data-reason="applied"/);
+      assert.match(prior, /data-refine-action="bank" data-bank="bcsc"/);
+      assert.match(prior, up ? /data-effect="reinforce"/ : /data-effect="revise"/);
+      assert.match(prior, up ? /訂正 \/ 可確認重答　10 \/ 10/ : /訂正 \/ 可確認重答　0 \/ 8/);
+      assert.match(prior, /data-weeks="2,3"/);
+      assert.doesNotMatch(prior, /data-weeks="[^"]*4/);
+      assert.match(prior, /單庫首答/);
+      assert.match(prior, /週目標不變/);
+      const shifts = [...prior.matchAll(/data-refine-kind="\w+" data-seconds="(-?\d+)"/g)].map(m => Number(m[1]));
+      assert(shifts.length >= 2 && shifts.every(d => d && Math.abs(d) <= 720));
+      assert.equal(shifts.reduce((a, b) => a + b, 0), 0);
+      quizChange(app, 'report-bank-select', 'hard');
+      assert.equal(body(), prior);
+      assert.equal(JSON.stringify(app.qa.entries), before);
+      tick(604800);
+      app.action('tab', 'progress');
+      assert.match(app.main(), /class="refine-brief".*第 2、3 週/);
+      const daily = app.qa.weeklyDaily();
+      for (const row of planned) assert.equal(daily.days.reduce((n, d) => n + d.focus[row.kind], 0), row.planned);
+      control('start');
+      tick(2);
+      control('pause');
+      app.action('weekly-report-week', '4');
+      assert.equal(data.source, 'saved');
+      assert.match(body(), /data-weeks="2,3"/);
+      openImpact(app);
+      assert.match(app.element('#impact-detail').innerHTML, /class="refine-brief".*第 2、3 週/);
+    }
+  });
+
+  await test('recorded changes with too few first attempts retain the ordinary weekly schedule', () => {
+    const {app} = refinementProfile(true, 3);
+    const {body, slots} = openNextWeek(app);
+    const original = slots();
+    assert.match(body(), /data-reason="insufficient"/);
+    assert.match(body(), /樣本/);
+    assert.doesNotMatch(body(), /data-refine-action|data-refine-kind/);
+    // Remove the original observations, keeping the current week's ordinary
+    // adjustment inputs. An ineligible history has exactly zero effect.
+    for (const k of ['2', '3']) delete app.qa.entries['weekly:baseline:2028-03-06:10:' + k];
+    app.action('weekly-report-current');
+    assert.match(body(), /data-reason="unrecorded"/);
+    assert.deepEqual(slots(), original);
+  });
+
+  await test('previous scores alone cannot substitute for a saved adjustment', () => {
+    const {app} = timerPlan('2028-03-29T12:00:00');
+    const record = profile(app, -23);
+    for (const [i, id] of progressIds.bcsc.slice(0, 40).entries()) {
+      record(id, -23 + Math.floor(i / 10) * 7, i % 10 < 3 + Math.floor(i / 10));
+    }
+    const {body} = openNextWeek(app);
+    assert.match(body(), /data-reason="unrecorded"/);
+    assert.doesNotMatch(body(), /data-refine-action|data-refine-kind/);
+    app.action('weekly-report-week', '2');
+    assert.doesNotMatch(body(), /report-refine/);
+  });
+
+
   await test('the history chart compares seconds by day, week and plan without changing the practice week or answers', () => {
     const {app, state, tick} = timerPlan('2028-01-12T12:00:00');
     const {entries} = app.qa;
