@@ -28,7 +28,7 @@ const inDays = n => taipei(Date.now() + n * DAY);
 
 const studySrsScript = fs.readFileSync(path.join(root, 'scripts/study-srs.js'), 'utf8');
 
-function boot({search = '', fetchImpl, withStudySrs = false} = {}) {
+function boot({search = '', fetchImpl, withStudySrs = false, clock = Date} = {}) {
   const elements = new Map(), handlers = new Map(), windowHandlers = new Map();
   let focusedKey = null;
   function element(key) {
@@ -61,7 +61,7 @@ function boot({search = '', fetchImpl, withStudySrs = false} = {}) {
       ? {dataset: {}, remove() {}} : element('anchor'),
     addEventListener: (name, fn) => handlers.set(name, fn),
   };
-  const context = {document, window, Intl, Date, Set, Map, Object, Array, String, Number, JSON, Math, Error, SyntaxError, Promise, URL, URLSearchParams, Blob,
+  const context = {document, window, Intl, Date: clock, Set, Map, Object, Array, String, Number, JSON, Math, Error, SyntaxError, Promise, URL, URLSearchParams, Blob,
     setInterval() {}, setTimeout() {}, clearTimeout() {}, console};
   if (fetchImpl) context.fetch = fetchImpl;
   vm.createContext(context);
@@ -71,7 +71,7 @@ function boot({search = '', fetchImpl, withStudySrs = false} = {}) {
     vm.runInContext(studySrsScript, context);
     window.OphStudy = context.window.OphStudy;
   }
-  const script = appScript.replace(end, 'globalThis.__qa={D,S,navs,get entries(){return entries;},render,parseRoute,normalizeLinkUrl,currentLocationHash,tabAllowed,mergeProgress,weeklyRetest,weeklyAdaptive,weeklyIndex,weeklyTopic,WEEKLY_PLAN,weeklyReport};render();})();');
+  const script = appScript.replace(end, 'globalThis.__qa={D,S,navs,get entries(){return entries;},render,parseRoute,normalizeLinkUrl,currentLocationHash,tabAllowed,mergeProgress,weeklyRetest,weeklyAdaptive,weeklyDaily,weeklyIndex,weeklyTopic,WEEKLY_PLAN,weeklyReport};render();})();');
   vm.runInContext(script, context, {timeout: 10000});
   const qa = context.__qa;
   windowHandlers.get('load')?.();
@@ -882,6 +882,228 @@ async function test(name, run) {
       entries[prefix + id] = {choice: lastChoice, at, ...(bank === 'core' ? {correct: latest} : {revealed: true})};
     };
   }
+
+  await test('daily sessions follow actual weekdays and preserve the weekly study budget and task totals', () => {
+    const {entries, weeklyDaily, weeklyReport} = adaptiveApp().qa;
+    // Local calendar dates, including a leap day, a DST change and a year boundary.
+    const blocks = [[[5, 6]], [[0, 6]], [[0, 6]], [[1, 9]], [[1, 9]], [[2, 9]], [[3, 6], [4, 9]]];
+    for (const [start, hours] of [['2028-01-03', 10], ['2028-02-26', 8], ['2028-03-08', 6], ['2028-11-02', 3], ['2028-12-29', 12]]) {
+      entries['weekly:plan'] = {start, hours, manual: true, at: start + 'T12:00:00.000Z'};
+      const plan = weeklyDaily({...weeklyReport(), today: start, current: 1});
+      assert.equal(plan.days.length, 7);
+      assert.equal(plan.today.date, start);
+      assert.equal(plan.days.reduce((n, d) => n + d.minutes, 0), 60 * hours);
+      const totals = [0, 0, 0, 0, 0, 0];
+      for (const [i, d] of plan.days.entries()) {
+        const date = new Date(Date.parse(start) + i * DAY);
+        assert.equal(d.date, date.toISOString().slice(0, 10));
+        assert.equal(d.weekday, date.getUTCDay());
+        assert.deepEqual(Array.from(d.blocks, b => [b.task, b.minutes]), blocks[d.weekday].map(([task, n]) => [task, n * hours]));
+        assert.equal(d.minutes, d.blocks.reduce((n, b) => n + b.minutes, 0));
+        for (const b of d.blocks) totals[b.task] += b.minutes;
+      }
+      assert.deepEqual(totals, [12, 18, 9, 6, 9, 6].map(n => n * hours));
+    }
+  });
+
+  // Local-noon clock controlled by this fixture only. Move the same tab across midnight.
+  function timedPlan() {
+    let offset = 0;
+    class Clock extends Date {
+      constructor(...args) { super(...(args.length ? args : [Clock.now()])); }
+      static now() { return new Date(2028, 0, 3 + offset, 12).getTime(); }
+    }
+    const app = boot({clock: Clock, fetchImpl: async url => quizResponse(quizPath(url)), withStudySrs: true});
+    app.action('tab', 'progress');
+    quizChange(app, 'weekly-start', '2028-01-03');
+    return {app, day(n) { offset = n; }};
+  }
+
+  await test('a partial daily drill stays blind and redistributes only unfinished work on the next date', async () => {
+    const {app, day} = timedPlan();
+    const {weeklyDaily, weeklyIndex, weeklyReport} = app.qa;
+    const monday = weeklyDaily(), ids = Array.from(monday.ids);
+    assert.equal(monday.today.date, '2028-01-03');
+    assert.equal(ids.length, 4);
+    assert.equal(new Set(ids).size, ids.length);
+    assert.equal(monday.days.reduce((n, d) => n + d.base, 0), 56);
+    assert.equal((app.main().match(/data-daily-date="/g) || []).length, 7);
+    assert.match(app.main(), /id="weekly-daily"/);
+    wellFormed(app.main());
+    app.action('weekly-daily', monday.today.date);
+    await settle();
+    assert.deepEqual(quizCards(app), ids);
+    assert.match(app.main(), /data-weekly-daily-session="2028-01-03"/);
+    assert.doesNotMatch(app.main(), /作答解析|option-status|quiz-adv-concept|quiz-adv-reveal|quiz-adv-open-source/);
+    for (const id of ids.slice(0, 2)) {
+      app.action('quiz-adv-answer', id + '|' + weeklyIndex().get(id).correctIndex);
+      assert.deepEqual(quizCards(app), ids);
+    }
+    app.action('weekly-open');
+    const partial = weeklyDaily();
+    assert.deepEqual([partial.today.done, partial.today.left, partial.remaining], [2, 2, 54]);
+    assert.equal(partial.ids.length, 2);
+    assert(partial.ids.every(id => !ids.slice(0, 2).includes(id)));
+    day(1);
+    app.action('weekly-daily', monday.today.date);
+    await settle();
+    assert.equal(app.qa.S.tab, 'progress', 'a stale launch must not start yesterday’s session');
+    const tuesday = weeklyDaily();
+    assert.deepEqual([tuesday.missed, tuesday.remaining, tuesday.today.done], [2, 54, 0]);
+    assert.equal(tuesday.days.slice(1).reduce((n, d) => n + d.left, 0) + tuesday.deferred, 54);
+    assert(tuesday.days.slice(1).some(d => d.goal > d.base));
+    assert.deepEqual(weeklyDaily(), tuesday);
+    day(6);
+    const sunday = weeklyDaily();
+    assert(sunday.deferred > 0);
+    assert.equal(sunday.today.left + sunday.deferred, 54);
+    day(7);
+    const next = weeklyDaily();
+    assert.equal(next.carry, 54);
+    assert.deepEqual(weeklyReport().weeks.slice(0, 2).map(w => w.first), [2, 0]);
+    assert(next.ids.length && next.ids.every(id => !ids.slice(0, 2).includes(id)));
+  });
+
+  await test('daily review budget stays fixed when a new first answer changes the adaptive pace', async () => {
+    const {app, day} = timedPlan();
+    day(3); // Thursday, after nine first attempts on Wednesday.
+    const record = profile(app, -1);
+    for (const id of progressIds.core.slice(0, 9)) record(id, -1, false);
+    const {weeklyDaily, weeklyAdaptive, weeklyIndex} = app.qa;
+    const before = weeklyDaily();
+    assert.deepEqual([before.today.goal, before.today.review, weeklyAdaptive().mode], [20, 1, 'start']);
+    record(progressIds.core[9], 0, false);
+    const after = weeklyDaily();
+    assert.equal(weeklyAdaptive().mode, 'support', 'difficulty still adapts to the new first answer');
+    assert.deepEqual([after.today.goal, after.today.done, after.today.review], [20, 1, 1]);
+    const review = after.ids.find(id => progressIds.core.slice(0, 9).includes(id));
+    assert(review);
+    app.action('weekly-current');
+    app.action('weekly-daily', after.today.date);
+    await settle();
+    app.action('quiz-adv-answer', review + '|' + weeklyIndex().get(review).correctIndex);
+    app.action('weekly-open');
+    const corrected = weeklyDaily();
+    assert.deepEqual([corrected.today.goal, corrected.today.done, corrected.today.review], [20, 2, 0]);
+    assert(!corrected.ids.includes(review));
+  });
+
+  await test('finishing today’s second mock block does not add a surprise review session', () => {
+    const {app, day} = timedPlan(), record = profile(app, 0);
+    const {weeklyDaily, weeklyRetest, weeklyAdaptive} = app.qa;
+    const mock = Array.from(weeklyRetest(25).ids), future = weeklyRetest(26).ids;
+    const weak = progressIds.core.find(id => !mock.includes(id) && !future.has(id));
+    for (const id of progressIds['all-banks']) record(id, 0, id !== weak);
+    const start = 24 * 7;
+    mock.forEach((id, i) => record(id, start + (i < 25 ? 2 : 3), true));
+    day(start + 3);
+    assert(weeklyAdaptive().ids.includes(weak), 'the optional full-week review is still available');
+    const complete = weeklyDaily();
+    assert.deepEqual([complete.today.done, complete.today.left, complete.ids.length], [25, 0, 0]);
+    day(start + 4);
+    assert(weeklyDaily().ids.includes(weak));
+  });
+
+
+  await test('uncredited practice still consumes the daily session without reducing another bank’s balance', () => {
+    const {app, day} = timedPlan(), record = profile(app, 0);
+    const {weeklyDaily, weeklyReport} = app.qa;
+    for (const id of progressIds.hard.slice(0, 20)) record(id, 0, true);
+    const d = weeklyDaily();
+    assert.equal(weeklyReport().weeks[0].done, 20);
+    assert.deepEqual([d.today.practiced, d.today.done, d.today.left, d.ids.length], [20, 2, 0, 0]);
+    assert.equal(d.remaining, 54);
+    assert.equal(d.days.slice(1).reduce((s, r) => s + r.left, d.deferred), 54);
+    day(1);
+    const next = weeklyDaily();
+    assert.equal(next.today.practiced, 0);
+    assert(next.ids.length && next.ids.every(id => !progressIds.hard.includes(id)));
+  });
+
+  await test('previewed sessions honor the same time ceiling as the active schedule', () => {
+    const {app, day} = timedPlan();
+    quizChange(app, 'weekly-hours', '3');
+    const {weeklyDaily, weeklyReport} = app.qa;
+    const preview = weeklyDaily(weeklyReport(), 25);
+    assert(!preview.active && !preview.ids.length && preview.deferred > 0);
+    assert.equal(preview.days[2].goal, 9);
+    assert.equal(preview.days[3].goal, 9);
+    assert(preview.days.every(d => d.goal * 3 <= d.minutes));
+    assert.equal(preview.days.reduce((n, d) => n + d.goal, preview.deferred), 50);
+    day(24 * 7);
+    const current = weeklyDaily();
+    assert.deepEqual(current.days.map(d => d.goal), preview.days.map(d => d.goal));
+  });
+
+
+  await test('daily plans share weekly checkboxes but only submissions count as practice', () => {
+    const {app, day} = timedPlan();
+    const {weeklyDaily, weeklyReport} = app.qa;
+    assert.equal(weeklyDaily(weeklyReport(), 2).active, false);
+    day(-1);
+    assert.equal(weeklyDaily().active, false);
+    assert.equal(weeklyDaily().ids.length, 0);
+    day(0);
+    app.action('weekly-current');
+    const task = app.element('#weekly-daily-task-0');
+    task.dataset = {date: '2028-01-03', forWeek: '1'};
+    task.checked = true;
+    app.handlers.get('change')({target: task});
+    assert.equal(weeklyReport().weeks[0].tasks & 1, 1);
+    assert.deepEqual([weeklyDaily().today.done, weeklyDaily().today.left], [0, 4]);
+    day(1);
+    task.checked = false;
+    app.handlers.get('change')({target: task});
+    assert.equal(weeklyReport().weeks[0].tasks & 1, 1, 'stale checkboxes cannot modify a different day');
+    app.action('weekly-next');
+    assert.doesNotMatch(app.main(), /data-action="weekly-daily"/);
+    const other = boot({search: '?s=ent'});
+    assert.doesNotMatch(other.main(), /data-action="weekly-open"/);
+  });
+
+  await test('daily mock sessions reserve both 25-question blocks and carry missed IDs past week 26', async () => {
+    const {app, day} = timedPlan(), record = profile(app, 0);
+    const {weeklyDaily, weeklyRetest, weeklyReport, weeklyIndex} = app.qa;
+    // Every item is familiar. The retest still needs a fresh, blind submission.
+    for (const id of progressIds['all-banks']) record(id, 0, true);
+    const assigned = [25, 26].map(n => weeklyRetest(n).ids);
+    day(24 * 7 + 2);
+    app.action('weekly-current');
+    const first = weeklyDaily();
+    assert.deepEqual([first.mockWeek, first.ids.length], [25, 25]);
+    assert.equal(first.days[3].base, 25);
+    assert(first.ids.every(id => assigned[0].has(id)));
+    app.action('weekly-daily', first.today.date);
+    await settle();
+    assert.deepEqual(quizCards(app), Array.from(first.ids));
+    assert.doesNotMatch(app.main(), /作答解析|option-status|quiz-adv-concept|quiz-adv-reveal|quiz-adv-open-source/);
+    const submitted = first.ids[0];
+    app.action('quiz-adv-answer', submitted + '|' + weeklyIndex().get(submitted).correctIndex);
+    app.action('weekly-open');
+    assert(!weeklyDaily().ids.includes(submitted));
+    day(25 * 7);
+    const makeup = weeklyDaily();
+    assert.equal(makeup.mockWeek, 25);
+    assert(makeup.ids.length && makeup.ids.every(id => assigned[0].has(id) && id !== submitted));
+    day(25 * 7 + 2);
+    const second = weeklyDaily();
+    assert.deepEqual([second.mockWeek, second.ids.length], [26, 25]);
+    assert(second.ids.every(id => assigned[1].has(id)));
+    day(26 * 7);
+    const post = weeklyDaily();
+    assert(post.active && post.post && post.ids.length);
+    assert(post.ids.every(id => id !== submitted && assigned.some(ids => ids.has(id))));
+    const before = weeklyReport().total.done;
+    app.action('weekly-current');
+    app.action('weekly-daily', post.today.date);
+    await settle();
+    assert.deepEqual(quizCards(app), Array.from(post.ids));
+    const id = post.ids[0];
+    app.action('quiz-adv-answer', id + '|' + weeklyIndex().get(id).correctIndex);
+    app.action('weekly-open');
+    assert(!weeklyDaily().ids.includes(id));
+    assert.equal(weeklyReport().total.done, before, 'make-up outside the plan cannot rewrite weekly coverage');
+  });
 
   await test('the adaptive group follows real four-bank quotas, remains blind and stable and recalculates on return', async () => {
     const app = adaptiveApp(), {entries, weeklyAdaptive, weeklyIndex, weeklyReport} = app.qa;

@@ -358,3 +358,37 @@
 @media(max-width:360px){
   #weekly-adaptive summary span{display:block;float:none;padding-left:17px}
 }
+
+/* A dated log, above the full-week practice choices. */
+.today-daily{margin-bottom:18px}
+#weekly-daily{color:#10343a;font-size:14px}
+.daily-session{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(195px,1fr);gap:12px 24px;align-items:center;padding:16px var(--pad) 10px}
+.daily-agenda h3{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:17px;color:#10343a}
+.daily-agenda h3 span{font-size:14px;font-weight:600;color:#155b64;margin-left:6px}
+.daily-task{margin-top:5px}
+.daily-task p b{color:#155b64}
+.daily-task a{color:#155b64;text-decoration:underline;text-underline-offset:2px;margin-inline:3px}
+.daily-task label{cursor:pointer;display:flex;align-items:center;min-height:40px;gap:7px;color:#526a77;font-size:13px}
+.daily-task input{accent-color:#155b64;width:18px;height:18px;margin:0;flex-shrink:0}
+.daily-practice{align-self:center;display:grid;gap:5px}
+.daily-practice b{font-size:15px}
+.daily-practice .btn{width:100%;margin-top:2px}
+.daily-adjust{font-size:13px;color:#70480e}
+.daily-start{padding:0 var(--pad) 10px;display:flex;align-items:center;justify-content:space-between;gap:5px 15px;color:#526a77;font-size:13px}
+.daily-start button{flex-shrink:0}
+#weekly-days summary{padding-block:10px}
+#weekly-days ol{list-style:none;padding:0}
+#weekly-days li{display:grid;grid-template-columns:6.6em minmax(0,1fr) auto;gap:5px;align-items:baseline;border-bottom:1px solid var(--line);padding:8px 6px}
+#weekly-days li[aria-current=date]{background:#edf7f6;box-shadow:inset 3px 0 #155b64;font-weight:650}
+#weekly-days li span:last-child{text-align:right}
+#weekly-days small{font-size:13px}
+@media(max-width:760px){
+  .daily-session{grid-template-columns:minmax(0,1fr);padding-top:12px;gap:5px}
+  #weekly-days summary span{display:inline;float:right;padding:0}
+  .daily-agenda h3{font-size:16px}
+  .daily-agenda h3 span{margin-left:auto}
+  .daily-start{gap:8px}
+}
+@media(max-width:405px){
+  #weekly-days li{grid-template-columns:6em minmax(0,1fr) auto;font-size:13px}
+}

@@ -572,7 +572,7 @@ footer span:first-child{max-width:70ch}
   .question-footer .btn{min-height:48px}
 }
 </style>
-<link rel="stylesheet" href="scripts/layout.css?v=e6c58adac611">
+<link rel="stylesheet" href="scripts/layout.css?v=29950aa35704">
 <link rel="stylesheet" href="scripts/cram-review.css?v=20261016">
 <script defer src="scripts/cram-review.js?v=20261103"></script>
 <link rel="stylesheet" href="scripts/written-qa.css">
@@ -1400,6 +1400,15 @@ function quizAdvPageMarkup(){
   }else{
     listHtml=errBanner+hydrated.map((q,i)=>quizAdvCardMarkup(q,i,filtered.length)).join('')+(isLoading?'<div class="card"><p role="status">正在載入此卷題目…</p></div>':'')+(filtered.length>shown.length?`<div class="quiz-adv-more"><button type="button" class="btn primary" data-action="quiz-adv-more">載入更多題目（已顯示 ${shown.length} / ${filtered.length} 題，顯示下 25 題）</button></div>`:'');
   }
+  if(weeklyMock?.daily){
+    const count=weeklyMock.submitted.size,done=count===filtered.length;
+    const name=weeklyMock.mock?'第 '+weeklyMock.mockWeek+' 週指定再測':'今日適性練習';
+    return heading('',name,
+      `${weeklyMock.daily}　已答 ${count} / ${filtered.length} 題。離開會保留作答，回到計畫後重新安排。`,
+      btn('返回每日計畫','weekly-open','','small'))+
+      `<div id="quizList" class="quiz-adv-list" data-quiz-adv-list data-weekly-adaptive-session data-weekly-daily-session="${weeklyMock.daily}">${listHtml}</div>`+
+      (done?btn('回到今日查看進度','weekly-open','','primary'):'');
+  }
   if(weeklyMock?.adaptive){
     const count=weeklyMock.submitted.size,done=count===filtered.length;
     const back=btn(done?'查看下一組':'返回本週計畫','weekly-open','','small');
@@ -1564,7 +1573,8 @@ function todayPage(){
   const has=D.topics.length||D.questions.length||D.interview.length;
   const head=`<div class="heading today-heading"><div><p class="today-date">${esc(date)}</p><h1>今日</h1><p class="subtitle">到期複習、下一場甄試、上次讀到的地方，都在這一頁。</p></div>${has?todayStats():''}</div>`;
   if(!has)return head+pendingCard('今日');
-  return head+todayDeadlines()+`<div class="today-row">${todayExams()}${todayReview()}</div><div class="today-continue">${todayReading()}${todayQuiz()}${todayInterview()}</div>`+todayChapters();
+  const daily=SPEC.id==='oph'?'<button type="button" class="weekly-entry today-daily" data-action="weekly-open">26 週學習計畫<span>查看今日課表及補課 ›</span></button>':'';
+  return head+todayDeadlines()+daily+`<div class="today-row">${todayExams()}${todayReview()}</div><div class="today-continue">${todayReading()}${todayQuiz()}${todayInterview()}</div>`+todayChapters();
 }
 /* layout-shell:end */
 /* weekly:start */
@@ -1841,9 +1851,10 @@ function weeklyPace(row,min){
   if(row.correct*100<row.first*70)return 'support';
   return row.correct*100>=row.first*85?'stretch':'steady';
 }
-function weeklyAdaptive(report=weeklyReport()){
+function weeklyAdaptive(report=weeklyReport(),daily=null){
   const {today,start,current:week}=report,w=report.weeks[week-1],plan=WEEKLY_PLAN[week-1];
-  const active=today>=w.start&&today<=w.end;
+  const active=!!daily||today>=w.start&&today<=w.end;
+  const since=daily?.start||w.start;
   const banks=Object.fromEntries(WEEKLY_BANKS.map(k=>[k,{
     first:0,correct:0,weak:0,fresh:0,review:0,level:'moderate',remaining:0
   }]));
@@ -1852,13 +1863,13 @@ function weeklyAdaptive(report=weeklyReport()){
     reviewLimit:0,reviewDone:0,reviewGoal:0,reviewLeft:0,mockDone:0,
     ids:[],fresh:0,review:0,levels:{basic:0,moderate:0,advanced:0}};
   if(!active)return result;
-  const recent=report.weeks[Math.max(0,week-4)].start;
+  const recent=weeklyShift(since,-21)<start?start:weeklyShift(since,-21);
   const targetBook=plan.book?'bcsc-s'+String(plan.book).padStart(2,'0'):'';
-  const mock=weeklyRetest(week)?.ids,futureMock=week===25?weeklyRetest(26).ids:null;
+  const mock=daily?.assigned||weeklyRetest(week)?.ids,futureMock=week===25?weeklyRetest(26).ids:null;
   const unsolved=new Set(mock);
   const pools=Object.fromEntries(WEEKLY_BANKS.map(k=>[k,[]]));
-  const topics=new Map(),reviews=[];
-  for(const key of WEEKLY_BANKS)banks[key].remaining=plan[key];
+  const topics=new Map(),reviews=[],morning={first:0,correct:0};
+  for(const key of WEEKLY_BANKS)banks[key].remaining=daily?daily.targets[key]:plan[key];
   // A corrected clock can place a retry before the stored first day. Never
   // count a future submission, or use a future-only answer to rank a weakness.
   for(const q of weeklyIndex().values()){
@@ -1866,23 +1877,27 @@ function weeklyAdaptive(report=weeklyReport()){
     const days=record?.days||[],inPlan=days.filter(d=>d>=start&&d<=today);
     const later=days.length>0&&days[days.length-1]>today;
     if(!inPlan.length){
-      if(!plan.mock&&!later&&plan[bank])pools[bank].push(q);
+      if(!later&&banks[bank].remaining&&!mock?.has(q.id)&&!futureMock?.has(q.id))pools[bank].push(q);
       continue;
     }
     const firstDay=weeklyFirstDay(record);
     if(!record.legacy&&firstDay>=recent&&firstDay<=today){
+      if(daily&&firstDay<today){
+        morning.first++;
+        if(record.choice===q.correctIndex)morning.correct++;
+      }
       row.first++;
       result.first++;
       if(record.choice===q.correctIndex){row.correct++;result.correct++;}
     }
-    const fresh=inPlan[0]>=w.start;
-    const thisWeek=inPlan[inPlan.length-1]>=w.start;
+    const fresh=inPlan[0]>=since&&!mock?.has(q.id)&&!futureMock?.has(q.id);
+    const thisWeek=inPlan[inPlan.length-1]>=since;
     if(fresh)row.remaining=Math.max(0,row.remaining-1);
     if(thisWeek)unsolved.delete(q.id);
     // A designated retest is the baseline for this week. Only a second
     // practice day within the same week earns review credit for that item.
     const assigned=mock?.has(q.id);
-    const reviewed=thisWeek&&inPlan.length>1&&(!assigned||inPlan[inPlan.length-2]>=w.start);
+    const reviewed=thisWeek&&inPlan.length>1&&(!assigned||inPlan[inPlan.length-2]>=since);
     if(reviewed)result.reviewDone++;
     if(later||record.lastChoice===q.correctIndex||futureMock?.has(q.id)||(assigned&&!thisWeek))continue;
     // The last known submission from an old backup can delay a review.
@@ -1899,7 +1914,9 @@ function weeklyAdaptive(report=weeklyReport()){
   result.mode=weeklyPace(result,10);
   const pace=WEEKLY_PACING[result.mode];
   result.level=pace.level;
-  result.reviewLimit=pace.limit;
+  // Keep the daily review budget anchored to the start of today. New
+  // answers may change difficulty immediately, but never enlarge the session.
+  result.reviewLimit=daily?WEEKLY_PACING[weeklyPace(morning,10)].limit:pace.limit;
   const weights={},needs={};
   for(const key of WEEKLY_BANKS){
     const row=banks[key];
@@ -1913,12 +1930,14 @@ function weeklyAdaptive(report=weeklyReport()){
     weights[key]=Math.sqrt(row.remaining)*(1+2*need+Math.min(1,row.weak/4));
   }
   result.mockDone=(mock?.size||0)-unsolved.size;
-  if(unsolved.size){
+  if(unsolved.size&&!daily){
     result.reason='mock';
     return result;
   }
-  result.reviewLeft=Math.min(reviews.length,Math.max(0,pace.limit-result.reviewDone));
-  result.reviewGoal=Math.min(pace.limit,result.reviewDone+result.reviewLeft);
+  result.reviewLeft=unsolved.size?0:Math.min(reviews.length,Math.max(0,result.reviewLimit-result.reviewDone));
+  result.reviewGoal=Math.min(result.reviewLimit,result.reviewDone+result.reviewLeft);
+  const limit=daily?.limits(result);
+  if(limit&&(limit.mock||limit.makeup||!limit.left))return result;
   const levelOrder=['basic','moderate','advanced'];
   const rank=q=>{
     const bank=q.bankKind;
@@ -1939,7 +1958,7 @@ function weeklyAdaptive(report=weeklyReport()){
   const queues=WEEKLY_BANKS.map(key=>({key,items:reviews.filter(r=>r.q.bankKind===key)}))
     .filter(b=>b.items.length)
     .sort((a,b)=>needs[b.key]-needs[a.key]||b.items.length-a.items.length);
-  const slots=Math.min(result.reviewLeft,pace.perRound);
+  const slots=Math.min(result.reviewLeft,pace.perRound,limit?.review??10);
   for(let i=0;i<slots&&result.review<slots;i++){
     for(const {key,items} of queues){
       if(result.review===slots)break;
@@ -1955,7 +1974,7 @@ function weeklyAdaptive(report=weeklyReport()){
   }
   // First pass offers one from each bank with room. Subsequent picks use a
   // weighted fair share and stop at each bank's remaining weekly target.
-  while(result.ids.length<10){
+  while(result.ids.length<10&&result.fresh<(limit?.fresh??10)){
     let best,score=-1;
     for(const key of WEEKLY_BANKS){
       const row=banks[key];
@@ -1970,6 +1989,172 @@ function weeklyAdaptive(report=weeklyReport()){
   result.reason=result.ids.length?'ready':result.remaining?'exhausted':'complete';
   return result;
 }
+// Use the actual weekday in each rolling plan week. Multipliers sum to
+// 60 min per weekly hour, matching the six checkboxes and Saturday's split.
+const DAILY_BLOCKS=[[[5,6]],[[0,6]],[[0,6]],[[1,9]],[[1,9]],[[2,9]],[[3,6],[4,9]]];
+function dailyCalendar(start,hours,plan,post){
+  return Array.from({length:7},(_,i)=>{
+    const date=weeklyShift(start,i),weekday=new Date(date).getUTCDay();
+    const blocks=DAILY_BLOCKS[weekday].map(([task,n])=>({task,minutes:n*hours}));
+    const minutes=blocks.reduce((s,b)=>s+b.minutes,0);
+    const base=post?0:plan.mock?(weekday===3||weekday===4?25:0):[4,4,4,17,plan.total-39,4,6][weekday];
+    // Practice fits inside today's study block. Allow up to one extra
+    // question per ten minutes to recover missed work, at least 3 min each.
+    const capacity=Math.min(Math.floor(minutes/3),base+Math.floor(minutes/10));
+    return {date,weekday,minutes,blocks,base,capacity,practiced:0,done:0,goal:base,left:0,review:0,
+      counts:{fresh:0,mock:0,makeup:0,review:0}};
+  });
+}
+
+// Rebuild the rest of a week from this morning's balance. Never spread a
+// partially answered session over all days again when returning to the plan.
+function dailySpread(days,kind,total,useBase){
+  const today=days[0],done=today.counts[kind];
+  const room=days.map(d=>{
+    const cap=kind==='mock'||kind==='makeup'?Math.min(25,d.capacity):d.capacity;
+    return Math.max(0,cap-d.left-d.practiced+(d===today?done:0));
+  });
+  const slots=days.map((d,i)=>useBase?Math.min(d.base,room[i]):0);
+  let spare=total-slots.reduce((n,v)=>n+v,0);
+  // Early practice retires the nearest scheduled work first.
+  for(let i=0;spare<0&&i<slots.length;i++){
+    const n=Math.min(slots[i],-spare);
+    spare+=n;slots[i]-=n;
+  }
+  // Give each available day one more item before adding a second.
+  while(spare>0){
+    const before=spare;
+    for(let i=0;i<slots.length&&spare;i++){
+      if(slots[i]<room[i]){slots[i]++;spare--;}
+    }
+    if(before===spare)break;
+  }
+  // Unscheduled work also counts. If today's quota has already been
+  // exceeded, remove the excess from overflow and then from future days.
+  let ahead=Math.max(0,done-slots[0]);
+  const extra=Math.min(spare,ahead);
+  spare-=extra;ahead-=extra;
+  days.forEach((d,i)=>{
+    const used=i===0?Math.min(done,slots[i]):Math.min(ahead,slots[i]);
+    if(i)ahead-=used;
+    d[kind]=slots[i]-used;
+    d.left+=d[kind];
+  });
+  return spare;
+}
+
+function weeklyDaily(report=weeklyReport(),week=report.current){
+  const plan=WEEKLY_PLAN[week-1],w=report.weeks[week-1],date=report.today;
+  const post=week===26&&date>w.end;
+  // After the course, offer additional catch-up weeks without moving the
+  // original dates or counting late submissions in the original report.
+  const start=post?weeklyShift(w.start,7*Math.floor((Date.parse(date)-Date.parse(w.start))/604800000)):w.start;
+  const days=dailyCalendar(start,report.hours,plan,post);
+  const today=days.find(d=>d.date===date)||null;
+  const result={week,post,days,today,active:!!today,ids:[],nextReview:0,mock:false,mockWeek:null,
+    carry:0,missed:0,deferred:0,remaining:0};
+  if(!today){
+    // A preview shows the affordable baseline only, without guessing future
+    // makeups or carrying today's answer history into another week's dates.
+    result.remaining=plan.total;
+    result.deferred=dailySpread(days,plan.mock?'mock':'fresh',plan.total,true);
+    for(const d of days)d.goal=d.left;
+    return result;
+  }
+  const past=days.slice(0,days.indexOf(today)),pending=days.slice(past.length);
+  const byDate=new Map(days.map(d=>[d.date,d]));
+  const targets={},current=new Set(),makeup=new Set();
+  const reserved=week===25?weeklyRetest(26).ids:new Set();
+  // A retest has a release date. Earlier exposure never completes it.
+  // A missed item can be submitted later, but may never be booked twice.
+  for(let n=25;n<=week;n++){
+    const release=report.weeks[n-1].start;
+    for(const id of weeklyRetest(n).ids){
+      if(n===week&&!post)current.add(id);
+      else if(!entries[WEEKLY_KEY+id]?.days.some(d=>d>=release&&d<start))makeup.add(id);
+    }
+  }
+  const assigned=new Set([...current,...makeup]);
+  for(const bank of WEEKLY_BANKS){
+    targets[bank]=WEEKLY_PLAN.slice(0,week).reduce((s,p)=>s+p[bank],0);
+  }
+  for(const q of weeklyIndex().values()){
+    const record=entries[WEEKLY_KEY+q.id],bank=q.bankKind;
+    const dates=record?.days.filter(d=>d>=report.start&&d<=date)||[];
+    const before=dates.length&&dates[0]<start;
+    const retest=assigned.has(q.id);
+    if(before||retest||reserved.has(q.id))targets[bank]=Math.max(0,targets[bank]-1);
+    const active=dates.filter(d=>d>=start);
+    if(!active.length)continue;
+    // Work beyond one bank's quota uses time but cannot settle another
+    // bank's balance. Count each distinct practiced ID once per calendar day.
+    for(const d of active)byDate.get(d).practiced++;
+    const row=byDate.get(active[0]);
+    if(retest)row.counts[current.has(q.id)?'mock':'makeup']++;
+    else if(!before&&!reserved.has(q.id))row.counts[bank]=(row.counts[bank]||0)+1;
+    const review=active[before&&!retest?0:1];
+    if(review)byDate.get(review).counts.review++;
+  }
+  // Cap daily credit by bank as well as by unique question. A second
+  // submission on the same date never creates a second credit.
+  const room={...targets};
+  for(const day of days){
+    const c=day.counts;
+    for(const k of WEEKLY_BANKS){
+      const used=Math.min(room[k],c[k]||0);
+      c.fresh+=used;room[k]-=used;
+    }
+    day.done=c.fresh+c.mock+c.makeup+c.review;
+  }
+  const fresh=Object.values(targets).reduce((s,n)=>s+n,0);
+  const baseline=WEEKLY_BANKS.reduce((s,k)=>s+Math.min(plan[k],targets[k]),0);
+  result.carry=fresh-baseline+makeup.size;
+  const prior=kind=>past.reduce((n,d)=>n+d.counts[kind],0);
+  const ahead=plan.mock?0:plan.total-baseline;
+  result.missed=Math.max(0,past.reduce((n,d)=>n+d.base,0)-ahead-prior(plan.mock?'mock':'fresh'));
+  result.deferred=dailySpread(pending,'mock',current.size-prior('mock'),!!current.size)
+    +dailySpread(pending,'makeup',makeup.size-prior('makeup'),false)
+    +dailySpread(pending,'fresh',fresh-prior('fresh'),!plan.mock);
+  const limits=stats=>{
+    // Reviews are optional, based on eligible errors now. They cannot
+    // displace required coverage or turn into a second backlog.
+    // Finishing a blind test must not append another session today.
+    if(!today.counts.mock&&!today.counts.makeup){
+      dailySpread(pending,'review',stats.reviewLeft+today.counts.review,false);
+    }
+    return today;
+  };
+  const round=weeklyAdaptive(report,{start,targets,assigned,limits});
+  for(const d of pending)d.goal=d.done+d.left;
+  result.remaining=result.deferred+pending.reduce((s,d)=>s+d.left,0);
+  if(today.mock||today.makeup){
+    result.mock=true;
+    const ids=today.mock?current:makeup;
+    result.ids=Array.from(ids).filter(id=>!entries[WEEKLY_KEY+id]?.days.some(d=>d>=start&&d<=date));
+    result.mockWeek=today.mock?week:weeklyRetest(25).ids.has(result.ids[0])?25:26;
+    const group=weeklyRetest(result.mockWeek).ids;
+    result.ids=result.ids.filter(id=>group.has(id)).slice(0,today.mock||today.makeup);
+  }else{
+    result.ids=round.ids;
+    result.nextReview=round.review;
+  }
+  return result;
+}
+function weeklyDailyStart(date){
+  if(SPEC.id!=='oph')return;
+  const daily=weeklyDaily();
+  if(!daily.ids.length||daily.today?.date!==date){
+    weeklyPlanAction('weekly-open');
+    return;
+  }
+  // Starting the first session also anchors an empty student's schedule.
+  if(!entries['weekly:plan'])weeklySet({start:date});
+  weeklyFilters();
+  const session={week:daily.week,adaptive:true,daily:date,mock:daily.mock,mockWeek:daily.mockWeek,
+    ids:new Set(daily.ids),submitted:new Set()};
+  setQuizBankMode('all-banks',daily.week,session);
+}
+
 function weeklyAdaptiveStart(week){
   if(SPEC.id!=='oph')return;
   const round=weeklyAdaptive();
@@ -2102,11 +2287,11 @@ function weeklyAdaptivePanel(a){
     <div class="adaptive-next">
       <div>
         ${mockGoal?`<strong>指定再測 ${a.mockDone} / ${mockGoal} 題</strong>`:''}
-        <h3 id="weekly-adaptive-title">${ready?`下一組　新練 ${a.fresh} 題 · 複習 ${a.review} 題`:'本週適性練習'}</h3>
+        <h3 id="weekly-adaptive-title">${ready?`整週加練　新練 ${a.fresh} 題 · 複習 ${a.review} 題`:'本週適性練習'}</h3>
         <p>${ready?`${a.first?'近 4 週首答 '+total:'近 4 週尚無首答紀錄'}，${reasons[a.mode]}`:message[a.reason]}</p>
         ${ready&&a.topic?`<p class="adaptive-focus">優先補強　${esc(a.topic)}</p>`:''}
       </div>
-      ${ready?btn('開始適性練習 · '+a.ids.length+' 題','weekly-adaptive',a.week,'primary'):''}
+      ${ready?btn('開始適性練習 · '+a.ids.length+' 題','weekly-adaptive',a.week,'small'):''}
     </div>
     ${a.reason!=='mock'?`<details id="weekly-rationale">
       <summary>${ready?'這組怎麼選？':'查看調整依據'}<span>${a.reviewGoal?'本週跨日複習 '+a.reviewDone+' / '+a.reviewGoal+' 題':'本週暫無跨日複習'}</span></summary>
@@ -2118,11 +2303,90 @@ function weeklyAdaptivePanel(a){
         </table>
         <p>計畫內最近 4 週（含本週）累積 10 題首答後調整整體難度，各庫滿 5 題就分開調整。首答正確率低於 70% 優先基礎，達 85% 優先進階，其餘優先中等。單庫不足時沿用整體難度，整體不足時從中等開始。</p>
         <p>本週自動安排的跨日複習上限為 ${a.reviewLimit} 題，依待練錯題調整。每題每週最多計一次複習，手動多練仍記錄實際題數。${a.week>24?'指定題本週第一次作答不佔複習額度，本週另一天再練才計入。':'複習不抵新練配額。'}${a.cooling?`今日新錯的 ${a.cooling} 題最早明天再排。`:''}</p>
-        <p>每次開練會重新選題。作答途中題組固定，若某難度題量不足會改選其他難度。</p>
+        <p>每次開練會重新選題。作答途中題組固定，若某難度題量不足會改選其他難度。整週加練不限今日題數，已做的題目會更新每日安排。</p>
       </div>
     </details>`:''}
   </section>`;
 }
+
+const DAILY_TASKS=['閱讀與回想','筆試與錯因','影像判讀','口述','模擬回饋','間隔複驗'];
+function dailyDateLabel(d){return d.date.slice(5).replace('-','/')+' 週'+'日一二三四五六'[d.weekday];}
+function dailyTasks(plan,day,w){
+  const link=plan.book?`<a href="#textbook-bcsc-s${String(plan.book).padStart(2,'0')}">BCSC 第 ${plan.book} 冊</a>`:'<a href="#textbook">原文書</a>';
+  const text=[
+    day.weekday===1?`閱讀${link}，把本週重點整理成一張圖。`:`闔書重述本週目標，再翻回${link}查漏。`,
+    plan.mock?'完成指定題再測，分開整理誤讀和推理錯誤。':day.weekday===3?'作答後挑一題說明其他選項為何不合適。':'檢討錯因，記下一個會改變判斷的線索。',
+    `先遮住說明，描述影像。${esc(plan.deliver)}`,esc(plan.oral),esc(plan.simulation),esc(plan.recall)
+  ];
+  return day.blocks.map(({task,minutes})=>`<div class="daily-task">
+    <p><b>${DAILY_TASKS[task]}${day.blocks.length>1?' · '+minutes+' 分鐘':''}</b>　${text[task]}</p>
+    <label><input type="checkbox" id="weekly-daily-task-${task}" data-for-week="${w.week}" data-date="${day.date}"${w.tasks&(1<<task)?' checked':''}>週自評　${DAILY_TASKS[task]}整週已完成</label>
+  </div>`).join('');
+}
+function dailyCalendarMarkup(daily,hours){
+  const rows=daily.days.map(d=>{
+    const current=d.date===daily.today?.date;
+    const title=d.blocks.map(b=>DAILY_TASKS[b.task]).join('與');
+    const tally=daily.active&&d.date<=daily.today.date?`已練 ${d.practiced} 題`:d.goal?`預排 ${d.goal} 題`:'—';
+    const sub=d.practiced>d.done?`計入 ${d.done} 題`:current&&d.left?`剩 ${d.left} 題`:daily.active&&d.goal!==d.base?`原排 ${d.base} 題`:'';
+    return `<li data-daily-date="${d.date}" data-weekday="${d.weekday}" data-minutes="${d.minutes}" data-base="${d.base}" data-practiced="${d.practiced}" data-capacity="${d.capacity}" data-goal="${d.goal}" data-done="${d.done}" data-left="${d.left}" data-review="${d.review}"${current?' aria-current="date"':''}>
+      <time datetime="${d.date}">${dailyDateLabel(d)}</time>
+      <span>${title}<small>${d.minutes} 分鐘</small></span>
+      <span>${tally}${sub?`<small>${sub}</small>`:''}</span>
+    </li>`;
+  }).join('');
+  return `<details id="weekly-days">
+    <summary>七日課表<span>每週 ${hours} 小時</span></summary>
+    <div class="weekly-inset"><ol aria-label="每日學習時間與題量">${rows}</ol>
+    ${!daily.active&&daily.deferred?`<p class="daily-adjust">預估有 ${daily.deferred} 題超出該週時段，將順延。</p>`:''}
+    ${daily.active?`<p>週內還有 ${daily.remaining-daily.deferred} 題待練${daily.deferred?'，另有 '+daily.deferred+' 題順延到下週':''}。</p>`:''}
+    <p class="weekly-note">依裝置日期安排，每日時間已包含練題。原排是當週的基本題量。漏練分配到剩餘時段，排不下的新題與指定再測順延。複習依現有弱項重排。</p>
+    <p class="weekly-note">題目送出後自動記錄。檢核勾選代表整週完成該項，和下方「練習與能力檢核」共用，不會抵銷題量。</p></div>
+  </details>`;
+}
+function dailyPanel(report,w,plan){
+  const daily=weeklyDaily(report,w.week),d=daily.today;
+  const size=daily.ids.length;
+  const full=d&&d.practiced>=d.capacity&&daily.remaining>0;
+  const note=[];
+  if(daily.carry)note.push(`週初有 ${daily.carry} 題待補`);
+  if(daily.missed)note.push(`截至昨天漏練 ${daily.missed} 題`);
+  const adjusted=note.length?`${note.join('，')}，已重排。`:'';
+  const overflow=daily.deferred?`預計順延 ${daily.deferred} 題。`:'';
+  const detail=daily.mock?`第 ${daily.mockWeek} 週指定再測`:daily.nextReview?`這組含 ${daily.nextReview} 題複習`:'';
+  return `<section id="weekly-daily" aria-label="每日學習" data-rendered="${report.today}" data-active="${daily.active}" data-post="${daily.post}" data-date="${d?.date||''}"
+    data-carry="${daily.carry}" data-missed="${daily.missed}" data-deferred="${daily.deferred}" data-remaining="${daily.remaining}"
+    data-size="${size}" data-practiced="${d?.practiced||0}" data-capacity="${d?.capacity||0}" data-goal="${d?.goal||0}" data-done="${d?.done||0}" data-left="${d?.left||0}" data-review="${d?.review||0}" data-next-review="${daily.nextReview||0}">
+    ${d?`<div class="daily-session">
+      <div class="daily-agenda">
+        <h3>今日${daily.post?'補課':''}　<time datetime="${d.date}">${dailyDateLabel(d)}</time><span>${d.minutes} 分鐘</span></h3>
+        ${daily.post?`<p class="weekly-note">${daily.days[0].date} 至 ${daily.days[6].date} 為補課週。${daily.remaining?'補足缺題後再回顧錯因。':'已無待補題目。'}</p>`:dailyTasks(plan,d,w)}
+      </div>
+      <div class="daily-practice">
+        <p aria-live="polite"><b>${d.practiced>d.done?`今日已練 ${d.practiced} 題，其中 ${d.done} 題計入排程`:
+          d.goal?`今日已練 ${d.done} / ${d.goal} 題${d.left?'，剩 '+d.left+' 題':full?'':'，已達標'}`:'今日無排定題量'}</b></p>
+        ${d.practiced>d.done?`<p class="weekly-note">額外練習佔用今日時間，不抵其他題庫的目標。${d.left?'今天還有 '+d.left+' 題。':''}</p>`:''}
+        ${full?'<p class="daily-adjust">今日練習時段已滿，待練題量已重排。</p>':''}
+        ${adjusted||overflow?`<p class="daily-adjust">${adjusted}${overflow}</p>`:''}
+        ${size?`${detail?`<p class="weekly-note">${detail}</p>`:''}${btn('開始今日練習 · '+size+' 題','weekly-daily',d.date,'primary')}`:d.left?'<p class="weekly-note">暫時沒有可選題目，請確認裝置日期與作答紀錄。</p>':''}
+      </div>
+    </div>`:''}
+    ${d&&!entries['weekly:plan']?`<div class="daily-start"><span>想先排課可固定今天為開始日。開始練習或勾選後會自動固定。</span>${btn('從今天開始','weekly-begin',d.date,'small')}</div>`:''}
+    ${dailyCalendarMarkup(daily,report.hours)}
+  </section>`;
+}
+
+// Only refresh a visible study plan after a date change. A quiz in progress or
+// the user's unfinished edit in the schedule form must stay exactly as it is.
+function refreshDailyPlan(){
+  if(SPEC.id!=='oph'||S.tab!=='progress'||document.hidden)return;
+  const panel=document.getElementById('weekly-daily')?.dataset;
+  if(!panel?.rendered||panel.rendered===weeklyDate()||document.activeElement?.matches?.('input:not([type=checkbox]),textarea,[contenteditable]'))return;
+  if(panel.active==='true')weeklyView.week=null;
+  weeklyRerender(document.activeElement?.id||'weekly-current');
+}
+window.addEventListener('focus',refreshDailyPlan);
+document.addEventListener('visibilitychange',refreshDailyPlan);
 
 function weeklyPlanMarkup(){
   if(SPEC.id!=='oph')return '';
@@ -2132,7 +2396,7 @@ function weeklyPlanMarkup(){
   const adaptive=preview?null:weeklyAdaptive(report);
   const options=WEEKLY_PLAN.map((p,i)=>`<option value="${i+1}"${i+1===num?' selected':''}>第 ${i+1} 週${i+1===num?'':'　'+esc(p.topic)}</option>`).join('');
   const dateInfo=report.today<report.start?'尚未開始，開始日以前的作答不計入計畫。':
-    report.today>report.weeks[25].end?'這期計畫已結束。可在課表調整開始日，重新檢視作答。':
+    report.today>report.weeks[25].end?'26 週已結束。接續補課會更新每日安排，原週報仍依實際作答日期統計。':
     preview?`目前是第 ${report.current} 週。練習按實際作答日記錄，切換檢視不會改變歸屬週。`:'';
   return `<section id="weekly-plan" aria-labelledby="weekly-heading" data-week="${num}" data-goal="${plan.total}" data-credit="${credit}" data-weak="${w.weak.length}">
     <header class="weekly-heading">
@@ -2145,6 +2409,7 @@ function weeklyPlanMarkup(){
       </div>
       <p><b>${esc(plan.topic)}</b>${esc(plan.goal)}</p>
     </header>
+    ${dailyPanel(report,w,plan)}
     ${adaptive?weeklyAdaptivePanel(adaptive):''}
     <div class="weekly-body">
       ${dateInfo?`<p class="weekly-notice">${dateInfo}</p>`:''}
@@ -2244,8 +2509,8 @@ function weeklySchedulePanel(report,num){
         <label>開始日 <input id="weekly-start" type="date" value="${report.start}" min="2000-01-01" max="2098-12-31" required></label>
         <label>每週 <select id="weekly-hours">${[3,6,8,10,12].map(h=>`<option value="${h}"${h===report.hours?' selected':''}>${h} 小時</option>`).join('')}</select></label>
       </div>
-      <p class="weekly-note">調整開始日會依原作答日期重新分週，手動檢核留在原週次。時數只調整六項練習的時間分配。</p>
-      <p>前 24 週涵蓋四庫 1,339 題，超額練習計入全期覆蓋，不抵其他週或其他庫的目標。最後兩週各練 50 題，可重用熟題。</p>
+      <p class="weekly-note">調整開始日會依原作答日期重新分週，手動檢核留在原週次。時數會調整每日與每週的時間分配。</p>
+      <p>前 24 週涵蓋四庫 1,339 題，週報按作答日和題庫計算。每日排程另看各庫累計進度，已補的題目不再重排。最後兩週各練 50 題，可重用熟題。</p>
       ${due.length?`<h3>到期複驗</h3><div class="weekly-due">${due.map(d=>btn('第 '+d.week+' 週 ＋'+d.days+' 天','weekly-due',d.week+'|'+d.task,'small')).join('')}</div>`:''}
       <ol class="weekly-timeline">${rows}</ol>
       <h3>住院訓練與甄審</h3>
@@ -2256,7 +2521,7 @@ function weeklySchedulePanel(report,num){
 }
 
 function weeklyRerender(focus,opened,scroll=false){
-  const panels=opened||['weekly-rationale','weekly-schedule','weekly-tasks','weekly-weak'].filter(id=>document.getElementById(id)?.open);
+  const panels=opened||['weekly-days','weekly-rationale','weekly-schedule','weekly-tasks','weekly-weak'].filter(id=>document.getElementById(id)?.open);
   render();
   for(const id of panels){
     const panel=document.getElementById(id);
@@ -2296,6 +2561,13 @@ function weeklyPlanAction(a,v,b){
   }else if(a==='weekly-more'){
     weeklyView.limit+=16;
     weeklyRerender('weekly-scope-'+weeklyView.scope);
+  }else if(a==='weekly-daily'||a==='weekly-begin'){
+    const r=weeklyReport();
+    if(v!==r.today||(weeklyView.week||r.current)!==r.current)weeklyChoose(null,'weekly-current');
+    else if(a==='weekly-begin'){
+      if(!entries['weekly:plan'])weeklySet({start:r.today});
+      weeklyRerender('weekly-current');
+    }else weeklyDailyStart(v);
   }else if(a==='weekly-adaptive'){
     const report=weeklyReport();
     if(Number(v)!==report.current||(weeklyView.week||report.current)!==report.current)weeklyChoose(null,'weekly-current');
@@ -2320,7 +2592,11 @@ function weeklyPlanChange(el){
     }
     weeklyRerender(el.id);
   }else{
-    const match=/^weekly-task-(\d+)$/.exec(el.id);
+    if(el.id.startsWith('weekly-daily-task-')&&el.dataset?.date!==weeklyDate()){
+      weeklyChoose(null,'weekly-current');
+      return true;
+    }
+    const match=/^weekly-(?:daily-)?task-(\d+)$/.exec(el.id);
     if(!match||Number(match[1])>15)return false;
     const r=weeklyReport(),week=Number(el.dataset?.forWeek)||weeklyView.week||r.current;
     const w=r.weeks[week-1];
