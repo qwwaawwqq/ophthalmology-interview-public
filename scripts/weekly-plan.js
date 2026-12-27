@@ -448,6 +448,7 @@ function dailyFocusPanel(daily,plan){
   return `<section id="weekly-focus" aria-labelledby="weekly-focus-title" data-mode="${f.mode}" data-first="${f.first}" data-correct="${f.correct}" data-weak="${f.weak}" data-next="${first}" data-other="${f.spent.other}">
     <div class="weekly-line"><h3 id="weekly-focus-title" tabindex="-1">今日時間分配</h3>
       <b>剩餘 <span data-focus-total>${studyClockText(d.remainingSeconds)}</span></b></div>
+    ${dailyAdjustmentMarkup(daily)}
     <p data-focus-why>${dailyFocusWhy(daily)}${d.targetSeconds>d.minutes*60&&d.remainingSeconds?'本週未用時數已重新分配，請依今天能安排的時間選做。':''}</p>
     <div class="daily-focus-strip" aria-hidden="true">${DAILY_FOCUS_KEYS.map(k=>`<i class="history-${k}" style="width:${100*d.focus[k]/(d.remainingSeconds||1)}%"></i>`).join('')}</div>
     <table aria-labelledby="weekly-focus-title">
@@ -766,6 +767,7 @@ function weeklyChoose(num,focus='weekly-select'){
 function weeklyPlanAction(a,v,b){
   if(SPEC.id!=='oph'||!a?.startsWith('weekly-'))return false;
   if(a.startsWith('weekly-history-'))studyHistoryPaint(a.slice('weekly-history-'.length),v);
+  else if(a==='weekly-report-origin')weeklyReportOrigin(v);
   else if(a.startsWith('weekly-report-'))weeklyReportPaint(a.slice('weekly-report-'.length),v);
   else if(a==='weekly-timer')studyTimerAction(v);
   else if(a==='weekly-focus')dailyFocusOpen(v);

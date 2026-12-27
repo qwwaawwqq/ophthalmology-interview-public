@@ -57,6 +57,10 @@ function weeklyReportFrame(h){
         <div id="report-topics"></div>
       </section>
     </div>
+    <section id="report-next" aria-labelledby="report-next-title">
+      <h3 id="report-next-title"></h3>
+      <div id="report-next-body"></div>
+    </section>
   </div>`;
 }
 
@@ -124,6 +128,114 @@ function weeklyReportWeak(r){
       list?`<ul>${list}</ul><p class="weekly-note">按首答錯題數排序。訂正狀態以截至今日的最近作答為準。</p>`:'');
 }
 
+// The forecast and this week's daily sessions use the same adjustment.
+// Never infer changes from a recorded total for an earlier week.
+function weeklyAdjustmentText(a,blind,shownTopic){
+  if(!a)return '這週沒有足夠的變化或紀錄，沿用原本的適性安排。';
+  const trend={up:'首答率上升。',down:'首答率下降。',
+    stable:'兩週首答率相近。',sparse:'兩週首答樣本不足，不依整體趨勢調整。'};
+  const priority=!blind&&a.bank?`優先練習 ${WEEKLY_LABELS[a.bank]}${a.topic&&a.topic!==shownTopic?'「'+esc(a.topic)+'」':''}。`:'';
+  const pace=!blind&&a.limited?'實學達目標的 10% 但未滿 75%，每日額外補課上限改為每 20 分鐘 1 題。':'';
+  return trend[a.trend]+priority+pace;
+}
+
+function weeklyNextTable(n){
+  const changes=n.source==='forecast';
+  const rows=DAILY_FOCUS_KEYS.map(k=>{
+    const after=n.planned[k],label=STUDY_AUTO_KINDS[k];
+    const title=`<th scope="row">${label}</th>`;
+    if(!changes)return `<tr data-next-kind="${k}" data-planned="${after}">${title}<td>${studyClockText(after)}</td></tr>`;
+    const before=n.base[k],delta=n.delta[k];
+    const sign=delta>0?'+':delta<0?'−':'';
+    return `<tr data-next-kind="${k}" data-base="${before}" data-planned="${after}" data-delta="${delta}">
+      ${title}<td>${studyClockText(before)}</td><td><strong>${studyClockText(after)}</strong></td>
+      <td>${sign}${studyClockText(Math.abs(delta))}</td></tr>`;
+  }).join('');
+  const heading=changes?'<th scope="col">原安排</th><th scope="col">調整後</th><th scope="col">增減</th>':
+    `<th scope="col">${n.source==='saved'?'週初記錄':'週初估算'}</th>`;
+  return `<table aria-label="第 ${n.week} 週活動配時，時、分、秒"><thead><tr><th scope="col">活動</th>${heading}</tr></thead>
+    <tbody>${rows}</tbody></table>`;
+}
+
+function weeklyNextShift(n,r){
+  const order=DAILY_FOCUS_KEYS.slice().sort((a,b)=>n.delta[b]-n.delta[a]);
+  const more=order[0],less=order[order.length-1];
+  if(!n.delta[more])return '各活動配時不變。';
+  const classified=r.totalSeconds-r.actual.other;
+  const share=n.adjustment?.timeSource==='saved'?r.planned[less]/r.goalSeconds:DAILY_FOCUS_WEIGHTS.start[less]/100;
+  const from=STUDY_AUTO_KINDS[less],to=STUDY_AUTO_KINDS[more];
+  const reason=n.adjustment?.byTime&&r.actual[less]>classified*share?`本週 ${from} 實學占比偏高。`:'';
+  return `${reason}下週增加最多的是${to}（+${studyClockText(n.delta[more])}），減少最多的是${from}（−${studyClockText(-n.delta[less])}）。`;
+}
+
+function weeklyNextPractice(n,r,blind){
+  const a=n.adjustment,p=n.practice;
+  const items=[`新練 ${p.fresh} 題`,`複習 ${p.review} 題`];
+  if(p.mock)items.push(`指定再測 ${p.mock} 題`);
+  if(p.makeup)items.push(`補測 ${p.makeup} 題`);
+  const count=`<p id="report-next-practice" data-fresh="${p.fresh}" data-review="${p.review}" data-mock="${p.mock}"
+    data-makeup="${p.makeup}" data-deferred="${p.deferred}">${items.map(item=>'<span>'+item+'</span>').join('、')}。${p.deferred?'<span>另有 '+p.deferred+' 題順延。</span>':''}</p>`;
+  const time=a?.byTime?`按實學占比補強較少練的活動，與${a.timeSource==='saved'?'本週週初分配':'預設比重（無本週週初記錄）'}比較。`:
+    '已分類實學未達週目標的 10%，不依活動占比調整。';
+  const banks=blind?'':WEEKLY_BANKS.map(k=>{
+    const b=r.banks[k],direction=weeklyDirection(b,r.trend[r.week-2]?.banks[k],5);
+    const note=direction==='up'?'上升':direction==='down'?'下降':direction==='stable'?'持平':'樣本不足';
+    return `<li data-next-bank="${k}"><span>${WEEKLY_LABELS[k]}</span><span>${b.first?b.correct+' / '+b.first+' · '+note:'無首答'}</span><span>${b.first?'仍錯 '+b.weak+' 題':'—'}</span></li>`;
+  }).join('');
+  return `<h4>預計排入題組</h4>${count}
+    <p class="weekly-note">錯題複習時間也可用來讀解析、回想錯因，不只用於重做題目。</p>
+    <p>${weeklyAdjustmentText(a,blind)}</p>
+    ${blind?'<p>保留指定再測，完成前隱藏練習重點。</p>':
+      `<ul aria-label="四庫本週答對與首答題數、較前週趨勢與待訂正題數">${banks}</ul>
+       <p class="weekly-note">趨勢比較連續兩週的首答率。每週合計至少 10 題，單庫至少 5 題，差 10 個百分點才採計升降。</p>`}
+    <p class="weekly-note">${time}</p>`;
+}
+
+function weeklyNextPaint(r,h){
+  const box=document.getElementById('report-next'),title=document.getElementById('report-next-title');
+  const body=document.getElementById('report-next-body');
+  const n=weeklyNextPlan(r,h),a=n?.adjustment,blind=Boolean(n&&(n.week>=25||a?.blind));
+  const source=n?.source||(r.week===26?'final':'future');
+  const data={from:r.week,source,week:n?.week||'',start:n?.start||'',end:n?.end||'',goal:n?r.goalSeconds:'',
+    bank:!blind&&a?.bank||'',weak:!blind&&a?a.weak:'',trend:a?.trend||'',limited:!blind&&!!a?.limited,byTime:!!a?.byTime,blind};
+  for(const [k,v] of Object.entries(data))box.dataset[k]=String(v);
+  if(!n){
+    title.textContent=source==='final'?'第 26 週是本期最後一週':'下週安排';
+    body.textContent=source==='final'?'課表到這週結束，不再產生下週安排。':'所選週次尚未開始，開始後才會預估下週安排。';
+    return;
+  }
+  const forecast=source==='forecast';
+  title.innerHTML=`<span>第 ${n.week} 週${forecast?'暫定安排':source==='saved'?'週初記錄':'週初估算'}</span> <span>${esc(WEEKLY_PLAN[n.week-1].topic)}</span>`;
+  const dates=`<div class="weekly-line"><span>${n.start} 至 ${n.end}</span><b>合計 ${studyDuration(r.goalSeconds)}</b></div>`;
+  const note=forecast?'原安排為套用本週報前的下週課表。增減以原安排為準，下週自動套用調整。':
+    source==='saved'?'顯示當週保存的配時。未記錄調整前的分配與練習順序。':
+    '無當時的週初記錄，依可確認的週前首答估算，未採用上週實學或推測練習順序。';
+  const details=forecast?weeklyNextPractice(n,r,blind):'';
+  const extra=forecast?'計時中每分鐘更新。下週依實際進度重排，每題至少留 3 分鐘。':'';
+  body.innerHTML=`<div class="report-pair"><div>${dates}<p class="weekly-note">${note}</p>${weeklyNextTable(n)}
+    ${forecast?`<p>${weeklyNextShift(n,r)}</p>`:''}</div>
+    <div>${details}<p class="weekly-note">${extra}</p></div></div>`;
+}
+
+function dailyAdjustmentMarkup(daily){
+  if(daily.post||daily.week<=1)return '';
+  const a=daily.adjustment,blind=daily.week>=25||a?.blind;
+  const from=daily.week-1,bank=blind?'':a?.bank||'';
+  return `<div id="daily-adjustment" data-from="${from}" data-bank="${bank}" data-trend="${a?.trend||''}">
+    <span><b>依第 ${from} 週報告</b>　${weeklyAdjustmentText(a,blind,daily.focus.topic)}${a?.byTime?'已依實學占比調整配時。':''}</span>
+    <button id="daily-origin" type="button" data-action="weekly-report-origin" data-value="${from}">查看上週報告</button></div>`;
+}
+
+function weeklyReportOrigin(value){
+  const panel=document.getElementById('weekly-report');
+  if(!panel||deviceDetached())return;
+  panel.open=true;
+  weeklyReportPaint('week',value);
+  const control=document.getElementById('report-week-select');
+  control.focus({preventScroll:true});
+  control.scrollIntoView({block:'center'});
+}
+
 function weeklyReportReset(){
   const content=document.getElementById('report-content');
   if(content){content.innerHTML='';delete content.report;}
@@ -146,8 +258,15 @@ function weeklyReportPaint(action='',value=''){
   const saved=JSON.stringify(weeklyRecordedPlan(h,w.week));
   if(!cache)content.innerHTML=weeklyReportFrame(h);
   const refresh=!!action||!cache||cache.today!==h.today||cache.start!==w.start||cache.goalSeconds!==h.goalSeconds||cache.saved!==saved;
+  // Keep the forecast independent of the bank filter. A clock tick moves the
+  // forecast at minute boundaries, and a pause or imported update settles it.
+  const running=w.week===h.current&&studyClock.status==='running';
+  const used=running?[Math.floor(w.totalSeconds/60),!!w.totalSeconds]:w.byActivity;
+  const following=w.week<h.current&&w.week<26?weeklyRecordedPlan(h,w.week+1):null;
+  const nextKey=JSON.stringify([h.today,h.start,h.goalSeconds,w.week,saved,used,following]);
+  const forecast=!cache||cache.nextKey!==nextKey;
+  const r=refresh||forecast?weeklyProgressReport(w.week,h):null;
   if(refresh){
-    const r=weeklyProgressReport(w.week,h);
     content.report={saved,today:h.today,start:w.start,goalSeconds:h.goalSeconds,planned:r.planned};
     const {week,status,source,first,correct,done,weak,unknown,blind,start,end}=r;
     const stage=status==='past'?'已結束':status==='current'?'本週進行中':'尚未開始';
@@ -164,6 +283,8 @@ function weeklyReportPaint(action='',value=''){
     weeklyReportScores(r,bank);
     weeklyReportWeak(r);
   }
+  if(forecast)weeklyNextPaint(r,h);
+  content.report.nextKey=nextKey;
   const planned=content.report.planned,actual=planned?dailyFocusSpent(w.byActivity):null;
   const rows=weeklyReportTime({actual,planned,totalSeconds:w.totalSeconds,goalSeconds:h.goalSeconds});
   if(content.report.rows!==rows){
