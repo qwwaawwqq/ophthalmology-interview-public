@@ -128,10 +128,11 @@ function studyTimerReadout(state){
   const waiting=state.date<state.start;
   const action=status==='running'?'pause':status==='ready'?'start':'resume';
   const label={ready:'尚未計時',running:'計時中',paused:'已暫停',idle:'閒置暫停',hidden:'背景暫停'}[status];
-  const control=action==='pause'?'暫停計時':action==='resume'||todaySeconds?'繼續計時':'開始計時';
+  const control=action==='pause'?'暫停計時':action==='resume'||todaySeconds>state.todayManualSeconds?'繼續計時':'開始計時';
   const text={
-    label:status==='ready'&&todaySeconds?'已停止':label,
+    label:status==='ready'&&todaySeconds?'計時器待機':label,
     elapsed:studyClockText(todaySeconds),
+    manual:studyManualSummary(state),
     day:waiting?'開始日前不計入課表':dayLeftSeconds?'今日剩 '+studyClockText(dayLeftSeconds):'今日時數達標',
     total:studyClockText(weekSeconds)+' / '+studyDuration(goalSeconds),
     balance:waiting?state.start+' 開始':leftSeconds?'還差 '+studyClockText(leftSeconds):'本週時數達標',
@@ -139,13 +140,126 @@ function studyTimerReadout(state){
   };
   return {text,action};
 }
+// Separate off-app entries from the running clock. The disclosure and its
+// draft stay in the page during timer ticks, even while another tab syncs.
+function studyManualRows(){
+  return studyManualEntries().map(({id,date,minutes,kind,at})=>{
+    const label=STUDY_MANUAL_KINDS[kind]+' '+minutes+' 分鐘';
+    const button=(action,text)=>`<button type="button" data-action="weekly-manual-${action}" data-value="${esc(id)}" data-at="${esc(at)}" aria-label="${text} ${date} ${label}">${text}</button>`;
+    return `<li><span><time datetime="${date}">${date}</time> ${label}</span>${button('edit','編輯')}${button('remove','撤銷')}</li>`;
+  }).join('');
+}
+function studyManualRefresh(){
+  const log=document.getElementById('study-manual-log');
+  if(!log)return;
+  const rows=studyManualRows();
+  if(log.innerHTML!==rows)log.innerHTML=rows;
+}
+function studyManualMarkup(state){
+  // An unrelated re-render (e.g. a downloaded schedule) can finish while
+  // the form is open. Preserve the version being edited, not a newer one.
+  const open=document.getElementById('study-manual')?.open&&!deviceDetached();
+  const {id,at}=open?document.getElementById('study-manual-form').dataset:{};
+  const value=(field,fallback)=>open?document.getElementById('study-manual-'+field).value:fallback;
+  const kind=value('kind','bcsc');
+  const options=Object.entries(STUDY_MANUAL_KINDS).map(([k,label])=>`<option value="${k}"${kind===k?' selected':''}>${label}</option>`).join('');
+  return `<details id="study-manual"${open?' open':''}>
+    <summary>補登學習時間 <small data-clock="manual">${studyManualSummary(state)}</small></summary>
+    <form id="study-manual-form" novalidate autocomplete="off" data-id="${esc(id)}" data-at="${esc(at)}" aria-label="補登學習時間" aria-describedby="study-manual-note">
+      <p id="study-manual-note">只補未計時的部分，計入該週時數，不增加答題數。</p>
+      <label>日期<input id="study-manual-date" type="date" min="2000-01-01" max="${state.date}" value="${esc(value('date',state.date))}" required></label>
+      <label>活動<select id="study-manual-kind">${options}</select></label>
+      <label>分鐘<input id="study-manual-minutes" type="number" inputmode="numeric" min="1" max="1440" step="1" placeholder="例 45" value="${esc(value('minutes',''))}" required></label>
+      <div><button type="submit" class="btn primary" id="study-manual-save">${id?'儲存修改':'加入紀錄'}</button>
+        <button type="button" id="study-manual-cancel" data-action="weekly-manual-cancel"${id?'':' hidden'}>取消</button></div>
+    </form>
+    <p id="study-manual-status" role="status" tabindex="-1"></p>
+    <ul id="study-manual-log" aria-label="補登紀錄">${studyManualRows()}</ul>
+  </details>`;
+}
+function studyManualSummary(state){
+  return state.weekManualSeconds?'本週已補 '+studyDuration(state.weekManualSeconds):'BCSC 閱讀等';
+}
+function studyManualFill(item){
+  const form=document.getElementById('study-manual-form');
+  form.dataset.id=item?.id||'';
+  form.dataset.at=item?.at||'';
+  document.getElementById('study-manual-date').value=item?.date||weeklyDate();
+  document.getElementById('study-manual-kind').value=item?.kind||'bcsc';
+  document.getElementById('study-manual-minutes').value=item?.minutes??'';
+  document.getElementById('study-manual-save').textContent=item?'儲存修改':'加入紀錄';
+  document.getElementById('study-manual-cancel').hidden=!item;
+}
+function studyManualReset(){
+  if(!document.getElementById('study-manual-form')?.dataset)return;
+  studyManualFill(null);
+  studyManualMessage('');
+  document.getElementById('study-manual-log').innerHTML='';
+  // Discard the HTML defaults as well, in case a prior render kept an open
+  // edit in the markup. A subsequent form reset must not recover it.
+  for(const id of ['study-manual-date','study-manual-minutes']){
+    const input=document.getElementById(id);
+    input.defaultValue=input.value;
+  }
+  for(const option of document.getElementById('study-manual-kind').options||[]){
+    option.defaultSelected=option.value==='bcsc';
+  }
+}
+function studyManualMessage(text,error=false){
+  const line=document.getElementById('study-manual-status');
+  line.textContent=text;
+  line.dataset.error=String(error);
+}
+function studyManualDone(result,item,action){
+  if(!result.ok){
+    studyManualRefresh();
+    studyManualMessage(result.error,true);
+    return;
+  }
+  const form=document.getElementById('study-manual-form');
+  if(action!=='撤銷'||form.dataset.id===item.id)studyManualFill(null);
+  // Rebuild the selected week too, in case this was a past entry or the
+  // first record that established a start date.
+  weeklyRerender('study-manual-status');
+  const state=studyTimerState();
+  const outside=item.date<state.start||item.date>state.end;
+  studyManualMessage(`已${action} ${item.date} ${STUDY_MANUAL_KINDS[item.kind]} ${item.minutes} 分鐘。`+
+    (outside&&action!=='撤銷'?'此日期不在本週內。':''));
+}
+function studyManualAction(action,id,at){
+  const item=studyManualEntries().find(row=>row.id===id);
+  if(action!=='weekly-manual-cancel'&&(!item||item.at!==at)){
+    studyManualRefresh();
+    studyManualMessage('這筆紀錄已變更，請重新選取。',true);
+    return;
+  }
+  if(action==='weekly-manual-remove'){
+    if(window.confirm(`撤銷 ${item.date} ${STUDY_MANUAL_KINDS[item.kind]} ${item.minutes} 分鐘的補登紀錄？`)){
+      studyManualDone(studyManualRemove(item),item,'撤銷');
+    }
+    return;
+  }
+  studyManualFill(action==='weekly-manual-edit'?item:null);
+  studyManualMessage('');
+  document.getElementById('study-manual-minutes').focus();
+}
+function studyManualSubmit(form){
+  const {id,at}=form.dataset;
+  const date=document.getElementById('study-manual-date').value;
+  const kind=document.getElementById('study-manual-kind').value;
+  const raw=document.getElementById('study-manual-minutes').value;
+  const item={date,kind,minutes:/^\d+$/.test(raw)?Number(raw):0};
+  studyManualDone(studyManualSave(item,id?{id,at}:null),item,id?'修改':'補登');
+}
+
+
 function studyTimerMarkup(mini=false){
   const state=studyTimerState(),{text,action}=studyTimerReadout(state);
   const {status,todaySeconds,weekSeconds,leftSeconds,dayLeftSeconds,goalSeconds}=state;
   const button=`<button type="button" class="study-clock-toggle" data-action="weekly-timer" data-value="${action}" aria-label="${text.control}">
     <span data-clock="control">${text.control}</span></button>`;
   const display=`<span role="timer" aria-label="今日實學時間" data-clock="elapsed">${text.elapsed}</span>`;
-  const attrs=`data-status="${status}" data-today="${todaySeconds}" data-week="${weekSeconds}" data-goal="${goalSeconds}" data-left="${leftSeconds}" data-day-left="${dayLeftSeconds}"`;
+  const attrs=`data-status="${status}" data-today="${todaySeconds}" data-week="${weekSeconds}" data-goal="${goalSeconds}" data-left="${leftSeconds}" data-day-left="${dayLeftSeconds}" data-today-manual="${state.todayManualSeconds}" data-week-manual="${state.weekManualSeconds}"`;
   if(mini)return `<div id="study-timer-mini" ${attrs}>
     <div><span data-clock="label">${text.label}</span>${display}</div>${button}</div>`;
   return `<section id="study-timer" aria-label="學習計時" ${attrs}>
@@ -158,6 +272,7 @@ function studyTimerMarkup(mini=false){
       <div><span>本週 <b data-clock="total">${text.total}</b></span><span data-clock="balance">${text.balance}</span></div>
       <progress aria-label="本週已學秒數" max="${goalSeconds}" value="${Math.min(weekSeconds,goalSeconds)}"></progress>
     </div>
+    ${studyManualMarkup(state)}
     ${deviceSettings().autosave?'':'<p class="study-clock-storage">這台裝置已關閉自動保存。離開前請匯出進度或確認雲端已同步。</p>'}
   </section>`;
 }
@@ -178,7 +293,8 @@ function studyTimerPaint(state){
   const old=box.dataset;
   const refresh=old.status!==status||Math.floor(Number(old.dayLeft)/60)!==Math.floor(dayLeftSeconds/60)||
     Math.floor(Number(old.week)/60)!==Math.floor(weekSeconds/60)||(!Number(old.week)&&weekSeconds>0);
-  Object.assign(box.dataset,{status,today:String(todaySeconds),week:String(weekSeconds),goal:String(goalSeconds),left:String(leftSeconds),dayLeft:String(dayLeftSeconds)});
+  Object.assign(box.dataset,{status,today:String(todaySeconds),week:String(weekSeconds),goal:String(goalSeconds),left:String(leftSeconds),dayLeft:String(dayLeftSeconds),
+    todayManual:String(state.todayManualSeconds),weekManual:String(state.weekManualSeconds)});
   const {text,action}=studyTimerReadout(state);
   for(const [key,value] of Object.entries(text)){
     const node=box.querySelector?.('[data-clock='+key+']');
@@ -188,6 +304,11 @@ function studyTimerPaint(state){
   if(button){
     button.dataset.value=action;
     button.setAttribute('aria-label',text.control);
+  }
+  const date=box.querySelector?.('#study-manual-date');
+  if(date&&date.max!==state.date){
+    if(!document.getElementById('study-manual')?.open)date.value=state.date;
+    date.max=state.date;
   }
   const bar=box.querySelector?.('progress');
   if(bar){bar.max=goalSeconds;bar.value=Math.min(weekSeconds,goalSeconds);}
@@ -308,7 +429,7 @@ function dailyPanel(report,w,plan){
         ${size?`${detail?`<p class="weekly-note">${detail}</p>`:''}${btn('開始今日練習 · '+size+' 題','weekly-daily',d.date,'primary')}`:d.left?'<p class="weekly-note">暫時沒有可選題目，請確認裝置日期與作答紀錄。</p>':''}
       </div>
     </div>`:''}
-    ${d&&!entries['weekly:plan']?`<div class="daily-start"><span>計時、開始練習或勾選後，會自動固定開始日。</span>${btn('從今天開始','weekly-begin',d.date,'small')}</div>`:''}
+    ${d&&!entries['weekly:plan']?`<div class="daily-start"><span>計時、補登、練習或勾選後，會自動固定開始日。</span>${btn('從今天開始','weekly-begin',d.date,'small')}</div>`:''}
     ${dailyCalendarMarkup(daily,report.hours)}
   </section>`;
 }
@@ -488,6 +609,7 @@ function weeklyChoose(num,focus='weekly-select'){
 function weeklyPlanAction(a,v,b){
   if(SPEC.id!=='oph'||!a?.startsWith('weekly-'))return false;
   if(a==='weekly-timer')studyTimerAction(v);
+  else if(a.startsWith('weekly-manual-'))studyManualAction(a,v,b.dataset.at);
   else if(a==='weekly-open'){
     Object.assign(weeklyView,{week:null,scope:'week',limit:8});
     switchTab('progress');

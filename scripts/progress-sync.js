@@ -39,7 +39,7 @@ function detachDevice(){
   cancelAutoSync();
   syncState.pending=false;
   studyTimerReset();
-  for(const key of Object.keys(entries))if(key.startsWith(STUDY_TIME_KEY))delete entries[key];
+  for(const key of Object.keys(entries))if(studyTimeKey(key))delete entries[key];
   if(S.tab==='sync')render();
   syncStatus();
   toast('其他分頁已清除此裝置資料。請匯出要保留的進度，再重新整理。');
@@ -84,7 +84,7 @@ function studyMergeStored(saved,clockOnly){
   if(!saved||!PROGRESS_FORMATS.includes(saved.format)||!saved.entries||typeof saved.entries!=='object'||Array.isArray(saved.entries))return false;
   if(clockOnly&&saved.generation!==deviceGeneration)return false;
   for(const [key,item] of Object.entries(saved.entries)){
-    if(key!=='weekly:plan'&&!key.startsWith(STUDY_TIME_KEY))continue;
+    if(key!=='weekly:plan'&&!studyTimeKey(key))continue;
     const value=weeklyEntry(key,item);
     if(!value)continue;
     if(key==='weekly:plan'&&value.manual){
@@ -105,9 +105,12 @@ function saveStudyTime(repair=false){
   let missing=false;
   for(const [key,value] of Object.entries(entries)){
     if(key==='weekly:plan'&&!value.manual)times[key]=value;
-    if(!key.startsWith(STUDY_TIME_KEY))continue;
+    if(!studyTimeKey(key))continue;
     times[key]=value;
-    if(!valid||JSON.stringify(value.spans)!==JSON.stringify(saved.entries[key]?.spans))missing=true;
+    if(!valid||!saved.entries[key])missing=true;
+    else if(key.startsWith(STUDY_MANUAL_KEY)){
+      if(canonical(value)!==canonical(saved.entries[key]))missing=true;
+    }else if(JSON.stringify(value.spans)!==JSON.stringify(saved.entries[key].spans))missing=true;
   }
   if(repair&&!missing)return true;
   const payload={format:SPEC.exportFormat,exportedAt:now(),generation:deviceGeneration,entries:times};

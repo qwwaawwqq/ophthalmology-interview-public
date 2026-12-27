@@ -1,6 +1,11 @@
 // UTC seconds in half-open intervals, grouped under the learner's local date.
 // Taking the union makes concurrent tabs and repeated imports idempotent.
 const STUDY_TIME_KEY='weekly:time:';
+const STUDY_MANUAL_KEY='weekly:manual:';
+const STUDY_MANUAL_KINDS={bcsc:'BCSC 閱讀',reading:'其他閱讀',course:'課程',review:'複習',other:'其他'};
+function studyTimeKey(key){
+  return key.startsWith(STUDY_TIME_KEY)||key.startsWith(STUDY_MANUAL_KEY);
+}
 const STUDY_IDLE_MS=300000;
 const studyClock={status:'ready',tab:null,manual:false,cursor:0,lastInput:0,unsaved:0,interval:null,blurred:false};
 function studyTimeUnion(spans){
@@ -45,7 +50,7 @@ function studyTimeMerge(a,b){
   if(spans.length===a.spans.length&&spans.every(([x,y],i)=>a.spans[i][0]===x&&a.spans[i][1]===y))return a;
   return {spans,at:a.at>b.at?a.at:b.at};
 }
-function studySeconds(day){
+function studyAutoSeconds(day){
   const spans=entries[STUDY_TIME_KEY+day]?.spans;
   if(!spans)return 0;
   // Two devices may label one UTC interval with different local dates.
@@ -60,19 +65,95 @@ function studySeconds(day){
   return studyTimeTotal(studyTimeUnion(previous.concat(spans)))-studyTimeTotal(studyTimeUnion(previous));
 }
 
+// Off-screen work has a local date and duration, never fabricated clock intervals.
+// One stable key per session lets independent additions merge and corrections replace.
+function studyManualValid(kind,minutes){
+  return typeof kind==='string'&&Object.hasOwn(STUDY_MANUAL_KINDS,kind)&&
+    Number.isInteger(minutes)&&minutes>0&&minutes<=1440;
+}
+function studyManualEntry(key,v){
+  const {at,date,kind,minutes}=v;
+  if(!/^[a-z0-9-]{12,64}$/.test(key.slice(STUDY_MANUAL_KEY.length))||!weeklyDay(at.slice(0,10)))return null;
+  if(v.removed===true)return {removed:true,at};
+  // A sync partner may be across the date line. Never award credit before that day.
+  const latest=new Date(Date.parse(at)+14*3600000).toISOString().slice(0,10);
+  if(v.removed!==undefined||!weeklyDay(date)||date>latest||!studyManualValid(kind,minutes))return null;
+  return {date,kind,minutes,at};
+}
+function studyManualEntries(){
+  const list=[];
+  for(const key in entries){
+    if(key.startsWith(STUDY_MANUAL_KEY)&&!entries[key].removed)
+      list.push({id:key.slice(STUDY_MANUAL_KEY.length),...entries[key]});
+  }
+  return list.sort((a,b)=>b.date.localeCompare(a.date)||b.at.localeCompare(a.at)||b.id.localeCompare(a.id));
+}
+function studyManualSave(input,prior=null){
+  const {date,kind,minutes}=input||{};
+  if(!weeklyDay(date)||date>weeklyDate())return {ok:false,error:'請選擇今天或過去的有效日期。'};
+  if(!studyManualValid(kind,minutes))return {ok:false,error:'請選擇學習項目，並填入 1 到 1440 的整數分鐘。'};
+  return studyManualChange({date,kind,minutes},prior);
+}
+function studyManualRemove(prior){
+  return studyManualChange({removed:true},prior||{});
+}
+function studyManualChange(value,prior){
+  if(deviceDetached())return {ok:false,error:'此裝置的資料已清除，請重新整理。'};
+  studyAccrue();
+  // A peer may already have saved a change before its storage event arrives.
+  if(deviceSettings().autosave){
+    const s=storage();
+    studyMergeStored(readJSON(s,STORE.state),false);
+    studyMergeStored(readJSON(s,STORE.study),true);
+  }
+  const id=prior?prior.id:globalThis.crypto?.randomUUID?.()||
+    Date.now().toString(36)+'-'+Math.random().toString(36).slice(2).padEnd(12,'0');
+  const key=STUDY_MANUAL_KEY+id,old=entries[key];
+  if(prior?(!old||old.removed||old.at!==prior.at):!!old)
+    return {ok:false,error:'紀錄已變更，請從清單重新選擇。'};
+  if(!value.removed){
+    let seconds=studyAutoSeconds(value.date)+value.minutes*60;
+    for(const item of studyManualEntries()){
+      if(item.id!==id&&item.date===value.date)seconds+=item.minutes*60;
+    }
+    if(seconds>86400)return {ok:false,error:'當天計時與補登合計不可超過 24 小時。'};
+  }
+  const at=new Date(old?Math.max(Date.now(),Date.parse(old.at)+1):Date.now()).toISOString();
+  if(!entries['weekly:plan']&&!value.removed){
+    const today=weeklyDate();
+    const start=!Object.keys(entries).length&&value.date>=weeklyShift(today,-6)?value.date:today;
+    entries['weekly:plan']={start,hours:10,manual:false,at};
+  }
+  entries[key]={...value,at};
+  studyCommitTime();
+  return {ok:true,id};
+}
+
 // Allocate integer seconds using cumulative rounding, so the last session
 // always closes the exact balance. Today's target is fixed by prior days.
 function studyBudget(start,hours,date){
+  const manual=new Map();
+  for(const key in entries){
+    if(!key.startsWith(STUDY_MANUAL_KEY))continue;
+    const v=entries[key];
+    if(!v.removed&&v.date<=date)manual.set(v.date,(manual.get(v.date)||0)+v.minutes*60);
+  }
+  function totals(day){
+    const automatic=day<=date?studyAutoSeconds(day):0;
+    // Concurrent offline logs can exceed one day after merging. Keep all
+    // records editable, preserve clock seconds and cap only the manual credit.
+    const manualSeconds=Math.min(manual.get(day)||0,Math.max(0,86400-automatic));
+    return {studied:automatic+manualSeconds,manualSeconds};
+  }
   const days=Array.from({length:7},(_,i)=>{
     const day=weeklyShift(start,i),weekday=new Date(day).getUTCDay();
     const minutes=DAILY_BLOCKS[weekday].reduce((sum,[,n])=>sum+n*hours,0);
-    const studied=day<=date?studySeconds(day):0;
-    return {date:day,minutes,studied,targetSeconds:minutes*60,remainingSeconds:0};
+    return {date:day,minutes,...totals(day),targetSeconds:minutes*60,remainingSeconds:0};
   });
   const today=days.find(d=>d.date===date);
   const goalSeconds=hours*3600,weekSeconds=days.reduce((n,d)=>n+d.studied,0);
   const leftSeconds=Math.max(0,goalSeconds-weekSeconds);
-  const adjusted=!!today&&(weekSeconds>0||Object.keys(entries).some(k=>k.startsWith(STUDY_TIME_KEY)&&k.slice(STUDY_TIME_KEY.length)<date));
+  const adjusted=!!today&&(weekSeconds>0||manual.size>0||Object.keys(entries).some(k=>k.startsWith(STUDY_TIME_KEY)&&k.slice(STUDY_TIME_KEY.length)<date));
   if(adjusted){
     const rest=days.slice(days.indexOf(today)+1);
     const weight=rest.reduce((n,d)=>n+d.minutes,0);
@@ -89,7 +170,9 @@ function studyBudget(start,hours,date){
   }
   for(const d of days)if(d.date>=date)d.remainingSeconds=Math.max(0,d.targetSeconds-d.studied);
   return {status:studyClock.status,date,start,end:days[6].date,days,adjusted,goalSeconds,weekSeconds,leftSeconds,
-    todaySeconds:today?.studied??studySeconds(date),dayTargetSeconds:today?.targetSeconds??0,dayLeftSeconds:today?.remainingSeconds??0};
+    todayManualSeconds:today?.manualSeconds??totals(date).manualSeconds,
+    weekManualSeconds:days.reduce((n,d)=>n+d.manualSeconds,0),
+    todaySeconds:today?.studied??totals(date).studied,dayTargetSeconds:today?.targetSeconds??0,dayLeftSeconds:today?.remainingSeconds??0};
 }
 function studyTimerState(){
   const date=weeklyDate(),plan=weeklyPlan();
@@ -123,7 +206,9 @@ function studyAddSeconds(from,to,at){
   }
 }
 function studyCheckpoint(){
-  if(!studyClock.unsaved)return;
+  if(studyClock.unsaved)studyCommitTime();
+}
+function studyCommitTime(){
   studyClock.unsaved=0;
   // Use the same save preferences and private sync queue as answers. Avoid
   // uploading on each tick or postponing already scheduled answer syncs.
@@ -232,7 +317,7 @@ function studyActivity(event){
   const c=studyClock;
   c.restoreHash='';
   if(c.status==='paused'||studyHidden()||(!c.manual&&!studyScreen()))return;
-  if(event.target?.closest?.('[data-action="weekly-timer"]'))return;
+  if(event.target?.closest?.('[data-action="weekly-timer"]')||event.target?.closest?.('#study-manual'))return;
   studyAccrue();
   if(c.status==='running')c.lastInput=Date.now();
   else{
@@ -252,6 +337,7 @@ function studyBack(){
   studyTimerPaintNow();
 }
 function studyTimerReset(){
+  if(typeof studyManualReset==='function')studyManualReset();
   studyClock.unsaved=0;
   studyClock.manual=false;
   studyClockStop('ready');
@@ -263,6 +349,7 @@ if(SPEC.id==='oph'){
     if(deviceDetached()||event.key===null||(event.key===STORE.state&&event.newValue===null&&settings.autosave)){
       detachDevice();
       studyTimerPaintNow();
+      if(typeof studyManualRefresh==='function')studyManualRefresh();
       return;
     }
     if(event.key===STORE.cloud){
@@ -287,6 +374,7 @@ if(SPEC.id==='oph'){
         else if(!saveStudyTime(true)){dirty=true;syncStatus();}
       }
       studyTimerPaintNow();
+      if(typeof studyManualRefresh==='function')studyManualRefresh();
     }
   });
   for(const type of ['pointerdown','keydown','wheel','touchmove','click']){

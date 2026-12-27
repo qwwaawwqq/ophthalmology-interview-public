@@ -43,6 +43,7 @@ function weeklyEntry(key,v){
   if(SPEC.id!=='oph'||!v||typeof v!=='object'||Array.isArray(v)||!studyISO(v.at))return null;
   const {at}=v;
   if(key.startsWith(STUDY_TIME_KEY))return studyTimeEntry(key,v);
+  if(key.startsWith(STUDY_MANUAL_KEY))return studyManualEntry(key,v);
   if(key==='weekly:plan'){
     const {start,hours}=v;
     return weeklyDay(start)&&start<='2098-12-31'&&WEEKLY_HOURS.includes(hours)
@@ -176,6 +177,8 @@ function weeklyReconcile(){
 function weeklyMerge(key,a,b){
   if(!a)return b;
   if(key.startsWith(STUDY_TIME_KEY))return studyTimeMerge(a,b);
+  // An offline edit or import of an old backup cannot revive a removed session.
+  if(key.startsWith(STUDY_MANUAL_KEY)&&a.removed!==b.removed)return a.removed?a:b;
   if(key==='weekly:plan'){
     if(a.manual!==b.manual)return a.manual?a:b;
     if(!a.manual&&a.start!==b.start)return a.start<b.start?a:b;
