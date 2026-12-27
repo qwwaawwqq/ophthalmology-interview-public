@@ -12,7 +12,7 @@ const payload = html.match(/<script type="application\/json" id="course-data">([
 const source = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 const end = /render\(\);\s*\}\)\(\);\s*$/;
 assert(end.test(source), 'The test hook must match the app bootstrap.');
-const hooked = source.replace(end, 'globalThis.__qa={D,S,get entries(){return entries;},get meta(){return meta;},get dirty(){return dirty;},put,syncNow,syncState,cloudConfig,progressPayload,mergeProgress,exportProgress,weeklyAdaptive,weeklyDaily,studyTimerState,studyTimerTick,render,weeklyReport};render();})();');
+const hooked = source.replace(end, 'globalThis.__qa={D,S,get entries(){return entries;},get meta(){return meta;},get dirty(){return dirty;},put,syncNow,syncState,cloudConfig,progressPayload,mergeProgress,exportProgress,weeklyAdaptive,weeklyDaily,studyTimerState,studyTimerTick,studyManualSave,studyManualEntries,studyManualRemove,render,weeklyReport};render();})();');
 
 class MemoryStorage {
   constructor() { this.map = new Map(); }
@@ -409,6 +409,165 @@ const Q = JSON.parse(payload).questions;
     return {app, tick, state: () => app.qa.studyTimerState(),
       control(name) { app.action('weekly-timer', name); }};
   }
+
+  const reading = {date: '2028-01-03', minutes: 30, kind: 'bcsc'};
+  await test('manual reading and the clock share the weekly budget without fabricating answers or clock intervals', () => {
+    const local = new MemoryStorage(), a = timerTab(local);
+    a.control('start');
+    for (let i = 0; i < 23; i++) a.tick(1);
+    assert(a.app.qa.studyManualSave(reading).ok);
+    assert.equal(a.state().status, 'running');
+    assert.equal(a.state().todaySeconds, 1823);
+    assert.equal(a.state().todayManualSeconds, 1800);
+    assert.equal(a.state().dayLeftSeconds, 1777);
+    assert.equal(a.app.qa.weeklyDaily().today.remainingSeconds, 1777);
+    a.tick(7);
+    a.control('pause');
+    assert.equal(local.getItem('oph-prep:progress-v3'), null);
+    const b = timerTab(local, undefined, '2028-01-04T10:00:00');
+    const state = b.state();
+    assert.equal(state.weekSeconds, 1830);
+    assert.equal(state.todaySeconds, 0);
+    assert.equal(state.weekManualSeconds, 1800);
+    assert.equal(state.dayTargetSeconds, Math.round((36000 - 1830) / 9));
+    assert.equal(state.days.reduce((sum,d) => sum + d.remainingSeconds, 0), 36000 - 1830);
+    assert.equal(b.app.qa.weeklyDaily().today.targetSeconds, state.dayTargetSeconds);
+    assert.equal(b.app.qa.weeklyReport().total.first, 0);
+    assert.equal(b.app.qa.studyManualEntries()[0].kind, 'bcsc');
+    assert(!Object.keys(b.app.qa.entries).some(k => k.startsWith('weekly:question:')));
+    assert.equal(timerTab(local, undefined, '2028-01-10T10:00:00').state().weekSeconds, 0);
+  });
+
+  await test('manual sessions preserve existing first attempts and peer drafts, and obey the local saving preference', async () => {
+    const local = new MemoryStorage(), a = timerTab(local), b = timerTab(local);
+    const q = Q[0], answer = 'q:' + q.id;
+    a.app.qa.put(answer, {choice: q.correctIndex, correct: true});
+    a.app.qa.put('interview:intro', {draft: 'draft', ratings: [true, false, false, false, false], practiced: false});
+    await a.app.runTimers();
+    const before = local.getItem('oph-prep:progress-v3');
+    assert(b.app.qa.studyManualSave(reading).ok);
+    assert.equal(local.getItem('oph-prep:progress-v3'), before);
+    const c = timerTab(local), result = c.app.qa.weeklyReport().total;
+    assert.equal(result.first, 1);
+    assert.equal(result.correct, 1);
+    assert.equal(c.state().weekSeconds, 1800);
+    assert.equal(c.app.qa.entries['interview:intro'].draft, 'draft');
+    c.app.change('sync-autosave', {checked: false});
+    assert(c.app.qa.studyManualSave(reading).ok);
+    assert.equal(c.state().weekSeconds, 3600);
+    assert.equal(local.getItem('oph-prep:progress-v3'), null);
+    assert.equal(local.getItem('oph-prep:study-time-v1'), null);
+    assert.equal(c.app.qa.dirty, true);
+  });
+
+  await test('previous-week logs activate pacing but never spend the current budget; removing the last entry restores practice', () => {
+    const local = new MemoryStorage(), a = timerTab(local);
+    const qa = a.app.qa;
+    const ids = JSON.stringify(qa.weeklyDaily().ids);
+    assert(qa.studyManualSave({...reading, minutes: 600}).ok);
+    assert.equal(qa.weeklyDaily().ids.length, 0);
+    const b = timerTab(local, undefined, '2028-01-11T12:00:00');
+    assert.equal(b.state().weekSeconds, 0);
+    assert.equal(b.state().days.reduce((n,d) => n + d.remainingSeconds,0), 36000);
+    assert(qa.studyManualRemove(qa.studyManualEntries()[0]).ok);
+    assert.equal(a.state().adjusted, false);
+    assert.equal(JSON.stringify(qa.weeklyDaily().ids), ids);
+    assert.equal(timerTab(local).state().adjusted, false);
+  });
+
+  await test('manual reverse edits, date changes and removal survive stale tabs, reload and repeated v3 import', async () => {
+    const local = new MemoryStorage(), a = timerTab(local), qa = a.app.qa;
+    assert(qa.studyManualSave(reading).ok);
+    const original = qa.studyManualEntries()[0];
+    const b = timerTab(local);
+    a.app.action('export');
+    const saved = JSON.parse(await a.app.blobs.at(-1).text());
+    assert(qa.studyManualSave({...reading, minutes: 15, kind: 'course'}, original).ok);
+    assert.equal(a.state().weekSeconds, 900);
+    assert(!b.app.qa.studyManualSave(reading, original).ok, 'a stale edit must not replace another tab’s change');
+    assert(!qa.studyManualRemove(original).ok);
+    const edited = qa.studyManualEntries()[0];
+    assert.equal(edited.id, original.id);
+    assert(qa.studyManualSave({...reading, date: '2028-01-02'}, edited).ok);
+    assert.equal(a.state().weekSeconds, 0);
+    assert.equal(a.state().start, '2028-01-03');
+    const first = qa.studyManualEntries()[0];
+    assert(qa.studyManualSave(reading).ok);
+    assert(qa.studyManualRemove(first).ok);
+    a.app.action('export');
+    const updated = JSON.parse(await a.app.blobs.at(-1).text());
+    assert.deepEqual(Object.keys(updated.entries['weekly:manual:' + first.id]).sort(), ['at', 'removed']);
+    for (const copies of [[saved, updated], [updated, saved]]) {
+      const tab = timerTab();
+      for (const file of [...copies, ...copies]) tab.app.qa.mergeProgress(file);
+      assert.equal(tab.state().weekSeconds, 1800);
+      assert.equal(tab.app.qa.studyManualEntries().length, 1);
+      assert.notEqual(tab.app.qa.studyManualEntries()[0].id, first.id);
+    }
+    assert.equal(timerTab(local).state().weekSeconds, 1800);
+    a.app.action('sync-clear');
+    assert.equal(timerTab(local).state().weekSeconds, 0);
+    assert(!b.app.qa.studyManualSave(reading).ok);
+  });
+
+  await test('backfill dates, running seconds, day limits and corrupt manual imports are validated before credit', () => {
+    const {app, state, control, tick} = timerTab(), {qa} = app;
+    const bad = [
+      ...[0, -1, 1.5, '12', 1441, NaN, Infinity].map(minutes => ({minutes})),
+      {date: '2028-02-30'}, {date: '2027-02-29'}, {date: '2028-01-04'},
+      {kind: '__proto__'}, {kind: 'constructor'}, {kind: 'unknown'}
+    ];
+    for (const invalid of bad) assert(!qa.studyManualSave({...reading, ...invalid}).ok);
+    for (const invalid of [...bad, {removed: 'true'}]) {
+      qa.mergeProgress({format: 'ophthalmology-prep-progress-v3', entries: {
+        'weekly:manual:abc1234567890': {...reading, at: '2028-01-03T09:00:00.000Z', ...invalid}
+      }});
+    }
+    assert.equal(state().weekSeconds, 0);
+    assert(!qa.entries['weekly:plan']);
+    assert(qa.studyManualSave({...reading, date: '2028-01-02'}).ok);
+    assert.equal(state().start, '2028-01-02');
+    assert.equal(state().weekManualSeconds, 1800);
+    control('start');
+    tick(1);
+    assert(!qa.studyManualSave({...reading, minutes: 1440}).ok);
+    assert(qa.studyManualSave({...reading, minutes: 1439}).ok);
+    assert(!qa.studyManualSave({...reading, minutes: 1}).ok);
+    assert.equal(state().leftSeconds, 0);
+    assert.equal(qa.weeklyDaily().ids.length, 0);
+    const old = timerTab();
+    assert(old.app.qa.studyManualSave({...reading, date: '2027-01-03'}).ok);
+    assert.equal(old.state().start, reading.date);
+    assert.equal(old.state().weekSeconds, 0);
+    assert.equal(old.app.qa.studyManualEntries().length, 1);
+  });
+
+  await test('offline additions merge once via private sync and an offline correction cannot resurrect a removed session', async () => {
+    const github = fakeGitHub(), a = timerTab(undefined, github), b = timerTab(undefined, github);
+    for (const tab of [a,b]) assert(tab.app.qa.studyManualSave(reading).ok);
+    assert.equal(github.calls.length, 0);
+    github.add('me/p', 'tok');
+    for (const {app} of [a,b]) {
+      app.action('tab', 'sync');
+      app.type('sync-owner', 'me');
+      app.type('sync-repo', 'p');
+      app.type('sync-token', 'tok');
+      app.action('sync-connect');
+      await app.settle();
+    }
+    assert.equal(b.state().weekSeconds, 3600);
+    assert(await a.app.qa.syncNow('manual'));
+    assert.equal(a.state().weekSeconds, 3600);
+    const row = a.app.qa.studyManualEntries()[0];
+    assert(a.app.qa.studyManualRemove(row).ok);
+    assert(await a.app.qa.syncNow('manual'));
+    b.tick(90);
+    assert(b.app.qa.studyManualSave({...reading, minutes: 40}, row).ok);
+    assert(await b.app.qa.syncNow('manual'));
+    assert.equal(b.state().weekSeconds, 1800);
+    assert(await a.app.qa.syncNow('manual'));
+    assert.equal(a.state().weekSeconds, 1800);
+  });
 
   await test('autosave, export and repeated restore preserve elapsed seconds but never persist a running clock', async () => {
     const local = new MemoryStorage(), github = fakeGitHub();

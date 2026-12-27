@@ -194,6 +194,7 @@ document.addEventListener('compositionend',e=>{
 });
 function layoutInput(el,e){
   if(!el)return false;
+  if(el.form?.id==='study-manual-form'&&SPEC.id==='oph'){studyManualMessage('');return true;}
   if(el.id==='quiz-adv-search'){
     quizAdvSearch=String(el.value||'');quizAdvLimit=25;quizAdvFeedbackIds.clear();
     if(e?.isComposing||quizAdvComposing)return true;
@@ -216,7 +217,13 @@ function layoutInput(el,e){
   return true;
 }
 document.addEventListener('submit',e=>{
-  const form=e.target;if(!form?.matches?.('[data-top-search-form]'))return;
+  const form=e.target;
+  if(form?.id==='study-manual-form'&&SPEC.id==='oph'){
+    e.preventDefault();
+    studyManualSubmit(form);
+    return;
+  }
+  if(!form?.matches?.('[data-top-search-form]'))return;
   e.preventDefault();
   const input=form.querySelector('input');
   S.search=String(input?.value||'').trim();S.searchChapter='all';

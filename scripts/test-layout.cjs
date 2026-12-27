@@ -1013,6 +1013,109 @@ async function test(name, run) {
     assert(!Object.keys(other.app.qa.entries).some(k => k.startsWith('weekly:time:')));
   });
 
+  await test('manual log form adds, edits and withdraws off-app minutes without pausing or crediting answers', () => {
+    const {app, state, control, tick} = timerPlan();
+    const field = name => app.element('#study-manual-' + name);
+    const form = field('form');
+    const submit = (minutes, date = '2028-01-03', kind = 'bcsc') => {
+      field('date').value = date;
+      field('kind').value = kind;
+      field('minutes').value = String(minutes);
+      let prevented = false;
+      app.document.dispatchEvent({type: 'submit', target: form, preventDefault() { prevented = true; }});
+      assert(prevented);
+      return field('status').dataset.error;
+    };
+    const choose = action => {
+      const match = app.main().match(/data-action="weekly-manual-edit" data-value="([^"]+)" data-at="([^"]+)"/);
+      assert(match);
+      const dataset = {action: 'weekly-manual-' + action, value: match[1], at: match[2]};
+      app.handlers.get('click')({target: {closest: () => ({dataset})}});
+    };
+    assert.match(app.main(), /id="study-manual-form"/);
+    assert.match(app.main(), /<option value="bcsc" selected>BCSC 閱讀/);
+    app.action('tab', 'progress');
+    app.element('#study-manual').open = true;
+    for (const minutes of [0, -1, 1.5, 1441]) assert.equal(submit(minutes), 'true');
+    assert.equal(submit(20, '2028-01-04'), 'true');
+    assert(field('status').textContent);
+    app.document.dispatchEvent({type: 'input', target: {id: 'study-manual-date', form}});
+    assert.equal(field('status').textContent, '');
+    assert.equal(state().weekSeconds, 0);
+    assert(!app.qa.entries['weekly:plan']);
+    assert.equal(submit(45), 'false');
+    assert.match(app.main(), /本週已補 45 分/);
+    assert.match(app.main(), /計時器待機/);
+    assert.equal(field('minutes').value, '');
+    assert.equal(state().status, 'ready');
+    assert.equal(state().dayLeftSeconds, 900);
+    control('start');
+    tick(10);
+    choose('edit');
+    assert.equal(field('minutes').value, 45);
+    assert.equal(submit(90, undefined, 'course'), 'false');
+    assert.match(app.main(), /課程 90 分鐘/);
+    assert.equal(state().weekSeconds, 5410);
+    assert.equal(state().weekManualSeconds, 5400);
+    assert.equal(state().dayLeftSeconds, 0);
+    assert.equal(app.qa.weeklyDaily().days.reduce((n, d) => n + d.remainingSeconds, 0), 30590);
+    assert.equal(state().status, 'running');
+    choose('edit');
+    app.action('weekly-manual-cancel');
+    assert(!form.dataset.id);
+    app.window.confirm = () => false;
+    choose('remove');
+    assert.equal(state().weekSeconds, 5410);
+    app.window.confirm = () => true;
+    choose('remove');
+    tick(1);
+    assert.equal(state().weekManualSeconds, 0);
+    assert.equal(state().todaySeconds, 11);
+    assert.doesNotMatch(app.main(), /data-action="weekly-manual-edit"/);
+    assert.equal(app.qa.weeklyReport().total.first, 0);
+    assert.equal(app.qa.weeklyDaily().today.done, 0);
+    assert.doesNotMatch(timerPlan(undefined, '?s=neuro').app.main(), /id="study-manual"/);
+  });
+
+
+  await test('clearing this device in either tab scrubs both the manual editor and the last saved notice', () => {
+    for (const otherTab of [true, false]) {
+      const {app, state} = timerPlan();
+      const field = name => app.element('#study-manual-' + name);
+      app.element('#study-manual').open = true;
+      field('date').value = '2028-01-02';
+      field('kind').value = 'course';
+      field('minutes').value = '38';
+      app.document.dispatchEvent({type: 'submit', target: field('form'), preventDefault() {}});
+      assert.match(field('status').textContent, /38 分鐘/);
+      assert.equal(state().weekSeconds, 2280);
+      const [, value, at] = app.main().match(/data-action="weekly-manual-edit" data-value="([^"]+)" data-at="([^"]+)"/);
+      const dataset = {action: 'weekly-manual-edit', value, at};
+      app.handlers.get('click')({target: {closest: () => ({dataset})}});
+      assert.equal(field('form').dataset.id, value);
+      assert.equal(field('minutes').value, 38);
+      field('status').textContent = '38 分鐘';
+      field('log').innerHTML = '課程';
+      field('minutes').defaultValue = '38';
+      field('date').defaultValue = '2028-01-02';
+      field('kind').options = [{value: 'course', defaultSelected: true}];
+      if (otherTab) app.window.dispatchEvent({type: 'storage', key: null});
+      else app.action('sync-clear');
+      assert.equal(state().weekSeconds, 0);
+      assert.equal(field('form').dataset.id, '');
+      assert.equal(field('form').dataset.at, '');
+      assert.equal(field('date').value, '2028-01-03');
+      assert.equal(field('date').defaultValue, '2028-01-03');
+      assert.equal(field('minutes').value, '');
+      assert.equal(field('minutes').defaultValue, '');
+      assert.equal(field('kind').value, 'bcsc');
+      assert.equal(field('kind').options[0].defaultSelected, false);
+      assert.equal(field('status').textContent, '');
+      assert.equal(field('log').innerHTML, '');
+      assert(field('cancel').hidden);
+    }
+  });
+
   await test('a live study tick updates the active daily schedule in place without replacing the form', () => {
     const {app, control, tick} = timerPlan();
     app.action('tab', 'progress');

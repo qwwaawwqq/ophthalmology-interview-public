@@ -443,3 +443,34 @@
 }
 #study-timer .study-clock-storage{grid-column:1/-1;margin:0;font-size:13px;color:#70480e}
 #weekly-days [data-original-time][hidden]{display:none}
+
+/* Time logged away from the screen shares the clock's weekly balance. */
+#study-manual{grid-column:1/-1;min-width:0;border-top:1px solid #c3dfdf}
+#study-timer #study-manual>summary{cursor:pointer;padding:11px 0;min-height:44px;font-size:14px;font-weight:650;line-height:1.5;color:#155b64;scroll-margin-top:145px}
+#study-timer #study-manual>summary small{display:inline;float:right;font-size:13px;line-height:1.6;font-weight:400;color:#365962;margin-left:5px}
+#study-manual:not([open]){margin-bottom:-9px}
+#study-manual-form{display:grid;grid-template-columns:minmax(155px,1fr) minmax(135px,1fr) minmax(85px,.6fr) auto;align-items:end;gap:9px}
+#study-manual-form label{display:grid;gap:4px;min-width:0;font-size:14px;color:#10343a}
+#study-manual-form :is(input,select){appearance:auto;width:100%;min-width:0;min-height:44px;border:1px solid #9ebcc0;border-radius:7px;background:white;color:#10343a;font-size:16px;padding:6px 10px}
+#study-manual-form>div{display:flex;gap:8px}
+#study-manual button{min-width:44px;min-height:44px;white-space:nowrap;font-size:14px}
+#study-manual button:not(.btn){color:#155b64;font-weight:600;border:0;background:transparent;padding:0 6px}
+#study-manual button:not(.btn):hover{text-decoration:underline}
+#study-manual-save{background:#155b64;color:#fff;border:1px solid #155b64;flex:1}
+#study-manual-save:hover{background:#10343a}
+#study-manual :is(button,summary,input,select):focus-visible{outline:3px solid #c8790a;outline-offset:2px}
+#study-manual #study-manual-note,#study-manual #study-manual-status{grid-column:1/-1;color:#365962;margin:0;font-size:13px;line-height:1.5}
+#study-manual #study-manual-status:not(:empty){margin-top:10px;font-weight:600}
+#study-manual #study-manual-status[data-error=true]{color:#8e3221}
+#study-manual #study-manual-log{padding:0;list-style:none;max-height:260px;overflow:auto;margin:0}
+#study-manual #study-manual-log:not(:empty){margin-top:10px}
+#study-manual-log li{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;border-top:1px solid #c3dfdf;padding-block:3px}
+#study-manual-log time{margin-right:6px;color:#365962}
+@media(max-width:920px){
+  #study-manual-form{grid-template-columns:minmax(0,1fr) minmax(90px,.6fr)}
+  #study-manual-form label:first-of-type,#study-manual-form>div{grid-column:1/-1}
+}
+@media(max-width:600px){
+  #study-manual-log time{display:block;font-size:12px}
+  #study-manual-log li{gap:2px}
+}
