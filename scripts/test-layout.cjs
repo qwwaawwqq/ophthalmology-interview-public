@@ -71,7 +71,7 @@ function boot({search = '', fetchImpl, withStudySrs = false} = {}) {
     vm.runInContext(studySrsScript, context);
     window.OphStudy = context.window.OphStudy;
   }
-  const script = appScript.replace(end, 'globalThis.__qa={D,S,navs,get entries(){return entries;},render,parseRoute,normalizeLinkUrl,currentLocationHash,tabAllowed};render();})();');
+  const script = appScript.replace(end, 'globalThis.__qa={D,S,navs,get entries(){return entries;},render,parseRoute,normalizeLinkUrl,currentLocationHash,tabAllowed,WEEKLY_PLAN,weeklyReport};render();})();');
   vm.runInContext(script, context, {timeout: 10000});
   const qa = context.__qa;
   windowHandlers.get('load')?.();
@@ -817,6 +817,166 @@ async function test(name, run) {
     }
   }
 
+  await test('26-week plan covers each bank and BCSC volume before the two mock weeks', () => {
+    const app = boot();
+    const plan = Array.from(app.qa.WEEKLY_PLAN);
+    assert.equal(plan.length, 26);
+    const study = plan.slice(0, 24);
+    const sum = (list, key) => list.reduce((n, w) => n + w[key], 0);
+    const banks = ['core', 'bcsc', 'hard', 'extra'];
+    for (const bank of banks) assert.equal(sum(study, bank), progressIds[bank].length, bank);
+    for (let n = 1; n <= 13; n++) {
+      const prefix = 'bcsc-s' + String(n).padStart(2, '0') + '-';
+      assert.equal(sum(study.filter(w => w.book === n), 'bcsc'), progressIds.bcsc.filter(id => id.startsWith(prefix)).length);
+    }
+    for (const [i, week] of plan.entries()) {
+      assert.equal(week.total, banks.reduce((n, key) => n + week[key], 0) + week.mock);
+      assert.equal(week.mock, i < 24 ? 0 : 50);
+      assert(i < 24 ? [55, 56].includes(week.total) : week.total === 50);
+      for (const key of ['topic', 'domain', 'goal', 'deliver', 'oral', 'simulation', 'recall']) assert(week[key]?.trim(), key);
+    }
+    app.action('tab', 'quiz');
+    assert.match(app.main(), /data-action="weekly-open"/);
+    app.action('weekly-open');
+    assert.equal(app.qa.S.tab, 'progress');
+    const shown = n => {
+      const open = app.main().match(/<[^>]+id="weekly-plan"[^>]*>/)?.[0];
+      assert(open?.includes('data-week="' + n + '"'), 'weekly plan week ' + n);
+      assert(app.main().includes(plan[n - 1].topic));
+    };
+    shown(1);
+    app.action('weekly-next');
+    shown(2);
+    app.action('weekly-prev');
+    shown(1);
+    quizChange(app, 'weekly-select', '26');
+    shown(26);
+    app.action('weekly-current');
+    shown(1);
+    const other = boot({search: '?s=ent'});
+    other.action('tab', 'progress');
+    assert(!other.main().includes('id="weekly-plan"'));
+    other.action('tab', 'quiz');
+    assert(!other.main().includes('data-action="weekly-open"'));
+  });
+
+  await test('weekly due links focus their matching day 1, 7 and 28 checkboxes', () => {
+    const app = boot();
+    app.action('tab', 'progress');
+    quizChange(app, 'weekly-start', '2020-01-01');
+    app.action('weekly-go', '1');
+    const target = app.element('#weekly-task-0');
+    target.checked = true;
+    target.dataset.forWeek = '1';
+    app.handlers.get('change')({target});
+    const links = [...app.main().matchAll(/data-action="weekly-due" data-value="([^"]+)"[^>]*>第 1 週 ＋(\d+) 天/g)];
+    assert.deepEqual(links.map(m => m[2]), ['1', '7', '28']);
+    for (const [i, link] of links.entries()) {
+      app.action('weekly-due', link[1]);
+      assert.equal(app.focused(), '#weekly-task-' + (13 + i));
+    }
+  });
+
+  await test('weeks 25 and 26 start distinct mixed retests without exposing old answers or changing scores', async () => {
+    const app = boot({fetchImpl: async url => quizResponse(quizPath(url)), withStudySrs: true});
+    const {entries} = app.qa;
+    for (const kind of ['core', 'bcsc', 'hard', 'extra']) {
+      const prefix = kind === 'core' ? 'q:' : kind === 'bcsc' ? 'textbook:question:' : 'textbook:extra-question:';
+      for (const id of progressIds[kind]) entries[prefix + id] = {choice: 0, revealed: true, at: new Date().toISOString()};
+    }
+    const before = JSON.stringify(entries);
+    const rounds = [];
+    for (const week of [25, 26]) {
+      app.action('tab', 'progress');
+      app.action('weekly-go', String(week));
+      app.action('weekly-practice', 'all-banks');
+      for (const n of [25, 50]) {
+        if (n === 50) app.action('quiz-adv-more');
+        await settle();
+        assert.equal(quizCards(app).length, n);
+        assert.equal(new Set(quizCards(app)).size, n);
+        for (const kind of ['core', 'bcsc', 'hard', 'extra']) assert(app.main().includes('data-bank-kind="' + kind + '"'));
+        assert.doesNotMatch(app.main(), /作答解析|option-status|quiz-adv-concept|quiz-adv-reveal|quiz-adv-open-source/);
+        const options = app.main().match(/<button[^>]+data-action="quiz-adv-answer"[^>]*>/g);
+        assert.equal(options.length, 4 * n);
+        assert(options.every(o => !o.includes('disabled') && o.includes('aria-pressed="false"')));
+        assert.equal(JSON.stringify(entries), before);
+        wellFormed(app.main());
+      }
+      rounds.push(quizCards(app));
+    }
+    assert.equal(new Set(rounds.flat()).size, 100);
+    const id = rounds[1][0];
+    app.action('quiz-adv-answer', id + '|1');
+    assert.equal(app.main().split('aria-label="作答解析"').length - 1, 1);
+    assert.equal(entries['q:' + id].choice, 1);
+    assert.equal(app.qa.weeklyReport().total.first, 0);
+    assert.equal(app.qa.weeklyReport().total.done, 1);
+    app.action('quiz-bank', 'all-banks');
+    await settle();
+    assert.equal(app.main().split('aria-label="作答解析"').length - 1, 25);
+  });
+
+  await test('a bank over target does not replace work in other banks', () => {
+    const app = boot();
+    const bridge = app.window.OphTextbookBridge;
+    for (const q of hardCases.slice(0, 3)) bridge.write('extra-question', q.id, {choice: q.correctIndex, revealed: true});
+    app.action('tab', 'progress');
+    const panel = app.main().match(/<[^>]*id="weekly-plan"[^>]*>/)?.[0];
+    assert(panel?.includes('data-goal="56"') && panel.includes('data-credit="2"'));
+    assert.equal(app.qa.weeklyReport().weeks[0].banks.hard.done, 3);
+  });
+
+  await test('mixed first attempts feed weekly bank totals, level and topic breakdowns and actionable mistakes', async () => {
+    const app = boot({fetchImpl: async url => quizResponse(quizPath(url)), withStudySrs: true});
+    const {D, weeklyReport} = app.qa;
+    app.action('quiz-bank', 'all-banks');
+    quizChange(app, 'quiz-difficulty', 'moderate');
+    await settle();
+    const shown = quizCards(app);
+    const sample = [D.questions, readData('content/textbook-depth/bcsc-s01.json').questions, hardCases, extraCases]
+      .map(list => list.find(q => shown.includes(q.id)));
+    assert(sample.every(Boolean));
+    const [core, book, hard] = sample;
+    app.action('quiz-adv-reveal', book.id);
+    app.action('quiz-adv-retry', book.id);
+    assert.equal(weeklyReport().weeks[0].done, 0);
+    const answer = (q, right) => app.action('quiz-adv-answer', q.id + '|' + (right ? q.correctIndex : (q.correctIndex + 1) % 4));
+    sample.forEach((q, i) => answer(q, i % 2 === 1));
+    app.action('tab', 'progress');
+    const checkRow = (bank, done, first, correct) => {
+      const rows = app.main().match(/<[^>]*\bdata-weekly-bank="[^"]+"[^>]*>/g) || [];
+      const row = rows.find(tag => tag.includes('data-weekly-bank="' + bank + '"'));
+      assert(row, bank);
+      for (const [key, n] of Object.entries({done, first, correct})) assert(row.includes('data-' + key + '="' + n + '"'), bank + '/' + key);
+    };
+    checkRow('all-banks', 4, 4, 2);
+    ['core', 'bcsc', 'hard', 'extra'].forEach((bank, i) => checkRow(bank, 1, 1, i % 2));
+    const week = weeklyReport().weeks[0];
+    assert.equal(week.byLevel.moderate.first, 4);
+    assert.equal(week.byLevel.moderate.correct, 2);
+    assert.equal(week.topics.reduce((sum, t) => sum + t.first, 0), 4);
+    assert.deepEqual(Array.from(week.weak, x => x.id).sort(), [core.id, hard.id].sort());
+    assert.match(app.main(), /首答正確率\s*<strong>50%<\/strong>/);
+    assert(app.main().includes('data-value="' + hard.id + '"'));
+    app.action('weekly-review', hard.id);
+    await settle();
+    assert.equal(app.qa.S.tab, 'quiz');
+    assert(quizCards(app).includes(hard.id));
+    answer(hard, true);
+    checkProgress(app, 'all-banks', Object.fromEntries(sample.map(q => [q.id, q !== core])));
+    app.action('tab', 'progress');
+    checkRow('all-banks', 4, 4, 2);
+    checkRow('hard', 1, 1, 0);
+    assert.deepEqual(Array.from(weeklyReport().weeks[0].weak, x => x.id), [core.id]);
+    app.action('weekly-practice', 'bcsc');
+    await settle();
+    assert.equal(app.window.OphQuizBank.getMode(), 'bcsc');
+    const cards = quizCards(app);
+    assert(cards.length > 0 && cards.every(id => id.startsWith('bcsc-s02-')), 'start the first planned volume');
+  });
+
+
   await test('difficulty progress covers all four banks and each source without loading their question packs', () => {
     const requests = [];
     const app = boot({fetchImpl: async url => { requests.push(String(url)); return {ok: false}; }});
@@ -1026,6 +1186,7 @@ async function test(name, run) {
     assert.equal(entries['textbook:question:' + search.value], undefined);
     checkProgress(app, 'all-banks', {[core]: false, [hard]: true, [extra]: true});
     assert.equal(entries['q:' + core].correct, false, 'reset changes only visible questions');
+    assert.equal(app.qa.weeklyReport().weeks[0].first, 4, 'page reset does not erase weekly activity');
     quizChange(app, 'quiz-difficulty', 'basic');
     assert(app.main().includes('data-action="quiz-clear-filters"'));
     app.action('quiz-clear-filters');
@@ -1062,6 +1223,8 @@ async function test(name, run) {
     assert.equal(entries['q:' + q.id].correct, true);
     assert.equal(entries['study:srs:shared:' + q.id].answerCount, 2);
     checkProgress(app, 'all-banks', {[q.id]: true});
+    const week = app.qa.weeklyReport().weeks[0];
+    assert.deepEqual([week.done, week.first, week.correct], [1, 1, 0]);
     assert(app.main().includes('✓ 答對了'));
     app.action('quiz-bank', 'all-banks');
     app.action('quiz-adv-reset-shown');

@@ -105,6 +105,7 @@ function loadKnowledgeMapAssets(){
 }
 let prevLayoutTab=null;
 function layoutChrome(){
+  if(S.tab!=='quiz'||quizBankMode!=='all-banks')weeklyMock=null;
   if(S.tab==='map')loadKnowledgeMapAssets();
   ensureQuizAdvStudyHook();
   if(prevLayoutTab==='quiz'&&S.tab!=='quiz')window.OphStudy?.leave?.();
@@ -144,7 +145,8 @@ function layoutAction(a,v,b){
     const q=quizAdvFindQuestion(v);if(!q)return true;
     window.OphStudy?.clearCard?.(quizStudyPool(q),q.id);
     quizAdvFeedbackIds.add(q.id);
-    if(a==='quiz-adv-retry')resetQuizCard(q,true);
+    if(weeklyMock)weeklyMock.submitted.delete(q.id);
+    else if(a==='quiz-adv-retry')resetQuizCard(q,true);
     else quizAdvRevealed.add(q.id);
     render();return true;
   }
@@ -162,6 +164,7 @@ function layoutAction(a,v,b){
 }
 function layoutChange(el){
   if(!el)return false;
+  if(SPEC.id==='oph'&&weeklyPlanChange(el))return true;
   if(el.id==='quiz-progress-bank'&&SPEC.id==='oph'){
     if(!Object.hasOwn(QUIZ_PROGRESS_BANKS,el.value))return true;
     quizProgressBank=el.value;
@@ -231,6 +234,7 @@ function quizFilterSnapshot(){
   return fields;
 }
 function resetQuizFilters(){
+  weeklyMock=null;
   quizDifficulty='all';quizCoreBaseIds=null;
   quizProgressBank='all-banks';quizProgressOpen=true;
   quizAdvFeedbackIds.clear();quizAdvRevealed.clear();
@@ -366,10 +370,11 @@ function quizAdvKey(q){return (q.bankKind==='core'?'q:':q.bankKind==='bcsc'?'tex
 const quizRetrying=new WeakSet();
 function quizValidChoice(choice){return Number.isInteger(choice)&&choice>=0&&choice<=3;}
 function quizAdvRecord(q){
+  if(weeklyMock&&!weeklyMock.submitted.has(q.id))return null;
   const r=entries[quizAdvKey(q)];
   return quizValidChoice(r?.choice)&&(q.bankKind==='core'||r.revealed===true)&&!quizRetrying.has(r)?r:null;
 }
-function quizAdvIsRevealed(q){return !!quizAdvRecord(q)||quizAdvRevealed.has(q.id);}
+function quizAdvIsRevealed(q){return !!quizAdvRecord(q)||(!weeklyMock&&quizAdvRevealed.has(q.id));}
 function quizLastChoice(q){
   const r=entries[quizAdvKey(q)];
   if(!quizValidChoice(r?.choice))return null;
@@ -443,9 +448,10 @@ function ensureQuizAdvLoaded(mode){
   for(const pack of packs)loadQuizPack(pack);
   return packs;
 }
-function setQuizBankMode(mode){
+function setQuizBankMode(mode,week){
   if(SPEC.id!=='oph'||!QUIZ_BANK_MODES.includes(mode))return false;
   window.OphStudy?.leave?.();
+  weeklyMock=mode==='all-banks'?weeklyRetest(week):null;
   if(mode==='all-banks')quizAdvVolume=quizAdvDomain='all';
   quizBankMode=mode;quizAdvLimit=25;quizAdvFeedbackIds.clear();
   if(mode==='written')window.OphWritten?.ensureLoaded?.('oph');
@@ -518,12 +524,13 @@ function quizAdvPool(mode=quizBankMode){
   return quizAdvPool('core').concat(packs);
 }
 function quizAdvFindQuestion(id){
+  if(weeklyMock&&!weeklyMock.ids.has(id))return null;
   const q=quizAdvPool(quizBankMode==='all-banks'?'all-banks':'all-advanced').find(x=>x.id===id&&!x._stub&&quizMatchesDifficulty(x));
   return q||null;
 }
 function resetQuizCard(q,retry=false){
   const key=quizAdvKey(q);
-  if(!retry)delete entries[key];
+  if(!retry){weeklyBeforeReset(q);delete entries[key];}
   else if(entries[key])quizRetrying.add(entries[key]);
   quizAdvRevealed.delete(q.id);
   if(q.bankKind==='core'){
@@ -554,6 +561,7 @@ function handleQuizAdvAnswer(val){
       put(quizAdvKey(q),{version:1,choice,revealed:true,confidence:0,edition});
     }
   }
+  weeklyMock?.submitted.add(q.id);
   if(window.OphStudy?.commitCard)window.OphStudy.commitCard(studyPool,q.id,isCorrect);
   else{window.OphStudy?.context?.(studyPool,q.id);window.OphStudy?.commit?.(studyPool,q.id,isCorrect);}
   render();
@@ -574,6 +582,10 @@ function quizAdvStatsFor(mode){
   return {answered,correct,wrong:answered-correct,total:list.length,levels};
 }
 function quizAdvFilteredQuestions(skipSearch=false){
+  if(weeklyMock){
+    const pool=new Map(quizAdvPool('all-banks').map(q=>[q.id,q]));
+    return Array.from(weeklyMock.ids,id=>pool.get(id));
+  }
   let list=quizAdvPool(quizBankMode).filter(quizMatchesDifficulty);
   if(quizAdvVolume!=='all')list=list.filter(q=>q.bookId===quizAdvVolume);
   if((quizBankMode==='hard'||quizBankMode==='all-advanced')&&quizAdvDomain!=='all')list=list.filter(q=>q.domain===quizAdvDomain);
@@ -708,23 +720,24 @@ function quizAdvCoreExplanation(item){
 }
 function quizAdvCardMarkup(q,idx,total){
   const rec=quizAdvRecord(q),hasChoice=!!rec,isRevealed=quizAdvIsRevealed(q);
+  const blind=weeklyMock&&!isRevealed;
   const order=quizAdvOptionOrder(q);
   const corrPos=Math.max(0,order.indexOf(q.correctIndex));
   const isCore=q.bankKind==='core';
-  const bankLabel=isCore?`共筆與歷屆 · ${shortTitle(q.topicId)}`:q.bankKind==='hard'?`Hard 多步推理 · ${q.domainLabel||q.bookSection}`:q.bankKind==='extra'?`自編病例 · ${q.bookSection} ${q.bookTitle}`:`BCSC ${q.bookSection} · ${q.bookTitle}`;
+  const bankLabel=blind?QUIZ_PROGRESS_BANKS[q.bankKind]:isCore?`共筆與歷屆 · ${shortTitle(q.topicId)}`:q.bankKind==='hard'?`Hard 多步推理 · ${q.domainLabel||q.bookSection}`:q.bankKind==='extra'?`自編病例 · ${q.bookSection} ${q.bookTitle}`:`BCSC ${q.bookSection} · ${q.bookTitle}`;
   const pool=quizStudyPool(q);
   const difficultyNote=isCore?(hasChoice?coreDifficultyNote(q):''):
     rec?.revealed?window.OphTextbookBridge.difficultyNote(q.id,pool):'';
-  const concept=(q.bankKind==='bcsc'||isRevealed)?(q.testConcept||q.chapterTitle||(q.sourceNumber?`原書題號 #${q.sourceNumber}`:'')):'';
+  const concept=!blind&&(q.bankKind==='bcsc'||isRevealed)?(q.testConcept||q.chapterTitle||(q.sourceNumber?`原書題號 #${q.sourceNumber}`:'')):'';
   const hasSteps=q.decisiveDiscriminator||q.counterfactual||(Array.isArray(q.reasoningSteps)&&q.reasoningSteps.length);
   const expText=hasSteps?quizAdvCoreExplanation(q):String(q.explanation||'').trim();
   const closestOpt=Number.isInteger(q.closestDistractorIndex)&&q.options?.[q.closestDistractorIndex];
   const closestPos=Number.isInteger(q.closestDistractorIndex)?order.indexOf(q.closestDistractorIndex):-1;
   const closestText=closestOpt?(typeof closestOpt==='string'?closestOpt:closestOpt.text):'';
   const seenUpdates=new Set();
-  const preUpdates=quizAdvUpdatesMarkup(q.scopedClinicalUpdates,seenUpdates);
+  const preUpdates=blind?'':quizAdvUpdatesMarkup(q.scopedClinicalUpdates,seenUpdates);
   const postUpdates=quizAdvUpdatesMarkup(q.clinicalUpdates,seenUpdates);
-  return `<article class="card question-card quiz-adv-card" data-question-id="${esc(q.id)}" data-bank-kind="${esc(q.bankKind)}"><div class="question-top quiz-adv-top"><div class="quiz-adv-badges"><span class="tag quiz-badge-${esc(q.bankKind)}">${esc(bankLabel)}</span>${concept?`<span class="quiz-adv-concept">${esc(concept)}</span>`:''}${isCore?'':`<span class="quiz-adv-pages">${esc(quizAdvPdfBadge(q))}</span>`}</div><span>第 ${String(idx+1).padStart(2,'0')} / ${String(total).padStart(2,'0')} 題</span></div><div class="question-body">${preUpdates}<h2 class="question-stem" tabindex="-1">${esc(q.stem)}</h2><div class="options quiz-adv-options" role="group" aria-label="請選擇一個答案">${order.map((srcIdx,pos)=>{const opt=q.options[srcIdx];const txt=typeof opt==='string'?opt:opt.text;const isCorr=srcIdx===q.correctIndex,isSel=hasChoice&&rec.choice===srcIdx;const cls=isRevealed?(isCorr?'correct':isSel?'wrong':''):(isSel?'selected':'');return `<button type="button" class="option quiz-adv-option ${cls}" data-action="quiz-adv-answer" data-value="${esc(q.id)}|${srcIdx}" data-option-src="${srcIdx}" data-option-pos="${pos}" aria-pressed="${isSel}"${isRevealed?' disabled':''}><span class="letter">${'ABCD'[pos]}</span><span class="option-text">${esc(txt)}</span>${isRevealed&&isCorr?'<span class="option-status">✓ 正解</span>':isRevealed&&isSel?'<span class="option-status">你的答案</span>':''}</button>`;}).join('')}</div><div class="question-actions quiz-adv-actions">${btn(isRevealed?'重做本題':'直接看解析',isRevealed?'quiz-adv-retry':'quiz-adv-reveal',q.id,isRevealed?'small subtle':'small')}${isCore?'':btn('原書章節對照','quiz-adv-open-source',q.id,'small subtle')}</div>${isRevealed?`<section class="feedback quiz-adv-feedback ${hasChoice&&rec.choice!==q.correctIndex?'is-wrong':''}" aria-label="作答解析"><div class="feedback-head" role="status">${hasChoice?(rec.choice===q.correctIndex?'✓ 答對了':'✗ 這一題值得再練一次'):'解析檢閱'} · 正確答案 ${'ABCD'[corrPos]}</div><div class="feedback-content">${difficultyNote}${expText?`<div class="reason-step"><span class="step-number">1</span><div><h3>${isCore?'為什麼是這個答案':'核心臨床推理與解析'}</h3><p class="preline">${esc(expText)}</p></div></div>`:''}${hasSteps?`<div class="quiz-adv-reasoning" data-quiz-adv-reasoning><h3>多步臨床推理與條件反轉</h3>${q.decisiveDiscriminator?`<p><strong>關鍵鑑別點：</strong>${esc(q.decisiveDiscriminator)}</p>`:''}${closestText?`<p><strong>最接近干擾項（${'ABCD'[closestPos>=0?closestPos:q.closestDistractorIndex]}）：</strong>${esc(closestText)}</p>`:''}${Array.isArray(q.reasoningSteps)&&q.reasoningSteps.length?`<div class="quiz-adv-steps"><strong>多步推理步驟：</strong><ol>${q.reasoningSteps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div>`:''}${q.counterfactual?`<p><strong>條件反轉 Counterfactual：</strong>${esc(q.counterfactual)}</p>`:''}</div>`:''}${isCore?questionSource(q)+medicalReviewNote(q.medicalReview)+refs(q.refs):`<div class="quiz-adv-rationales" data-quiz-adv-rationales><h3>四選項逐一解析與條件反轉（Rationale &amp; When True）</h3><ol class="quiz-rationale-list">${order.map((srcIdx,pos)=>{const opt=q.options[srcIdx];const txt=typeof opt==='string'?opt:opt.text;const rat=opt?.rationale||(Array.isArray(q.rationales)?q.rationales[srcIdx]:'');const wt=opt?.whenTrue||(Array.isArray(q.whenTrue)?q.whenTrue[srcIdx]:'');return `<li class="${srcIdx===q.correctIndex?'is-correct':'is-distractor'}"><div class="rationale-head"><strong>${'ABCD'[pos]} · ${srcIdx===q.correctIndex?'✓ 本題正解':'干擾選項'}</strong><span>${esc(txt)}</span></div>${rat?`<p class="rationale-body"><b>為什麼${srcIdx===q.correctIndex?'選':'不選'}：</b>${esc(rat)}</p>`:''}${wt?`<p class="rationale-whentrue"><b>條件反轉（何時成立）：</b>${esc(wt)}</p>`:''}</li>`;}).join('')}</ol></div>${postUpdates}<p class="small quiz-adv-source">來源頁碼：${esc(quizAdvSourceText(q))}</p>`}${window.OphStudy?.ratingHtml?.(pool,q.id)||''}</div></section>`:''}</div></article>`;
+  return `<article class="card question-card quiz-adv-card" data-question-id="${esc(q.id)}" data-bank-kind="${esc(q.bankKind)}"><div class="question-top quiz-adv-top"><div class="quiz-adv-badges"><span class="tag quiz-badge-${esc(q.bankKind)}">${esc(bankLabel)}</span>${concept?`<span class="quiz-adv-concept">${esc(concept)}</span>`:''}${isCore||blind?'':`<span class="quiz-adv-pages">${esc(quizAdvPdfBadge(q))}</span>`}</div><span>第 ${String(idx+1).padStart(2,'0')} / ${String(total).padStart(2,'0')} 題</span></div><div class="question-body">${preUpdates}<h2 class="question-stem" tabindex="-1">${esc(q.stem)}</h2><div class="options quiz-adv-options" role="group" aria-label="請選擇一個答案">${order.map((srcIdx,pos)=>{const opt=q.options[srcIdx];const txt=typeof opt==='string'?opt:opt.text;const isCorr=srcIdx===q.correctIndex,isSel=hasChoice&&rec.choice===srcIdx;const cls=isRevealed?(isCorr?'correct':isSel?'wrong':''):(isSel?'selected':'');return `<button type="button" class="option quiz-adv-option ${cls}" data-action="quiz-adv-answer" data-value="${esc(q.id)}|${srcIdx}" data-option-src="${srcIdx}" data-option-pos="${pos}" aria-pressed="${isSel}"${isRevealed?' disabled':''}><span class="letter">${'ABCD'[pos]}</span><span class="option-text">${esc(txt)}</span>${isRevealed&&isCorr?'<span class="option-status">✓ 正解</span>':isRevealed&&isSel?'<span class="option-status">你的答案</span>':''}</button>`;}).join('')}</div><div class="question-actions quiz-adv-actions">${blind?'':btn(isRevealed?'重做本題':'直接看解析',isRevealed?'quiz-adv-retry':'quiz-adv-reveal',q.id,isRevealed?'small subtle':'small')}${isCore||blind?'':btn('原書章節對照','quiz-adv-open-source',q.id,'small subtle')}</div>${isRevealed?`<section class="feedback quiz-adv-feedback ${hasChoice&&rec.choice!==q.correctIndex?'is-wrong':''}" aria-label="作答解析"><div class="feedback-head" role="status">${hasChoice?(rec.choice===q.correctIndex?'✓ 答對了':'✗ 這一題值得再練一次'):'解析檢閱'} · 正確答案 ${'ABCD'[corrPos]}</div><div class="feedback-content">${difficultyNote}${expText?`<div class="reason-step"><span class="step-number">1</span><div><h3>${isCore?'為什麼是這個答案':'核心臨床推理與解析'}</h3><p class="preline">${esc(expText)}</p></div></div>`:''}${hasSteps?`<div class="quiz-adv-reasoning" data-quiz-adv-reasoning><h3>多步臨床推理與條件反轉</h3>${q.decisiveDiscriminator?`<p><strong>關鍵鑑別點：</strong>${esc(q.decisiveDiscriminator)}</p>`:''}${closestText?`<p><strong>最接近干擾項（${'ABCD'[closestPos>=0?closestPos:q.closestDistractorIndex]}）：</strong>${esc(closestText)}</p>`:''}${Array.isArray(q.reasoningSteps)&&q.reasoningSteps.length?`<div class="quiz-adv-steps"><strong>多步推理步驟：</strong><ol>${q.reasoningSteps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div>`:''}${q.counterfactual?`<p><strong>條件反轉 Counterfactual：</strong>${esc(q.counterfactual)}</p>`:''}</div>`:''}${isCore?questionSource(q)+medicalReviewNote(q.medicalReview)+refs(q.refs):`<div class="quiz-adv-rationales" data-quiz-adv-rationales><h3>四選項逐一解析與條件反轉（Rationale &amp; When True）</h3><ol class="quiz-rationale-list">${order.map((srcIdx,pos)=>{const opt=q.options[srcIdx];const txt=typeof opt==='string'?opt:opt.text;const rat=opt?.rationale||(Array.isArray(q.rationales)?q.rationales[srcIdx]:'');const wt=opt?.whenTrue||(Array.isArray(q.whenTrue)?q.whenTrue[srcIdx]:'');return `<li class="${srcIdx===q.correctIndex?'is-correct':'is-distractor'}"><div class="rationale-head"><strong>${'ABCD'[pos]} · ${srcIdx===q.correctIndex?'✓ 本題正解':'干擾選項'}</strong><span>${esc(txt)}</span></div>${rat?`<p class="rationale-body"><b>為什麼${srcIdx===q.correctIndex?'選':'不選'}：</b>${esc(rat)}</p>`:''}${wt?`<p class="rationale-whentrue"><b>條件反轉（何時成立）：</b>${esc(wt)}</p>`:''}</li>`;}).join('')}</ol></div>${postUpdates}<p class="small quiz-adv-source">來源頁碼：${esc(quizAdvSourceText(q))}</p>`}${window.OphStudy?.ratingHtml?.(pool,q.id)||''}</div></section>`:''}</div></article>`;
 }
 function quizAdvPageMarkup(){
   const packs=ensureQuizAdvLoaded(quizBankMode);
@@ -737,7 +750,7 @@ function quizAdvPageMarkup(){
   const volOptions=BCSC_VOLUMES.map(([id,code,name])=>`<option value="${id}" ${quizAdvVolume===id?'selected':''}>${code} · ${esc(name)}</option>`).join('');
   const domSelect=quizBankMode==='hard'||quizBankMode==='all-advanced'?`<label class="small" for="quiz-adv-domain">領域</label><select class="select" id="quiz-adv-domain" data-quiz-adv-filter="domain" aria-label="臨床領域"><option value="all">全部領域</option>${HARD_DOMAINS.map(([id,name])=>`<option value="${id}" ${quizAdvDomain===id?'selected':''}>${esc(name)}</option>`).join('')}</select>`:'';
   const volume=quizBankMode==='all-banks'?'':`<label class="small" for="quiz-adv-volume">卷別</label><select class="select" id="quiz-adv-volume" data-quiz-adv-filter="volume" aria-label="BCSC 卷別"><option value="all">全部卷別 S01–S13</option>${volOptions}</select>`;
-  const toolbar=`<div class="toolbar quiz-toolbar quiz-adv-toolbar" data-quiz-adv-toolbar>${volume}${domSelect}<label class="small" for="quiz-adv-status">狀態</label><select class="select" id="quiz-adv-status" data-quiz-adv-filter="status" aria-label="作答狀態"><option value="all" ${quizAdvStatus==='all'?'selected':''}>全部狀態</option><option value="unanswered" ${quizAdvStatus==='unanswered'?'selected':''}>尚未作答</option><option value="wrong" ${quizAdvStatus==='wrong'?'selected':''}>待補強（答錯）</option><option value="correct" ${quizAdvStatus==='correct'?'selected':''}>已答對</option><option value="due" ${quizAdvStatus==='due'?'selected':''}>到期複習（現在到期）</option><option value="today" ${quizAdvStatus==='today'?'selected':''}>今日待複習</option><option value="srs-weak" ${quizAdvStatus==='srs-weak'?'selected':''}>SRS 弱項</option></select><input class="input quiz-adv-search" id="quiz-adv-search" type="search" value="${esc(quizAdvSearch)}" placeholder="搜尋題幹、考點、解析或頁碼…" aria-label="${quizBankMode==='all-banks'?'搜尋四庫':'搜尋進階題庫'}"><button type="button" class="btn subtle small" id="qShuffle" data-action="quiz-adv-shuffle">隨機重排</button><button type="button" class="btn subtle small" id="qResetShown" data-action="quiz-adv-reset-shown">重設本頁作答</button></div>`;
+  const toolbar=`<div class="toolbar quiz-toolbar quiz-adv-toolbar" data-quiz-adv-toolbar>${volume}${domSelect}<label class="small" for="quiz-adv-status">狀態</label><select class="select" id="quiz-adv-status" data-quiz-adv-filter="status" aria-label="作答狀態"><option value="all" ${quizAdvStatus==='all'?'selected':''}>全部狀態</option><option value="unanswered" ${quizAdvStatus==='unanswered'?'selected':''}>尚未作答</option><option value="wrong" ${quizAdvStatus==='wrong'?'selected':''}>待補強（答錯）</option><option value="correct" ${quizAdvStatus==='correct'?'selected':''}>已答對</option><option value="due" ${quizAdvStatus==='due'?'selected':''}>到期複習（現在到期）</option><option value="today" ${quizAdvStatus==='today'?'selected':''}>今日待複習</option><option value="srs-weak" ${quizAdvStatus==='srs-weak'?'selected':''}>SRS 弱項</option></select><input class="input quiz-adv-search" id="quiz-adv-search" type="search" value="${esc(quizAdvSearch)}" placeholder="搜尋題幹、考點、解析或頁碼…" aria-label="${quizBankMode==='all-banks'?'搜尋四庫':'搜尋進階題庫'}"><button type="button" class="btn subtle small" id="qShuffle" data-action="quiz-adv-shuffle">隨機重排</button><button type="button" class="btn subtle small" id="qResetShown" data-action="quiz-adv-reset-shown" title="只清除本頁答案，保留 26 週學習紀錄">重設本頁作答</button></div>`;
   const filtered=quizAdvFilteredQuestions(),shown=filtered.slice(0,quizAdvLimit),hydrated=shown.filter(q=>!q._stub);
   const isLoading=packs.some(p=>p.state==='loading');
   const isError=packs.some(p=>p.state==='error');
@@ -753,7 +766,13 @@ function quizAdvPageMarkup(){
   }else{
     listHtml=errBanner+hydrated.map((q,i)=>quizAdvCardMarkup(q,i,filtered.length)).join('')+(isLoading?'<div class="card"><p role="status">正在載入此卷題目…</p></div>':'')+(filtered.length>shown.length?`<div class="quiz-adv-more"><button type="button" class="btn primary" data-action="quiz-adv-more">載入更多題目（已顯示 ${shown.length} / ${filtered.length} 題，顯示下 25 題）</button></div>`:'');
   }
-  return head+quizDifficultyMarkup(filtered.length,isLoading&&quizAdvSearch.trim())+quizProgressMarkup()+quizBankSwitcherMarkup()+hardHero+toolbar+`<div id="quizList" class="quiz-adv-list" data-quiz-adv-list>${listHtml}</div>`;
+  if(weeklyMock){
+    return heading('',`第 ${weeklyMock.week} 週四庫混合再測`,
+      `本次已答 ${weeklyMock.submitted.size} / ${filtered.length} 題。先作答再看解析，離開後保留作答紀錄。`,
+      btn('結束再測','quiz-bank','all-banks','small'))+weeklyEntryMarkup()+
+      `<div id="quizList" class="quiz-adv-list" data-quiz-adv-list>${listHtml}</div>`;
+  }
+  return head+quizDifficultyMarkup(filtered.length,isLoading&&quizAdvSearch.trim())+weeklyEntryMarkup()+quizProgressMarkup()+quizBankSwitcherMarkup()+hardHero+toolbar+`<div id="quizList" class="quiz-adv-list" data-quiz-adv-list>${listHtml}</div>`;
 }
 function specQuizModeBarMarkup(){
   if(SPEC.id==='oph')return '';
@@ -789,7 +808,7 @@ function quizPage(){
   const base=quiz();
   const splitIdx=base.indexOf('<div class="grid">');
   if(splitIdx<0)return quizBankSwitcherMarkup()+base;
-  return base.slice(0,splitIdx)+quizDifficultyMarkup(S.ids.length)+quizProgressMarkup()+quizBankSwitcherMarkup()+quizCoreAdvBannerMarkup()+base.slice(splitIdx);
+  return base.slice(0,splitIdx)+quizDifficultyMarkup(S.ids.length)+weeklyEntryMarkup()+quizProgressMarkup()+quizBankSwitcherMarkup()+quizCoreAdvBannerMarkup()+base.slice(splitIdx);
 }
 
 /* Exam schedule for the home page and the rail badge; ophthalmology only, read once per load. */

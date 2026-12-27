@@ -12,7 +12,7 @@ const payload = html.match(/<script type="application\/json" id="course-data">([
 const source = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 const end = /render\(\);\s*\}\)\(\);\s*$/;
 assert(end.test(source), 'The test hook must match the app bootstrap.');
-const hooked = source.replace(end, 'globalThis.__qa={D,S,get entries(){return entries;},get meta(){return meta;},get dirty(){return dirty;},put,syncNow,syncState,cloudConfig,progressPayload,mergeProgress,exportProgress,render};render();})();');
+const hooked = source.replace(end, 'globalThis.__qa={D,S,get entries(){return entries;},get meta(){return meta;},get dirty(){return dirty;},put,syncNow,syncState,cloudConfig,progressPayload,mergeProgress,exportProgress,render,weeklyReport};render();})();');
 
 class MemoryStorage {
   constructor() { this.map = new Map(); }
@@ -196,6 +196,133 @@ const Q = JSON.parse(payload).questions;
     b.checkQuizTotals(2, 2);
     assert.equal(b.qa.entries[key].lastSubmittedChoice, undefined);
   });
+
+  await test('weekly first attempts survive a textbook redraft, reload, export/import and device clearing', async () => {
+    const local = new MemoryStorage(), github = fakeGitHub();
+    const open = () => boot({local, session: new MemoryStorage(), github});
+    const a = open(), book = require('../content/textbook-depth/bcsc-s13.json').questions[0];
+    const answer = (choice, revealed) => a.textbook.write('question', book.id, {choice, revealed});
+    const wrong = (book.correctIndex + 1) % 4;
+    answer(wrong, false);
+    assert.equal(a.qa.weeklyReport().total.done, 0);
+    answer(wrong, true);
+    assert.equal(a.qa.weeklyReport().total.weak[0].id, book.id);
+    answer(book.correctIndex, false);
+    assert.equal(a.qa.weeklyReport().total.weak[0].id, book.id);
+    answer(book.correctIndex, true);
+    a.action('tab', 'progress');
+    a.change('weekly-hours', {value: '8'});
+    a.change('weekly-task-0', {checked: true, dataset: {weeklyTask: '0'}});
+    const check = app => {
+      const report = app.qa.weeklyReport(), w = report.weeks[0];
+      assert.equal(report.hours, 8);
+      assert.equal(w.tasks & 1, 1);
+      assert.deepEqual([w.done, w.fresh, w.first, w.correct, w.weak.length], [1, 1, 1, 0, 0]);
+      assert.equal(w.banks.bcsc.first, 1);
+    };
+    check(a);
+    await a.runTimers(t => t.ms === 400);
+    const b = open();
+    check(b);
+    b.action('export');
+    const saved = JSON.parse(await b.blobs.at(-1).text());
+    assert.equal(saved.format, 'ophthalmology-prep-progress-v3');
+    b.action('sync-clear');
+    assert.equal(b.qa.weeklyReport().total.done, 0);
+    assert.equal(b.qa.weeklyReport().weeks[0].tasks, 0);
+    const sample = saved.entries['weekly:question:' + book.id];
+    b.qa.mergeProgress({...saved, entries: {
+      'weekly:question:unknown': sample,
+      ['weekly:question:' + book.id]: {...sample, choice: 9},
+      'weekly:plan': {...saved.entries['weekly:plan'], start: '2026-02-30'},
+      'weekly:tasks:27': {mask: 1, at: sample.at}
+    }});
+    assert(!Object.keys(b.qa.entries).some(key => key.startsWith('weekly:')));
+    b.qa.mergeProgress(saved);
+    b.qa.mergeProgress(saved);
+    check(b);
+    assert.equal(github.calls.length, 0, 'no network needed');
+  });
+
+  await test('only a newer submitted legacy answer can resolve a weakness without rewriting tracked weeks', async () => {
+    const local = new MemoryStorage(), github = fakeGitHub();
+    const open = () => boot({local, session: new MemoryStorage(), github});
+    const app = open(), q = require('../content/textbook-depth/bcsc-s03.json').questions[0];
+    const right = q.correctIndex, wrong = (right + 1) % 4;
+    app.textbook.write('question', q.id, {choice: wrong, revealed: true});
+    const key = 'textbook:question:' + q.id;
+    const first = Date.parse(app.qa.entries[key].at);
+    const early = JSON.parse(JSON.stringify(app.qa.progressPayload()));
+    const legacy = (offset, choice, revealed) => app.qa.mergeProgress({
+      format: 'ophthalmology-prep-progress-v2',
+      entries: {[key]: {at: new Date(first + offset).toISOString(), choice, revealed}}
+    });
+    const check = (a, pending) => {
+      const report = a.qa.weeklyReport();
+      assert.deepEqual([report.total.done, report.total.first, report.total.correct, report.total.weak.length], [1, 1, 0, pending]);
+      assert.equal(report.weeks[0].weak.length, pending);
+      assert.equal(report.weeks[1].done, 0);
+    };
+    legacy(1000, right, false);
+    check(app, 1);
+    legacy(7 * 86400000, right, true);
+    check(app, 0);
+    legacy(2000, wrong, true);
+    legacy(8 * 86400000, wrong, false);
+    app.qa.mergeProgress(early);
+    check(app, 0);
+    await app.runTimers(t => t.ms === 400);
+    const restored = open();
+    check(restored, 0);
+    restored.qa.mergeProgress(early);
+    check(restored, 0);
+  });
+
+  await test('retries after restoring a faster device keep the first attempt and survive another import', () => {
+    const open = () => boot({local: new MemoryStorage(), session: new MemoryStorage(), github: fakeGitHub()});
+    const a = open(), q = Q[0], key = 'q:' + q.id, wk = 'weekly:question:' + q.id;
+    const wrong = (q.correctIndex + 1) % 4;
+    a.qa.put(key, {choice: wrong, correct: false});
+    const saved = JSON.parse(JSON.stringify(a.qa.progressPayload()));
+    const future = new Date(Date.now() + 60000).toISOString();
+    saved.entries[key].at = saved.entries[wk].firstAt = saved.entries[wk].at = future;
+    const b = open();
+    b.qa.mergeProgress(saved);
+    b.qa.put(key, {choice: q.correctIndex, correct: true});
+    assert(b.qa.entries[wk].at > future);
+    assert.equal(b.qa.entries[key].at, b.qa.entries[wk].at);
+    const c = open();
+    c.qa.mergeProgress(JSON.parse(JSON.stringify(b.qa.progressPayload())));
+    c.qa.mergeProgress(saved);
+    for (const app of [b, c]) {
+      const total = app.qa.weeklyReport().total;
+      assert.deepEqual([total.done, total.first, total.correct, total.weak.length], [1, 1, 0, 0]);
+      assert.equal(app.qa.entries[wk].firstAt, future);
+      assert.equal(app.qa.entries[wk].choice, wrong);
+      assert.equal(app.qa.entries[key].choice, q.correctIndex);
+    }
+  });
+
+  await test('v1–v3 latest-only history and retries of old questions never inflate weekly first accuracy', () => {
+    const a = boot({local: new MemoryStorage(), session: new MemoryStorage(), github: fakeGitHub()});
+    const [book, extra] = [require('../content/textbook-depth/bcsc-s01.json'), require('../content/textbook-depth/additional-practice.json')].map(p => p.questions[0]);
+    const core = Q[0];
+    const legacy = (v, entries) => a.qa.mergeProgress({format: 'ophthalmology-prep-progress-v' + v, entries});
+    legacy(1, {['q:' + core.id]: {choice: core.correctIndex}});
+    legacy(2, {['textbook:question:' + book.id]: {choice: 1, revealed: false, lastSubmittedChoice: 0}});
+    legacy(3, {['textbook:extra-question:' + extra.id]: {choice: extra.correctIndex, revealed: true}});
+    assert.equal(a.qa.weeklyReport().total.done, 0);
+    a.action('practice-one', core.id);
+    a.change('answer', {name: 'answer', value: String(core.correctIndex)});
+    a.action('submit');
+    a.textbook.write('question', book.id, {choice: book.correctIndex, revealed: true});
+    a.textbook.write('extra-question', extra.id, {choice: extra.correctIndex, revealed: true});
+    const w = a.qa.weeklyReport().weeks[0];
+    assert.deepEqual([w.done, w.fresh, w.first, w.correct], [3, 3, 0, 0]);
+    a.action('tab', 'quiz');
+    a.checkQuizTotals(3, 3);
+  });
+
 
   await test('a pending save is flushed when the tab is closed before the debounce fires', async () => {
     const local = new MemoryStorage(), github = fakeGitHub();

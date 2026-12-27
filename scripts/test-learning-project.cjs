@@ -28,6 +28,48 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
   assert.equal(C.totals(e,'2026-10-22').xp,220);assert.equal(C.totals(e,'2026-10-22').level,3);
   const merged={};for(let i=0;i<40;i++){const x=C.award({},'question',new Date(n+i).toISOString(),{pool:'shared',id:'q'+i});merged[x.key]=x.value;}assert.equal(C.totals(merged,'2026-10-22').xp,200,'merged device ledgers still obey effective daily cap');
  });
+ await test('weekly tracking uses local calendar days and keeps the real first answer across weeks and schedule edits',async()=>{
+  const original=n;
+  try {
+   n=new Date(2028,1,29,23,59,55).getTime();
+   const a=await fresh(), [one,two]=a.qa.D.questions, report=a.qa.weeklyReport;
+   a.action('tab','progress');
+   a.change('weekly-start',{value:'2028-02-23'});
+   assert.equal(report().weeks[0].end,'2028-02-29');
+   assert.equal(report().weeks[1].start,'2028-03-01');
+   a.change('weekly-start',{value:'2028-02-30'});
+   assert.equal(report().start,'2028-02-23');
+   submit(a,one,false);
+   assert.equal(report().current,1);
+   assert.equal(report().weeks[0].weak[0].id,one.id);
+   n=new Date(2028,2,1,0,0,2).getTime();
+   submit(a,one,true);
+   submit(a,two,true);
+   const counts=w=>[w.done,w.fresh,w.first,w.correct,w.weak.length];
+   assert.equal(report().current,2);
+   assert.deepEqual(counts(report().weeks[0]),[1,1,1,0,0]);
+   assert.deepEqual(counts(report().weeks[1]),[2,1,1,1,0]);
+   assert.deepEqual(counts(report().total),[2,2,2,1,0]);
+   // Mock weeks credit distinct retries, without treating them as first attempts.
+   for(const week of [25,26]){
+    n=new Date(2028,1,23+7*(week-1),12).getTime();
+    submit(a,one,true);
+    submit(a,one,true);
+    assert.equal(report().current,week);
+    assert.deepEqual(counts(report().weeks[week-1]),[1,0,0,0,0]);
+    a.action('tab','progress');
+    a.action('weekly-current');
+    const panel=a.main().match(/<[^>]*id="weekly-plan"[^>]*>/)?.[0];
+    assert(panel?.includes('data-goal="50"')&&panel.includes('data-credit="1"'));
+   }
+   a.change('weekly-start',{value:'2028-03-01'});
+   assert.deepEqual(counts(report().weeks[0]),[2,2,1,1,0]);
+   a.change('weekly-start',{value:'2028-02-23'});
+   assert.deepEqual(counts(report().weeks[0]),[1,1,1,0,0]);
+  }finally{n=original;}
+ });
+
+
  await test('native valid answers award once; reveal, rating, reload, settings and legacy progress do not backfill XP',async()=>{
   const a=await fresh(),q=a.qa.D.questions[0];a.qa.put('q:'+q.id,{choice:q.correctIndex,correct:true});assert.equal(C.totals(a.qa.entries,'2026-10-22').xp,0);
   submit(a,q,false);assert.equal(C.totals(a.qa.entries,'2026-10-22').xp,10);submit(a,q,true);assert.equal(C.totals(a.qa.entries,'2026-10-22').xp,10);
@@ -66,12 +108,15 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
   assert(!a.root.innerHTML.includes('編輯難度：'));
   assert.equal(Object.keys(a.qa.entries).filter(k=>k.startsWith('study:srs:')).length,0);assert.equal(C.totals(a.qa.entries,'2026-10-22').xp,0);assert(!a.root.innerHTML.includes('正解：'));assert(!a.root.innerHTML.includes(q.explanation));await a.runTimers(t=>t.ms===400);
   a.action('tab','quiz');a.checkQuizTotals(0,0);
+  assert.equal(a.qa.weeklyReport().total.done,0);
   const b=await fresh(a.local);b.project.action('project-written','');assert.equal(JSON.stringify(b.qa.entries[key]),JSON.stringify(a.qa.entries[key]));n+=600001;await b.project.mount(b.root);
   assert.equal(b.qa.entries[key].status,'finished');assert.equal(b.qa.entries[key].correct,1);assert.equal(b.qa.entries['study:srs:shared:'+q.id].answerCount,1);assert.equal(C.totals(b.qa.entries,'2026-10-22').xp,10);assert(b.root.innerHTML.includes('未答 9 題'));
   const note=b.bridge.difficultyNote(q);
   assert(note&&b.root.innerHTML.includes(note));
   assert.equal(b.root.innerHTML.split('編輯難度：').length,2);
   b.action('tab','quiz');b.checkQuizTotals(1,1);
+  const week=b.qa.weeklyReport().weeks[0];
+  assert.deepEqual([week.done,week.banks.core.first,week.banks.core.correct],[1,1,1]);
   b.project.action('project-exam-submit','');b.project.action('project-written','');assert.equal(b.qa.entries['study:srs:shared:'+q.id].answerCount,1);
   const stale={...v,at:new Date(n+500).toISOString()};b.qa.mergeProgress({format:'ophthalmology-prep-progress-v3',entries:{[key]:stale},meta:{}});assert.equal(b.qa.entries[key].status,'finished');n=Date.parse('2026-10-22T01:00:00.000Z');
  });
@@ -84,6 +129,10 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
   n=Date.parse('2026-10-22T02:00:00.000Z');const gh=fakeGitHub();gh.add('elton/progress','token');const a=await fresh(new MemoryStorage(),gh);submit(a,a.qa.D.questions[0],false);n+=1000;const b=await fresh(new MemoryStorage(),gh);submit(b,b.qa.D.questions[0],true);
   async function connect(x){x.type('sync-owner','elton');x.type('sync-repo','progress');x.type('sync-token','token');x.action('sync-connect');await x.settle();}
   await connect(a);assert(a.qa.cloudConfig(),a.qa.syncState.error);await connect(b);assert(b.qa.cloudConfig(),b.qa.syncState.error);await a.qa.syncNow('manual');const count=gh.repos.get('elton/progress').commits.length;assert(count>=2,JSON.stringify({count,a:a.qa.syncState,b:b.qa.syncState,calls:gh.calls.map(x=>x.method)}));await b.qa.syncNow('manual');await a.qa.syncNow('manual');assert.equal(gh.repos.get('elton/progress').commits.length,count);
+  for(const device of [a,b]){
+   const week=device.qa.weeklyReport().weeks[0];
+   assert.deepEqual([week.done,week.first,week.correct,week.weak.length],[1,1,0,0],'both devices keep the first miss and latest correction');
+  }
   const key='project:reward:2026-10-22:question:shared:q1';assert.deepEqual(JSON.parse(JSON.stringify(a.qa.entries[key])),JSON.parse(JSON.stringify(b.qa.entries[key])));
   const left={...a.qa.entries[key],correct:false},right={...a.qa.entries[key],correct:true};a.qa.mergeProgress({format:'ophthalmology-prep-progress-v3',entries:{[key]:right},meta:{}});b.qa.mergeProgress({format:'ophthalmology-prep-progress-v3',entries:{[key]:left},meta:{}});assert.deepEqual(JSON.parse(JSON.stringify(a.qa.entries[key])),JSON.parse(JSON.stringify(b.qa.entries[key])));n=Date.parse('2026-10-22T01:00:00.000Z');
  });
