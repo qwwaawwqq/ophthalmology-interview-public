@@ -545,6 +545,22 @@ async function test(name, run) {
     assert.equal(app.qa.S.qi, 2, 'today-core-quiz preserves current core question index');
     assert.deepEqual(app.qa.S.ids, savedIds);
 
+    // A stalled volume shows the retry at once instead of waiting again for the larger source file.
+    const stalledCalls = [];
+    const stalled = boot({
+      fetchImpl: url => {
+        const u = String(url);
+        if (!u.includes('bcsc-s')) return Promise.resolve({ok: true, json: () => Promise.resolve({schemaVersion: 1, hospitals: []})});
+        stalledCalls.push(u);
+        return Promise.reject(Object.assign(Error('late'), {name: 'TimeoutError'}));
+      }
+    });
+    await settle();
+    stalled.action('quiz-bank-open', 'bcsc');
+    await settle();
+    assert(stalledCalls.length && stalledCalls.every(u => u.includes('content/quiz/')));
+    assert(stalled.main().includes('data-action="quiz-adv-retry-load"'));
+
     // Fix 3 & Round 2 Fix 4: Failed advanced bank fetch does not loop on render(), shows partial-error retry even when filtered list is empty, and recovers on quiz-adv-retry-load
     let hardCalls = 0, bcscCalls = 0, shouldFail = true;
     const errApp = boot({

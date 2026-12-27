@@ -90,7 +90,20 @@ function loadKnowledgeMapAssets(){
     node.onerror=()=>{node.remove();resolve();};
     template.before(node);
   }));
+  // Scripts give no progress. After a long wait offer a reload; the map still opens if they arrive.
+  let reload=null;
+  const slow=typeof setTimeout==='function'?setTimeout(()=>{
+    if(S.tab!=='map'||mapLoadState!=='loading')return;
+    reload=document.createElement('button');
+    reload.type='button';
+    reload.className='btn';
+    reload.textContent='知識地圖載入較久，可重新載入頁面';
+    reload.onclick=()=>window.location.reload();
+    document.getElementById('main').prepend(reload);
+  },20000):0;
   Promise.all(tasks).then(()=>{
+    if(slow)clearTimeout(slow);
+    reload?.remove();
     mapLoadState=mapReadyFiles.size===files.length?'ready':'idle';
     if(S.tab!=='map')return;
     if(mapLoadState==='ready'){render();return;}
@@ -497,12 +510,15 @@ async function loadQuizPack(pack){
   // A partial deployment or invalid projection can still use the full source volume.
   for(const file of [pack.file,pack.fallback].filter(Boolean)){
     try{
-      const response=await fetch(file,{cache:retry?'reload':'default'});
+      const response=await (window.OphFetch||fetch)(file,{cache:retry?'reload':'default'});
       if(!response.ok)continue;
       pack.questions=hydrateQuizPack(pack,await response.json());
       pack.state='ready';
       break;
-    }catch(_){}
+    }catch(error){
+      // The larger source volume would stall on the same connection. Show the retry button now.
+      if(error?.name==='TimeoutError')break;
+    }
   }
   if(pack.state==='loading')pack.state='error';
   // The learner may have changed filters, started composing a search, or left the bank.
@@ -912,7 +928,7 @@ function quizPage(){
 function loadExamSchedule(){
   if(examState!=='idle'||!tabAllowed('schedule')||typeof fetch!=='function')return;
   examState='loading';
-  fetch('content/exam-schedule.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('schedule');return r.json();}).then(data=>{
+  (window.OphFetch||fetch)('content/exam-schedule.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('schedule');return r.json();}).then(data=>{
     if(window.OphSchedule?.validate)window.OphSchedule.validate(data);
     else if(!data||!Array.isArray(data.hospitals))throw Error('schedule');
     examData=data;examState='ready';

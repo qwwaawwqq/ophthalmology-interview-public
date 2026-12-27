@@ -25,7 +25,10 @@ function textbookPage(){return '<p class="tb-small">原創教材與題目涵蓋�
 // Filled by apply-textbook.py. Ratings never enter the answer or SRS records.
 const bcscDifficulty = Object.freeze(/* bcsc-difficulty */{});
 const extraDifficulty = Object.freeze(/* extra-difficulty */{});
+// Filled by apply-textbook.py: the figures of one volume, so a chapter does not wait for all thirteen.
+const atlasIndex = Object.freeze(/* atlas-index */{});
 window.OphTextbookBridge={
+  atlasVolume(id){return Object.hasOwn(atlasIndex,id)?atlasIndex[id]:null;},
   // Reuse the full-volume version that apply-layout.py generated for quiz fallback.
   bookVersion(path){return QUIZ_INDEX.find(p=>p.fallback?.startsWith(path+'?v='))?.fallback.split('?v=')[1];},
   difficultyNote(id,pool='book'){

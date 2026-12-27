@@ -295,6 +295,58 @@ async function practise(app) {
     }
   });
 
+  await test('lazy requests stop after a silent period, but never while data still arrives', async () => {
+    const source = fs.readFileSync(path.join(__dirname, 'specialty-registry.js'), 'utf8');
+    const settle = async () => { for (let i = 0; i < 8; i++) await new Promise(resolve => setImmediate(resolve)); };
+    const start = respond => {
+      const timers = new Map();
+      let id = 0, signal;
+      const context = {window: {}, document: {}, URLSearchParams, Error, JSON, Blob, AbortController,
+        setTimeout: fn => { timers.set(++id, fn); return id; }, clearTimeout: key => timers.delete(key),
+        fetch: (url, options) => { signal = options.signal; return respond(signal, options); }};
+      vm.runInNewContext(source, context);
+      return {load: context.window.OphFetch, timers, fire: () => [...timers.values()].forEach(fn => fn())};
+    };
+    const aborted = signal => new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+
+    const silent = start(aborted);
+    const waiting = silent.load('x', {cache: 'reload'});
+    silent.fire();
+    await assert.rejects(waiting, {name: 'TimeoutError'});
+
+    const chunks = ['{"a"', ':1}'].map(text => new TextEncoder().encode(text));
+    let next;
+    const slow = start(async (signal, options) => {
+      assert.equal(options.cache, 'reload');
+      return {ok: true, status: 200, body: {getReader: () => ({read: () => new Promise((resolve, reject) => {
+        next = resolve;
+        signal.addEventListener('abort', () => reject(signal.reason));
+      })})}};
+    });
+    const body = (await slow.load('x', {cache: 'reload'})).json();
+    for (const value of chunks) {
+      const before = [...slow.timers.keys()];
+      next({value});
+      await settle();
+      assert.equal(slow.timers.size, 1);
+      assert.notDeepEqual([...slow.timers.keys()], before, 'every chunk restarts the wait');
+    }
+    next({done: true});
+    assert.deepEqual(plain(await body), {a: 1});
+    assert.equal(slow.timers.size, 0);
+
+    const stuck = (await slow.load('x', {cache: 'reload'})).json();
+    slow.fire();
+    await assert.rejects(stuck, {name: 'TimeoutError'});
+
+    const missing = start(async () => ({ok: false, status: 404}));
+    assert.equal((await missing.load('x')).status, 404);
+    assert.equal(missing.timers.size, 0);
+    const offline = start(async () => { throw new TypeError('offline'); });
+    await assert.rejects(offline.load('x'), {message: 'offline'});
+    assert.equal(offline.timers.size, 0);
+  });
+
   await test('the registry defaults to oph; only known ?s= values switch specialty across all 5 specialties', async () => {
     const cases = [
       ['', 'oph'], ['?s=oph', 'oph'], ['?s=xyz', 'oph'], ['?s=__proto__', 'oph'], ['?s=constructor', 'oph'], ['?s=toString', 'oph'],

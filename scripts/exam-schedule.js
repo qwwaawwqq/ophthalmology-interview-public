@@ -48,7 +48,7 @@
     if (!active()) return;
     if (data) { render(); return; }
     try {
-      pending ||= fetch(new URL('../content/exam-schedule.json',document.currentScript?.src || new URL('scripts/exam-schedule.js',document.baseURI))).then(r => { if (!r.ok) throw Error('目前無法讀取考試時程。'); return r.json(); }).then(validate).catch(e => { pending = null; throw e; });
+      pending ||= (window.OphFetch||fetch)(new URL('../content/exam-schedule.json',document.currentScript?.src || new URL('scripts/exam-schedule.js',document.baseURI))).then(r => { if (!r.ok) throw Error('目前無法讀取考試時程。'); return r.json(); }).then(validate).catch(e => { pending = null; throw e; });
       data = await pending; render();
     } catch (e) { if (active()) root.innerHTML = '<p role="alert">'+esc(e.message)+'</p><button type="button" class="btn" data-schedule-retry>重新讀取時程</button>'; }
   }

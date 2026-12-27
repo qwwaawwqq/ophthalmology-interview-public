@@ -159,7 +159,7 @@
     }
     read();
     try {
-      if(!data){pending ||= fetch(new URL(cramPath,base)).then(r=>{if(!r.ok)throw Error('load');return r.json();}).then(d=>{if(d.version!==1||!Array.isArray(d.cards)||!Array.isArray(d.groups)||!Array.isArray(d.chapters)||!Array.isArray(d.corrections))throw Error('format');data=d;}).catch(e=>{pending=null;throw e;});await pending;}
+      if(!data){pending ||= (window.OphFetch||fetch)(new URL(cramPath,base)).then(r=>{if(!r.ok)throw Error('load');return r.json();}).then(d=>{if(d.version!==1||!Array.isArray(d.cards)||!Array.isArray(d.groups)||!Array.isArray(d.chapters)||!Array.isArray(d.corrections))throw Error('format');data=d;}).catch(e=>{pending=null;throw e;});await pending;}
       syncWithBridge();
       render();
     }catch(_){if(root?.isConnected)root.innerHTML='<section class="card"><h1>共筆考前衝刺</h1><p>暫時無法載入教材。請重新整理，或先使用原有章節教材與筆試練習。</p><button type="button" data-cram-retry>重試載入</button></section>';root?.querySelector('[data-cram-retry]')?.addEventListener('click',()=>mount(root));}

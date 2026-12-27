@@ -49,6 +49,28 @@ def editorial_difficulty(bank, sources, expected, pattern):
     return json.dumps(ratings, sort_keys=True, separators=(',', ':'))
 
 
+
+ATLAS_DIR = ROOT / 'assets/atlas'
+
+
+def atlas_assets():
+    """Split the reviewed figure pack into one file per volume, without changing any figure."""
+    pack = json.loads((ROOT / 'content/textbook-depth/visual-atlas.json').read_text(encoding='utf-8'))
+    index, files = {}, {}
+    for volume in pack['volumes']:
+        key = volume['bookId']
+        if not re.fullmatch(r'bcsc-s(?:0[1-9]|1[0-3])', key) or key in index:
+            raise ValueError(f'Duplicate or invalid atlas volume: {key}')
+        path = ATLAS_DIR / f'{key}.json'
+        data = {'schemaVersion': pack['schemaVersion'], 'id': pack['id'], 'volume': volume}
+        files[path] = (json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8')
+        version = hashlib.sha256(files[path]).hexdigest()[:16]
+        index[key] = {'file': f'assets/atlas/{key}.json?v={version}', 'units': len(volume['units'])}
+    if len(index) != 13:
+        raise ValueError('Expected 13 atlas volumes')
+    return index, files
+
+
 def build(html):
     # Keep the existing study/depth adjacency used by study_hooks.
     html = html.replace('<script src="scripts/textbook-atlas.js?v=volume-atlas-20261028" defer></script>\n', '')
@@ -76,6 +98,10 @@ def build(html):
         if bridge.count(marker) != 1:
             raise ValueError(f'Missing or duplicated {bank} difficulty marker')
         bridge = bridge.replace(marker, editorial_difficulty(bank, sources, expected, pattern))
+    marker = '/* atlas-index */{}'
+    if bridge.count(marker) != 1:
+        raise ValueError('Missing or duplicated atlas index marker')
+    bridge = bridge.replace(marker, json.dumps(atlas_assets()[0], sort_keys=True, separators=(',', ':')))
     if '/* textbook-bridge:start */' in result:
         result = re.sub(r'/\* textbook-bridge:start \*/.*?/\* textbook-bridge:end \*/', lambda _: bridge, result, count=1, flags=re.S)
     else:
@@ -125,10 +151,15 @@ def main():
     path = ROOT / 'index.html'
     original = path.read_text()
     result = build(original)
+    files = atlas_assets()[1]
+    stale = [p for p, data in files.items() if not p.is_file() or p.read_bytes() != data]
     if args.check:
+        if stale: raise SystemExit('Atlas volumes are not current: ' + ', '.join(p.name for p in stale))
         if result != original: raise SystemExit('Textbook hooks are not built into index.html')
         print('Textbook hooks current; no payload or unrelated blocks changed.')
         return
+    ATLAS_DIR.mkdir(parents=True, exist_ok=True)
+    for asset in stale: asset.write_bytes(files[asset])
     if result != original:
         stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d-%H%M%S-%f')
         shutil.copy2(path, path.with_name(path.name + '.bak-' + stamp))
