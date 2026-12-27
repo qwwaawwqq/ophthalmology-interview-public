@@ -113,6 +113,7 @@ function layoutChrome(){
   $('.shell')?.setAttribute('data-tab',S.tab);
   const bar=document.getElementById('tabbar');if(bar)bar.innerHTML=tabbarMarkup();
   setTopMenu(false);
+  studyTimerChrome();
 }
 function layoutDismiss(e){
   const t=e?.target;if(!t||typeof t.closest!=='function')return;
@@ -939,7 +940,7 @@ function todayPage(){
   const has=D.topics.length||D.questions.length||D.interview.length;
   const head=`<div class="heading today-heading"><div><p class="today-date">${esc(date)}</p><h1>今日</h1><p class="subtitle">到期複習、下一場甄試、上次讀到的地方，都在這一頁。</p></div>${has?todayStats():''}</div>`;
   if(!has)return head+pendingCard('今日');
-  const daily=SPEC.id==='oph'?'<button type="button" class="weekly-entry today-daily" data-action="weekly-open">26 週學習計畫<span>查看今日課表及補課 ›</span></button>':'';
+  const daily=SPEC.id==='oph'?studyTimerMarkup()+'<button type="button" class="weekly-entry today-daily" data-action="weekly-open">26 週學習計畫<span>查看今日課表及補課 ›</span></button>':'';
   return head+todayDeadlines()+daily+`<div class="today-row">${todayExams()}${todayReview()}</div><div class="today-continue">${todayReading()}${todayQuiz()}${todayInterview()}</div>`+todayChapters();
 }
 /* layout-shell:end */

@@ -572,7 +572,7 @@ footer span:first-child{max-width:70ch}
   .question-footer .btn{min-height:48px}
 }
 </style>
-<link rel="stylesheet" href="scripts/layout.css?v=29950aa35704">
+<link rel="stylesheet" href="scripts/layout.css?v=8f6c06f487d1">
 <link rel="stylesheet" href="scripts/cram-review.css?v=20261016">
 <script defer src="scripts/cram-review.js?v=20261103"></script>
 <link rel="stylesheet" href="scripts/written-qa.css">
@@ -747,6 +747,7 @@ function layoutChrome(){
   $('.shell')?.setAttribute('data-tab',S.tab);
   const bar=document.getElementById('tabbar');if(bar)bar.innerHTML=tabbarMarkup();
   setTopMenu(false);
+  studyTimerChrome();
 }
 function layoutDismiss(e){
   const t=e?.target;if(!t||typeof t.closest!=='function')return;
@@ -1573,7 +1574,7 @@ function todayPage(){
   const has=D.topics.length||D.questions.length||D.interview.length;
   const head=`<div class="heading today-heading"><div><p class="today-date">${esc(date)}</p><h1>今日</h1><p class="subtitle">到期複習、下一場甄試、上次讀到的地方，都在這一頁。</p></div>${has?todayStats():''}</div>`;
   if(!has)return head+pendingCard('今日');
-  const daily=SPEC.id==='oph'?'<button type="button" class="weekly-entry today-daily" data-action="weekly-open">26 週學習計畫<span>查看今日課表及補課 ›</span></button>':'';
+  const daily=SPEC.id==='oph'?studyTimerMarkup()+'<button type="button" class="weekly-entry today-daily" data-action="weekly-open">26 週學習計畫<span>查看今日課表及補課 ›</span></button>':'';
   return head+todayDeadlines()+daily+`<div class="today-row">${todayExams()}${todayReview()}</div><div class="today-continue">${todayReading()}${todayQuiz()}${todayInterview()}</div>`+todayChapters();
 }
 /* layout-shell:end */
@@ -1622,6 +1623,7 @@ function weeklyEntry(key,v){
   if(!key.startsWith('weekly:'))return undefined;
   if(SPEC.id!=='oph'||!v||typeof v!=='object'||Array.isArray(v)||!studyISO(v.at))return null;
   const {at}=v;
+  if(key.startsWith(STUDY_TIME_KEY))return studyTimeEntry(key,v);
   if(key==='weekly:plan'){
     const {start,hours}=v;
     return weeklyDay(start)&&start<='2098-12-31'&&WEEKLY_HOURS.includes(hours)
@@ -1754,6 +1756,7 @@ function weeklyReconcile(){
 }
 function weeklyMerge(key,a,b){
   if(!a)return b;
+  if(key.startsWith(STUDY_TIME_KEY))return studyTimeMerge(a,b);
   if(key==='weekly:plan'){
     if(a.manual!==b.manual)return a.manual?a:b;
     if(!a.manual&&a.start!==b.start)return a.start<b.start?a:b;
@@ -2051,9 +2054,11 @@ function weeklyDaily(report=weeklyReport(),week=report.current){
   const start=post?weeklyShift(w.start,7*Math.floor((Date.parse(date)-Date.parse(w.start))/604800000)):w.start;
   const days=dailyCalendar(start,report.hours,plan,post);
   const today=days.find(d=>d.date===date)||null;
-  const result={week,post,days,today,active:!!today,ids:[],nextReview:0,mock:false,mockWeek:null,
+  const time=studyBudget(start,report.hours,date);
+  const result={week,post,days,today,time,active:!!today,ids:[],nextReview:0,mock:false,mockWeek:null,
     carry:0,missed:0,deferred:0,remaining:0};
   if(!today){
+    studyApplyBudget(days,time);
     // A preview shows the affordable baseline only, without guessing future
     // makeups or carrying today's answer history into another week's dates.
     result.remaining=plan.total;
@@ -2095,6 +2100,7 @@ function weeklyDaily(report=weeklyReport(),week=report.current){
     const review=active[before&&!retest?0:1];
     if(review)byDate.get(review).counts.review++;
   }
+  studyApplyBudget(days,time);
   // Cap daily credit by bank as well as by unique question. A second
   // submission on the same date never creates a second credit.
   const room={...targets};
@@ -2193,6 +2199,307 @@ function weeklyReview(id){
   quizAdvSearch=id;
   if(q.bankKind==='bcsc')quizAdvVolume=q.bookId;
   setQuizBankMode(q.bankKind);
+}
+// UTC seconds in half-open intervals, grouped under the learner's local date.
+// Taking the union makes concurrent tabs and repeated imports idempotent.
+const STUDY_TIME_KEY='weekly:time:';
+const STUDY_IDLE_MS=300000;
+const studyClock={status:'ready',tab:null,manual:false,cursor:0,lastInput:0,unsaved:0,interval:null,blurred:false};
+function studyTimeUnion(spans){
+  const union=[];
+  for(const [a,b] of spans.slice().sort((x,y)=>x[0]-y[0])){
+    const last=union[union.length-1];
+    if(last&&a<=last[1])last[1]=Math.max(last[1],b);
+    else union.push([a,b]);
+  }
+  return union;
+}
+function studyTimeTotal(spans){
+  return spans.reduce((sum,[a,b])=>sum+b-a,0);
+}
+function studyTimeEntry(key,v){
+  const day=key.slice(STUDY_TIME_KEY.length),spans=v.spans;
+  if(!weeklyDay(day)||!Array.isArray(spans)||!spans.length||spans.length>90000)return null;
+  // An exported local date may have been observed anywhere from UTC+14 to UTC-12.
+  const midnight=Date.parse(day)/1000;
+  const until=Math.min(midnight+36*3600,Math.floor(Date.parse(v.at)/1000));
+  for(const pair of spans){
+    if(!Array.isArray(pair)||pair.length!==2||!pair.every(Number.isSafeInteger))return null;
+    if(pair[0]<midnight-14*3600||pair[1]>until||pair[0]>=pair[1])return null;
+  }
+  const merged=studyTimeUnion(spans);
+  return studyTimeTotal(merged)<=25*3600?{spans:merged,at:v.at}:null;
+}
+function studyTimeMerge(a,b){
+  const spans=studyTimeUnion([...a.spans,...b.spans]);
+  // Even records from different time zones must remain importable after
+  // merging. On an impossible overlong day keep the earliest 25 hours.
+  let available=25*3600;
+  for(let i=0;i<spans.length;i++){
+    const [start,end]=spans[i];
+    if(end-start>=available){
+      spans[i][1]=start+available;
+      spans.length=i+1;
+      break;
+    }
+    available-=end-start;
+  }
+  if(spans.length===a.spans.length&&spans.every(([x,y],i)=>a.spans[i][0]===x&&a.spans[i][1]===y))return a;
+  return {spans,at:a.at>b.at?a.at:b.at};
+}
+function studySeconds(day){
+  const spans=entries[STUDY_TIME_KEY+day]?.spans;
+  if(!spans)return 0;
+  // Two devices may label one UTC interval with different local dates.
+  // Count each second on the earliest recorded date, including across weeks.
+  // At the allowed UTC offsets, only the two prior days can overlap.
+  const previous=[];
+  for(const offset of [-2,-1]){
+    const earlier=entries[STUDY_TIME_KEY+weeklyShift(day,offset)]?.spans;
+    if(earlier&&earlier[earlier.length-1][1]>spans[0][0])previous.push(...earlier);
+  }
+  if(!previous.length)return studyTimeTotal(spans);
+  return studyTimeTotal(studyTimeUnion(previous.concat(spans)))-studyTimeTotal(studyTimeUnion(previous));
+}
+
+// Allocate integer seconds using cumulative rounding, so the last session
+// always closes the exact balance. Today's target is fixed by prior days.
+function studyBudget(start,hours,date){
+  const days=Array.from({length:7},(_,i)=>{
+    const day=weeklyShift(start,i),weekday=new Date(day).getUTCDay();
+    const minutes=DAILY_BLOCKS[weekday].reduce((sum,[,n])=>sum+n*hours,0);
+    const studied=day<=date?studySeconds(day):0;
+    return {date:day,minutes,studied,targetSeconds:minutes*60,remainingSeconds:0};
+  });
+  const today=days.find(d=>d.date===date);
+  const goalSeconds=hours*3600,weekSeconds=days.reduce((n,d)=>n+d.studied,0);
+  const leftSeconds=Math.max(0,goalSeconds-weekSeconds);
+  const adjusted=!!today&&(weekSeconds>0||Object.keys(entries).some(k=>k.startsWith(STUDY_TIME_KEY)&&k.slice(STUDY_TIME_KEY.length)<date));
+  if(adjusted){
+    const rest=days.slice(days.indexOf(today)+1);
+    const weight=rest.reduce((n,d)=>n+d.minutes,0);
+    const morning=Math.max(0,goalSeconds-weekSeconds+today.studied);
+    today.targetSeconds=Math.round(morning*today.minutes/(today.minutes+weight));
+    const later=leftSeconds-Math.max(0,today.targetSeconds-today.studied);
+    let used=0,sum=0;
+    for(const d of rest){
+      sum+=d.minutes;
+      const through=Math.round(later*sum/weight);
+      d.targetSeconds=through-used;
+      used=through;
+    }
+  }
+  for(const d of days)if(d.date>=date)d.remainingSeconds=Math.max(0,d.targetSeconds-d.studied);
+  return {status:studyClock.status,date,start,end:days[6].date,days,adjusted,goalSeconds,weekSeconds,leftSeconds,
+    todaySeconds:today?.studied??studySeconds(date),dayTargetSeconds:today?.targetSeconds??0,dayLeftSeconds:today?.remainingSeconds??0};
+}
+function studyTimerState(){
+  const date=weeklyDate(),plan=weeklyPlan();
+  const week=Math.max(0,Math.floor((Date.parse(date)-Date.parse(plan.start))/604800000));
+  return studyBudget(weeklyShift(plan.start,week*7),plan.hours,date);
+}
+function studyApplyBudget(days,time){
+  days.forEach((d,i)=>{
+    const {studied,targetSeconds,remainingSeconds}=time.days[i];
+    Object.assign(d,{studied,targetSeconds,remainingSeconds});
+    if(!time.adjusted||d.date<time.date)return;
+    // Do not charge a completed question both its actual time and a second
+    // three-minute estimate. The estimate only bounds still-unanswered items.
+    d.capacity=Math.min(d.base+Math.floor(targetSeconds/600),Math.floor(targetSeconds/180),
+      d.practiced+Math.floor(remainingSeconds/180));
+  });
+}
+
+// Accrue complete seconds only. Split an interval at local midnight, even on
+// daylight-saving days. The ISO stamp orders changes; it is not the day label.
+function studyAddSeconds(from,to,at){
+  while(from<to){
+    const local=new Date(from*1000),day=weeklyDate(local),key=STUDY_TIME_KEY+day;
+    const end=Math.min(to,local.setHours(24,0,0,0)/1000);
+    const span={at,spans:[[from,end]]};
+    const old=entries[key];
+    entries[key]=old?studyTimeMerge(old,span):span;
+    if(!entries['weekly:plan'])entries['weekly:plan']={start:day,hours:10,manual:false,at};
+    studyClock.unsaved+=end-from;
+    from=end;
+  }
+}
+function studyCheckpoint(){
+  if(!studyClock.unsaved)return;
+  studyClock.unsaved=0;
+  // Use the same save preferences and private sync queue as answers. Avoid
+  // uploading on each tick or postponing already scheduled answer syncs.
+  progressRevision++;
+  if(!saveStudyTime())dirty=true;
+  if(cloudConfig()){
+    syncState.pending=true;
+    if(!cloudTimer&&deviceSettings().autoSync)scheduleSync(SYNC_DELAY);
+  }
+  syncStatus();
+}
+function studyTimerPaintNow(){
+  if(typeof studyTimerPaint==='function')studyTimerPaint(studyTimerState());
+}
+function studyClockStop(status){
+  const c=studyClock;
+  if(c.interval!==null)window.clearInterval?.(c.interval);
+  c.interval=null;
+  c.status=status;
+  studyCheckpoint();
+}
+function studyAccrue(){
+  const c=studyClock;
+  if(c.status!=='running')return;
+  const stamp=Date.now();
+  // A suspended machine or clock correction is not a study session.
+  if(stamp<c.cursor||stamp-c.cursor>15000){
+    studyClockStop('idle');
+    return;
+  }
+  const until=Math.min(stamp,c.lastInput+STUDY_IDLE_MS);
+  const seconds=Math.floor((until-c.cursor)/1000);
+  if(seconds>0){
+    const from=Math.floor(c.cursor/1000);
+    studyAddSeconds(from,from+seconds,new Date(stamp).toISOString());
+    c.cursor+=seconds*1000;
+  }
+  if(stamp>=c.lastInput+STUDY_IDLE_MS)studyClockStop('idle');
+  else if(c.unsaved>=60)studyCheckpoint();
+}
+function studyHidden(){
+  return document.hidden||document.visibilityState==='hidden'||studyClock.blurred;
+}
+function studyTimerTick(){
+  if(studyClock.status!=='running')return;
+  if(studyHidden())studyClockStop('hidden');
+  else studyAccrue();
+  studyTimerPaintNow();
+}
+function studyStart(){
+  const c=studyClock;
+  if(studyHidden()){c.status='hidden';return;}
+  c.cursor=c.lastInput=Date.now();
+  c.status='running';
+  c.interval=window.setInterval?.(studyTimerTick,1000)??null;
+}
+function studyTimerAction(action){
+  if(SPEC.id!=='oph'||!['start','resume','pause'].includes(action))return;
+  studyAccrue();
+  const pause=action==='pause';
+  if(pause){
+    studyClock.manual=false;
+    studyClockStop('paused');
+  }
+  else if(studyClock.status!=='running'){
+    studyClock.manual=true;
+    studyStart();
+  }
+  // Commit this tab's interval before asking other tabs to pause and save.
+  if(deviceSettings().autosave)setDeviceSetting('studyPaused',pause);
+  studyTimerPaintNow();
+}
+function studyScreen(){
+  return ['quiz','study','textbook','notebook','learn','originals','cram','advanced','interview',
+    'pbl','workflow','workshop','map','tutor','project'].includes(S.tab);
+}
+function studyTimerNav(){
+  if(SPEC.id!=='oph')return;
+  const c=studyClock,previous=c.tab;
+  c.tab=S.tab;
+  // A restored page is not evidence of studying until the first interaction.
+  if(previous===null){
+    c.restoreHash=window.location?.hash||'';
+    const settings=deviceSettings();
+    if(settings.autosave&&settings.studyPaused===true)c.status='paused';
+    return;
+  }
+  // appRestoreHash can render a second screen on load, including a restored
+  // workspace. Do not start the clock on a passive deep link.
+  if(c.restoreHash&&practiceHashReady){
+    const restored=c.restoreHash===window.location?.hash;
+    c.restoreHash='';
+    if(restored)return;
+  }
+  if(previous===S.tab||c.status==='paused')return;
+  studyAccrue();
+  if(studyScreen()){
+    if(c.status!=='running')studyStart();
+    else c.lastInput=Date.now();
+  }else if(!c.manual||!['progress','today'].includes(S.tab)){
+    c.manual=false;
+    studyClockStop('ready');
+  }
+}
+function studyActivity(event){
+  const c=studyClock;
+  c.restoreHash='';
+  if(c.status==='paused'||studyHidden()||(!c.manual&&!studyScreen()))return;
+  if(event.target?.closest?.('[data-action="weekly-timer"]'))return;
+  studyAccrue();
+  if(c.status==='running')c.lastInput=Date.now();
+  else{
+    studyStart();
+    studyTimerPaintNow();
+  }
+}
+function studyAway(){
+  if(studyClock.status!=='running')return;
+  studyAccrue();
+  if(studyClock.status==='running')studyClockStop('hidden');
+  studyTimerPaintNow();
+}
+function studyBack(){
+  if(studyHidden())return;
+  if(studyClock.status==='hidden')studyStart();
+  studyTimerPaintNow();
+}
+function studyTimerReset(){
+  studyClock.unsaved=0;
+  studyClock.manual=false;
+  studyClockStop('ready');
+}
+if(SPEC.id==='oph'){
+  window.addEventListener('storage',event=>{
+    if(![null,STORE.state,STORE.study,STORE.settings,STORE.cloud].includes(event.key)||syncState.detached)return;
+    const settings=deviceSettings();
+    if(deviceDetached()||event.key===null||(event.key===STORE.state&&event.newValue===null&&settings.autosave)){
+      detachDevice();
+      studyTimerPaintNow();
+      return;
+    }
+    if(event.key===STORE.cloud){
+      if(event.newValue===null){cancelAutoSync();syncState.verified=false;syncStatus();}
+    }else if(event.key===STORE.settings){
+      if(!settings.autoSync)cancelAutoSync();
+      if(settings.autosave&&settings.studyPaused===true){
+        studyAccrue();
+        studyClock.manual=false;
+        studyClockStop('paused');
+      }else if(studyClock.status==='paused'&&settings.studyPaused===false)studyClockStop('ready');
+      studyTimerPaintNow();
+    }else if(settings.autosave){
+      const s=storage();
+      if(!s)return;
+      if(event.key===STORE.state)studyMergeStored(readJSON(s,STORE.state),false);
+      else if(event.newValue){
+        // A simultaneous clock write may already have replaced this event's
+        // snapshot. Merge both before repairing, only for this generation.
+        try{studyMergeStored(JSON.parse(event.newValue),true);}catch{}
+        if(studyClock.unsaved)studyMergeStored(readJSON(s,STORE.study),true);
+        else if(!saveStudyTime(true)){dirty=true;syncStatus();}
+      }
+      studyTimerPaintNow();
+    }
+  });
+  for(const type of ['pointerdown','keydown','wheel','touchmove','click']){
+    document.addEventListener(type,studyActivity,{capture:true,passive:true});
+  }
+  window.addEventListener('blur',()=>{studyClock.blurred=true;studyAway();});
+  window.addEventListener('focus',()=>{studyClock.blurred=false;studyBack();});
+  window.addEventListener('pagehide',studyAway);
+  window.addEventListener('pageshow',studyBack);
+  window.addEventListener('beforeunload',studyAway);
+  document.addEventListener('visibilitychange',()=>studyHidden()?studyAway():studyBack());
 }
 // The weekly template contains no learner records. Its index is zero-based; dates and controls use weeks 1–26.
 const WEEKLY_PLAN=[
@@ -2309,6 +2616,135 @@ function weeklyAdaptivePanel(a){
   </section>`;
 }
 
+// One clock per page. Refresh text in place so reading, editing and quiz focus are stable.
+function studyClockText(seconds){
+  const n=Math.max(0,Math.floor(seconds)),pad=v=>String(v).padStart(2,'0');
+  return `${Math.floor(n/3600)}:${pad(Math.floor(n/60)%60)}:${pad(n%60)}`;
+}
+function studyDuration(seconds){
+  if(seconds%60)return studyClockText(seconds);
+  const minutes=seconds/60;
+  return minutes<60?minutes+' 分':Math.floor(minutes/60)+' 小時'+(minutes%60?' '+minutes%60+' 分':'');
+}
+function studyTimerReadout(state){
+  const {status,todaySeconds,weekSeconds,goalSeconds,leftSeconds,dayLeftSeconds}=state;
+  const waiting=state.date<state.start;
+  const action=status==='running'?'pause':status==='ready'?'start':'resume';
+  const label={ready:'尚未計時',running:'計時中',paused:'已暫停',idle:'閒置暫停',hidden:'背景暫停'}[status];
+  const control=action==='pause'?'暫停計時':action==='resume'||todaySeconds?'繼續計時':'開始計時';
+  const text={
+    label:status==='ready'&&todaySeconds?'已停止':label,
+    elapsed:studyClockText(todaySeconds),
+    day:waiting?'開始日前不計入課表':dayLeftSeconds?'今日剩 '+studyClockText(dayLeftSeconds):'今日時數達標',
+    total:studyClockText(weekSeconds)+' / '+studyDuration(goalSeconds),
+    balance:waiting?state.start+' 開始':leftSeconds?'還差 '+studyClockText(leftSeconds):'本週時數達標',
+    control
+  };
+  return {text,action};
+}
+function studyTimerMarkup(mini=false){
+  const state=studyTimerState(),{text,action}=studyTimerReadout(state);
+  const {status,todaySeconds,weekSeconds,leftSeconds,dayLeftSeconds,goalSeconds}=state;
+  const button=`<button type="button" class="study-clock-toggle" data-action="weekly-timer" data-value="${action}" aria-label="${text.control}">
+    <span data-clock="control">${text.control}</span></button>`;
+  const display=`<span role="timer" aria-label="今日實學時間" data-clock="elapsed">${text.elapsed}</span>`;
+  const attrs=`data-status="${status}" data-today="${todaySeconds}" data-week="${weekSeconds}" data-goal="${goalSeconds}" data-left="${leftSeconds}" data-day-left="${dayLeftSeconds}"`;
+  if(mini)return `<div id="study-timer-mini" ${attrs}>
+    <div><span data-clock="label">${text.label}</span>${display}</div>${button}</div>`;
+  return `<section id="study-timer" aria-label="學習計時" ${attrs}>
+    <div class="study-clock-face">
+      <div><span>今日實學</span> <b data-clock="label">${text.label}</b>${display}</div>
+      <span data-clock="day">${text.day}</span>
+      ${button}
+    </div>
+    <div class="study-clock-week">
+      <div><span>本週 <b data-clock="total">${text.total}</b></span><span data-clock="balance">${text.balance}</span></div>
+      <progress aria-label="本週已學秒數" max="${goalSeconds}" value="${Math.min(weekSeconds,goalSeconds)}"></progress>
+    </div>
+    ${deviceSettings().autosave?'':'<p class="study-clock-storage">這台裝置已關閉自動保存。離開前請匯出進度或確認雲端已同步。</p>'}
+  </section>`;
+}
+function studyTimerChrome(){
+  if(SPEC.id!=='oph')return;
+  studyTimerNav();
+  const mini=document.getElementById('study-timer-mini');
+  if(!studyScreen())mini?.remove?.();
+  else if(!mini)document.querySelector('.top-menu')?.insertAdjacentHTML?.('beforebegin',studyTimerMarkup(true));
+  else studyTimerPaint(studyTimerState());
+}
+function studyTimerPaint(state){
+  if(SPEC.id!=='oph')return;
+  const {status,todaySeconds,weekSeconds,goalSeconds,leftSeconds,dayLeftSeconds}=state;
+  const mini=S.tab!=='progress'&&S.tab!=='today';
+  const box=document.getElementById(mini?'study-timer-mini':'study-timer');
+  if(!box?.dataset)return;
+  const old=box.dataset;
+  const refresh=old.status!==status||Math.floor(Number(old.dayLeft)/60)!==Math.floor(dayLeftSeconds/60)||
+    Math.floor(Number(old.week)/60)!==Math.floor(weekSeconds/60)||(!Number(old.week)&&weekSeconds>0);
+  Object.assign(box.dataset,{status,today:String(todaySeconds),week:String(weekSeconds),goal:String(goalSeconds),left:String(leftSeconds),dayLeft:String(dayLeftSeconds)});
+  const {text,action}=studyTimerReadout(state);
+  for(const [key,value] of Object.entries(text)){
+    const node=box.querySelector?.('[data-clock='+key+']');
+    if(node&&node.textContent!==value)node.textContent=value;
+  }
+  const button=box.querySelector?.('[data-action=weekly-timer]');
+  if(button){
+    button.dataset.value=action;
+    button.setAttribute('aria-label',text.control);
+  }
+  const bar=box.querySelector?.('progress');
+  if(bar){bar.max=goalSeconds;bar.value=Math.min(weekSeconds,goalSeconds);}
+  if(S.tab==='progress'&&!document.hidden)studyTimerReflow(state,refresh);
+}
+
+function studyScheduleText(d,date){
+  const spent=studyClockText(d.studied),remain=studyClockText(d.remainingSeconds);
+  if(d.date<date)return d.studied?'實學 '+spent:'未記時';
+  if(d.date===date)return (d.studied?'實學 '+spent+' · ':'')+(d.remainingSeconds?'剩 '+remain:'時數達標');
+  return d.remainingSeconds?'預排 '+studyDuration(d.remainingSeconds):'本週時數達標';
+}
+// Keep a running clock cheap. The seven daily totals are already in the
+// timer snapshot. Recompute question capacity only at minute boundaries,
+// explicit pause/resume or a transition to a new study day.
+function studyTimerReflow(state,refresh){
+  const panel=document.getElementById('weekly-daily');
+  if(!panel?.dataset?.rendered)return;
+  if(refreshDailyPlan())return;
+  if(panel.dataset.active!=='true'||!panel.querySelector)return;
+  for(const day of state.days){
+    const row=panel.querySelector('[data-daily-date="'+day.date+'"]');
+    if(!row)continue;
+    Object.assign(row.dataset,{studied:String(day.studied),secondsLeft:String(day.remainingSeconds),targetSeconds:String(day.targetSeconds)});
+    const text=studyScheduleText(day,state.date),node=row.querySelector('[data-day-time]');
+    if(node&&node.textContent!==text)node.textContent=text;
+    row.querySelector('[data-original-time]').hidden=day.targetSeconds===day.minutes*60&&day.date>state.date;
+  }
+  if(!refresh)return;
+  const report=weeklyReport(),week=report.current;
+  const t=document.createElement('template');
+  t.innerHTML=dailyPanel(report,report.weeks[week-1],WEEKLY_PLAN[week-1]);
+  const updated=t.content.firstElementChild;
+  const current=panel.querySelector('.daily-practice'),practice=updated.querySelector('.daily-practice');
+  if(!current||!practice)return;
+  Object.assign(panel.dataset,updated.dataset);
+  const schedule=panel.querySelector('#weekly-days');
+  const focused=current.contains(document.activeElement);
+  if(practice.innerHTML!==current.innerHTML){
+    current.replaceWith(practice);
+    if(focused)(practice.querySelector('button')||schedule.querySelector('summary')).focus({preventScroll:true});
+  }
+  const next=updated.querySelector('#weekly-days');
+  // Preserve the disclosure itself and any active controls around it.
+  schedule.querySelector('.weekly-inset').replaceWith(next.querySelector('.weekly-inset'));
+  const target=panel.querySelector('[data-daily-target]');
+  if(target)target.textContent=updated.querySelector('[data-daily-target]').textContent;
+  const tasks=updated.querySelectorAll('.daily-task p b');
+  panel.querySelectorAll('.daily-task p b').forEach((label,i)=>{
+    if(tasks[i]&&label.textContent!==tasks[i].textContent)label.textContent=tasks[i].textContent;
+  });
+  if(entries['weekly:plan'])panel.querySelector('.daily-start')?.remove();
+}
+
 const DAILY_TASKS=['閱讀與回想','筆試與錯因','影像判讀','口述','模擬回饋','間隔複驗'];
 function dailyDateLabel(d){return d.date.slice(5).replace('-','/')+' 週'+'日一二三四五六'[d.weekday];}
 function dailyTasks(plan,day,w){
@@ -2318,8 +2754,10 @@ function dailyTasks(plan,day,w){
     plan.mock?'完成指定題再測，分開整理誤讀和推理錯誤。':day.weekday===3?'作答後挑一題說明其他選項為何不合適。':'檢討錯因，記下一個會改變判斷的線索。',
     `先遮住說明，描述影像。${esc(plan.deliver)}`,esc(plan.oral),esc(plan.simulation),esc(plan.recall)
   ];
-  return day.blocks.map(({task,minutes})=>`<div class="daily-task">
-    <p><b>${DAILY_TASKS[task]}${day.blocks.length>1?' · '+minutes+' 分鐘':''}</b>　${text[task]}</p>
+  // Saturday shares the available time between oral and simulation (2:3).
+  const oralSeconds=Math.round(day.targetSeconds*2/5);
+  return day.blocks.map(({task})=>`<div class="daily-task">
+    <p><b>${DAILY_TASKS[task]}${day.blocks.length>1&&day.targetSeconds?' · '+studyDuration(task===3?oralSeconds:day.targetSeconds-oralSeconds):''}</b>　${text[task]}</p>
     <label><input type="checkbox" id="weekly-daily-task-${task}" data-for-week="${w.week}" data-date="${day.date}"${w.tasks&(1<<task)?' checked':''}>週自評　${DAILY_TASKS[task]}整週已完成</label>
   </div>`).join('');
 }
@@ -2329,9 +2767,9 @@ function dailyCalendarMarkup(daily,hours){
     const title=d.blocks.map(b=>DAILY_TASKS[b.task]).join('與');
     const tally=daily.active&&d.date<=daily.today.date?`已練 ${d.practiced} 題`:d.goal?`預排 ${d.goal} 題`:'—';
     const sub=d.practiced>d.done?`計入 ${d.done} 題`:current&&d.left?`剩 ${d.left} 題`:daily.active&&d.goal!==d.base?`原排 ${d.base} 題`:'';
-    return `<li data-daily-date="${d.date}" data-weekday="${d.weekday}" data-minutes="${d.minutes}" data-base="${d.base}" data-practiced="${d.practiced}" data-capacity="${d.capacity}" data-goal="${d.goal}" data-done="${d.done}" data-left="${d.left}" data-review="${d.review}"${current?' aria-current="date"':''}>
+    return `<li data-daily-date="${d.date}" data-weekday="${d.weekday}" data-minutes="${d.minutes}" data-studied="${d.studied}" data-seconds-left="${d.remainingSeconds}" data-target-seconds="${d.targetSeconds}" data-base="${d.base}" data-practiced="${d.practiced}" data-capacity="${d.capacity}" data-goal="${d.goal}" data-done="${d.done}" data-left="${d.left}" data-review="${d.review}"${current?' aria-current="date"':''}>
       <time datetime="${d.date}">${dailyDateLabel(d)}</time>
-      <span>${title}<small>${d.minutes} 分鐘</small></span>
+      <span>${title}<small data-day-time>${studyScheduleText(d,daily.time.date)}</small><small data-original-time${d.targetSeconds===d.minutes*60&&d.date>daily.time.date?' hidden':''}>原排 ${d.minutes} 分鐘</small></span>
       <span>${tally}${sub?`<small>${sub}</small>`:''}</span>
     </li>`;
   }).join('');
@@ -2340,7 +2778,8 @@ function dailyCalendarMarkup(daily,hours){
     <div class="weekly-inset"><ol aria-label="每日學習時間與題量">${rows}</ol>
     ${!daily.active&&daily.deferred?`<p class="daily-adjust">預估有 ${daily.deferred} 題超出該週時段，將順延。</p>`:''}
     ${daily.active?`<p>週內還有 ${daily.remaining-daily.deferred} 題待練${daily.deferred?'，另有 '+daily.deferred+' 題順延到下週':''}。</p>`:''}
-    <p class="weekly-note">依裝置日期安排，每日時間已包含練題。原排是當週的基本題量。漏練分配到剩餘時段，排不下的新題與指定再測順延。複習依現有弱項重排。</p>
+    <p class="weekly-note">進入教材或練習時自動計時，也能手動開始。切到背景或 5 分鐘沒有操作會暫停。手動暫停後請按「繼續計時」。</p>
+    <p class="weekly-note">有計時紀錄後，將本週剩餘時間按原課表比例分配給今天和後續時段。每日時間已含練題，漏練自動重排，排不下的新題與指定再測順延。複習依現有弱項重排。</p>
     <p class="weekly-note">題目送出後自動記錄。檢核勾選代表整週完成該項，和下方「練習與能力檢核」共用，不會抵銷題量。</p></div>
   </details>`;
 }
@@ -2355,11 +2794,12 @@ function dailyPanel(report,w,plan){
   const overflow=daily.deferred?`預計順延 ${daily.deferred} 題。`:'';
   const detail=daily.mock?`第 ${daily.mockWeek} 週指定再測`:daily.nextReview?`這組含 ${daily.nextReview} 題複習`:'';
   return `<section id="weekly-daily" aria-label="每日學習" data-rendered="${report.today}" data-active="${daily.active}" data-post="${daily.post}" data-date="${d?.date||''}"
+    data-plan-start="${report.start}" data-plan-hours="${report.hours}"
     data-carry="${daily.carry}" data-missed="${daily.missed}" data-deferred="${daily.deferred}" data-remaining="${daily.remaining}"
     data-size="${size}" data-practiced="${d?.practiced||0}" data-capacity="${d?.capacity||0}" data-goal="${d?.goal||0}" data-done="${d?.done||0}" data-left="${d?.left||0}" data-review="${d?.review||0}" data-next-review="${daily.nextReview||0}">
     ${d?`<div class="daily-session">
       <div class="daily-agenda">
-        <h3>今日${daily.post?'補課':''}　<time datetime="${d.date}">${dailyDateLabel(d)}</time><span>${d.minutes} 分鐘</span></h3>
+        <h3>今日${daily.post?'補課':''}　<time datetime="${d.date}">${dailyDateLabel(d)}</time><span data-daily-target>${d.targetSeconds===d.minutes*60?d.minutes+' 分鐘':d.targetSeconds?'目標 '+studyDuration(d.targetSeconds):'本週時數達標'}</span></h3>
         ${daily.post?`<p class="weekly-note">${daily.days[0].date} 至 ${daily.days[6].date} 為補課週。${daily.remaining?'補足缺題後再回顧錯因。':'已無待補題目。'}</p>`:dailyTasks(plan,d,w)}
       </div>
       <div class="daily-practice">
@@ -2371,19 +2811,28 @@ function dailyPanel(report,w,plan){
         ${size?`${detail?`<p class="weekly-note">${detail}</p>`:''}${btn('開始今日練習 · '+size+' 題','weekly-daily',d.date,'primary')}`:d.left?'<p class="weekly-note">暫時沒有可選題目，請確認裝置日期與作答紀錄。</p>':''}
       </div>
     </div>`:''}
-    ${d&&!entries['weekly:plan']?`<div class="daily-start"><span>想先排課可固定今天為開始日。開始練習或勾選後會自動固定。</span>${btn('從今天開始','weekly-begin',d.date,'small')}</div>`:''}
+    ${d&&!entries['weekly:plan']?`<div class="daily-start"><span>計時、開始練習或勾選後，會自動固定開始日。</span>${btn('從今天開始','weekly-begin',d.date,'small')}</div>`:''}
     ${dailyCalendarMarkup(daily,report.hours)}
   </section>`;
 }
 
-// Only refresh a visible study plan after a date change. A quiz in progress or
-// the user's unfinished edit in the schedule form must stay exactly as it is.
+// Midnight or a plan edit in another tab can change the visible week and
+// remove today's session altogether. Defer even partial updates during edits.
+function refreshAfterEdit(){setTimeout(refreshDailyPlan,0);}
 function refreshDailyPlan(){
-  if(SPEC.id!=='oph'||S.tab!=='progress'||document.hidden)return;
+  if(SPEC.id!=='oph'||S.tab!=='progress'||document.hidden)return false;
   const panel=document.getElementById('weekly-daily')?.dataset;
-  if(!panel?.rendered||panel.rendered===weeklyDate()||document.activeElement?.matches?.('input:not([type=checkbox]),textarea,[contenteditable]'))return;
+  if(!panel?.rendered)return false;
+  const plan=weeklyPlan();
+  if(panel.rendered===weeklyDate()&&panel.planStart===plan.start&&Number(panel.planHours)===plan.hours)return false;
+  const focused=document.activeElement;
+  if(focused?.matches?.('input:not([type=checkbox]),textarea,select,[contenteditable]')){
+    focused.addEventListener?.('focusout',refreshAfterEdit,{once:true});
+    return true;
+  }
   if(panel.active==='true')weeklyView.week=null;
-  weeklyRerender(document.activeElement?.id||'weekly-current');
+  weeklyRerender(focused?.id||'weekly-current');
+  return true;
 }
 window.addEventListener('focus',refreshDailyPlan);
 document.addEventListener('visibilitychange',refreshDailyPlan);
@@ -2409,6 +2858,7 @@ function weeklyPlanMarkup(){
       </div>
       <p><b>${esc(plan.topic)}</b>${esc(plan.goal)}</p>
     </header>
+    ${studyTimerMarkup()}
     ${dailyPanel(report,w,plan)}
     ${adaptive?weeklyAdaptivePanel(adaptive):''}
     <div class="weekly-body">
@@ -2509,7 +2959,7 @@ function weeklySchedulePanel(report,num){
         <label>開始日 <input id="weekly-start" type="date" value="${report.start}" min="2000-01-01" max="2098-12-31" required></label>
         <label>每週 <select id="weekly-hours">${[3,6,8,10,12].map(h=>`<option value="${h}"${h===report.hours?' selected':''}>${h} 小時</option>`).join('')}</select></label>
       </div>
-      <p class="weekly-note">調整開始日會依原作答日期重新分週，手動檢核留在原週次。時數會調整每日與每週的時間分配。</p>
+      <p class="weekly-note">調整開始日會按實際日期將作答與學習時間重新分週。手動檢核留在原週次。改變每週時數會重算每日預算。</p>
       <p>前 24 週涵蓋四庫 1,339 題，週報按作答日和題庫計算。每日排程另看各庫累計進度，已補的題目不再重排。最後兩週各練 50 題，可重用熟題。</p>
       ${due.length?`<h3>到期複驗</h3><div class="weekly-due">${due.map(d=>btn('第 '+d.week+' 週 ＋'+d.days+' 天','weekly-due',d.week+'|'+d.task,'small')).join('')}</div>`:''}
       <ol class="weekly-timeline">${rows}</ol>
@@ -2540,7 +2990,8 @@ function weeklyChoose(num,focus='weekly-select'){
 }
 function weeklyPlanAction(a,v,b){
   if(SPEC.id!=='oph'||!a?.startsWith('weekly-'))return false;
-  if(a==='weekly-open'){
+  if(a==='weekly-timer')studyTimerAction(v);
+  else if(a==='weekly-open'){
     Object.assign(weeklyView,{week:null,scope:'week',limit:8});
     switchTab('progress');
   }else if(a==='weekly-current')weeklyChoose(null,'weekly-current');
@@ -3480,10 +3931,10 @@ window.OphAdvancedBridge={
 // private GitHub repo, progress.json in that repo is merged and updated automatically.
 // Injected by scripts/apply-enrichment.py; the export/import file format is unchanged (v3).
 // Keys, sync file and formats come from the specialty registry (SPEC); oph keeps the original literals.
-const STORE={state:SPEC.stateKey,cloud:SPEC.storePrefix+'cloud',token:SPEC.storePrefix+'cloud-token',settings:SPEC.storePrefix+'settings'};
+const STORE={state:SPEC.stateKey,study:SPEC.storePrefix+'study-time-v1',cloud:SPEC.storePrefix+'cloud',token:SPEC.storePrefix+'cloud-token',settings:SPEC.storePrefix+'settings'};
 const SYNC_FILE=SPEC.syncFile,SYNC_DELAY=30000,PROGRESS_FORMATS=[...SPEC.formats];
 const syncState={storage:false,restored:false,lastLocal:null,localError:false,busy:false,again:false,pending:false,verified:false,lastSync:null,error:'',authError:false,remoteUpdate:false};
-let localTimer=null,cloudTimer=null;
+let localTimer=null,cloudTimer=null,progressRevision=0;
 S.syncDraft={owner:'',repo:SPEC.defaultRepo,token:'',remember:true};
 {const c=(()=>{try{return JSON.parse(window.localStorage?.getItem(STORE.cloud)||'null');}catch{return null;}})();if(c?.owner)S.syncDraft.owner=c.owner;if(c?.repo)S.syncDraft.repo=c.repo;}
 
@@ -3491,8 +3942,36 @@ function storage(kind){try{const s=kind==='session'?window.sessionStorage:window
 function readJSON(s,key){try{const v=s?.getItem(key);return v?JSON.parse(v):null;}catch{return null;}}
 function writeJSON(s,key,value){try{s.setItem(key,JSON.stringify(value));return true;}catch{return false;}}
 function removeKey(key){for(const s of [storage(),storage('session')])try{s?.removeItem(key);}catch{}}
-function deviceSettings(){return {autosave:true,autoSync:true,...(readJSON(storage(),STORE.settings)||{})};}
-function setDeviceSetting(key,value){const s=storage();if(s)writeJSON(s,STORE.settings,{...deviceSettings(),[key]:value});}
+// An explicit clear invalidates older tabs even before the browser delivers
+// storage events. Keep an old tab's unsaved work available for manual export.
+function rawSettings(){
+  try{return readJSON(window.localStorage,STORE.settings)||{};}catch{return {};}
+}
+let deviceGeneration=rawSettings().clearGeneration||0;
+function deviceDetached(settings=rawSettings()){
+  return SPEC.id==='oph'&&(syncState.detached||(settings.clearGeneration||0)!==deviceGeneration);
+}
+function deviceSettings(){
+  const settings=rawSettings();
+  return deviceDetached(settings)?{autosave:false,autoSync:false}:{autosave:true,autoSync:true,...settings};
+}
+function setDeviceSetting(key,value){
+  const s=storage();
+  if(s&&!deviceDetached())writeJSON(s,STORE.settings,{...deviceSettings(),[key]:value});
+}
+function detachDevice(){
+  if(syncState.detached)return;
+  syncState.detached=true;
+  clearTimeout(localTimer);localTimer=null;
+  clearTimeout(workspaceTimer);workspaceTimer=null;
+  cancelAutoSync();
+  syncState.pending=false;
+  studyTimerReset();
+  for(const key of Object.keys(entries))if(key.startsWith(STUDY_TIME_KEY))delete entries[key];
+  if(S.tab==='sync')render();
+  syncStatus();
+  toast('其他分頁已清除此裝置資料。請匯出要保留的進度，再重新整理。');
+}
 function progressPayload(){return {format:SPEC.exportFormat,exportedAt:now(),entries,meta:exportMeta()};}
 function canonical(value){return JSON.stringify(value,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((o,key)=>(o[key]=v[key],o),{}):v);}
 // Compare the validated form of both copies, so stored defaults and older field layouts do not cause needless writes.
@@ -3526,12 +4005,56 @@ function absorbProgress(payload){
 }
 
 /* This device */
+// Keep clock checkpoints separate from answers. localStorage does not make a
+// read followed by a write atomic: a peer may have just saved a draft or answer.
+// Only this timer record is repaired on storage events; it cannot carry drafts.
+function studyMergeStored(saved,clockOnly){
+  if(!saved||!PROGRESS_FORMATS.includes(saved.format)||!saved.entries||typeof saved.entries!=='object'||Array.isArray(saved.entries))return false;
+  if(clockOnly&&saved.generation!==deviceGeneration)return false;
+  for(const [key,item] of Object.entries(saved.entries)){
+    if(key!=='weekly:plan'&&!key.startsWith(STUDY_TIME_KEY))continue;
+    const value=weeklyEntry(key,item);
+    if(!value)continue;
+    if(key==='weekly:plan'&&value.manual){
+      if(clockOnly)continue;
+      // An explicit plan edit made in the same clock tick wins on this tab.
+      if(entries[key]?.manual&&entries[key].at===value.at)continue;
+    }
+    entries[key]=weeklyMerge(key,entries[key],value);
+  }
+  return true;
+}
+function saveStudyTime(repair=false){
+  const s=storage();
+  if(!s||!deviceSettings().autosave)return false;
+  const saved=readJSON(s,STORE.study);
+  const valid=studyMergeStored(saved,true);
+  const times={};
+  let missing=false;
+  for(const [key,value] of Object.entries(entries)){
+    if(key==='weekly:plan'&&!value.manual)times[key]=value;
+    if(!key.startsWith(STUDY_TIME_KEY))continue;
+    times[key]=value;
+    if(!valid||JSON.stringify(value.spans)!==JSON.stringify(saved.entries[key]?.spans))missing=true;
+  }
+  if(repair&&!missing)return true;
+  const payload={format:SPEC.exportFormat,exportedAt:now(),generation:deviceGeneration,entries:times};
+  const ok=deviceSettings().autosave&&writeJSON(s,STORE.study,payload);
+  // A successful timer checkpoint cannot mark a pending draft as saved.
+  if(ok)syncState.lastLocal=Date.now();
+  else syncState.localError=true;
+  return ok;
+}
 function saveLocal(){
   clearTimeout(localTimer);localTimer=null;
   const s=storage();
   if(!deviceSettings().autosave){syncStatus();return false;}
   if(!s){syncState.localError=true;syncStatus();return false;}
-  const ok=writeJSON(s,STORE.state,progressPayload());
+  if(SPEC.id==='oph'){
+    studyMergeStored(readJSON(s,STORE.state),false);
+    studyMergeStored(readJSON(s,STORE.study),true);
+  }
+  const ok=deviceSettings().autosave&&writeJSON(s,STORE.state,progressPayload());
   syncState.localError=!ok;
   if(ok){syncState.lastLocal=Date.now();dirty=false;$('.topbar').classList.remove('is-dirty');}
   syncStatus();
@@ -3539,13 +4062,20 @@ function saveLocal(){
 }
 function flushLocal(){if(localTimer)saveLocal();}
 function progressChanged(){
+  progressRevision++;
   clearTimeout(localTimer);localTimer=setTimeout(saveLocal,400);
   if(cloudConfig()){syncState.pending=true;if(deviceSettings().autoSync)scheduleSync(SYNC_DELAY);}
   syncStatus();
 }
 function clearDevice(){
+  if(SPEC.id==='oph'){
+    studyTimerReset();
+    setDeviceSetting('clearGeneration',Number(deviceGeneration)+1);
+    deviceGeneration=rawSettings().clearGeneration||0;
+    if(deviceSettings().studyPaused)setDeviceSetting('studyPaused',false);
+  }
   const inkKey=SPEC.storePrefix+'written-ink-v1';
-  removeKey(STORE.state);removeKey(STORE.token);removeKey(STORE.cloud);removeKey(WORKSPACE_KEY);removeKey(CRAM_KEY);removeKey(inkKey);
+  removeKey(STORE.study);removeKey(STORE.state);removeKey(STORE.token);removeKey(STORE.cloud);removeKey(WORKSPACE_KEY);removeKey(CRAM_KEY);removeKey(inkKey);
   try{window.localStorage?.removeItem?.(inkKey);}catch{}
   window.OphWritten?.clearLocalCache?.();
   clearTimeout(workspaceTimer);workspaceTimer=null;
@@ -3560,7 +4090,7 @@ function clearDevice(){
 /* GitHub private repo */
 const OWNER_RE=/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/,REPO_RE=/^[A-Za-z0-9._-]{1,100}$/;
 function validRepo(owner,repo){return OWNER_RE.test(owner||'')&&REPO_RE.test(repo||'')&&repo!=='.'&&repo!=='..';}
-function cloudConfig(){const c=readJSON(storage(),STORE.cloud);let token='';try{token=storage()?.getItem(STORE.token)||storage('session')?.getItem(STORE.token)||'';}catch{}return c&&token&&validRepo(c.owner,c.repo)?{owner:c.owner,repo:c.repo,token,lastSync:c.lastSync||null}:null;}
+function cloudConfig(){if(deviceDetached())return null;const c=readJSON(storage(),STORE.cloud);let token='';try{token=storage()?.getItem(STORE.token)||storage('session')?.getItem(STORE.token)||'';}catch{}return c&&token&&validRepo(c.owner,c.repo)?{owner:c.owner,repo:c.repo,token,lastSync:c.lastSync||null}:null;}
 function syncError(message,extra={}){return Object.assign(new Error(message),extra);}
 function gh(cfg,method,path,body,accept){
   return fetch('https://api.github.com/repos/'+encodeURIComponent(cfg.owner)+'/'+encodeURIComponent(cfg.repo)+path,{method,cache:'no-store',headers:{Authorization:'Bearer '+cfg.token,Accept:accept||'application/vnd.github+json',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
@@ -3595,7 +4125,17 @@ async function pullRemote(cfg){
 }
 function deviceName(){const ua=String(globalThis.navigator?.userAgent||'');return /iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Android/.test(ua)?'Android':/Macintosh/.test(ua)?'Mac':/Windows/.test(ua)?'Windows':'瀏覽器';}
 function syncTime(t){return t?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(t)):'';}
-function scheduleSync(ms){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{cloudTimer=null;syncNow('auto');},ms);}
+function cancelAutoSync(){
+  clearTimeout(cloudTimer);cloudTimer=null;syncState.again=false;
+}
+function scheduleSync(ms){
+  clearTimeout(cloudTimer);
+  if(!deviceSettings().autoSync){cloudTimer=null;return;}
+  cloudTimer=setTimeout(()=>{
+    cloudTimer=null;
+    if(deviceSettings().autoSync)syncNow('auto');
+  },ms);
+}
 function afterRemoteMerge(){
   syncState.remoteUpdate=true;
   const active=document.activeElement,typing=active&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName||'');
@@ -3603,29 +4143,44 @@ function afterRemoteMerge(){
 }
 async function syncNow(reason='manual'){
   const cfg=cloudConfig();
-  if(!cfg)return false;
+  const explicit=reason==='manual'||reason==='connect';
+  if(!cfg||(!explicit&&!deviceSettings().autoSync))return false;
+  // A learner can disable sync, disconnect, or change accounts during a GET.
+  const allowed=()=>{
+    const current=cloudConfig();
+    return current&&current.owner===cfg.owner&&current.repo===cfg.repo&&current.token===cfg.token&&
+      (explicit||deviceSettings().autoSync);
+  };
   if(syncState.busy){syncState.again=true;return false;}
   clearTimeout(cloudTimer);cloudTimer=null;
   flushLocal();
   syncState.busy=true;syncState.error='';syncStatus();
   try{
-    if(!syncState.verified){await verifyRepo(cfg);syncState.verified=true;}
+    if(!syncState.verified){await verifyRepo(cfg);if(!allowed())return false;syncState.verified=true;}
     for(let attempt=0;attempt<3;attempt++){
       const remote=await pullRemote(cfg);
+      if(!allowed())return false;
       if(remote.payload&&absorbProgress(remote.payload)){saveLocal();afterRemoteMerge();}
+      const revision=progressRevision;
       const local={...progressPayload(),...normalizedProgress(progressPayload())};
       if(!remote.payload||!sameProgress(remote.payload,local)){
         const res=await gh(cfg,'PUT','/contents/'+SYNC_FILE,{message:'同步進度 · '+deviceName()+' · '+syncTime(Date.now()),content:encodeBase64(JSON.stringify(local,null,1)),...(remote.sha?{sha:remote.sha}:{})});
+        if(!allowed())return false;
         if(res.status===409||res.status===422)continue;
         if(!res.ok)throw await ghError(res,'file');
       }
-      syncState.pending=false;syncState.authError=false;syncState.lastSync=Date.now();
+      // A second checkpoint or edit can occur while the previous PUT is
+      // in flight. Only acknowledge the changes actually sent.
+      syncState.pending=progressRevision!==revision;
+      if(syncState.pending&&!cloudTimer&&deviceSettings().autoSync)scheduleSync(SYNC_DELAY);
+      syncState.authError=false;syncState.lastSync=Date.now();
       const saved=readJSON(storage(),STORE.cloud);if(saved)writeJSON(storage(),STORE.cloud,{...saved,lastSync:syncState.lastSync});
-      if(!deviceSettings().autosave){dirty=false;$('.topbar').classList.remove('is-dirty');}
+      if(!syncState.pending&&!deviceSettings().autosave){dirty=false;$('.topbar').classList.remove('is-dirty');}
       return true;
     }
     throw syncError('雲端檔案剛被其他裝置更新，稍後會自動再試。',{retry:true});
   }catch(error){
+    if(!allowed())return false;
     const offline=error instanceof TypeError||!('message' in Object(error));
     syncState.error=offline?'目前無法連到 GitHub，恢復連線後會自動同步。':error.message||'同步失敗。';
     syncState.authError=!!error.auth;
@@ -3645,6 +4200,7 @@ async function connectCloud(){
   try{await verifyRepo({owner,repo,token});}
   catch(error){syncState.busy=false;syncState.error=error instanceof TypeError?'目前無法連到 GitHub，請確認網路後再試。':error.message;syncStatus();render();return;}
   syncState.busy=false;
+  if(deviceDetached())return;
   removeKey(STORE.token);
   const s=storage(),target=d.remember?s:storage('session');
   if(!s||!target){syncState.error='這個瀏覽器不允許保存設定，無法啟用雲端同步。';syncStatus();render();return;}
@@ -3739,11 +4295,12 @@ function syncStatus(){
   const cfg=cloudConfig(),autosave=syncState.storage&&deviceSettings().autosave;
   const locallySaved=autosave&&!dirty&&!syncState.localError&&syncState.lastLocal!==null;
   let text,state;
-  if(syncState.busy){text='同步中…';state='busy';}
+  if(deviceDetached()){text='其他分頁已清除此裝置，這頁暫停保存。請先匯出再重新整理。';state='error';}
+  else if(syncState.busy){text='同步中…';state='busy';}
   else if(cfg&&syncState.error){text='雲端同步暫停'+(locallySaved?' · 已保存在此裝置':' · 本機尚未保存');state='error';}
   else if(syncState.localError&&deviceSettings().autosave){text=syncState.storage?'此裝置無法保存 · 請到「保存與同步」查看':'此瀏覽器無法自動保存 · 離開前請匯出';state='error';}
   else if(dirty&&autosave){text='正在保存…';state='dirty';}
-  else if(cfg&&syncState.pending){text=(locallySaved?'已保存在此裝置':'尚未保存')+' · 稍後同步到雲端';state=autosave?'saved':'dirty';}
+  else if(cfg&&syncState.pending){text=(locallySaved?'已保存在此裝置':'尚未保存')+(deviceSettings().autoSync?' · 稍後同步到雲端':' · 雲端待手動同步');state=autosave?'saved':'dirty';}
   else if(cfg&&syncState.lastSync){text='已同步到雲端 · '+syncTime(syncState.lastSync);state='synced';}
   else if(cfg){text='已連上雲端 · 等待同步';state='saved';}
   else if(autosave){text='已自動保存在此裝置';state='saved';}
@@ -3757,9 +4314,10 @@ function cloudStatusMarkup(){
   const cfg=cloudConfig();
   if(!cfg)return '';
   const history='https://github.com/'+encodeURIComponent(cfg.owner)+'/'+encodeURIComponent(cfg.repo)+'/commits/HEAD/'+SYNC_FILE;
-  return `<dl class="sync-facts"><div><dt>同步位置</dt><dd><a href="${esc(history)}" target="_blank" rel="noopener noreferrer">${esc(cfg.owner)}/${esc(cfg.repo)} · ${SYNC_FILE}</a></dd></div><div><dt>狀態</dt><dd>${syncState.busy?'同步中…':syncState.error?'<span class="sync-error-text">'+esc(syncState.error)+'</span>':syncState.pending?'有新的變更，稍後自動同步':syncState.lastSync?'已同步 · '+esc(syncTime(syncState.lastSync)):'等待第一次同步'}</dd></div></dl>`;
+  return `<dl class="sync-facts"><div><dt>同步位置</dt><dd><a href="${esc(history)}" target="_blank" rel="noopener noreferrer">${esc(cfg.owner)}/${esc(cfg.repo)} · ${SYNC_FILE}</a></dd></div><div><dt>狀態</dt><dd>${syncState.busy?'同步中…':syncState.error?'<span class="sync-error-text">'+esc(syncState.error)+'</span>':syncState.pending?(deviceSettings().autoSync?'有新的變更，稍後自動同步':'有新的變更，請手動同步'):syncState.lastSync?'已同步 · '+esc(syncTime(syncState.lastSync)):'等待第一次同步'}</dd></div></dl>`;
 }
 function syncPage(){
+  if(deviceDetached())return heading('','此分頁已停止保存','另一個分頁已清除此裝置的資料。若要保留本頁內容，請先匯出進度，再重新整理。')+btn('匯出進度','export','','primary');
   const cfg=cloudConfig(),settings=deviceSettings(),d=S.syncDraft,host=String(window.location?.hostname||'');
   if(!d.owner&&/\.github\.io$/.test(host))d.owner=host.split('.')[0];
   const saved=syncState.storage&&settings.autosave;
@@ -3798,12 +4356,14 @@ function syncInput(el){
 }
 function syncChange(el){
   const id=el?.id;
+  if(id?.startsWith('sync-')&&deviceDetached()){detachDevice();return true;}
   if(id==='sync-remember'){S.syncDraft.remember=el.checked;return true;}
-  if(id==='sync-autosave'){setDeviceSetting('autosave',el.checked);if(el.checked)saveLocal();else{clearTimeout(localTimer);localTimer=null;clearTimeout(workspaceTimer);workspaceTimer=null;removeKey(STORE.state);removeKey(WORKSPACE_KEY);syncState.lastLocal=null;dirty=true;}render();syncStatus();return true;}
-  if(id==='sync-auto'){setDeviceSetting('autoSync',el.checked);if(el.checked&&syncState.pending)scheduleSync(2000);return true;}
+  if(id==='sync-autosave'){setDeviceSetting('autosave',el.checked);if(!el.checked&&deviceSettings().studyPaused)setDeviceSetting('studyPaused',false);if(el.checked)saveLocal();else{clearTimeout(localTimer);localTimer=null;clearTimeout(workspaceTimer);workspaceTimer=null;removeKey(STORE.study);removeKey(STORE.state);removeKey(WORKSPACE_KEY);syncState.lastLocal=null;dirty=true;}render();syncStatus();return true;}
+  if(id==='sync-auto'){setDeviceSetting('autoSync',el.checked);if(!el.checked)cancelAutoSync();else if(syncState.pending)scheduleSync(2000);syncStatus();return true;}
   return false;
 }
 function syncAction(a){
+  if(a?.startsWith('sync-')&&deviceDetached()){detachDevice();return true;}
   switch(a){
   case'sync-connect':if(!syncState.busy)connectCloud();return true;
   case'sync-now':if(!syncState.busy){syncState.verified=false;syncNow('manual').then(ok=>{render();toast(ok?'已同步。':syncState.error);});}return true;
@@ -3822,6 +4382,13 @@ function syncAction(a){
 /* Boot: restore this device's copy before the first render, then pull from the cloud. */
 syncState.storage=!!storage();
 if(syncState.storage&&deviceSettings().autosave){const saved=readJSON(storage(),STORE.state);if(saved)try{absorbProgress(saved);syncState.restored=true;syncState.lastLocal=Date.parse(saved.exportedAt)||null;}catch{}}
+if(SPEC.id==='oph'&&syncState.storage&&deviceSettings().autosave){
+  const saved=readJSON(storage(),STORE.study);
+  if(studyMergeStored(saved,true)){
+    syncState.restored=true;
+    syncState.lastLocal=Math.max(syncState.lastLocal||0,Date.parse(saved.exportedAt)||0)||null;
+  }
+}
 {const cfg=readJSON(storage(),STORE.cloud);if(cfg?.lastSync)syncState.lastSync=cfg.lastSync;}
 readJoinLink();
 // Reopening the app without a link in the address bar continues on the last screen used on this device.
@@ -3829,7 +4396,7 @@ readJoinLink();
 window.addEventListener('beforeunload',()=>{flushLocal();flushWorkspace();});
 window.addEventListener('pagehide',()=>{flushLocal();flushWorkspace();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){flushLocal();flushWorkspace();if(syncState.pending&&deviceSettings().autoSync)syncNow('hidden');}else if(cloudConfig()&&deviceSettings().autoSync&&(!syncState.lastSync||Date.now()-syncState.lastSync>60000))syncNow('visible');});
-window.addEventListener('online',()=>{if(cloudConfig()&&(syncState.pending||syncState.error))syncNow('online');});
+window.addEventListener('online',()=>{if(deviceSettings().autoSync&&cloudConfig()&&(syncState.pending||syncState.error))syncNow('online');});
 setTimeout(()=>{syncStatus();if(cloudConfig()&&deviceSettings().autoSync)syncNow('load');},0);
 /* progress-sync:end */
 function cramPage(){return '<section id="cram-root" aria-label="共筆考前衝刺"><p role="status">正在載入共筆考前衝刺…</p></section>'; }

@@ -392,3 +392,54 @@
 @media(max-width:405px){
   #weekly-days li{grid-template-columns:6em minmax(0,1fr) auto;font-size:13px}
 }
+
+/* Elapsed time uses the same baseline and colors as the weekly ledger. */
+#study-timer,#study-timer-mini{font-variant-numeric:tabular-nums;color:#10343a;line-height:1.4}
+#study-timer{display:grid;grid-template-columns:minmax(300px,auto) minmax(240px,1fr);align-items:center;gap:10px 32px;background:#eef7f6;border-bottom:1px solid #c3dfdf;padding:12px var(--pad,18px);font-size:14px}
+#main[data-view=today] #study-timer{margin-top:8px;border:1px solid #b9d3d6;border-radius:9px 9px 0 0;border-bottom:0}
+#study-timer+.today-daily{border-radius:0 0 9px 9px;background:#fff}
+.study-clock-face{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.study-clock-face>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px}
+#study-timer [data-clock=elapsed]{font-size:23px;font-weight:650;order:1;line-height:1.2}
+#study-timer [data-clock=label]{order:2;color:#526a77;font-size:13px;font-weight:500}
+#study-timer :is([data-clock=day],[data-clock=balance]){font-size:13px;color:#365962}
+.study-clock-week>div{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:4px 10px}
+.study-clock-week progress{display:block;width:100%;height:6px;margin-top:7px;appearance:none;background:#cbdee0;border-radius:6px;border:0;overflow:hidden;color:#13777b}
+.study-clock-week progress::-webkit-progress-bar{background:#cbdee0}
+.study-clock-week progress::-webkit-progress-value{background:#13777b}
+.study-clock-week progress::-moz-progress-bar{background:#13777b}
+.study-clock-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;color:#fff;background:#155b64;border:1px solid #155b64;border-radius:7px;min-height:44px;min-width:44px;padding:8px 12px;cursor:pointer;white-space:nowrap;font-size:14px;font-weight:600;grid-area:1/2/3}
+.study-clock-toggle:before{content:"";display:block;width:0;height:0;border-left:11px solid currentColor;border-block:7px solid transparent}
+.study-clock-toggle[data-value=pause]:before{box-sizing:border-box;height:14px;width:12px;border-inline:4px solid currentColor;border-block:0}
+.study-clock-toggle:hover{background:#10343a}
+.study-clock-toggle:focus-visible{outline:3px solid #c8790a;outline-offset:2px}
+#study-timer-mini{display:flex;align-items:center;gap:4px;flex:none;padding-left:10px;border-left:1px solid var(--line);font-size:14px;font-weight:650}
+#study-timer-mini [data-clock=label]{display:block;color:#526a77;font-weight:500;font-size:12px}
+:is(#study-timer,#study-timer-mini)[data-status=running] [data-clock=label]{color:#155b64;font-weight:650}
+:is(#study-timer,#study-timer-mini):is([data-status=paused],[data-status=idle]) [data-clock=label]{color:#70480e}
+#study-timer-mini .study-clock-toggle{color:#155b64;border-color:transparent;background:transparent;padding:0}
+#study-timer-mini .study-clock-toggle:hover{background:#eef7f6}
+#study-timer-mini [data-clock=control]{display:none}
+@media(max-width:1020px){
+  #study-timer{grid-template-columns:minmax(0,1fr)}
+  .topbar:has(#study-timer-mini) .top-search{min-width:0;flex-basis:175px}
+}
+@media(max-width:760px){
+  #study-timer{padding:10px var(--pad,14px);gap:8px;font-size:13px}
+  #study-timer [data-clock=elapsed]{font-size:21px}
+  #study-timer [data-clock=label]{font-size:12px}
+  #study-timer-mini{padding-left:0;border:0;gap:0}
+  .topbar:has(#study-timer-mini){gap:6px}
+  .topbar:has(#study-timer-mini) .top-status{flex:1 1 50px}
+  .topbar:has(#study-timer-mini) .status-link{line-height:1.25}
+  .topbar:has(#study-timer-mini) .top-menu-toggle{padding-inline:4px}
+}
+@media(max-width:405px){
+  .study-clock-face>div{display:grid;grid-template-columns:auto 1fr;gap:2px 6px}
+  #study-timer [data-clock=elapsed]{grid-column:1/-1}
+  #study-timer [data-clock=label]{order:0}
+  #study-timer-mini{font-size:13px}
+  #study-timer-mini .study-clock-toggle{min-width:40px}
+}
+#study-timer .study-clock-storage{grid-column:1/-1;margin:0;font-size:13px;color:#70480e}
+#weekly-days [data-original-time][hidden]{display:none}

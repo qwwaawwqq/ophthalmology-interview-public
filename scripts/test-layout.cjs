@@ -30,6 +30,7 @@ const studySrsScript = fs.readFileSync(path.join(root, 'scripts/study-srs.js'), 
 
 function boot({search = '', fetchImpl, withStudySrs = false, clock = Date} = {}) {
   const elements = new Map(), handlers = new Map(), windowHandlers = new Map();
+  const intervals = new Map();
   let focusedKey = null;
   function element(key) {
     if (!elements.has(key)) {
@@ -65,6 +66,8 @@ function boot({search = '', fetchImpl, withStudySrs = false, clock = Date} = {})
   }
   const location = {hash: '', search, href: 'https://qwwaawwqq.github.io/ophthalmology-interview-public/' + search, origin: 'https://qwwaawwqq.github.io', pathname: '/ophthalmology-interview-public/'};
   const window = {
+    setInterval(fn, delay) { intervals.set(fn, {fn, delay}); return fn; },
+    clearInterval(id) { intervals.delete(id); },
     ...events(windowHandlers), scrollTo() {}, confirm: () => true, location,
     history: {replaceState(_s, _t, url) { const i = String(url).indexOf('#'); location.hash = i < 0 ? '' : String(url).slice(i); }},
   };
@@ -95,12 +98,12 @@ function boot({search = '', fetchImpl, withStudySrs = false, clock = Date} = {})
     vm.runInContext(studySrsScript, context);
     window.OphStudy = context.window.OphStudy;
   }
-  const script = appScript.replace(end, 'globalThis.__qa={D,S,navs,get entries(){return entries;},render,parseRoute,normalizeLinkUrl,currentLocationHash,tabAllowed,mergeProgress,weeklyRetest,weeklyAdaptive,weeklyDaily,weeklyIndex,weeklyTopic,WEEKLY_PLAN,weeklyReport};render();})();');
+  const script = appScript.replace(end, 'globalThis.__qa={D,S,navs,get entries(){return entries;},render,parseRoute,normalizeLinkUrl,currentLocationHash,tabAllowed,mergeProgress,weeklyRetest,weeklyAdaptive,weeklyDaily,weeklyIndex,weeklyTopic,WEEKLY_PLAN,weeklyReport,studyTimerState};render();})();');
   vm.runInContext(script, context, {timeout: 10000});
   const qa = context.__qa;
   windowHandlers.get('load')?.();
   const action = (name, value = '') => handlers.get('click')({target: {closest: () => ({dataset: {action: name, value}, disabled: false, setAttribute() {}})}});
-  return {qa, window, document, element, handlers, location, action, focused: () => focusedKey, main: () => element('#main').innerHTML, nav: () => element('#nav').innerHTML, tabbar: () => element('#tabbar').innerHTML};
+  return {qa, window, document, element, handlers, location, intervals, action, focused: () => focusedKey, main: () => element('#main').innerHTML, nav: () => element('#nav').innerHTML, tabbar: () => element('#tabbar').innerHTML};
 }
 
 // Balanced-tag check for controlled app templates, not an HTML rendering engine.
@@ -929,6 +932,224 @@ async function test(name, run) {
       assert.deepEqual(totals, [12, 18, 9, 6, 9, 6].map(n => n * hours));
     }
   });
+
+
+  // Drive actual interval callbacks and browser listeners with a local calendar clock.
+  // Time advances only when the test explicitly studies or jumps the clock.
+  function timerPlan(start = '2028-01-03T12:00:00', search = '') {
+    let ms = Date.parse(start);
+    class Clock extends Date {
+      constructor(...args) { super(...(args.length ? args : [ms])); }
+      static now() { return ms; }
+    }
+    const app = boot({clock: Clock, search, fetchImpl: async url => quizResponse(quizPath(url)), withStudySrs: true});
+    const {document, window, qa} = app;
+    // Only an actual inserted header clock can receive a live tick.
+    const lookup = document.getElementById;
+    let mini = null;
+    document.getElementById = id => id === 'study-timer-mini' ? mini : lookup(id);
+    app.element('.top-menu').insertAdjacentHTML = (where, markup) => {
+      assert.equal(where, 'beforebegin');
+      assert.match(markup, /id="study-timer-mini"/);
+      mini = {dataset: {}, querySelector: selector => app.element('mini ' + selector), remove() { mini = null; }};
+    };
+    const state = () => qa.studyTimerState();
+    function tick(seconds = 1) {
+      ms += seconds * 1000;
+      app.intervals.forEach(({fn, delay}) => { if (delay === 1000) fn(); });
+    }
+    function visible(on) {
+      document.visibilityState = on ? 'visible' : 'hidden';
+      document.hidden = !on;
+      document.dispatchEvent({type: 'visibilitychange'});
+    }
+    return {app, state, tick, visible, study(n) { for (let i = 0; i < n; i++) tick(); },
+      activity(type) { document.dispatchEvent({type}); },
+      windowEvent(type) { window.dispatchEvent({type}); },
+      control(action) { app.action('weekly-timer', action); }};
+  }
+
+  await test('only study views start automatic timing, with a persistent user pause and no inferred answers', async () => {
+    const {app, state, tick, control, activity} = timerPlan();
+    assert.match(app.main(), /id="study-timer"/);
+    tick(5);
+    assert.deepEqual([state().status, state().todaySeconds, state().goalSeconds], ['ready', 0, 36000]);
+    assert(!app.qa.entries['weekly:plan'], 'reading the home screen cannot enroll the learner');
+    app.action('tab', 'progress');
+    assert.match(app.main(), /data-action="weekly-timer" data-value="start"/);
+    control('start');
+    tick(7);
+    assert.equal(state().weekSeconds, 7);
+    assert.equal(app.qa.entries['weekly:plan'].start, '2028-01-03');
+    control('pause');
+    app.action('tab', 'quiz');
+    activity('keydown');
+    tick(3);
+    assert.deepEqual([state().status, state().todaySeconds], ['paused', 7]);
+    control('resume');
+    tick(2);
+    assert.equal(state().todaySeconds, 9);
+    app.action('tab', 'progress');
+    assert.equal(state().status, 'running', 'manually timed work can continue on the study plan');
+    app.action('weekly-daily', '2028-01-03');
+    await settle();
+    const cards = quizCards(app);
+    assert.equal(cards.length, 4);
+    const mini = app.document.getElementById('study-timer-mini');
+    assert(mini);
+    tick(3);
+    assert.deepEqual([state().status, state().todaySeconds], ['running', 12]);
+    assert.equal(mini.dataset.today, '12');
+    assert.equal(mini.querySelector('[data-clock=elapsed]').textContent, '0:00:12');
+    assert.equal(mini.querySelector('[data-action=weekly-timer]').dataset.value, 'pause');
+    assert.deepEqual(quizCards(app), cards);
+    assert.equal(app.qa.weeklyReport().total.first, 0);
+    assert.equal(app.qa.weeklyDaily().today.done, 0);
+    const other = timerPlan(undefined, '?s=neuro');
+    other.app.action('tab', 'quiz');
+    other.tick(10);
+    assert.doesNotMatch(other.app.main(), /id="study-timer/);
+    assert.equal(other.app.document.getElementById('study-timer-mini'), null);
+    assert(!Object.keys(other.app.qa.entries).some(k => k.startsWith('weekly:time:')));
+  });
+
+  await test('a live study tick updates the active daily schedule in place without replacing the form', () => {
+    const {app, control, tick} = timerPlan();
+    app.action('tab', 'progress');
+    control('start');
+    tick(1);
+    const panel = app.document.getElementById('weekly-daily');
+    assert.equal(panel.dataset.active, 'true');
+    const rows = new Map();
+    for (const [, date] of app.main().matchAll(/data-daily-date="([^"]+)"/g)) {
+      rows.set('[data-daily-date="' + date + '"]', {
+        dataset: {}, querySelector: selector => app.element(date + selector)
+      });
+    }
+    assert.equal(rows.size, 7);
+    panel.querySelector = selector => rows.get(selector);
+    const main = app.main();
+    tick(3);
+    const current = rows.get('[data-daily-date="2028-01-03"]');
+    assert.equal(current.dataset.studied, '4');
+    assert.equal(current.dataset.secondsLeft, '3596');
+    assert.match(current.querySelector('[data-day-time]').textContent, /0:59:56/);
+    assert.equal(Array.from(rows.values()).reduce((s, row) => s + Number(row.dataset.secondsLeft), 0), 35996);
+    assert.equal(app.main(), main);
+  });
+
+  await test('hidden, unfocused and suspended tabs cannot charge time twice or fill a sleep gap', () => {
+    const {app, state, tick, visible, windowEvent} = timerPlan();
+    app.action('tab', 'quiz');
+    tick(1);
+    app.action('tab', 'progress');
+    tick(7);
+    assert.deepEqual([state().status, state().todaySeconds], ['ready', 1]);
+    app.action('tab', 'quiz');
+    tick(2);
+    visible(false);
+    tick(8);
+    windowEvent('focus');
+    tick(2);
+    assert.equal(state().todaySeconds, 3);
+    visible(true);
+    tick(4);
+    windowEvent('blur');
+    tick(5);
+    assert.equal(state().todaySeconds, 7);
+    windowEvent('focus');
+    tick(2);
+    windowEvent('pagehide');
+    tick(4);
+    assert.equal(state().todaySeconds, 9);
+    windowEvent('pageshow');
+    tick(1);
+    assert.equal(state().todaySeconds, 10);
+    tick(1200);
+    assert.equal(state().todaySeconds, 10, 'no projected minutes while the browser was asleep');
+    assert.equal(state().status, 'idle');
+  });
+
+  await test('five minutes without interaction pauses the timer until study activity resumes', () => {
+    const {app, state, study, activity, control} = timerPlan();
+    app.action('tab', 'quiz');
+    study(240);
+    activity('wheel');
+    study(305);
+    assert.deepEqual([state().status, state().todaySeconds], ['idle', 540]);
+    activity('pointerdown');
+    study(6);
+    assert.equal(state().todaySeconds, 546);
+    control('pause');
+    activity('touchmove');
+    study(7);
+    assert.equal(state().todaySeconds, 546);
+  });
+
+  await test('midnight splits an active interval and the next rolling week starts on a fresh budget', () => {
+    const {app, state, control, tick} = timerPlan('2028-01-09T23:59:56');
+    app.action('tab', 'progress');
+    quizChange(app, 'weekly-start', '2028-01-03');
+    control('start');
+    tick(9);
+    control('pause');
+    assert.deepEqual([state().date, state().todaySeconds, state().weekSeconds, state().leftSeconds],
+      ['2028-01-10', 5, 5, 35995]);
+    const midnight = new Date(2028, 0, 10).getTime() / 1000;
+    const spans = day => JSON.parse(JSON.stringify(app.qa.entries['weekly:time:' + day].spans));
+    assert.deepEqual(spans('2028-01-09'), [[midnight - 4, midnight]]);
+    assert.deepEqual(spans('2028-01-10'), [[midnight, midnight + 5]]);
+    assert.equal(app.qa.weeklyDaily().week, 2);
+  });
+
+  await test('recorded seconds rebalance remaining daily sessions and limit assigned questions without inventing completions', () => {
+    const {app, state} = timerPlan('2028-01-04T18:00:00');
+    app.action('tab', 'progress');
+    quizChange(app, 'weekly-start', '2028-01-03');
+    const add = (day, seconds) => {
+      const begin = Date.parse(day + 'T03:00:00') / 1000;
+      app.qa.mergeProgress({format: 'ophthalmology-prep-progress-v3', entries: {
+        ['weekly:time:' + day]: {at: new Date((begin + seconds) * 1000).toISOString(), spans: [[begin, begin + seconds]]}
+      }});
+    };
+    function checked() {
+      const report = app.qa.weeklyDaily(), time = state();
+      assert.equal(report.days.reduce((n, d) => n + d.remainingSeconds, 0), time.leftSeconds);
+      assert.equal(time.leftSeconds, Math.max(0, time.goalSeconds - time.weekSeconds));
+      for (const d of report.days) {
+        assert(Number.isInteger(d.remainingSeconds) && d.remainingSeconds >= 0);
+        assert(d.left * 180 <= d.remainingSeconds, 'scheduled practice must fit the remaining time');
+      }
+      assert.equal(report.days.reduce((n, d) => n + d.left, report.deferred), report.remaining);
+      assert.equal(report.remaining, 56);
+      assert.equal(report.today.done, 0);
+      return report;
+    }
+    add('2028-01-03', 1800);
+    let daily = checked();
+    assert.equal(daily.days[0].studied, 1800);
+    // Tuesday weighs 60 of the 540 minutes still ahead. The unused 30 min are shared.
+    assert.equal(daily.today.targetSeconds, 3800);
+    add('2028-01-04', 3720);
+    daily = checked();
+    assert.equal(daily.today.remainingSeconds, 80);
+    assert.equal(daily.ids.length, 0);
+    add('2028-01-04', 5400);
+    daily = checked();
+    assert.equal(daily.today.remainingSeconds, 0);
+    assert.equal(daily.days[2].remainingSeconds, 5400);
+    quizChange(app, 'weekly-hours', '3');
+    assert.equal(state().goalSeconds, 10800);
+    add('2028-01-04', 10000);
+    daily = checked();
+    assert.equal(state().weekSeconds, 11800);
+    assert.equal(daily.deferred, 56);
+    assert.equal(daily.ids.length, 0);
+    quizChange(app, 'weekly-hours', '12');
+    assert.equal(state().leftSeconds, 31400);
+    checked();
+  });
+
 
   // Local-noon clock controlled by this fixture only. Move the same tab across midnight.
   function timedPlan() {
