@@ -4,6 +4,7 @@
   const base = new URL('../', document.currentScript.src);
   const version = 'volume-atlas-20261028';
   const palette = {ink:'#20324a',muted:'#60758a',teal:'#187b78',blue:'#366cb1',red:'#bf4f5b',amber:'#9d6c15','pale-teal':'#dcefed','pale-blue':'#e2ecf8','pale-red':'#f6e2e5','pale-amber':'#f6edce',white:'#ffffff',none:'none'};
+  const volumes = new Map(), volumesPending = new Map();
   let pack, pending, activeRoot = null, focusedItemId = null;
   const openSrsItems = new Set();
   const contexts = new WeakMap();
@@ -146,24 +147,40 @@
     const markers=Object.entries(palette).filter(([key])=>key!=='none').map(([key,fill])=>'<marker id="'+prefix+'-'+key+'" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M 0 0 L 8 4 L 0 8 Z" fill="'+fill+'"/></marker>').join('');
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" role="img" aria-labelledby="'+title+' '+description+'"><title id="'+title+'">'+esc(d.title)+'</title><desc id="'+description+'">'+esc(d.alt)+'</desc><defs>'+markers+'</defs><rect width="900" height="460" fill="#fff"/>'+d.elements.map(e=>shape(e,prefix)).join('')+'</svg>';
   }
-  async function load() {
-    if(pack) return pack;
-    pending ||= fetch(new URL('content/textbook-depth/visual-atlas.json?v='+version,base)).then(async response=>{
+  function validVolume(v){
+    return Boolean(v)&&/^bcsc-s(?:0[1-9]|1[0-3])$/.test(v.bookId)&&Array.isArray(v.units)&&v.units.length>=2&&!v.units.some(u=>!/^atlas-s(?:0[1-9]|1[0-3])-(?:0[1-9]|[1-9]\d)$/.test(u.id)||!Array.isArray(u.diagram?.elements)||(u.unitIds!==undefined&&(!Array.isArray(u.unitIds)||u.unitIds.some(id=>typeof id!=='string'))));
+  }
+  const volumeOf=bookId=>volumes.get(bookId)||pack?.volumes.find(v=>v.bookId===bookId);
+  // One volume's figures for reading a chapter. The full pack stays the source for the atlas pages.
+  async function loadVolume(bookId,file) {
+    const known=volumeOf(bookId);
+    if(known) return known;
+    if(!volumesPending.has(bookId)) volumesPending.set(bookId,(window.OphFetch||fetch)(new URL(file,base)).then(async response=>{
       if(!response.ok) throw Error('圖解教材載入失敗');
       const data=await response.json();
-      if(data.schemaVersion!==1||data.id!==version||!Array.isArray(data.volumes)||data.volumes.length!==13||data.volumes.some(v=>!/^bcsc-s(?:0[1-9]|1[0-3])$/.test(v.bookId)||!Array.isArray(v.units)||v.units.length<2||v.units.some(u=>!/^atlas-s(?:0[1-9]|1[0-3])-(?:0[1-9]|[1-9]\d)$/.test(u.id)||!Array.isArray(u.diagram?.elements)||(u.unitIds!==undefined&&(!Array.isArray(u.unitIds)||u.unitIds.some(id=>typeof id!=='string')))))) throw Error('圖解教材格式不符');
+      if(data.schemaVersion!==1||data.id!==version||data.volume?.bookId!==bookId||!validVolume(data.volume)) throw Error('圖解教材格式不符');
+      volumes.set(bookId,data.volume); return data.volume;
+    }).finally(()=>volumesPending.delete(bookId)));
+    return volumesPending.get(bookId);
+  }
+  async function load() {
+    if(pack) return pack;
+    pending ||= (window.OphFetch||fetch)(new URL('content/textbook-depth/visual-atlas.json?v='+version,base)).then(async response=>{
+      if(!response.ok) throw Error('圖解教材載入失敗');
+      const data=await response.json();
+      if(data.schemaVersion!==1||data.id!==version||!Array.isArray(data.volumes)||data.volumes.length!==13||data.volumes.some(v=>!validVolume(v))) throw Error('圖解教材格式不符');
       pack=data; return data;
     }).catch(error=>{pending=null;throw error;});
     return pending;
   }
   function unitsForChapter(bookId, chapterId) {
-    if(!pack||!bookId||!chapterId) return [];
-    const volume=pack.volumes.find(v=>v.bookId===bookId);
+    if(!bookId||!chapterId) return [];
+    const volume=volumeOf(bookId);
     return volume?volume.units.filter(u=>Array.isArray(u.chapterIds)&&u.chapterIds.includes(chapterId)):[];
   }
   function unitsForUnit(bookId, unitId) {
-    if(!pack||!bookId||!unitId) return [];
-    const volume=pack.volumes.find(v=>v.bookId===bookId);
+    if(!bookId||!unitId) return [];
+    const volume=volumeOf(bookId);
     return volume?volume.units.filter(u=>Array.isArray(u.unitIds)&&u.unitIds.includes(unitId)):[];
   }
   function renderInlineCard(u, opts) {
@@ -287,6 +304,6 @@
     catch(error){if(contexts.get(root)!==context||!root.isConnected||!context.isCurrent())return;root.innerHTML='<div class="atlas-root atlas-error"><h1>圖解教材暫時無法載入</h1><p>請重新載入，或先回原有卷別閱讀。</p>'+button('重試圖解','retry')+button('返回全部卷別','back')+'</div>';}
   }
   window.OphTextbookAtlas={mount,load,unitsForChapter,inlineChapterHtml};
-  Object.assign(window.OphTextbookAtlas,{unitsForUnit,inlineUnitHtml:renderInlineUnitCards,renderInlineChapterCards,renderInlineUnitCards,focusItem});
+  Object.assign(window.OphTextbookAtlas,{loadVolume,hasVolume:bookId=>Boolean(volumeOf(bookId)),unitsForUnit,inlineUnitHtml:renderInlineUnitCards,renderInlineChapterCards,renderInlineUnitCards,focusItem});
   window.TextbookAtlas=window.OphTextbookAtlas;
 })();

@@ -326,7 +326,7 @@
     if (p.state === 'loading' && p.promise) return p.promise;
     if (typeof fetch !== 'function') return Promise.resolve(null);
     p.state = 'loading';
-    p.promise = fetch(contentUrl(sid), { cache: 'no-cache' })
+    p.promise = (window.OphFetch||fetch)(contentUrl(sid), { cache: 'no-cache' })
       .then(r => {
         if (!r || !r.ok) throw Error('written-qa load failed: ' + sid);
         return r.json();

@@ -12,7 +12,7 @@ def external(name):
  if name=='scripts/study-srs.js':
   s=once(s,"json('content/textbook-depth/additional-practice.json')","(g.OphAdvancedCatalog?g.OphAdvancedCatalog.extra():json('content/textbook-depth/additional-practice.json'))")
  elif name=='scripts/learning-project.js':
-  s=once(s,".map(async path=>{const r=await fetch(",".map(async path=>{if(path==='content/textbook-depth/additional-practice.json'&&g.OphAdvancedCatalog)return g.OphAdvancedCatalog.extra();const r=await fetch(")
+  s=once(s,".map(async path=>{const r=await (g.OphFetch||fetch)(",".map(async path=>{if(path==='content/textbook-depth/additional-practice.json'&&g.OphAdvancedCatalog)return g.OphAdvancedCatalog.extra();const r=await (g.OphFetch||fetch)(")
   s=once(s,"title:q.stem}))];return catalog;","title:q.stem,difficulty:q.difficulty,domain:q.domain}))];return catalog;")
   s=s.replace("pending?'接續限時筆試小關':'挑戰 10 題限時小關'","pending?'接續基礎限時小關':'Hard｜12題／18分鐘'")
   s=s.replace("'04','限時筆試小關','10題、10分鐘、交卷後看解析'","'04','Hard混合訓練','12題、18分鐘；可另選基礎小關'")

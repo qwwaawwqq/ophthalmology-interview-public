@@ -14,7 +14,7 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
  const calls=[],scrolled=[],handlers=new Map(),windowHandlers=new Map(),root={isConnected:true,dataset:{},innerHTML:'',querySelector(sel){if(typeof sel==='string'&&sel.startsWith('#')&&root.innerHTML.includes('id="'+sel.slice(1)+'"'))return {scrollIntoView(opts){scrolled.push({sel,opts});},focus(){},setAttribute(){}};return null;},addEventListener(n,fn){if(!handlers.has(n))handlers.set(n,[]);handlers.get(n).push(fn);}};
  const window={location:{hash},history:{replaceState(_a,_b,value){window.location.hash=value;}},addEventListener(name,fn){windowHandlers.set(name,fn);},OphTextbookBridge:{read(k,id){return progress.get(k+':'+id)||null;},write(k,id,v){progress.set(k+':'+id,{...v,at:new Date().toISOString()});},rememberLocation(){}}};
  if(env.studyBridge)window.OphStudyBridge=env.studyBridge;
- const context={window,document:{currentScript:{src:'https://example.test/scripts/textbook-depth.js'},getElementById(){return null;}},URL:env.URL||URL,Blob,Map,Set,WeakMap,Promise,console,setInterval(){},clearInterval(){},fetch:async url=>{calls.push(String(url));const u=String(url),bookMatch=env.books&&u.match(/\/(bcsc-s\d{2})\.json$/),data=u.endsWith('textbook-manifest.json')?manifest:u.endsWith('additional-practice.json')?env.extra:u.endsWith('advanced-practice.json')?env.advanced:u.includes('visual-atlas.json')?env.atlas:bookMatch?env.books[bookMatch[1]]:volume;if(!data)return {ok:false,json:async()=>null};return {ok:true,json:async()=>JSON.parse(JSON.stringify(data))};}};
+ const context={window,document:{currentScript:{src:'https://example.test/scripts/textbook-depth.js'},getElementById(){return null;}},URL:env.URL||URL,Blob,Map,Set,WeakMap,Promise,console,setInterval(){},clearInterval(){},...env.context,fetch:async url=>{calls.push(String(url));if(env.volume&&String(url).includes('assets/atlas/'))return env.volume();const u=String(url),bookMatch=env.books&&u.match(/\/(bcsc-s\d{2})\.json$/),data=u.endsWith('textbook-manifest.json')?manifest:u.endsWith('additional-practice.json')?env.extra:u.endsWith('advanced-practice.json')?env.advanced:u.includes('visual-atlas.json')?env.atlas:bookMatch?env.books[bookMatch[1]]:volume;if(!data)return {ok:false,json:async()=>null};return {ok:true,json:async()=>JSON.parse(JSON.stringify(data))};}};
  vm.createContext(context);
  if(env.atlas!==undefined){context.document.currentScript={src:'https://example.test/scripts/textbook-atlas.js'};vm.runInContext(atlasSource,context);context.document.currentScript={src:'https://example.test/scripts/textbook-depth.js'};}
  if(env.advanced!==undefined){for(const name of ['advanced-training-core.js','advanced-practice.js','advanced-training.js']){context.document.currentScript={src:'https://example.test/scripts/'+name};vm.runInContext(fs.readFileSync(path.join(__dirname,name),'utf8'),context);}context.document.currentScript={src:'https://example.test/scripts/textbook-depth.js'};}
@@ -77,6 +77,54 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
    assert(b.root.innerHTML.includes(marker),kind+' '+value);
    if(value==='read')assert(b.root.innerHTML.includes('原創圖解 '+atlas.volumes.find(v=>v.bookId===book.bookId).units.length+' 個'));
   }
+ });
+ await test('a chapter fetches only its own volume of figures, opens without late ones and lets the reader retry',async()=>{
+  const read=f=>JSON.parse(fs.readFileSync(path.join(__dirname,'..',f),'utf8'));
+  const book=read('content/textbook-depth/bcsc-s01.json'),atlas=read('content/textbook-depth/visual-atlas.json');
+  const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+  const index=JSON.parse(html.match(/const atlasIndex = Object\.freeze\((\{.*?\})\);/)[1]);
+  assert.deepEqual(Object.keys(index),atlas.volumes.map(v=>v.bookId));
+  for(const v of atlas.volumes){
+   assert.equal(index[v.bookId].units,v.units.length);
+   assert.deepEqual(read(index[v.bookId].file.split('?')[0]).volume,v,'volume files must equal the reviewed pack');
+  }
+  const settle=async()=>{for(let i=0;i<8;i++)await new Promise(r=>setImmediate(r));};
+  const start=async(fetchVolume,hash='#textbook-bcsc-s01-ch002')=>{
+   const timers=[],b=moduleBoot(new Map(),'#textbook',book,{atlas,context:{setTimeout:fn=>timers.push(fn)},volume:fetchVolume});
+   b.window.OphTextbookBridge.atlasVolume=id=>index[id]||null;
+   await b.mount();
+   assert.equal(b.calls.length,1,'the shelf needs no figures for its counts');
+   assert(b.root.innerHTML.includes('圖解與進階 · '+index['bcsc-s01'].units+' 個'));
+   const note={innerHTML:'',set textContent(v){this.innerHTML=v;}},query=b.root.querySelector;
+   b.root.querySelector=sel=>sel==='[data-tb-atlas-note]'?note:query(sel);
+   b.window.location.hash=hash;
+   const opened=b.mount();await settle();
+   return {b,timers,note,opened};
+  };
+  const pack={schemaVersion:1,id:atlas.id,volume:atlas.volumes[0]},ok=async()=>({ok:true,json:async()=>pack});
+  const quick=await start(ok);await quick.opened;
+  assert(quick.b.root.innerHTML.includes('data-inline-atlas='));
+  assert(!quick.b.root.innerHTML.includes('data-tb-atlas-note'));
+  assert.equal(quick.b.calls.filter(u=>u.includes('assets/atlas/bcsc-s01.json?v=')).length,1);
+  assert(!quick.b.calls.some(u=>u.includes('visual-atlas.json')));
+
+  let reply;const late=await start(()=>new Promise((resolve,reject)=>{reply={resolve,reject};}));
+  assert(!late.b.root.innerHTML.includes('tb-chapter-heading'));
+  late.timers.forEach(fn=>fn());await late.opened;
+  assert(late.b.root.innerHTML.includes('tb-chapter-heading'),'text opens before late figures');
+  assert(late.b.root.innerHTML.includes('圖解仍在載入'));
+  const shown=late.b.root.innerHTML;
+  reply.reject(Object.assign(Error('late'),{name:'TimeoutError'}));await settle();
+  assert.equal(late.b.root.innerHTML,shown,'the open text is not replaced');
+  assert(late.note.innerHTML.includes('data-tb-action="atlas-retry"'));
+  assert(!late.b.calls.some(u=>u.includes('visual-atlas.json')),'a stalled connection does not start the larger pack');
+  await late.b.action('atlas-retry');reply.resolve(await ok());await settle();
+  assert(late.note.innerHTML.includes('data-tb-action="atlas-show"'));
+  await late.b.action('atlas-show');
+  assert(late.b.root.innerHTML.includes('data-inline-atlas='));
+
+  const missing=await start(async()=>({ok:false}));await missing.opened;await settle();
+  assert(missing.b.calls.some(u=>u.includes('visual-atlas.json')),'a partial deployment falls back to the full pack');
  });
  await test('BCSC S03 Q9 compares the marker and straight sightline on the same floor, with feedback after confirmation',async()=>{
   const book=JSON.parse(fs.readFileSync(path.join(__dirname,'../content/textbook-depth/bcsc-s03.json'),'utf8'));

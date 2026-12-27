@@ -21,6 +21,43 @@
   w.OphSpecialties=Object.freeze(REG);
   w.OphSpecialty=REG[key];
 
+  // Lazy content must fail visibly instead of waiting forever. The limit is the time without any
+  // new data, so a slow connection that still makes progress is never cut off.
+  w.OphFetch=function(url,options,idleMs){
+    if(typeof AbortController!=='function'||typeof setTimeout!=='function')return fetch(url,options);
+    const control=new AbortController();
+    let timer,stalled=false;
+    const done=()=>clearTimeout(timer);
+    const wait=()=>{done();timer=setTimeout(()=>{stalled=true;control.abort();},idleMs||15000);};
+    const fail=error=>{
+      done();
+      if(!stalled)throw error;
+      const late=new Error('連線逾時，請檢查網路後重試。');
+      late.name='TimeoutError';
+      throw late;
+    };
+    wait();
+    return fetch(url,{...options,signal:control.signal}).then(response=>{
+      if(!response.ok){done();return response;}
+      wait();
+      return {ok:true,status:response.status,headers:response.headers,async json(){
+        try{
+          const reader=response.body?.getReader?.();
+          if(!reader)return await response.json();
+          const parts=[];
+          for(;;){
+            const {done:end,value}=await reader.read();
+            if(end)break;
+            parts.push(value);
+            wait();
+          }
+          return JSON.parse(await new Blob(parts).text());
+        }catch(error){return fail(error);}
+        finally{done();}
+      }};
+    },fail);
+  };
+
   // A classic script works both on GitHub Pages and when opening a local copy via file://.
   // Only the selected registry entry can determine the URL, never the raw query parameter.
   w.OphLoadSpecialty=function(manifest,start){
@@ -41,12 +78,25 @@
        !/^sha256-[A-Za-z0-9+/]{43}=$/.test(manifest?.integrity))return failed();
     main.innerHTML='<p role="status">正在載入'+spec.label+'教材…</p>';
     main.append(home);
+    // A stalled script reports neither load nor error. Offer a reload, and still start if it arrives.
+    const slow=typeof setTimeout==='function'?setTimeout(()=>{
+      const note=document.createElement('p');
+      note.setAttribute('role','alert');
+      note.textContent='載入時間較長。可以繼續等候，或檢查網路後重新載入。';
+      const reload=document.createElement('button');
+      reload.className='btn';
+      reload.textContent='重新載入';
+      reload.addEventListener('click',()=>w.location.reload());
+      main.append(note,reload);
+    },20000):0;
+    const settled=()=>{if(slow)clearTimeout(slow);};
     const script=document.createElement('script');
     script.src='assets/specialty/'+spec.id+'.js?v='+manifest.assetSha256;
     // Local files have opaque origins and cannot use cross-origin integrity checks.
     if(w.location.protocol!=='file:')script.integrity=manifest.integrity;
-    script.onerror=failed;
+    script.onerror=()=>{settled();failed();};
     script.onload=()=>{
+      settled();
       const asset=w.OphSpecialtyAsset;
       delete w.OphSpecialtyAsset;
       if(!Array.isArray(asset)||asset[0]!==spec.id||asset[1]!==manifest.assetSha256)return failed();
