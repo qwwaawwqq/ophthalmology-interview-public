@@ -12,7 +12,7 @@ const payload = html.match(/<script type="application\/json" id="course-data">([
 const source = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 const end = /render\(\);\s*\}\)\(\);\s*$/;
 assert(end.test(source), 'The test hook must match the app bootstrap.');
-const hooked = source.replace(end, 'globalThis.__qa={D,S,get entries(){return entries;},get meta(){return meta;},get dirty(){return dirty;},put,syncNow,syncState,cloudConfig,progressPayload,mergeProgress,exportProgress,weeklyAdaptive,weeklyDaily,render,weeklyReport};render();})();');
+const hooked = source.replace(end, 'globalThis.__qa={D,S,get entries(){return entries;},get meta(){return meta;},get dirty(){return dirty;},put,syncNow,syncState,cloudConfig,progressPayload,mergeProgress,exportProgress,weeklyAdaptive,weeklyDaily,studyTimerState,studyTimerTick,render,weeklyReport};render();})();');
 
 class MemoryStorage {
   constructor() { this.map = new Map(); }
@@ -62,7 +62,12 @@ function fakeGitHub() {
 }
 
 // Boot one "browser tab" of the app with its own storage, sharing the same fake GitHub.
-function boot({local, session, github, hash = ''}) {
+function boot({local, session, github, hash = '', clock = Date}) {
+  // Lifecycle flush, timer and sync listeners share events in a real tab.
+  function listen(target, name, fn) {
+    const prev = target.get(name);
+    target.set(name, prev ? (...args) => { prev(...args); return fn(...args); } : fn);
+  }
   const elements = new Map();
   const handlers = new Map();
   const toasts = [];
@@ -85,7 +90,7 @@ function boot({local, session, github, hash = ''}) {
     activeElement: null, visibilityState: 'visible',
     getElementById(id) { return id === 'course-data' ? {textContent: payload} : element('#' + id); },
     querySelector: element, createElement: () => element('anchor'),
-    addEventListener(name, fn) { handlers.set(name, fn); },
+    addEventListener(name, fn) { listen(handlers, name, fn); },
   };
   const blobs = [];
   const clipboard = [];
@@ -97,12 +102,12 @@ function boot({local, session, github, hash = ''}) {
     document,
     window: {
       localStorage: local, sessionStorage: session, confirm: () => true, scrollTo() {},
-      addEventListener(name, fn) { windowHandlers.set(name, fn); },
+      addEventListener(name, fn) { listen(windowHandlers, name, fn); },
       location: {hash, href: 'https://qwwaawwqq.github.io/ophthalmology-interview-public/' + hash, origin: 'https://qwwaawwqq.github.io', pathname: '/ophthalmology-interview-public/', search: '', hostname: 'qwwaawwqq.github.io'},
       history: {replaceState(_s, _t, url) { const i = String(url).indexOf('#'); context.window.location.hash = i < 0 ? '' : String(url).slice(i); }},
     },
     navigator: {userAgent: 'Mozilla/5.0 (iPhone)', clipboard: {writeText: async text => { clipboard.push(text); }}},
-    fetch: github.fetch, Blob, URL: MockURL, Intl, Date, Set, Map, Object, Array, String, Number, JSON, Math, Error, SyntaxError, TypeError, Promise,
+    fetch: github.fetch, Blob, URL: MockURL, Intl, Date: clock, Set, Map, Object, Array, String, Number, JSON, Math, Error, SyntaxError, TypeError, Promise,
     TextEncoder, TextDecoder, Uint8Array, atob, btoa,
     setInterval() {}, setTimeout(fn, ms) { timers.push({fn, ms}); return timers.length; }, clearTimeout(id) { if (timers[id - 1]) timers[id - 1].fn = null; },
   };
@@ -389,6 +394,564 @@ const Q = JSON.parse(payload).questions;
     assert.deepEqual([w.done, w.fresh, w.first, w.correct], [3, 3, 0, 0]);
     a.action('tab', 'quiz');
     a.checkQuizTotals(3, 3);
+  });
+
+
+
+  function timerTab(local = new MemoryStorage(), github = fakeGitHub(), start = '2028-01-03T09:00:00', hash = '') {
+    let ms = Date.parse(start);
+    class Clock extends Date {
+      constructor(...args) { super(...(args.length ? args : [ms])); }
+      static now() { return ms; }
+    }
+    const app = boot({local, session: new MemoryStorage(), github, hash, clock: Clock});
+    const tick = seconds => { ms += seconds * 1000; app.qa.studyTimerTick(); };
+    return {app, tick, state: () => app.qa.studyTimerState(),
+      control(name) { app.action('weekly-timer', name); }};
+  }
+
+  await test('autosave, export and repeated restore preserve elapsed seconds but never persist a running clock', async () => {
+    const local = new MemoryStorage(), github = fakeGitHub();
+    const first = timerTab(local, github);
+    first.control('start');
+    first.tick(11);
+    first.control('pause');
+    await first.app.runTimers();
+    const tab = timerTab(local, github, '2028-01-03T16:00:00');
+    tab.app.action('tab', 'quiz');
+    tab.tick(6);
+    assert.deepEqual([tab.state().status, tab.state().weekSeconds], ['paused', 11]);
+    tab.control('resume');
+    tab.tick(8);
+    tab.app.windowHandlers.get('pagehide')();
+    const reload = timerTab(local, github);
+    assert.equal(reload.state().weekSeconds, 19);
+    assert.notEqual(reload.state().status, 'running');
+    reload.app.action('export');
+    const saved = JSON.parse(await reload.app.blobs.at(-1).text());
+    assert.equal(saved.format, 'ophthalmology-prep-progress-v3');
+    const rec = saved.entries['weekly:time:2028-01-03'];
+    assert.deepEqual(Object.keys(rec).sort(), ['at', 'spans']);
+    assert.equal(rec.spans.length, 2);
+    reload.app.action('sync-clear');
+    assert.equal(reload.state().weekSeconds, 0);
+    for (const format of ['ophthalmology-prep-progress-v1', 'ophthalmology-prep-progress-v2']) {
+      reload.app.qa.mergeProgress({format, entries: {['q:' + Q[0].id]: {choice: 0}}});
+      assert.equal(reload.state().weekSeconds, 0, 'old scores cannot prove study duration');
+    }
+    reload.app.qa.mergeProgress(saved);
+    reload.app.qa.mergeProgress(saved);
+    assert.equal(reload.state().weekSeconds, 19);
+    assert.equal(github.calls.length, 0);
+  });
+
+  await test('overlapping sessions converge across tabs and file imports, even with an older timestamp', async () => {
+    const local = new MemoryStorage(), github = fakeGitHub();
+    const a = timerTab(local, github), b = timerTab(local, github, '2028-01-03T09:00:04');
+    a.control('start'); b.control('start');
+    a.tick(10); a.control('pause'); await a.app.runTimers();
+    b.tick(9); b.control('pause'); await b.app.runTimers();
+    assert.equal(timerTab(local).state().weekSeconds, 13, 'the six overlapping seconds must count only once');
+    const at = Date.parse('2028-01-03T09:00:00') / 1000;
+    const payload = (from, to) => ({format: 'ophthalmology-prep-progress-v3', entries: {
+      'weekly:time:2028-01-03': {spans: [[at + from, at + to]], at: new Date((at + to) * 1000).toISOString()}
+    }});
+    for (const order of [[0,1,2],[2,1,0]]) {
+      const c = timerTab();
+      const packs = [payload(-5,3), payload(0,13), payload(20,22)];
+      for (const i of order.concat(order)) c.app.qa.mergeProgress(packs[i]);
+      assert.equal(c.state().weekSeconds, 20);
+      const list = c.app.qa.entries['weekly:time:2028-01-03'].spans;
+      assert.deepEqual(JSON.parse(JSON.stringify(list)), [[at - 5, at + 13], [at + 20, at + 22]]);
+    }
+    assert.equal(github.calls.length, 0);
+  });
+
+  await test('timer records reject invalid dates, noninteger, reversed, oversized and unrelated intervals', () => {
+    const {app, state} = timerTab();
+    const key = 'weekly:time:2028-01-03', at = '2028-01-03T12:00:00.000Z', t = Date.parse(at) / 1000;
+    const merge = (k, spans, timestamp = at) => app.qa.mergeProgress({
+      format: 'ophthalmology-prep-progress-v3', entries: {[k]: {spans, at: timestamp}}
+    });
+    for (const invalid of [null, 7, '123', [[t]], [[t, t - 1]], [[t + .5, t + 1]], [[t, t + 90001]],
+      [[t, 'end']], [[t + 864000, t + 864001]]]) {
+      merge(key, invalid);
+      assert(!app.qa.entries[key], JSON.stringify(invalid));
+    }
+    merge(key, [[t, t + 1]], 'not a date');
+    merge('weekly:time:2028-02-30', [[t, t + 1]]);
+    assert(!Object.keys(app.qa.entries).some(k => k.startsWith('weekly:time:')));
+    assert.equal(state().weekSeconds, 0);
+    // Allow a 25-hour fall-back day, reject a longer imported total, and
+    // keep valid partial records importable even if their union is too long.
+    const midnight = Date.parse('2028-01-03') / 1000, stamp = '2028-01-04T09:00:00.000Z';
+    merge(key, [[midnight, midnight + 90001]], stamp);
+    assert(!app.qa.entries[key]);
+    merge(key, [[midnight, midnight + 86400]], stamp);
+    merge(key, [[midnight + 86400, midnight + 93600]], stamp);
+    assert.equal(state().weekSeconds, 90000);
+    const restored = timerTab();
+    restored.app.qa.mergeProgress(app.qa.progressPayload());
+    assert.equal(restored.state().weekSeconds, 90000);
+  });
+
+  await test('edits made at the same instant retain the latest weekly hours and elapsed study on reload', async () => {
+    const local = new MemoryStorage(), a = timerTab(local);
+    a.control('start');
+    a.tick(8);
+    a.control('pause');
+    a.app.action('tab', 'progress');
+    for (const hours of ['10', '8']) {
+      a.app.change('weekly-hours', {value: hours});
+      await a.app.runTimers();
+    }
+    const reopened = timerTab(local);
+    assert.equal(reopened.state().goalSeconds, 8 * 3600);
+    assert.equal(reopened.state().leftSeconds, 8 * 3600 - 8);
+  });
+
+  await test('storage events refresh overlapping study intervals and pause or clear a second tab without losing answers', async () => {
+    const local = new MemoryStorage(), a = timerTab(local);
+    const b = timerTab(local, undefined, '2028-01-03T09:00:04');
+    const storage = key => b.app.windowHandlers.get('storage')({key, newValue: local.getItem(key)});
+    const stateKey = 'oph-prep:progress-v3', settings = 'oph-prep:settings';
+    const answerKey = 'q:' + Q[0].id;
+    a.control('start');
+    b.control('start');
+    b.tick(8);
+    a.tick(10);
+    a.control('pause');
+    a.app.qa.put(answerKey, {choice: Q[0].correctIndex, correct: true});
+    await a.app.runTimers();
+    assert.equal(b.state().weekSeconds, 8);
+    storage(stateKey);
+    assert.equal(b.state().weekSeconds, 12);
+    storage(settings);
+    assert.equal(b.state().status, 'paused');
+    b.tick(5);
+    assert.equal(b.state().weekSeconds, 12);
+    const reopened = timerTab(local);
+    assert.equal(reopened.state().weekSeconds, 12);
+    assert.equal(reopened.app.qa.entries[answerKey].correct, true, 'timer checkpoint preserved another tab’s answer');
+    a.control('resume');
+    storage(settings);
+    assert.equal(b.state().status, 'ready');
+    b.control('resume');
+    b.tick(2);
+    a.app.action('sync-clear');
+    storage(stateKey);
+    b.tick(4);
+    assert.equal(b.state().weekSeconds, 0);
+    assert.equal(local.getItem(stateKey), null);
+    assert.equal(local.getItem('oph-prep:study-time-v1'), null);
+  });
+
+  await test('a simultaneous pause keeps ten seconds studied before a second tab opened, even on a stale write', async () => {
+    for (const race of [false, true]) {
+      const local = new MemoryStorage(), a = timerTab(local);
+      const progress = 'oph-prep:study-time-v1', settings = 'oph-prep:settings';
+      const deliver = (tab, key) => tab.app.windowHandlers.get('storage')({key, newValue: local.getItem(key)});
+      a.control('start');
+      for (let i = 0; i < 70; i++) a.tick(1);
+      a.control('pause');
+      await a.app.runTimers();
+      a.control('resume');
+      a.tick(10.5);
+      const b = timerTab(local, undefined, '2028-01-03T09:01:20.500');
+      assert.deepEqual([a.state().todaySeconds, b.state().todaySeconds], [80, 70]);
+      b.control('start');
+      for (let i = 0; i < 27; i++) { a.tick(1); b.tick(1); }
+      let overlapped = false;
+      if (race) {
+        // Both tabs can read the 70-second checkpoint before either writes.
+        // Pause A during B's read-modify-write sequence.
+        const save = local.setItem.bind(local);
+        local.setItem = (key, value) => {
+          if (key === progress) {
+            overlapped = true;
+            local.setItem = save;
+            a.control('pause');
+          }
+          save(key, value);
+        };
+      }
+      b.control('pause');
+      assert.equal(overlapped, race);
+      deliver(a, settings);
+      deliver(a, progress);
+      await a.app.runTimers();
+      deliver(b, progress);
+      await b.app.runTimers();
+      const saved = JSON.parse(local.getItem(progress)).entries['weekly:time:2028-01-03'];
+      assert.equal(saved.spans.reduce((s, [x, y]) => s + y - x, 0), 107);
+      for (const tab of [a, b]) {
+        assert.deepEqual([tab.state().status, tab.state().todaySeconds], ['paused', 107]);
+      }
+    }
+  });
+
+  await test('clearing this device prevents a stale tab restoring drafts, answers or elapsed time on its next checkpoint', async () => {
+    const key = 'oph-prep:progress-v3', draft = 'interview:intro', timer = 'weekly:time:2028-01-03';
+    const old = 'q:' + Q[0].id, fresh = 'q:' + Q[1].id;
+    for (const mode of ['empty', 'replaced', 'before-event']) {
+      const replaced = mode !== 'empty';
+      const local = new MemoryStorage(), a = timerTab(local);
+      a.app.qa.put(draft, {draft: 'Private test note', ratings: [true,false,false,false,false], practiced: false});
+      a.app.qa.put(old, {choice: Q[0].correctIndex, correct: true});
+      a.control('start');
+      a.tick(8);
+      a.control('pause');
+      a.control('resume');
+      await a.app.runTimers();
+      const b = timerTab(local, undefined, '2028-01-03T09:00:08');
+      const stale = local.getItem(key);
+      assert.equal(b.app.qa.entries[draft].draft, 'Private test note');
+      assert(b.app.qa.entries[old]);
+      b.app.action('tab', 'quiz');
+      b.tick(3);
+      assert.equal(b.state().weekSeconds, 11);
+      if (replaced) b.app.qa.put('topic:notes-04', {done: true}); // pending autosave
+      a.app.action('sync-clear');
+      assert.equal(local.getItem(key), null);
+      assert.equal(local.getItem('oph-prep:study-time-v1'), null);
+      if (replaced) {
+        a.app.qa.put(fresh, {choice: Q[1].correctIndex, correct: true});
+        await a.app.runTimers();
+      }
+      const current = local.getItem(key);
+      if (mode === 'before-event') {
+        // Browser storage events are queued. The stale tab may flush first.
+        b.app.windowHandlers.get('blur')();
+        await b.app.runTimers();
+        assert(local.getItem(key) === current, 'even a checkpoint preceding the storage event must not write');
+      }
+      const notify = b.app.windowHandlers.get('storage');
+      notify({key, oldValue: stale, newValue: null});
+      if (replaced) notify({key, oldValue: null, newValue: current});
+      assert.equal(b.state().weekSeconds, 0);
+      assert.match(b.app.status(), /清除.*匯出/);
+      if (replaced) assert(b.app.qa.entries['topic:notes-04'].done, 'unsaved edits remain in the tab');
+      b.app.windowHandlers.get('focus')();
+      b.app.handlers.get('pointerdown')({target: {closest: () => null}});
+      b.tick(5);
+      b.app.windowHandlers.get('blur')();
+      await b.app.runTimers();
+      b.app.windowHandlers.get('pagehide')();
+      assert(local.getItem(key) === current, 'a cleared tab must not write back its stale snapshot');
+      const restored = timerTab(local).app.qa.entries;
+      for (const k of [draft, old, timer, 'topic:notes-04']) assert(!restored[k], k);
+      assert.equal(!!restored[fresh], replaced);
+    }
+  });
+
+  await test('disabling automatic sync blocks timer uploads on reconnect and cancels queued uploads, but permits manual sync', async () => {
+    for (const when of ['before', 'after', 'other-tab', 'during']) {
+      const github = fakeGitHub(), local = new MemoryStorage(), tab = timerTab(local, github);
+      const {app} = tab, key = 'weekly:time:2028-01-03';
+      github.add('me/p', 'tok');
+      await app.runTimers();
+      app.action('tab', 'sync');
+      app.type('sync-owner', 'me');
+      app.type('sync-repo', 'p');
+      app.type('sync-token', 'tok');
+      app.action('sync-connect');
+      await app.settle();
+      const remote = github.repos.get('me/p'), calls = github.calls.length;
+      if (when === 'before') app.change('sync-auto', {checked: false});
+      app.action('tab', 'quiz');
+      tab.tick(5);
+      app.action('tab', 'sync');
+      if (when === 'after') app.change('sync-auto', {checked: false});
+      if (when === 'other-tab') timerTab(local, github).app.change('sync-auto', {checked: false});
+      assert.equal(tab.state().weekSeconds, 5);
+      if (when === 'during') {
+        app.windowHandlers.get('online')(); // request sent, remote response not yet received
+        assert.equal(github.calls.at(-1).method, 'GET');
+        app.change('sync-auto', {checked: false});
+      }
+      assert.equal(JSON.parse(local.getItem('oph-prep:settings')).autoSync, false);
+      assert.equal(app.qa.syncState.pending, true);
+      if (when === 'before') app.windowHandlers.get('online')();
+      else await app.runTimers(t => t.ms === 30000);
+      await app.settle();
+      assert.equal(github.calls.length, calls + Number(when === 'during'), when);
+      assert(!JSON.parse(remote.file.text).entries[key]);
+      app.action('sync-now');
+      await app.settle();
+      assert(JSON.parse(remote.file.text).entries[key], 'a deliberate manual sync still works');
+    }
+  });
+
+
+  await test('loading a restored study route waits for interaction and does not charge unattended time', () => {
+    const tab = timerTab(undefined, undefined, '2028-01-03T09:00:00', '#tab-quiz');
+    tab.app.windowHandlers.get('load')();
+    assert.equal(tab.app.qa.S.tab, 'quiz');
+    tab.tick(5);
+    assert.equal(tab.state().status, 'ready');
+    assert.equal(tab.state().weekSeconds, 0);
+    tab.app.handlers.get('keydown')({target: {closest: () => null}});
+    tab.tick(3);
+    assert.equal(tab.state().weekSeconds, 3);
+  });
+
+  await test('a shared UTC study interval counts once even when devices have different local dates', () => {
+    // Jan 3 20:00 UTC is Jan 3 afternoon in New York and Jan 4 morning in Taipei.
+    const t = Date.parse('2028-01-03T20:00:00Z') / 1000;
+    const payload = (day, offset) => {
+      const at = new Date((t + offset + 120) * 1000).toISOString();
+      return {format: 'ophthalmology-prep-progress-v3', entries: {
+        'weekly:plan': {start: '2028-01-03', hours: 10, manual: true, at},
+        ['weekly:time:' + day]: {spans: [[t + offset, t + offset + 120]], at}
+      }};
+    };
+    for (const offset of [0, 60]) {
+      const ny = payload('2028-01-03', 0), taipei = payload('2028-01-04', offset);
+      for (const order of [[ny, taipei], [taipei, ny]]) {
+        const tab = timerTab(undefined, undefined, '2028-01-05T09:00:00');
+        for (const packet of order.concat(order)) tab.app.qa.mergeProgress(packet);
+        assert.equal(tab.state().weekSeconds, 120 + offset);
+        const days = tab.app.qa.weeklyDaily().days;
+        assert.equal(days.reduce((sum, d) => sum + d.studied, 0), 120 + offset);
+        assert.equal(days.reduce((sum, d) => sum + d.remainingSeconds, 0), 36000 - 120 - offset);
+      }
+    }
+  });
+
+
+  await test('a plan change from another tab refreshes the active session and settings without erasing a date in progress', async () => {
+    const local = new MemoryStorage(), a = timerTab(local), b = timerTab(local);
+    a.app.action('tab', 'progress');
+    b.app.action('tab', 'progress');
+    const {document} = b.app, get = id => document.getElementById(id);
+    const start = get('weekly-start'), hours = get('weekly-hours'), panel = get('weekly-daily');
+    let writes = 0;
+    // Populate the fake form from the markup produced by the app on each render.
+    function mount(markup) {
+      for (const id of ['weekly-daily', 'study-timer']) {
+        const tag = markup.match(new RegExp('<section id="' + id + '"[^>]*>'))[0];
+        get(id).dataset = Object.fromEntries(Array.from(tag.matchAll(/data-([a-z-]+)="([^"]*)"/g),
+          m => [m[1].replace(/-([a-z])/g, (_, c) => c.toUpperCase()), m[2]]));
+      }
+      start.value = markup.match(/<input id="weekly-start"[^>]*value="([^"]+)"/)[1];
+      hours.value = markup.match(/<select id="weekly-hours">[^]*?<option value="(\d+)" selected/)[1];
+      writes++;
+    }
+    let html = b.app.main();
+    mount(html);
+    Object.defineProperty(document.querySelector('#main'), 'innerHTML', {
+      get() { return html; },
+      set(value) { html = value; mount(value); }
+    });
+    const key = 'oph-prep:progress-v3';
+    const edit = async (id, value) => {
+      a.tick(1);
+      a.app.change(id, {value});
+      await a.app.runTimers();
+      b.app.windowHandlers.get('storage')({key, newValue: local.getItem(key)});
+    };
+    assert.deepEqual([start.value, hours.value, panel.dataset.active], ['2028-01-03', '10', 'true']);
+    await edit('weekly-start', '2028-01-05');
+    assert.deepEqual([start.value, panel.dataset.active], ['2028-01-05', 'false']);
+    await edit('weekly-start', '2028-01-03');
+    assert.deepEqual([start.value, panel.dataset.active], ['2028-01-03', 'true']);
+    await edit('weekly-hours', '8');
+    assert.equal(hours.value, '8');
+    assert.equal(b.state().goalSeconds, 28800);
+    const before = writes;
+    start.tagName = 'INPUT';
+    start.id = 'weekly-start';
+    start.matches = selector => selector.includes('input');
+    start.value = '2028-01-09';
+    document.activeElement = start;
+    await edit('weekly-hours', '12');
+    assert.equal(writes, before);
+    assert.equal(start.value, '2028-01-09');
+    document.activeElement = null;
+    b.app.handlers.get('#weekly-start:focusout')();
+    await b.app.runTimers(t => t.ms === 0);
+    assert.equal(hours.value, '12');
+  });
+
+
+  await test('a timer checkpoint racing a closing tab cannot replace its answer or draft, in either write order', async () => {
+    const progress = 'oph-prep:progress-v3', clock = 'oph-prep:study-time-v1';
+    const question = 'q:' + Q[0].id, draft = 'interview:intro';
+    for (const first of ['answer', 'timer']) {
+      const local = new MemoryStorage(), a = timerTab(local);
+      a.app.action('tab', 'progress');
+      a.app.change('weekly-start', {value: '2028-01-03'});
+      await a.app.runTimers();
+      const b = timerTab(local);
+      b.app.action('tab', 'quiz');
+      b.tick(10);
+      a.app.qa.put(draft, {draft: 'Test response', ratings: [true,false,false,false,false], practiced: false});
+      a.app.qa.put(question, {choice: Q[0].correctIndex, correct: true});
+      const oldValue = local.getItem(progress), save = local.setItem.bind(local);
+      let answerSnapshot, collided = false;
+      const flushAnswer = () => {
+        a.app.windowHandlers.get('pagehide')();
+        answerSnapshot = local.getItem(progress);
+        assert(JSON.parse(answerSnapshot).entries[question].correct);
+      };
+      const flushClock = () => b.app.windowHandlers.get('blur')();
+      // Interleave the two writers between a read and the corresponding write.
+      local.setItem = (key, value) => {
+        if (!collided && (key === progress || key === clock)) {
+          collided = true;
+          local.setItem = save;
+          if (first === 'answer') flushAnswer();
+          else flushClock();
+        }
+        save(key, value);
+      };
+      if (first === 'answer') flushClock();
+      else flushAnswer();
+      assert(collided, 'the overlapping storage writes must actually run');
+      // A has closed. B receives the event for what A actually wrote.
+      b.app.windowHandlers.get('storage')({key: progress, oldValue, newValue: answerSnapshot});
+      await b.app.runTimers();
+      assert.equal(local.getItem(progress), answerSnapshot);
+      const clocks = JSON.parse(local.getItem(clock)).entries;
+      assert(Object.keys(clocks).every(k => k === 'weekly:plan' || k.startsWith('weekly:time:')));
+      const reopened = timerTab(local);
+      assert.equal(reopened.app.qa.entries[question].correct, true);
+      assert.equal(reopened.app.qa.entries[draft].draft, 'Test response');
+      assert.equal(reopened.state().weekSeconds, 10);
+    }
+  });
+
+  await test('seconds accrued during a cloud PUT remain pending and unsaved work blocks leaving until the next sync', async () => {
+    for (const autosave of [false, true]) {
+      const github = fakeGitHub(), local = new MemoryStorage(), tab = timerTab(local, github);
+      const {app} = tab;
+      github.add('me/p', 'tok');
+      await app.runTimers();
+      app.action('tab', 'sync');
+      app.type('sync-owner', 'me');
+      app.type('sync-repo', 'p');
+      app.type('sync-token', 'tok');
+      app.action('sync-connect');
+      await app.settle();
+      if (!autosave) app.change('sync-autosave', {checked: false});
+      const remote = github.repos.get('me/p');
+      const elapsed = () => JSON.parse(remote.file.text).entries['weekly:time:2028-01-03'].spans
+        .reduce((s, [start, end]) => s + (end - start), 0);
+      function blocked() {
+        let prevented = false;
+        app.windowHandlers.get('beforeunload')({preventDefault() { prevented = true; }});
+        return prevented;
+      }
+      app.action('tab', 'quiz');
+      for (let i = 0; i < 6; i++) tab.tick(10);
+      tab.control('pause');
+      tab.tick(30);
+      let during = false;
+      github.onPut = () => {
+        during = true;
+        tab.control('resume');
+        tab.tick(5);
+        tab.control('pause');
+      };
+      await app.runTimers(t => t.ms === 30000);
+      await app.settle();
+      assert(during, 'the first PUT must overlap an actual study interval');
+      assert.equal(elapsed(), 60);
+      assert.equal(tab.state().todaySeconds, 65);
+      assert.equal(app.qa.syncState.pending, true);
+      assert.equal(app.qa.dirty, !autosave);
+      assert.equal(blocked(), !autosave);
+      assert.equal(timerTab(local).state().weekSeconds, autosave ? 65 : 0);
+      assert.doesNotMatch(app.status(), /已同步到雲端/);
+      await app.runTimers();
+      await app.settle();
+      assert.equal(elapsed(), 65);
+      assert.equal(app.qa.syncState.pending, false);
+      assert.equal(app.qa.dirty, false);
+      assert.equal(blocked(), false);
+    }
+  });
+
+
+  await test('existing v3 progress and the local timer store merge overlapping seconds once and still export one file', async () => {
+    const local = new MemoryStorage(), key = 'weekly:time:2028-01-03', question = 'q:' + Q[0].id;
+    const begin = Date.parse('2028-01-03T08:00:00') / 1000;
+    const at = new Date((begin + 15) * 1000).toISOString();
+    const store = entries => JSON.stringify({format: 'ophthalmology-prep-progress-v3', exportedAt: at, entries});
+    local.setItem('oph-prep:progress-v3', store({
+      [question]: {at, choice: Q[0].correctIndex, correct: true},
+      [key]: {at, spans: [[begin, begin + 10]]}
+    }));
+    assert.equal(timerTab(local).state().weekSeconds, 10);
+    const clock = 'oph-prep:study-time-v1', peer = new MemoryStorage();
+    const overlapping = timerTab(peer, undefined, '2028-01-03T08:00:05');
+    overlapping.control('start');
+    overlapping.tick(10);
+    overlapping.control('pause');
+    assert.equal(peer.getItem('oph-prep:progress-v3'), null, 'a pure timer never rewrites main progress');
+    local.setItem(clock, peer.getItem(clock));
+    const restored = timerTab(local);
+    assert.equal(restored.state().weekSeconds, 15);
+    restored.app.action('export');
+    const payload = JSON.parse(await restored.app.blobs.at(-1).text());
+    assert.equal(payload.format, 'ophthalmology-prep-progress-v3');
+    assert(payload.entries[question].correct);
+    assert.deepEqual(payload.entries[key].spans, [[begin, begin + 15]]);
+    const imported = timerTab();
+    imported.app.qa.mergeProgress(payload);
+    assert.equal(imported.state().weekSeconds, 15);
+    assert(imported.app.qa.entries[question].correct);
+    restored.app.action('sync-clear');
+    local.setItem(clock, peer.getItem(clock)); // a delayed write from before clearing
+    assert.equal(timerTab(local).state().weekSeconds, 0);
+  });
+
+
+  await test('disabling local autosave keeps a session in memory only, and clearing while active stops it', async () => {
+    const local = new MemoryStorage(), {app, control, state, tick} = timerTab(local);
+    app.change('sync-autosave', {checked: false});
+    control('start');
+    for (let i = 0; i < 7; i++) tick(10);
+    await app.runTimers();
+    assert.equal(state().weekSeconds, 70);
+    assert.equal(local.getItem('oph-prep:progress-v3'), null);
+    assert.equal(local.getItem('oph-prep:study-time-v1'), null);
+    assert.equal(timerTab(local).state().weekSeconds, 0);
+    app.action('sync-clear');
+    tick(5);
+    assert.equal(state().weekSeconds, 0);
+    assert.notEqual(state().status, 'running');
+  });
+
+
+  await test('active study checkpoints persist before pause and a simulated private sync merges elapsed intervals once', async () => {
+    const local = new MemoryStorage(), github = fakeGitHub();
+    const a = timerTab(local, github), b = timerTab(undefined, github, '2028-01-03T09:00:55');
+    a.control('start');
+    for (let i = 0; i < 60; i++) a.tick(1);
+    await a.app.runTimers();
+    assert.equal(timerTab(local).state().weekSeconds, 60);
+    a.control('pause');
+    b.control('start');
+    b.tick(10);
+    b.control('pause');
+    assert.equal(github.calls.length, 0);
+    github.add('me/p', 'tok');
+    for (const {app} of [a, b]) {
+      app.action('tab', 'sync');
+      app.type('sync-owner', 'me');
+      app.type('sync-repo', 'p');
+      app.type('sync-token', 'tok');
+      app.action('sync-connect');
+      await app.settle();
+    }
+    assert.equal(b.state().weekSeconds, 65);
+    const file = github.repos.get('me/p');
+    const n = file.commits.length;
+    assert(n >= 2);
+    assert(await a.app.qa.syncNow('manual'));
+    assert.equal(a.state().weekSeconds, 65);
+    assert.equal(file.commits.length, n);
   });
 
 

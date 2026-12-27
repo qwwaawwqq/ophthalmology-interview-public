@@ -113,6 +113,135 @@ function weeklyAdaptivePanel(a){
   </section>`;
 }
 
+// One clock per page. Refresh text in place so reading, editing and quiz focus are stable.
+function studyClockText(seconds){
+  const n=Math.max(0,Math.floor(seconds)),pad=v=>String(v).padStart(2,'0');
+  return `${Math.floor(n/3600)}:${pad(Math.floor(n/60)%60)}:${pad(n%60)}`;
+}
+function studyDuration(seconds){
+  if(seconds%60)return studyClockText(seconds);
+  const minutes=seconds/60;
+  return minutes<60?minutes+' 分':Math.floor(minutes/60)+' 小時'+(minutes%60?' '+minutes%60+' 分':'');
+}
+function studyTimerReadout(state){
+  const {status,todaySeconds,weekSeconds,goalSeconds,leftSeconds,dayLeftSeconds}=state;
+  const waiting=state.date<state.start;
+  const action=status==='running'?'pause':status==='ready'?'start':'resume';
+  const label={ready:'尚未計時',running:'計時中',paused:'已暫停',idle:'閒置暫停',hidden:'背景暫停'}[status];
+  const control=action==='pause'?'暫停計時':action==='resume'||todaySeconds?'繼續計時':'開始計時';
+  const text={
+    label:status==='ready'&&todaySeconds?'已停止':label,
+    elapsed:studyClockText(todaySeconds),
+    day:waiting?'開始日前不計入課表':dayLeftSeconds?'今日剩 '+studyClockText(dayLeftSeconds):'今日時數達標',
+    total:studyClockText(weekSeconds)+' / '+studyDuration(goalSeconds),
+    balance:waiting?state.start+' 開始':leftSeconds?'還差 '+studyClockText(leftSeconds):'本週時數達標',
+    control
+  };
+  return {text,action};
+}
+function studyTimerMarkup(mini=false){
+  const state=studyTimerState(),{text,action}=studyTimerReadout(state);
+  const {status,todaySeconds,weekSeconds,leftSeconds,dayLeftSeconds,goalSeconds}=state;
+  const button=`<button type="button" class="study-clock-toggle" data-action="weekly-timer" data-value="${action}" aria-label="${text.control}">
+    <span data-clock="control">${text.control}</span></button>`;
+  const display=`<span role="timer" aria-label="今日實學時間" data-clock="elapsed">${text.elapsed}</span>`;
+  const attrs=`data-status="${status}" data-today="${todaySeconds}" data-week="${weekSeconds}" data-goal="${goalSeconds}" data-left="${leftSeconds}" data-day-left="${dayLeftSeconds}"`;
+  if(mini)return `<div id="study-timer-mini" ${attrs}>
+    <div><span data-clock="label">${text.label}</span>${display}</div>${button}</div>`;
+  return `<section id="study-timer" aria-label="學習計時" ${attrs}>
+    <div class="study-clock-face">
+      <div><span>今日實學</span> <b data-clock="label">${text.label}</b>${display}</div>
+      <span data-clock="day">${text.day}</span>
+      ${button}
+    </div>
+    <div class="study-clock-week">
+      <div><span>本週 <b data-clock="total">${text.total}</b></span><span data-clock="balance">${text.balance}</span></div>
+      <progress aria-label="本週已學秒數" max="${goalSeconds}" value="${Math.min(weekSeconds,goalSeconds)}"></progress>
+    </div>
+    ${deviceSettings().autosave?'':'<p class="study-clock-storage">這台裝置已關閉自動保存。離開前請匯出進度或確認雲端已同步。</p>'}
+  </section>`;
+}
+function studyTimerChrome(){
+  if(SPEC.id!=='oph')return;
+  studyTimerNav();
+  const mini=document.getElementById('study-timer-mini');
+  if(!studyScreen())mini?.remove?.();
+  else if(!mini)document.querySelector('.top-menu')?.insertAdjacentHTML?.('beforebegin',studyTimerMarkup(true));
+  else studyTimerPaint(studyTimerState());
+}
+function studyTimerPaint(state){
+  if(SPEC.id!=='oph')return;
+  const {status,todaySeconds,weekSeconds,goalSeconds,leftSeconds,dayLeftSeconds}=state;
+  const mini=S.tab!=='progress'&&S.tab!=='today';
+  const box=document.getElementById(mini?'study-timer-mini':'study-timer');
+  if(!box?.dataset)return;
+  const old=box.dataset;
+  const refresh=old.status!==status||Math.floor(Number(old.dayLeft)/60)!==Math.floor(dayLeftSeconds/60)||
+    Math.floor(Number(old.week)/60)!==Math.floor(weekSeconds/60)||(!Number(old.week)&&weekSeconds>0);
+  Object.assign(box.dataset,{status,today:String(todaySeconds),week:String(weekSeconds),goal:String(goalSeconds),left:String(leftSeconds),dayLeft:String(dayLeftSeconds)});
+  const {text,action}=studyTimerReadout(state);
+  for(const [key,value] of Object.entries(text)){
+    const node=box.querySelector?.('[data-clock='+key+']');
+    if(node&&node.textContent!==value)node.textContent=value;
+  }
+  const button=box.querySelector?.('[data-action=weekly-timer]');
+  if(button){
+    button.dataset.value=action;
+    button.setAttribute('aria-label',text.control);
+  }
+  const bar=box.querySelector?.('progress');
+  if(bar){bar.max=goalSeconds;bar.value=Math.min(weekSeconds,goalSeconds);}
+  if(S.tab==='progress'&&!document.hidden)studyTimerReflow(state,refresh);
+}
+
+function studyScheduleText(d,date){
+  const spent=studyClockText(d.studied),remain=studyClockText(d.remainingSeconds);
+  if(d.date<date)return d.studied?'實學 '+spent:'未記時';
+  if(d.date===date)return (d.studied?'實學 '+spent+' · ':'')+(d.remainingSeconds?'剩 '+remain:'時數達標');
+  return d.remainingSeconds?'預排 '+studyDuration(d.remainingSeconds):'本週時數達標';
+}
+// Keep a running clock cheap. The seven daily totals are already in the
+// timer snapshot. Recompute question capacity only at minute boundaries,
+// explicit pause/resume or a transition to a new study day.
+function studyTimerReflow(state,refresh){
+  const panel=document.getElementById('weekly-daily');
+  if(!panel?.dataset?.rendered)return;
+  if(refreshDailyPlan())return;
+  if(panel.dataset.active!=='true'||!panel.querySelector)return;
+  for(const day of state.days){
+    const row=panel.querySelector('[data-daily-date="'+day.date+'"]');
+    if(!row)continue;
+    Object.assign(row.dataset,{studied:String(day.studied),secondsLeft:String(day.remainingSeconds),targetSeconds:String(day.targetSeconds)});
+    const text=studyScheduleText(day,state.date),node=row.querySelector('[data-day-time]');
+    if(node&&node.textContent!==text)node.textContent=text;
+    row.querySelector('[data-original-time]').hidden=day.targetSeconds===day.minutes*60&&day.date>state.date;
+  }
+  if(!refresh)return;
+  const report=weeklyReport(),week=report.current;
+  const t=document.createElement('template');
+  t.innerHTML=dailyPanel(report,report.weeks[week-1],WEEKLY_PLAN[week-1]);
+  const updated=t.content.firstElementChild;
+  const current=panel.querySelector('.daily-practice'),practice=updated.querySelector('.daily-practice');
+  if(!current||!practice)return;
+  Object.assign(panel.dataset,updated.dataset);
+  const schedule=panel.querySelector('#weekly-days');
+  const focused=current.contains(document.activeElement);
+  if(practice.innerHTML!==current.innerHTML){
+    current.replaceWith(practice);
+    if(focused)(practice.querySelector('button')||schedule.querySelector('summary')).focus({preventScroll:true});
+  }
+  const next=updated.querySelector('#weekly-days');
+  // Preserve the disclosure itself and any active controls around it.
+  schedule.querySelector('.weekly-inset').replaceWith(next.querySelector('.weekly-inset'));
+  const target=panel.querySelector('[data-daily-target]');
+  if(target)target.textContent=updated.querySelector('[data-daily-target]').textContent;
+  const tasks=updated.querySelectorAll('.daily-task p b');
+  panel.querySelectorAll('.daily-task p b').forEach((label,i)=>{
+    if(tasks[i]&&label.textContent!==tasks[i].textContent)label.textContent=tasks[i].textContent;
+  });
+  if(entries['weekly:plan'])panel.querySelector('.daily-start')?.remove();
+}
+
 const DAILY_TASKS=['閱讀與回想','筆試與錯因','影像判讀','口述','模擬回饋','間隔複驗'];
 function dailyDateLabel(d){return d.date.slice(5).replace('-','/')+' 週'+'日一二三四五六'[d.weekday];}
 function dailyTasks(plan,day,w){
@@ -122,8 +251,10 @@ function dailyTasks(plan,day,w){
     plan.mock?'完成指定題再測，分開整理誤讀和推理錯誤。':day.weekday===3?'作答後挑一題說明其他選項為何不合適。':'檢討錯因，記下一個會改變判斷的線索。',
     `先遮住說明，描述影像。${esc(plan.deliver)}`,esc(plan.oral),esc(plan.simulation),esc(plan.recall)
   ];
-  return day.blocks.map(({task,minutes})=>`<div class="daily-task">
-    <p><b>${DAILY_TASKS[task]}${day.blocks.length>1?' · '+minutes+' 分鐘':''}</b>　${text[task]}</p>
+  // Saturday shares the available time between oral and simulation (2:3).
+  const oralSeconds=Math.round(day.targetSeconds*2/5);
+  return day.blocks.map(({task})=>`<div class="daily-task">
+    <p><b>${DAILY_TASKS[task]}${day.blocks.length>1&&day.targetSeconds?' · '+studyDuration(task===3?oralSeconds:day.targetSeconds-oralSeconds):''}</b>　${text[task]}</p>
     <label><input type="checkbox" id="weekly-daily-task-${task}" data-for-week="${w.week}" data-date="${day.date}"${w.tasks&(1<<task)?' checked':''}>週自評　${DAILY_TASKS[task]}整週已完成</label>
   </div>`).join('');
 }
@@ -133,9 +264,9 @@ function dailyCalendarMarkup(daily,hours){
     const title=d.blocks.map(b=>DAILY_TASKS[b.task]).join('與');
     const tally=daily.active&&d.date<=daily.today.date?`已練 ${d.practiced} 題`:d.goal?`預排 ${d.goal} 題`:'—';
     const sub=d.practiced>d.done?`計入 ${d.done} 題`:current&&d.left?`剩 ${d.left} 題`:daily.active&&d.goal!==d.base?`原排 ${d.base} 題`:'';
-    return `<li data-daily-date="${d.date}" data-weekday="${d.weekday}" data-minutes="${d.minutes}" data-base="${d.base}" data-practiced="${d.practiced}" data-capacity="${d.capacity}" data-goal="${d.goal}" data-done="${d.done}" data-left="${d.left}" data-review="${d.review}"${current?' aria-current="date"':''}>
+    return `<li data-daily-date="${d.date}" data-weekday="${d.weekday}" data-minutes="${d.minutes}" data-studied="${d.studied}" data-seconds-left="${d.remainingSeconds}" data-target-seconds="${d.targetSeconds}" data-base="${d.base}" data-practiced="${d.practiced}" data-capacity="${d.capacity}" data-goal="${d.goal}" data-done="${d.done}" data-left="${d.left}" data-review="${d.review}"${current?' aria-current="date"':''}>
       <time datetime="${d.date}">${dailyDateLabel(d)}</time>
-      <span>${title}<small>${d.minutes} 分鐘</small></span>
+      <span>${title}<small data-day-time>${studyScheduleText(d,daily.time.date)}</small><small data-original-time${d.targetSeconds===d.minutes*60&&d.date>daily.time.date?' hidden':''}>原排 ${d.minutes} 分鐘</small></span>
       <span>${tally}${sub?`<small>${sub}</small>`:''}</span>
     </li>`;
   }).join('');
@@ -144,7 +275,8 @@ function dailyCalendarMarkup(daily,hours){
     <div class="weekly-inset"><ol aria-label="每日學習時間與題量">${rows}</ol>
     ${!daily.active&&daily.deferred?`<p class="daily-adjust">預估有 ${daily.deferred} 題超出該週時段，將順延。</p>`:''}
     ${daily.active?`<p>週內還有 ${daily.remaining-daily.deferred} 題待練${daily.deferred?'，另有 '+daily.deferred+' 題順延到下週':''}。</p>`:''}
-    <p class="weekly-note">依裝置日期安排，每日時間已包含練題。原排是當週的基本題量。漏練分配到剩餘時段，排不下的新題與指定再測順延。複習依現有弱項重排。</p>
+    <p class="weekly-note">進入教材或練習時自動計時，也能手動開始。切到背景或 5 分鐘沒有操作會暫停。手動暫停後請按「繼續計時」。</p>
+    <p class="weekly-note">有計時紀錄後，將本週剩餘時間按原課表比例分配給今天和後續時段。每日時間已含練題，漏練自動重排，排不下的新題與指定再測順延。複習依現有弱項重排。</p>
     <p class="weekly-note">題目送出後自動記錄。檢核勾選代表整週完成該項，和下方「練習與能力檢核」共用，不會抵銷題量。</p></div>
   </details>`;
 }
@@ -159,11 +291,12 @@ function dailyPanel(report,w,plan){
   const overflow=daily.deferred?`預計順延 ${daily.deferred} 題。`:'';
   const detail=daily.mock?`第 ${daily.mockWeek} 週指定再測`:daily.nextReview?`這組含 ${daily.nextReview} 題複習`:'';
   return `<section id="weekly-daily" aria-label="每日學習" data-rendered="${report.today}" data-active="${daily.active}" data-post="${daily.post}" data-date="${d?.date||''}"
+    data-plan-start="${report.start}" data-plan-hours="${report.hours}"
     data-carry="${daily.carry}" data-missed="${daily.missed}" data-deferred="${daily.deferred}" data-remaining="${daily.remaining}"
     data-size="${size}" data-practiced="${d?.practiced||0}" data-capacity="${d?.capacity||0}" data-goal="${d?.goal||0}" data-done="${d?.done||0}" data-left="${d?.left||0}" data-review="${d?.review||0}" data-next-review="${daily.nextReview||0}">
     ${d?`<div class="daily-session">
       <div class="daily-agenda">
-        <h3>今日${daily.post?'補課':''}　<time datetime="${d.date}">${dailyDateLabel(d)}</time><span>${d.minutes} 分鐘</span></h3>
+        <h3>今日${daily.post?'補課':''}　<time datetime="${d.date}">${dailyDateLabel(d)}</time><span data-daily-target>${d.targetSeconds===d.minutes*60?d.minutes+' 分鐘':d.targetSeconds?'目標 '+studyDuration(d.targetSeconds):'本週時數達標'}</span></h3>
         ${daily.post?`<p class="weekly-note">${daily.days[0].date} 至 ${daily.days[6].date} 為補課週。${daily.remaining?'補足缺題後再回顧錯因。':'已無待補題目。'}</p>`:dailyTasks(plan,d,w)}
       </div>
       <div class="daily-practice">
@@ -175,19 +308,28 @@ function dailyPanel(report,w,plan){
         ${size?`${detail?`<p class="weekly-note">${detail}</p>`:''}${btn('開始今日練習 · '+size+' 題','weekly-daily',d.date,'primary')}`:d.left?'<p class="weekly-note">暫時沒有可選題目，請確認裝置日期與作答紀錄。</p>':''}
       </div>
     </div>`:''}
-    ${d&&!entries['weekly:plan']?`<div class="daily-start"><span>想先排課可固定今天為開始日。開始練習或勾選後會自動固定。</span>${btn('從今天開始','weekly-begin',d.date,'small')}</div>`:''}
+    ${d&&!entries['weekly:plan']?`<div class="daily-start"><span>計時、開始練習或勾選後，會自動固定開始日。</span>${btn('從今天開始','weekly-begin',d.date,'small')}</div>`:''}
     ${dailyCalendarMarkup(daily,report.hours)}
   </section>`;
 }
 
-// Only refresh a visible study plan after a date change. A quiz in progress or
-// the user's unfinished edit in the schedule form must stay exactly as it is.
+// Midnight or a plan edit in another tab can change the visible week and
+// remove today's session altogether. Defer even partial updates during edits.
+function refreshAfterEdit(){setTimeout(refreshDailyPlan,0);}
 function refreshDailyPlan(){
-  if(SPEC.id!=='oph'||S.tab!=='progress'||document.hidden)return;
+  if(SPEC.id!=='oph'||S.tab!=='progress'||document.hidden)return false;
   const panel=document.getElementById('weekly-daily')?.dataset;
-  if(!panel?.rendered||panel.rendered===weeklyDate()||document.activeElement?.matches?.('input:not([type=checkbox]),textarea,[contenteditable]'))return;
+  if(!panel?.rendered)return false;
+  const plan=weeklyPlan();
+  if(panel.rendered===weeklyDate()&&panel.planStart===plan.start&&Number(panel.planHours)===plan.hours)return false;
+  const focused=document.activeElement;
+  if(focused?.matches?.('input:not([type=checkbox]),textarea,select,[contenteditable]')){
+    focused.addEventListener?.('focusout',refreshAfterEdit,{once:true});
+    return true;
+  }
   if(panel.active==='true')weeklyView.week=null;
-  weeklyRerender(document.activeElement?.id||'weekly-current');
+  weeklyRerender(focused?.id||'weekly-current');
+  return true;
 }
 window.addEventListener('focus',refreshDailyPlan);
 document.addEventListener('visibilitychange',refreshDailyPlan);
@@ -213,6 +355,7 @@ function weeklyPlanMarkup(){
       </div>
       <p><b>${esc(plan.topic)}</b>${esc(plan.goal)}</p>
     </header>
+    ${studyTimerMarkup()}
     ${dailyPanel(report,w,plan)}
     ${adaptive?weeklyAdaptivePanel(adaptive):''}
     <div class="weekly-body">
@@ -313,7 +456,7 @@ function weeklySchedulePanel(report,num){
         <label>開始日 <input id="weekly-start" type="date" value="${report.start}" min="2000-01-01" max="2098-12-31" required></label>
         <label>每週 <select id="weekly-hours">${[3,6,8,10,12].map(h=>`<option value="${h}"${h===report.hours?' selected':''}>${h} 小時</option>`).join('')}</select></label>
       </div>
-      <p class="weekly-note">調整開始日會依原作答日期重新分週，手動檢核留在原週次。時數會調整每日與每週的時間分配。</p>
+      <p class="weekly-note">調整開始日會按實際日期將作答與學習時間重新分週。手動檢核留在原週次。改變每週時數會重算每日預算。</p>
       <p>前 24 週涵蓋四庫 1,339 題，週報按作答日和題庫計算。每日排程另看各庫累計進度，已補的題目不再重排。最後兩週各練 50 題，可重用熟題。</p>
       ${due.length?`<h3>到期複驗</h3><div class="weekly-due">${due.map(d=>btn('第 '+d.week+' 週 ＋'+d.days+' 天','weekly-due',d.week+'|'+d.task,'small')).join('')}</div>`:''}
       <ol class="weekly-timeline">${rows}</ol>
@@ -344,7 +487,8 @@ function weeklyChoose(num,focus='weekly-select'){
 }
 function weeklyPlanAction(a,v,b){
   if(SPEC.id!=='oph'||!a?.startsWith('weekly-'))return false;
-  if(a==='weekly-open'){
+  if(a==='weekly-timer')studyTimerAction(v);
+  else if(a==='weekly-open'){
     Object.assign(weeklyView,{week:null,scope:'week',limit:8});
     switchTab('progress');
   }else if(a==='weekly-current')weeklyChoose(null,'weekly-current');

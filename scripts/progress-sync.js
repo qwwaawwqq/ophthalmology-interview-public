@@ -3,10 +3,10 @@
 // private GitHub repo, progress.json in that repo is merged and updated automatically.
 // Injected by scripts/apply-enrichment.py; the export/import file format is unchanged (v3).
 // Keys, sync file and formats come from the specialty registry (SPEC); oph keeps the original literals.
-const STORE={state:SPEC.stateKey,cloud:SPEC.storePrefix+'cloud',token:SPEC.storePrefix+'cloud-token',settings:SPEC.storePrefix+'settings'};
+const STORE={state:SPEC.stateKey,study:SPEC.storePrefix+'study-time-v1',cloud:SPEC.storePrefix+'cloud',token:SPEC.storePrefix+'cloud-token',settings:SPEC.storePrefix+'settings'};
 const SYNC_FILE=SPEC.syncFile,SYNC_DELAY=30000,PROGRESS_FORMATS=[...SPEC.formats];
 const syncState={storage:false,restored:false,lastLocal:null,localError:false,busy:false,again:false,pending:false,verified:false,lastSync:null,error:'',authError:false,remoteUpdate:false};
-let localTimer=null,cloudTimer=null;
+let localTimer=null,cloudTimer=null,progressRevision=0;
 S.syncDraft={owner:'',repo:SPEC.defaultRepo,token:'',remember:true};
 {const c=(()=>{try{return JSON.parse(window.localStorage?.getItem(STORE.cloud)||'null');}catch{return null;}})();if(c?.owner)S.syncDraft.owner=c.owner;if(c?.repo)S.syncDraft.repo=c.repo;}
 
@@ -14,8 +14,36 @@ function storage(kind){try{const s=kind==='session'?window.sessionStorage:window
 function readJSON(s,key){try{const v=s?.getItem(key);return v?JSON.parse(v):null;}catch{return null;}}
 function writeJSON(s,key,value){try{s.setItem(key,JSON.stringify(value));return true;}catch{return false;}}
 function removeKey(key){for(const s of [storage(),storage('session')])try{s?.removeItem(key);}catch{}}
-function deviceSettings(){return {autosave:true,autoSync:true,...(readJSON(storage(),STORE.settings)||{})};}
-function setDeviceSetting(key,value){const s=storage();if(s)writeJSON(s,STORE.settings,{...deviceSettings(),[key]:value});}
+// An explicit clear invalidates older tabs even before the browser delivers
+// storage events. Keep an old tab's unsaved work available for manual export.
+function rawSettings(){
+  try{return readJSON(window.localStorage,STORE.settings)||{};}catch{return {};}
+}
+let deviceGeneration=rawSettings().clearGeneration||0;
+function deviceDetached(settings=rawSettings()){
+  return SPEC.id==='oph'&&(syncState.detached||(settings.clearGeneration||0)!==deviceGeneration);
+}
+function deviceSettings(){
+  const settings=rawSettings();
+  return deviceDetached(settings)?{autosave:false,autoSync:false}:{autosave:true,autoSync:true,...settings};
+}
+function setDeviceSetting(key,value){
+  const s=storage();
+  if(s&&!deviceDetached())writeJSON(s,STORE.settings,{...deviceSettings(),[key]:value});
+}
+function detachDevice(){
+  if(syncState.detached)return;
+  syncState.detached=true;
+  clearTimeout(localTimer);localTimer=null;
+  clearTimeout(workspaceTimer);workspaceTimer=null;
+  cancelAutoSync();
+  syncState.pending=false;
+  studyTimerReset();
+  for(const key of Object.keys(entries))if(key.startsWith(STUDY_TIME_KEY))delete entries[key];
+  if(S.tab==='sync')render();
+  syncStatus();
+  toast('其他分頁已清除此裝置資料。請匯出要保留的進度，再重新整理。');
+}
 function progressPayload(){return {format:SPEC.exportFormat,exportedAt:now(),entries,meta:exportMeta()};}
 function canonical(value){return JSON.stringify(value,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((o,key)=>(o[key]=v[key],o),{}):v);}
 // Compare the validated form of both copies, so stored defaults and older field layouts do not cause needless writes.
@@ -49,12 +77,56 @@ function absorbProgress(payload){
 }
 
 /* This device */
+// Keep clock checkpoints separate from answers. localStorage does not make a
+// read followed by a write atomic: a peer may have just saved a draft or answer.
+// Only this timer record is repaired on storage events; it cannot carry drafts.
+function studyMergeStored(saved,clockOnly){
+  if(!saved||!PROGRESS_FORMATS.includes(saved.format)||!saved.entries||typeof saved.entries!=='object'||Array.isArray(saved.entries))return false;
+  if(clockOnly&&saved.generation!==deviceGeneration)return false;
+  for(const [key,item] of Object.entries(saved.entries)){
+    if(key!=='weekly:plan'&&!key.startsWith(STUDY_TIME_KEY))continue;
+    const value=weeklyEntry(key,item);
+    if(!value)continue;
+    if(key==='weekly:plan'&&value.manual){
+      if(clockOnly)continue;
+      // An explicit plan edit made in the same clock tick wins on this tab.
+      if(entries[key]?.manual&&entries[key].at===value.at)continue;
+    }
+    entries[key]=weeklyMerge(key,entries[key],value);
+  }
+  return true;
+}
+function saveStudyTime(repair=false){
+  const s=storage();
+  if(!s||!deviceSettings().autosave)return false;
+  const saved=readJSON(s,STORE.study);
+  const valid=studyMergeStored(saved,true);
+  const times={};
+  let missing=false;
+  for(const [key,value] of Object.entries(entries)){
+    if(key==='weekly:plan'&&!value.manual)times[key]=value;
+    if(!key.startsWith(STUDY_TIME_KEY))continue;
+    times[key]=value;
+    if(!valid||JSON.stringify(value.spans)!==JSON.stringify(saved.entries[key]?.spans))missing=true;
+  }
+  if(repair&&!missing)return true;
+  const payload={format:SPEC.exportFormat,exportedAt:now(),generation:deviceGeneration,entries:times};
+  const ok=deviceSettings().autosave&&writeJSON(s,STORE.study,payload);
+  // A successful timer checkpoint cannot mark a pending draft as saved.
+  if(ok)syncState.lastLocal=Date.now();
+  else syncState.localError=true;
+  return ok;
+}
 function saveLocal(){
   clearTimeout(localTimer);localTimer=null;
   const s=storage();
   if(!deviceSettings().autosave){syncStatus();return false;}
   if(!s){syncState.localError=true;syncStatus();return false;}
-  const ok=writeJSON(s,STORE.state,progressPayload());
+  if(SPEC.id==='oph'){
+    studyMergeStored(readJSON(s,STORE.state),false);
+    studyMergeStored(readJSON(s,STORE.study),true);
+  }
+  const ok=deviceSettings().autosave&&writeJSON(s,STORE.state,progressPayload());
   syncState.localError=!ok;
   if(ok){syncState.lastLocal=Date.now();dirty=false;$('.topbar').classList.remove('is-dirty');}
   syncStatus();
@@ -62,13 +134,20 @@ function saveLocal(){
 }
 function flushLocal(){if(localTimer)saveLocal();}
 function progressChanged(){
+  progressRevision++;
   clearTimeout(localTimer);localTimer=setTimeout(saveLocal,400);
   if(cloudConfig()){syncState.pending=true;if(deviceSettings().autoSync)scheduleSync(SYNC_DELAY);}
   syncStatus();
 }
 function clearDevice(){
+  if(SPEC.id==='oph'){
+    studyTimerReset();
+    setDeviceSetting('clearGeneration',Number(deviceGeneration)+1);
+    deviceGeneration=rawSettings().clearGeneration||0;
+    if(deviceSettings().studyPaused)setDeviceSetting('studyPaused',false);
+  }
   const inkKey=SPEC.storePrefix+'written-ink-v1';
-  removeKey(STORE.state);removeKey(STORE.token);removeKey(STORE.cloud);removeKey(WORKSPACE_KEY);removeKey(CRAM_KEY);removeKey(inkKey);
+  removeKey(STORE.study);removeKey(STORE.state);removeKey(STORE.token);removeKey(STORE.cloud);removeKey(WORKSPACE_KEY);removeKey(CRAM_KEY);removeKey(inkKey);
   try{window.localStorage?.removeItem?.(inkKey);}catch{}
   window.OphWritten?.clearLocalCache?.();
   clearTimeout(workspaceTimer);workspaceTimer=null;
@@ -83,7 +162,7 @@ function clearDevice(){
 /* GitHub private repo */
 const OWNER_RE=/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/,REPO_RE=/^[A-Za-z0-9._-]{1,100}$/;
 function validRepo(owner,repo){return OWNER_RE.test(owner||'')&&REPO_RE.test(repo||'')&&repo!=='.'&&repo!=='..';}
-function cloudConfig(){const c=readJSON(storage(),STORE.cloud);let token='';try{token=storage()?.getItem(STORE.token)||storage('session')?.getItem(STORE.token)||'';}catch{}return c&&token&&validRepo(c.owner,c.repo)?{owner:c.owner,repo:c.repo,token,lastSync:c.lastSync||null}:null;}
+function cloudConfig(){if(deviceDetached())return null;const c=readJSON(storage(),STORE.cloud);let token='';try{token=storage()?.getItem(STORE.token)||storage('session')?.getItem(STORE.token)||'';}catch{}return c&&token&&validRepo(c.owner,c.repo)?{owner:c.owner,repo:c.repo,token,lastSync:c.lastSync||null}:null;}
 function syncError(message,extra={}){return Object.assign(new Error(message),extra);}
 function gh(cfg,method,path,body,accept){
   return fetch('https://api.github.com/repos/'+encodeURIComponent(cfg.owner)+'/'+encodeURIComponent(cfg.repo)+path,{method,cache:'no-store',headers:{Authorization:'Bearer '+cfg.token,Accept:accept||'application/vnd.github+json',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
@@ -118,7 +197,17 @@ async function pullRemote(cfg){
 }
 function deviceName(){const ua=String(globalThis.navigator?.userAgent||'');return /iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Android/.test(ua)?'Android':/Macintosh/.test(ua)?'Mac':/Windows/.test(ua)?'Windows':'瀏覽器';}
 function syncTime(t){return t?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(t)):'';}
-function scheduleSync(ms){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{cloudTimer=null;syncNow('auto');},ms);}
+function cancelAutoSync(){
+  clearTimeout(cloudTimer);cloudTimer=null;syncState.again=false;
+}
+function scheduleSync(ms){
+  clearTimeout(cloudTimer);
+  if(!deviceSettings().autoSync){cloudTimer=null;return;}
+  cloudTimer=setTimeout(()=>{
+    cloudTimer=null;
+    if(deviceSettings().autoSync)syncNow('auto');
+  },ms);
+}
 function afterRemoteMerge(){
   syncState.remoteUpdate=true;
   const active=document.activeElement,typing=active&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName||'');
@@ -126,29 +215,44 @@ function afterRemoteMerge(){
 }
 async function syncNow(reason='manual'){
   const cfg=cloudConfig();
-  if(!cfg)return false;
+  const explicit=reason==='manual'||reason==='connect';
+  if(!cfg||(!explicit&&!deviceSettings().autoSync))return false;
+  // A learner can disable sync, disconnect, or change accounts during a GET.
+  const allowed=()=>{
+    const current=cloudConfig();
+    return current&&current.owner===cfg.owner&&current.repo===cfg.repo&&current.token===cfg.token&&
+      (explicit||deviceSettings().autoSync);
+  };
   if(syncState.busy){syncState.again=true;return false;}
   clearTimeout(cloudTimer);cloudTimer=null;
   flushLocal();
   syncState.busy=true;syncState.error='';syncStatus();
   try{
-    if(!syncState.verified){await verifyRepo(cfg);syncState.verified=true;}
+    if(!syncState.verified){await verifyRepo(cfg);if(!allowed())return false;syncState.verified=true;}
     for(let attempt=0;attempt<3;attempt++){
       const remote=await pullRemote(cfg);
+      if(!allowed())return false;
       if(remote.payload&&absorbProgress(remote.payload)){saveLocal();afterRemoteMerge();}
+      const revision=progressRevision;
       const local={...progressPayload(),...normalizedProgress(progressPayload())};
       if(!remote.payload||!sameProgress(remote.payload,local)){
         const res=await gh(cfg,'PUT','/contents/'+SYNC_FILE,{message:'同步進度 · '+deviceName()+' · '+syncTime(Date.now()),content:encodeBase64(JSON.stringify(local,null,1)),...(remote.sha?{sha:remote.sha}:{})});
+        if(!allowed())return false;
         if(res.status===409||res.status===422)continue;
         if(!res.ok)throw await ghError(res,'file');
       }
-      syncState.pending=false;syncState.authError=false;syncState.lastSync=Date.now();
+      // A second checkpoint or edit can occur while the previous PUT is
+      // in flight. Only acknowledge the changes actually sent.
+      syncState.pending=progressRevision!==revision;
+      if(syncState.pending&&!cloudTimer&&deviceSettings().autoSync)scheduleSync(SYNC_DELAY);
+      syncState.authError=false;syncState.lastSync=Date.now();
       const saved=readJSON(storage(),STORE.cloud);if(saved)writeJSON(storage(),STORE.cloud,{...saved,lastSync:syncState.lastSync});
-      if(!deviceSettings().autosave){dirty=false;$('.topbar').classList.remove('is-dirty');}
+      if(!syncState.pending&&!deviceSettings().autosave){dirty=false;$('.topbar').classList.remove('is-dirty');}
       return true;
     }
     throw syncError('雲端檔案剛被其他裝置更新，稍後會自動再試。',{retry:true});
   }catch(error){
+    if(!allowed())return false;
     const offline=error instanceof TypeError||!('message' in Object(error));
     syncState.error=offline?'目前無法連到 GitHub，恢復連線後會自動同步。':error.message||'同步失敗。';
     syncState.authError=!!error.auth;
@@ -168,6 +272,7 @@ async function connectCloud(){
   try{await verifyRepo({owner,repo,token});}
   catch(error){syncState.busy=false;syncState.error=error instanceof TypeError?'目前無法連到 GitHub，請確認網路後再試。':error.message;syncStatus();render();return;}
   syncState.busy=false;
+  if(deviceDetached())return;
   removeKey(STORE.token);
   const s=storage(),target=d.remember?s:storage('session');
   if(!s||!target){syncState.error='這個瀏覽器不允許保存設定，無法啟用雲端同步。';syncStatus();render();return;}
@@ -262,11 +367,12 @@ function syncStatus(){
   const cfg=cloudConfig(),autosave=syncState.storage&&deviceSettings().autosave;
   const locallySaved=autosave&&!dirty&&!syncState.localError&&syncState.lastLocal!==null;
   let text,state;
-  if(syncState.busy){text='同步中…';state='busy';}
+  if(deviceDetached()){text='其他分頁已清除此裝置，這頁暫停保存。請先匯出再重新整理。';state='error';}
+  else if(syncState.busy){text='同步中…';state='busy';}
   else if(cfg&&syncState.error){text='雲端同步暫停'+(locallySaved?' · 已保存在此裝置':' · 本機尚未保存');state='error';}
   else if(syncState.localError&&deviceSettings().autosave){text=syncState.storage?'此裝置無法保存 · 請到「保存與同步」查看':'此瀏覽器無法自動保存 · 離開前請匯出';state='error';}
   else if(dirty&&autosave){text='正在保存…';state='dirty';}
-  else if(cfg&&syncState.pending){text=(locallySaved?'已保存在此裝置':'尚未保存')+' · 稍後同步到雲端';state=autosave?'saved':'dirty';}
+  else if(cfg&&syncState.pending){text=(locallySaved?'已保存在此裝置':'尚未保存')+(deviceSettings().autoSync?' · 稍後同步到雲端':' · 雲端待手動同步');state=autosave?'saved':'dirty';}
   else if(cfg&&syncState.lastSync){text='已同步到雲端 · '+syncTime(syncState.lastSync);state='synced';}
   else if(cfg){text='已連上雲端 · 等待同步';state='saved';}
   else if(autosave){text='已自動保存在此裝置';state='saved';}
@@ -280,9 +386,10 @@ function cloudStatusMarkup(){
   const cfg=cloudConfig();
   if(!cfg)return '';
   const history='https://github.com/'+encodeURIComponent(cfg.owner)+'/'+encodeURIComponent(cfg.repo)+'/commits/HEAD/'+SYNC_FILE;
-  return `<dl class="sync-facts"><div><dt>同步位置</dt><dd><a href="${esc(history)}" target="_blank" rel="noopener noreferrer">${esc(cfg.owner)}/${esc(cfg.repo)} · ${SYNC_FILE}</a></dd></div><div><dt>狀態</dt><dd>${syncState.busy?'同步中…':syncState.error?'<span class="sync-error-text">'+esc(syncState.error)+'</span>':syncState.pending?'有新的變更，稍後自動同步':syncState.lastSync?'已同步 · '+esc(syncTime(syncState.lastSync)):'等待第一次同步'}</dd></div></dl>`;
+  return `<dl class="sync-facts"><div><dt>同步位置</dt><dd><a href="${esc(history)}" target="_blank" rel="noopener noreferrer">${esc(cfg.owner)}/${esc(cfg.repo)} · ${SYNC_FILE}</a></dd></div><div><dt>狀態</dt><dd>${syncState.busy?'同步中…':syncState.error?'<span class="sync-error-text">'+esc(syncState.error)+'</span>':syncState.pending?(deviceSettings().autoSync?'有新的變更，稍後自動同步':'有新的變更，請手動同步'):syncState.lastSync?'已同步 · '+esc(syncTime(syncState.lastSync)):'等待第一次同步'}</dd></div></dl>`;
 }
 function syncPage(){
+  if(deviceDetached())return heading('','此分頁已停止保存','另一個分頁已清除此裝置的資料。若要保留本頁內容，請先匯出進度，再重新整理。')+btn('匯出進度','export','','primary');
   const cfg=cloudConfig(),settings=deviceSettings(),d=S.syncDraft,host=String(window.location?.hostname||'');
   if(!d.owner&&/\.github\.io$/.test(host))d.owner=host.split('.')[0];
   const saved=syncState.storage&&settings.autosave;
@@ -321,12 +428,14 @@ function syncInput(el){
 }
 function syncChange(el){
   const id=el?.id;
+  if(id?.startsWith('sync-')&&deviceDetached()){detachDevice();return true;}
   if(id==='sync-remember'){S.syncDraft.remember=el.checked;return true;}
-  if(id==='sync-autosave'){setDeviceSetting('autosave',el.checked);if(el.checked)saveLocal();else{clearTimeout(localTimer);localTimer=null;clearTimeout(workspaceTimer);workspaceTimer=null;removeKey(STORE.state);removeKey(WORKSPACE_KEY);syncState.lastLocal=null;dirty=true;}render();syncStatus();return true;}
-  if(id==='sync-auto'){setDeviceSetting('autoSync',el.checked);if(el.checked&&syncState.pending)scheduleSync(2000);return true;}
+  if(id==='sync-autosave'){setDeviceSetting('autosave',el.checked);if(!el.checked&&deviceSettings().studyPaused)setDeviceSetting('studyPaused',false);if(el.checked)saveLocal();else{clearTimeout(localTimer);localTimer=null;clearTimeout(workspaceTimer);workspaceTimer=null;removeKey(STORE.study);removeKey(STORE.state);removeKey(WORKSPACE_KEY);syncState.lastLocal=null;dirty=true;}render();syncStatus();return true;}
+  if(id==='sync-auto'){setDeviceSetting('autoSync',el.checked);if(!el.checked)cancelAutoSync();else if(syncState.pending)scheduleSync(2000);syncStatus();return true;}
   return false;
 }
 function syncAction(a){
+  if(a?.startsWith('sync-')&&deviceDetached()){detachDevice();return true;}
   switch(a){
   case'sync-connect':if(!syncState.busy)connectCloud();return true;
   case'sync-now':if(!syncState.busy){syncState.verified=false;syncNow('manual').then(ok=>{render();toast(ok?'已同步。':syncState.error);});}return true;
@@ -345,6 +454,13 @@ function syncAction(a){
 /* Boot: restore this device's copy before the first render, then pull from the cloud. */
 syncState.storage=!!storage();
 if(syncState.storage&&deviceSettings().autosave){const saved=readJSON(storage(),STORE.state);if(saved)try{absorbProgress(saved);syncState.restored=true;syncState.lastLocal=Date.parse(saved.exportedAt)||null;}catch{}}
+if(SPEC.id==='oph'&&syncState.storage&&deviceSettings().autosave){
+  const saved=readJSON(storage(),STORE.study);
+  if(studyMergeStored(saved,true)){
+    syncState.restored=true;
+    syncState.lastLocal=Math.max(syncState.lastLocal||0,Date.parse(saved.exportedAt)||0)||null;
+  }
+}
 {const cfg=readJSON(storage(),STORE.cloud);if(cfg?.lastSync)syncState.lastSync=cfg.lastSync;}
 readJoinLink();
 // Reopening the app without a link in the address bar continues on the last screen used on this device.
@@ -352,6 +468,6 @@ readJoinLink();
 window.addEventListener('beforeunload',()=>{flushLocal();flushWorkspace();});
 window.addEventListener('pagehide',()=>{flushLocal();flushWorkspace();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){flushLocal();flushWorkspace();if(syncState.pending&&deviceSettings().autoSync)syncNow('hidden');}else if(cloudConfig()&&deviceSettings().autoSync&&(!syncState.lastSync||Date.now()-syncState.lastSync>60000))syncNow('visible');});
-window.addEventListener('online',()=>{if(cloudConfig()&&(syncState.pending||syncState.error))syncNow('online');});
+window.addEventListener('online',()=>{if(deviceSettings().autoSync&&cloudConfig()&&(syncState.pending||syncState.error))syncNow('online');});
 setTimeout(()=>{syncStatus();if(cloudConfig()&&deviceSettings().autoSync)syncNow('load');},0);
 /* progress-sync:end */

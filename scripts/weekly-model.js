@@ -42,6 +42,7 @@ function weeklyEntry(key,v){
   if(!key.startsWith('weekly:'))return undefined;
   if(SPEC.id!=='oph'||!v||typeof v!=='object'||Array.isArray(v)||!studyISO(v.at))return null;
   const {at}=v;
+  if(key.startsWith(STUDY_TIME_KEY))return studyTimeEntry(key,v);
   if(key==='weekly:plan'){
     const {start,hours}=v;
     return weeklyDay(start)&&start<='2098-12-31'&&WEEKLY_HOURS.includes(hours)
@@ -174,6 +175,7 @@ function weeklyReconcile(){
 }
 function weeklyMerge(key,a,b){
   if(!a)return b;
+  if(key.startsWith(STUDY_TIME_KEY))return studyTimeMerge(a,b);
   if(key==='weekly:plan'){
     if(a.manual!==b.manual)return a.manual?a:b;
     if(!a.manual&&a.start!==b.start)return a.start<b.start?a:b;
@@ -471,9 +473,11 @@ function weeklyDaily(report=weeklyReport(),week=report.current){
   const start=post?weeklyShift(w.start,7*Math.floor((Date.parse(date)-Date.parse(w.start))/604800000)):w.start;
   const days=dailyCalendar(start,report.hours,plan,post);
   const today=days.find(d=>d.date===date)||null;
-  const result={week,post,days,today,active:!!today,ids:[],nextReview:0,mock:false,mockWeek:null,
+  const time=studyBudget(start,report.hours,date);
+  const result={week,post,days,today,time,active:!!today,ids:[],nextReview:0,mock:false,mockWeek:null,
     carry:0,missed:0,deferred:0,remaining:0};
   if(!today){
+    studyApplyBudget(days,time);
     // A preview shows the affordable baseline only, without guessing future
     // makeups or carrying today's answer history into another week's dates.
     result.remaining=plan.total;
@@ -515,6 +519,7 @@ function weeklyDaily(report=weeklyReport(),week=report.current){
     const review=active[before&&!retest?0:1];
     if(review)byDate.get(review).counts.review++;
   }
+  studyApplyBudget(days,time);
   // Cap daily credit by bank as well as by unique question. A second
   // submission on the same date never creates a second credit.
   const room={...targets};
