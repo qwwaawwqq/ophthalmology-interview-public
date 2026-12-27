@@ -247,3 +247,88 @@
 .quiz-adv-more{display:flex;justify-content:center;margin:12px 0 24px}
 .today-quiz-banks{display:flex;flex-wrap:wrap;gap:6px;padding-top:8px;border-top:1px dashed var(--line);margin-top:4px}
 
+
+/* The study plan shares the practice desk's palette and controls. */
+.weekly-entry{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;margin:0 0 10px;padding:8px 14px;border:1px solid #b9d3d6;border-radius:8px;background:#eef8f7;color:#155b64;font-size:14px;font-weight:650}
+.weekly-entry span{font-weight:500}
+.weekly-entry:hover{background:#e0f0f0}
+#weekly-plan{--pad:22px;scroll-margin-top:94px;min-width:0;margin:0 0 20px;border:1px solid var(--line);border-radius:12px;background:white;color:var(--ink);font-size:15px;line-height:1.65;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#weekly-plan :is(button,select,input,summary,a):focus-visible,.weekly-entry:focus-visible{outline:3px solid #c8790a;outline-offset:2px}
+#weekly-plan :is(select,input){max-width:100%;min-width:0;font-size:16px;color:var(--navy)}
+#weekly-plan :is(button,select,input:not([type=checkbox])){min-height:44px}
+#weekly-plan :is(select,input:not([type=checkbox])){padding:6px 10px;border:1px solid #c3d5db;border-radius:7px;background:#fff}
+#weekly-plan :is(p,h2,h3,ul,ol){margin:0}
+#weekly-plan .weekly-note,#weekly-plan small{font-size:13px;color:#526a77;line-height:1.6}
+#weekly-plan small{display:block;font-weight:400}
+.weekly-heading{padding:17px var(--pad) 19px;border-radius:11px 11px 0 0;background:#10343a;color:#eefafa}
+#weekly-plan .weekly-heading h2{color:#fff;font:650 22px/1.5 "Songti TC","Noto Serif TC","PMingLiU",serif}
+.weekly-heading span{font-size:14px;color:#c8e6e9}
+.weekly-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}
+.weekly-heading p b{display:block;color:white;font:650 22px/1.5 "Songti TC","Noto Serif TC","PMingLiU",serif;margin-bottom:4px}
+.weekly-nav{display:grid;grid-template-columns:44px minmax(0,146px) 44px auto;max-width:320px;gap:6px;margin:12px 0}
+.weekly-nav button{border:1px solid #75a6ab;border-radius:7px;background:transparent;color:#fff;padding:0 10px}
+.weekly-nav button:not(:disabled):hover{background:#23565e}
+.weekly-nav :is(#weekly-prev,#weekly-next){font-size:26px;line-height:1}
+#weekly-plan #weekly-select{width:100%;font-weight:650;text-overflow:ellipsis}
+.weekly-body{padding:14px var(--pad)}
+.weekly-stats>div{display:flex;flex-wrap:wrap;gap:3px 22px}
+.weekly-stats span{font-size:14px;color:#526a77}
+.weekly-stats strong{font-size:19px;color:#155b64;margin-left:3px}
+#weekly-plan .weekly-table{margin:10px 0;width:100%;border-collapse:collapse;table-layout:fixed;text-align:right}
+.weekly-table th,.weekly-table td{border-bottom:1px solid var(--line);padding:7px 4px;font-size:14px;line-height:1.5;text-align:right;vertical-align:middle}
+.weekly-table th:first-child{width:24%;text-align:left;padding:0}
+.weekly-table th:nth-child(2){width:21%}
+.weekly-table th:nth-child(3){width:14%}
+.weekly-table th:nth-child(4){width:23%}
+.weekly-table thead th{font-weight:500;color:#526a77;font-size:13px;padding-block:7px}
+.weekly-table button{display:block;width:100%;text-align:left;font-weight:650;color:#155b64;padding:3px 0;border:0;background:none}
+.weekly-table button:hover{text-decoration:underline}
+.weekly-table tr:last-child td,.weekly-table tr:last-child th{font-weight:650;color:#10343a;background:#eef7f6;padding-block:9px}
+.weekly-table tr:last-child th{padding-left:4px}
+.weekly-track{display:block;height:4px;background:#d9e6e8;border-radius:3px;margin:4px 0 0 auto;max-width:150px;overflow:hidden}
+.weekly-track i{display:block;height:100%;background:#13777b}
+#weekly-plan details{border-top:1px solid var(--line)}
+#weekly-plan summary{cursor:pointer;padding:14px var(--pad);color:#155b64;font-weight:650;line-height:1.6}
+#weekly-plan summary span{float:right;color:#526a77;font-size:13px;font-weight:400}
+.weekly-inset{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:0 var(--pad) 20px}
+#weekly-plan .weekly-inset h3{font-size:16px;margin:5px 0 0}
+.weekly-inset button[aria-pressed=true]{background:#155b64;color:white;border-color:#155b64}
+#weekly-plan .weekly-list,#weekly-plan .weekly-timeline{list-style:none;padding:0}
+.weekly-list li{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px 14px;padding-block:7px;border-bottom:1px solid var(--line)}
+.weekly-list span{min-width:0}
+#weekly-plan .weekly-notice{font-size:14px;color:#70480e;background:#fff7e5;padding:10px 12px;border-radius:6px}
+.weekly-body .weekly-notice+.weekly-stats{margin-top:12px}
+.weekly-checklist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px 22px}
+#weekly-tasks label{display:flex;align-items:flex-start;gap:10px;cursor:pointer;min-height:40px;padding-top:6px}
+#weekly-tasks label b{display:block;color:#155b64}
+#weekly-tasks input{flex-shrink:0;margin:3px 0 0;width:19px;height:19px;accent-color:#155b64}
+#weekly-tasks label:has(:checked){color:#526a77}
+.weekly-due,.weekly-settings{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap}
+.weekly-settings label{display:flex;align-items:center;gap:8px}
+.weekly-timeline button{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:6px;width:100%;padding:10px 6px;text-align:left;background:transparent;border:0;border-top:1px solid var(--line)}
+.weekly-timeline button span:last-child{text-align:right}
+.weekly-timeline .is-selected button,.weekly-timeline button:hover{color:#155b64;background:#e8f3f2}
+@media(max-width:960px){
+  #weekly-plan{--pad:14px}
+}
+@media(max-width:760px){
+  #weekly-plan{scroll-margin-top:145px}
+}
+@media(max-width:600px){
+  #weekly-plan{--pad:12px;font-size:14px}
+  #weekly-plan .weekly-heading h2{font-size:19px}
+  .weekly-heading span{font-size:13px}
+  .weekly-nav{gap:4px}
+  .weekly-nav button{padding-inline:6px}
+  #weekly-plan #weekly-select{padding-inline:4px}
+  .weekly-stats>div{gap:2px 12px}
+  .weekly-stats strong{font-size:17px}
+  .weekly-stats .btn{width:100%}
+  #weekly-plan summary span{float:none;display:block;padding-left:17px}
+  .weekly-table th,.weekly-table td,.weekly-table thead th{font-size:12px;padding-inline:1px}
+  .weekly-table th:first-child{width:23%}
+  .weekly-table th:nth-child(2){width:21.5%}
+  .weekly-table th:nth-child(4){width:21.5%}
+  #weekly-plan .weekly-table small{font-size:12px}
+  .weekly-entry{padding-inline:10px;font-size:13px}
+}

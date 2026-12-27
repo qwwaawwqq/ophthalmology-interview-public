@@ -572,7 +572,7 @@ footer span:first-child{max-width:70ch}
   .question-footer .btn{min-height:48px}
 }
 </style>
-<link rel="stylesheet" href="scripts/layout.css?v=4a34ca9df7b2">
+<link rel="stylesheet" href="scripts/layout.css?v=362bde0a6730">
 <link rel="stylesheet" href="scripts/cram-review.css?v=20261016">
 <script defer src="scripts/cram-review.js?v=20261103"></script>
 <link rel="stylesheet" href="scripts/written-qa.css">
@@ -739,6 +739,7 @@ function loadKnowledgeMapAssets(){
 }
 let prevLayoutTab=null;
 function layoutChrome(){
+  if(S.tab!=='quiz'||quizBankMode!=='all-banks')weeklyMock=null;
   if(S.tab==='map')loadKnowledgeMapAssets();
   ensureQuizAdvStudyHook();
   if(prevLayoutTab==='quiz'&&S.tab!=='quiz')window.OphStudy?.leave?.();
@@ -778,7 +779,8 @@ function layoutAction(a,v,b){
     const q=quizAdvFindQuestion(v);if(!q)return true;
     window.OphStudy?.clearCard?.(quizStudyPool(q),q.id);
     quizAdvFeedbackIds.add(q.id);
-    if(a==='quiz-adv-retry')resetQuizCard(q,true);
+    if(weeklyMock)weeklyMock.submitted.delete(q.id);
+    else if(a==='quiz-adv-retry')resetQuizCard(q,true);
     else quizAdvRevealed.add(q.id);
     render();return true;
   }
@@ -796,6 +798,7 @@ function layoutAction(a,v,b){
 }
 function layoutChange(el){
   if(!el)return false;
+  if(SPEC.id==='oph'&&weeklyPlanChange(el))return true;
   if(el.id==='quiz-progress-bank'&&SPEC.id==='oph'){
     if(!Object.hasOwn(QUIZ_PROGRESS_BANKS,el.value))return true;
     quizProgressBank=el.value;
@@ -865,6 +868,7 @@ function quizFilterSnapshot(){
   return fields;
 }
 function resetQuizFilters(){
+  weeklyMock=null;
   quizDifficulty='all';quizCoreBaseIds=null;
   quizProgressBank='all-banks';quizProgressOpen=true;
   quizAdvFeedbackIds.clear();quizAdvRevealed.clear();
@@ -1000,10 +1004,11 @@ function quizAdvKey(q){return (q.bankKind==='core'?'q:':q.bankKind==='bcsc'?'tex
 const quizRetrying=new WeakSet();
 function quizValidChoice(choice){return Number.isInteger(choice)&&choice>=0&&choice<=3;}
 function quizAdvRecord(q){
+  if(weeklyMock&&!weeklyMock.submitted.has(q.id))return null;
   const r=entries[quizAdvKey(q)];
   return quizValidChoice(r?.choice)&&(q.bankKind==='core'||r.revealed===true)&&!quizRetrying.has(r)?r:null;
 }
-function quizAdvIsRevealed(q){return !!quizAdvRecord(q)||quizAdvRevealed.has(q.id);}
+function quizAdvIsRevealed(q){return !!quizAdvRecord(q)||(!weeklyMock&&quizAdvRevealed.has(q.id));}
 function quizLastChoice(q){
   const r=entries[quizAdvKey(q)];
   if(!quizValidChoice(r?.choice))return null;
@@ -1077,9 +1082,10 @@ function ensureQuizAdvLoaded(mode){
   for(const pack of packs)loadQuizPack(pack);
   return packs;
 }
-function setQuizBankMode(mode){
+function setQuizBankMode(mode,week){
   if(SPEC.id!=='oph'||!QUIZ_BANK_MODES.includes(mode))return false;
   window.OphStudy?.leave?.();
+  weeklyMock=mode==='all-banks'?weeklyRetest(week):null;
   if(mode==='all-banks')quizAdvVolume=quizAdvDomain='all';
   quizBankMode=mode;quizAdvLimit=25;quizAdvFeedbackIds.clear();
   if(mode==='written')window.OphWritten?.ensureLoaded?.('oph');
@@ -1152,12 +1158,13 @@ function quizAdvPool(mode=quizBankMode){
   return quizAdvPool('core').concat(packs);
 }
 function quizAdvFindQuestion(id){
+  if(weeklyMock&&!weeklyMock.ids.has(id))return null;
   const q=quizAdvPool(quizBankMode==='all-banks'?'all-banks':'all-advanced').find(x=>x.id===id&&!x._stub&&quizMatchesDifficulty(x));
   return q||null;
 }
 function resetQuizCard(q,retry=false){
   const key=quizAdvKey(q);
-  if(!retry)delete entries[key];
+  if(!retry){weeklyBeforeReset(q);delete entries[key];}
   else if(entries[key])quizRetrying.add(entries[key]);
   quizAdvRevealed.delete(q.id);
   if(q.bankKind==='core'){
@@ -1188,6 +1195,7 @@ function handleQuizAdvAnswer(val){
       put(quizAdvKey(q),{version:1,choice,revealed:true,confidence:0,edition});
     }
   }
+  weeklyMock?.submitted.add(q.id);
   if(window.OphStudy?.commitCard)window.OphStudy.commitCard(studyPool,q.id,isCorrect);
   else{window.OphStudy?.context?.(studyPool,q.id);window.OphStudy?.commit?.(studyPool,q.id,isCorrect);}
   render();
@@ -1208,6 +1216,10 @@ function quizAdvStatsFor(mode){
   return {answered,correct,wrong:answered-correct,total:list.length,levels};
 }
 function quizAdvFilteredQuestions(skipSearch=false){
+  if(weeklyMock){
+    const pool=new Map(quizAdvPool('all-banks').map(q=>[q.id,q]));
+    return Array.from(weeklyMock.ids,id=>pool.get(id));
+  }
   let list=quizAdvPool(quizBankMode).filter(quizMatchesDifficulty);
   if(quizAdvVolume!=='all')list=list.filter(q=>q.bookId===quizAdvVolume);
   if((quizBankMode==='hard'||quizBankMode==='all-advanced')&&quizAdvDomain!=='all')list=list.filter(q=>q.domain===quizAdvDomain);
@@ -1342,23 +1354,24 @@ function quizAdvCoreExplanation(item){
 }
 function quizAdvCardMarkup(q,idx,total){
   const rec=quizAdvRecord(q),hasChoice=!!rec,isRevealed=quizAdvIsRevealed(q);
+  const blind=weeklyMock&&!isRevealed;
   const order=quizAdvOptionOrder(q);
   const corrPos=Math.max(0,order.indexOf(q.correctIndex));
   const isCore=q.bankKind==='core';
-  const bankLabel=isCore?`共筆與歷屆 · ${shortTitle(q.topicId)}`:q.bankKind==='hard'?`Hard 多步推理 · ${q.domainLabel||q.bookSection}`:q.bankKind==='extra'?`自編病例 · ${q.bookSection} ${q.bookTitle}`:`BCSC ${q.bookSection} · ${q.bookTitle}`;
+  const bankLabel=blind?QUIZ_PROGRESS_BANKS[q.bankKind]:isCore?`共筆與歷屆 · ${shortTitle(q.topicId)}`:q.bankKind==='hard'?`Hard 多步推理 · ${q.domainLabel||q.bookSection}`:q.bankKind==='extra'?`自編病例 · ${q.bookSection} ${q.bookTitle}`:`BCSC ${q.bookSection} · ${q.bookTitle}`;
   const pool=quizStudyPool(q);
   const difficultyNote=isCore?(hasChoice?coreDifficultyNote(q):''):
     rec?.revealed?window.OphTextbookBridge.difficultyNote(q.id,pool):'';
-  const concept=(q.bankKind==='bcsc'||isRevealed)?(q.testConcept||q.chapterTitle||(q.sourceNumber?`原書題號 #${q.sourceNumber}`:'')):'';
+  const concept=!blind&&(q.bankKind==='bcsc'||isRevealed)?(q.testConcept||q.chapterTitle||(q.sourceNumber?`原書題號 #${q.sourceNumber}`:'')):'';
   const hasSteps=q.decisiveDiscriminator||q.counterfactual||(Array.isArray(q.reasoningSteps)&&q.reasoningSteps.length);
   const expText=hasSteps?quizAdvCoreExplanation(q):String(q.explanation||'').trim();
   const closestOpt=Number.isInteger(q.closestDistractorIndex)&&q.options?.[q.closestDistractorIndex];
   const closestPos=Number.isInteger(q.closestDistractorIndex)?order.indexOf(q.closestDistractorIndex):-1;
   const closestText=closestOpt?(typeof closestOpt==='string'?closestOpt:closestOpt.text):'';
   const seenUpdates=new Set();
-  const preUpdates=quizAdvUpdatesMarkup(q.scopedClinicalUpdates,seenUpdates);
+  const preUpdates=blind?'':quizAdvUpdatesMarkup(q.scopedClinicalUpdates,seenUpdates);
   const postUpdates=quizAdvUpdatesMarkup(q.clinicalUpdates,seenUpdates);
-  return `<article class="card question-card quiz-adv-card" data-question-id="${esc(q.id)}" data-bank-kind="${esc(q.bankKind)}"><div class="question-top quiz-adv-top"><div class="quiz-adv-badges"><span class="tag quiz-badge-${esc(q.bankKind)}">${esc(bankLabel)}</span>${concept?`<span class="quiz-adv-concept">${esc(concept)}</span>`:''}${isCore?'':`<span class="quiz-adv-pages">${esc(quizAdvPdfBadge(q))}</span>`}</div><span>第 ${String(idx+1).padStart(2,'0')} / ${String(total).padStart(2,'0')} 題</span></div><div class="question-body">${preUpdates}<h2 class="question-stem" tabindex="-1">${esc(q.stem)}</h2><div class="options quiz-adv-options" role="group" aria-label="請選擇一個答案">${order.map((srcIdx,pos)=>{const opt=q.options[srcIdx];const txt=typeof opt==='string'?opt:opt.text;const isCorr=srcIdx===q.correctIndex,isSel=hasChoice&&rec.choice===srcIdx;const cls=isRevealed?(isCorr?'correct':isSel?'wrong':''):(isSel?'selected':'');return `<button type="button" class="option quiz-adv-option ${cls}" data-action="quiz-adv-answer" data-value="${esc(q.id)}|${srcIdx}" data-option-src="${srcIdx}" data-option-pos="${pos}" aria-pressed="${isSel}"${isRevealed?' disabled':''}><span class="letter">${'ABCD'[pos]}</span><span class="option-text">${esc(txt)}</span>${isRevealed&&isCorr?'<span class="option-status">✓ 正解</span>':isRevealed&&isSel?'<span class="option-status">你的答案</span>':''}</button>`;}).join('')}</div><div class="question-actions quiz-adv-actions">${btn(isRevealed?'重做本題':'直接看解析',isRevealed?'quiz-adv-retry':'quiz-adv-reveal',q.id,isRevealed?'small subtle':'small')}${isCore?'':btn('原書章節對照','quiz-adv-open-source',q.id,'small subtle')}</div>${isRevealed?`<section class="feedback quiz-adv-feedback ${hasChoice&&rec.choice!==q.correctIndex?'is-wrong':''}" aria-label="作答解析"><div class="feedback-head" role="status">${hasChoice?(rec.choice===q.correctIndex?'✓ 答對了':'✗ 這一題值得再練一次'):'解析檢閱'} · 正確答案 ${'ABCD'[corrPos]}</div><div class="feedback-content">${difficultyNote}${expText?`<div class="reason-step"><span class="step-number">1</span><div><h3>${isCore?'為什麼是這個答案':'核心臨床推理與解析'}</h3><p class="preline">${esc(expText)}</p></div></div>`:''}${hasSteps?`<div class="quiz-adv-reasoning" data-quiz-adv-reasoning><h3>多步臨床推理與條件反轉</h3>${q.decisiveDiscriminator?`<p><strong>關鍵鑑別點：</strong>${esc(q.decisiveDiscriminator)}</p>`:''}${closestText?`<p><strong>最接近干擾項（${'ABCD'[closestPos>=0?closestPos:q.closestDistractorIndex]}）：</strong>${esc(closestText)}</p>`:''}${Array.isArray(q.reasoningSteps)&&q.reasoningSteps.length?`<div class="quiz-adv-steps"><strong>多步推理步驟：</strong><ol>${q.reasoningSteps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div>`:''}${q.counterfactual?`<p><strong>條件反轉 Counterfactual：</strong>${esc(q.counterfactual)}</p>`:''}</div>`:''}${isCore?questionSource(q)+medicalReviewNote(q.medicalReview)+refs(q.refs):`<div class="quiz-adv-rationales" data-quiz-adv-rationales><h3>四選項逐一解析與條件反轉（Rationale &amp; When True）</h3><ol class="quiz-rationale-list">${order.map((srcIdx,pos)=>{const opt=q.options[srcIdx];const txt=typeof opt==='string'?opt:opt.text;const rat=opt?.rationale||(Array.isArray(q.rationales)?q.rationales[srcIdx]:'');const wt=opt?.whenTrue||(Array.isArray(q.whenTrue)?q.whenTrue[srcIdx]:'');return `<li class="${srcIdx===q.correctIndex?'is-correct':'is-distractor'}"><div class="rationale-head"><strong>${'ABCD'[pos]} · ${srcIdx===q.correctIndex?'✓ 本題正解':'干擾選項'}</strong><span>${esc(txt)}</span></div>${rat?`<p class="rationale-body"><b>為什麼${srcIdx===q.correctIndex?'選':'不選'}：</b>${esc(rat)}</p>`:''}${wt?`<p class="rationale-whentrue"><b>條件反轉（何時成立）：</b>${esc(wt)}</p>`:''}</li>`;}).join('')}</ol></div>${postUpdates}<p class="small quiz-adv-source">來源頁碼：${esc(quizAdvSourceText(q))}</p>`}${window.OphStudy?.ratingHtml?.(pool,q.id)||''}</div></section>`:''}</div></article>`;
+  return `<article class="card question-card quiz-adv-card" data-question-id="${esc(q.id)}" data-bank-kind="${esc(q.bankKind)}"><div class="question-top quiz-adv-top"><div class="quiz-adv-badges"><span class="tag quiz-badge-${esc(q.bankKind)}">${esc(bankLabel)}</span>${concept?`<span class="quiz-adv-concept">${esc(concept)}</span>`:''}${isCore||blind?'':`<span class="quiz-adv-pages">${esc(quizAdvPdfBadge(q))}</span>`}</div><span>第 ${String(idx+1).padStart(2,'0')} / ${String(total).padStart(2,'0')} 題</span></div><div class="question-body">${preUpdates}<h2 class="question-stem" tabindex="-1">${esc(q.stem)}</h2><div class="options quiz-adv-options" role="group" aria-label="請選擇一個答案">${order.map((srcIdx,pos)=>{const opt=q.options[srcIdx];const txt=typeof opt==='string'?opt:opt.text;const isCorr=srcIdx===q.correctIndex,isSel=hasChoice&&rec.choice===srcIdx;const cls=isRevealed?(isCorr?'correct':isSel?'wrong':''):(isSel?'selected':'');return `<button type="button" class="option quiz-adv-option ${cls}" data-action="quiz-adv-answer" data-value="${esc(q.id)}|${srcIdx}" data-option-src="${srcIdx}" data-option-pos="${pos}" aria-pressed="${isSel}"${isRevealed?' disabled':''}><span class="letter">${'ABCD'[pos]}</span><span class="option-text">${esc(txt)}</span>${isRevealed&&isCorr?'<span class="option-status">✓ 正解</span>':isRevealed&&isSel?'<span class="option-status">你的答案</span>':''}</button>`;}).join('')}</div><div class="question-actions quiz-adv-actions">${blind?'':btn(isRevealed?'重做本題':'直接看解析',isRevealed?'quiz-adv-retry':'quiz-adv-reveal',q.id,isRevealed?'small subtle':'small')}${isCore||blind?'':btn('原書章節對照','quiz-adv-open-source',q.id,'small subtle')}</div>${isRevealed?`<section class="feedback quiz-adv-feedback ${hasChoice&&rec.choice!==q.correctIndex?'is-wrong':''}" aria-label="作答解析"><div class="feedback-head" role="status">${hasChoice?(rec.choice===q.correctIndex?'✓ 答對了':'✗ 這一題值得再練一次'):'解析檢閱'} · 正確答案 ${'ABCD'[corrPos]}</div><div class="feedback-content">${difficultyNote}${expText?`<div class="reason-step"><span class="step-number">1</span><div><h3>${isCore?'為什麼是這個答案':'核心臨床推理與解析'}</h3><p class="preline">${esc(expText)}</p></div></div>`:''}${hasSteps?`<div class="quiz-adv-reasoning" data-quiz-adv-reasoning><h3>多步臨床推理與條件反轉</h3>${q.decisiveDiscriminator?`<p><strong>關鍵鑑別點：</strong>${esc(q.decisiveDiscriminator)}</p>`:''}${closestText?`<p><strong>最接近干擾項（${'ABCD'[closestPos>=0?closestPos:q.closestDistractorIndex]}）：</strong>${esc(closestText)}</p>`:''}${Array.isArray(q.reasoningSteps)&&q.reasoningSteps.length?`<div class="quiz-adv-steps"><strong>多步推理步驟：</strong><ol>${q.reasoningSteps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div>`:''}${q.counterfactual?`<p><strong>條件反轉 Counterfactual：</strong>${esc(q.counterfactual)}</p>`:''}</div>`:''}${isCore?questionSource(q)+medicalReviewNote(q.medicalReview)+refs(q.refs):`<div class="quiz-adv-rationales" data-quiz-adv-rationales><h3>四選項逐一解析與條件反轉（Rationale &amp; When True）</h3><ol class="quiz-rationale-list">${order.map((srcIdx,pos)=>{const opt=q.options[srcIdx];const txt=typeof opt==='string'?opt:opt.text;const rat=opt?.rationale||(Array.isArray(q.rationales)?q.rationales[srcIdx]:'');const wt=opt?.whenTrue||(Array.isArray(q.whenTrue)?q.whenTrue[srcIdx]:'');return `<li class="${srcIdx===q.correctIndex?'is-correct':'is-distractor'}"><div class="rationale-head"><strong>${'ABCD'[pos]} · ${srcIdx===q.correctIndex?'✓ 本題正解':'干擾選項'}</strong><span>${esc(txt)}</span></div>${rat?`<p class="rationale-body"><b>為什麼${srcIdx===q.correctIndex?'選':'不選'}：</b>${esc(rat)}</p>`:''}${wt?`<p class="rationale-whentrue"><b>條件反轉（何時成立）：</b>${esc(wt)}</p>`:''}</li>`;}).join('')}</ol></div>${postUpdates}<p class="small quiz-adv-source">來源頁碼：${esc(quizAdvSourceText(q))}</p>`}${window.OphStudy?.ratingHtml?.(pool,q.id)||''}</div></section>`:''}</div></article>`;
 }
 function quizAdvPageMarkup(){
   const packs=ensureQuizAdvLoaded(quizBankMode);
@@ -1371,7 +1384,7 @@ function quizAdvPageMarkup(){
   const volOptions=BCSC_VOLUMES.map(([id,code,name])=>`<option value="${id}" ${quizAdvVolume===id?'selected':''}>${code} · ${esc(name)}</option>`).join('');
   const domSelect=quizBankMode==='hard'||quizBankMode==='all-advanced'?`<label class="small" for="quiz-adv-domain">領域</label><select class="select" id="quiz-adv-domain" data-quiz-adv-filter="domain" aria-label="臨床領域"><option value="all">全部領域</option>${HARD_DOMAINS.map(([id,name])=>`<option value="${id}" ${quizAdvDomain===id?'selected':''}>${esc(name)}</option>`).join('')}</select>`:'';
   const volume=quizBankMode==='all-banks'?'':`<label class="small" for="quiz-adv-volume">卷別</label><select class="select" id="quiz-adv-volume" data-quiz-adv-filter="volume" aria-label="BCSC 卷別"><option value="all">全部卷別 S01–S13</option>${volOptions}</select>`;
-  const toolbar=`<div class="toolbar quiz-toolbar quiz-adv-toolbar" data-quiz-adv-toolbar>${volume}${domSelect}<label class="small" for="quiz-adv-status">狀態</label><select class="select" id="quiz-adv-status" data-quiz-adv-filter="status" aria-label="作答狀態"><option value="all" ${quizAdvStatus==='all'?'selected':''}>全部狀態</option><option value="unanswered" ${quizAdvStatus==='unanswered'?'selected':''}>尚未作答</option><option value="wrong" ${quizAdvStatus==='wrong'?'selected':''}>待補強（答錯）</option><option value="correct" ${quizAdvStatus==='correct'?'selected':''}>已答對</option><option value="due" ${quizAdvStatus==='due'?'selected':''}>到期複習（現在到期）</option><option value="today" ${quizAdvStatus==='today'?'selected':''}>今日待複習</option><option value="srs-weak" ${quizAdvStatus==='srs-weak'?'selected':''}>SRS 弱項</option></select><input class="input quiz-adv-search" id="quiz-adv-search" type="search" value="${esc(quizAdvSearch)}" placeholder="搜尋題幹、考點、解析或頁碼…" aria-label="${quizBankMode==='all-banks'?'搜尋四庫':'搜尋進階題庫'}"><button type="button" class="btn subtle small" id="qShuffle" data-action="quiz-adv-shuffle">隨機重排</button><button type="button" class="btn subtle small" id="qResetShown" data-action="quiz-adv-reset-shown">重設本頁作答</button></div>`;
+  const toolbar=`<div class="toolbar quiz-toolbar quiz-adv-toolbar" data-quiz-adv-toolbar>${volume}${domSelect}<label class="small" for="quiz-adv-status">狀態</label><select class="select" id="quiz-adv-status" data-quiz-adv-filter="status" aria-label="作答狀態"><option value="all" ${quizAdvStatus==='all'?'selected':''}>全部狀態</option><option value="unanswered" ${quizAdvStatus==='unanswered'?'selected':''}>尚未作答</option><option value="wrong" ${quizAdvStatus==='wrong'?'selected':''}>待補強（答錯）</option><option value="correct" ${quizAdvStatus==='correct'?'selected':''}>已答對</option><option value="due" ${quizAdvStatus==='due'?'selected':''}>到期複習（現在到期）</option><option value="today" ${quizAdvStatus==='today'?'selected':''}>今日待複習</option><option value="srs-weak" ${quizAdvStatus==='srs-weak'?'selected':''}>SRS 弱項</option></select><input class="input quiz-adv-search" id="quiz-adv-search" type="search" value="${esc(quizAdvSearch)}" placeholder="搜尋題幹、考點、解析或頁碼…" aria-label="${quizBankMode==='all-banks'?'搜尋四庫':'搜尋進階題庫'}"><button type="button" class="btn subtle small" id="qShuffle" data-action="quiz-adv-shuffle">隨機重排</button><button type="button" class="btn subtle small" id="qResetShown" data-action="quiz-adv-reset-shown" title="只清除本頁答案，保留 26 週學習紀錄">重設本頁作答</button></div>`;
   const filtered=quizAdvFilteredQuestions(),shown=filtered.slice(0,quizAdvLimit),hydrated=shown.filter(q=>!q._stub);
   const isLoading=packs.some(p=>p.state==='loading');
   const isError=packs.some(p=>p.state==='error');
@@ -1387,7 +1400,13 @@ function quizAdvPageMarkup(){
   }else{
     listHtml=errBanner+hydrated.map((q,i)=>quizAdvCardMarkup(q,i,filtered.length)).join('')+(isLoading?'<div class="card"><p role="status">正在載入此卷題目…</p></div>':'')+(filtered.length>shown.length?`<div class="quiz-adv-more"><button type="button" class="btn primary" data-action="quiz-adv-more">載入更多題目（已顯示 ${shown.length} / ${filtered.length} 題，顯示下 25 題）</button></div>`:'');
   }
-  return head+quizDifficultyMarkup(filtered.length,isLoading&&quizAdvSearch.trim())+quizProgressMarkup()+quizBankSwitcherMarkup()+hardHero+toolbar+`<div id="quizList" class="quiz-adv-list" data-quiz-adv-list>${listHtml}</div>`;
+  if(weeklyMock){
+    return heading('',`第 ${weeklyMock.week} 週四庫混合再測`,
+      `本次已答 ${weeklyMock.submitted.size} / ${filtered.length} 題。先作答再看解析，離開後保留作答紀錄。`,
+      btn('結束再測','quiz-bank','all-banks','small'))+weeklyEntryMarkup()+
+      `<div id="quizList" class="quiz-adv-list" data-quiz-adv-list>${listHtml}</div>`;
+  }
+  return head+quizDifficultyMarkup(filtered.length,isLoading&&quizAdvSearch.trim())+weeklyEntryMarkup()+quizProgressMarkup()+quizBankSwitcherMarkup()+hardHero+toolbar+`<div id="quizList" class="quiz-adv-list" data-quiz-adv-list>${listHtml}</div>`;
 }
 function specQuizModeBarMarkup(){
   if(SPEC.id==='oph')return '';
@@ -1423,7 +1442,7 @@ function quizPage(){
   const base=quiz();
   const splitIdx=base.indexOf('<div class="grid">');
   if(splitIdx<0)return quizBankSwitcherMarkup()+base;
-  return base.slice(0,splitIdx)+quizDifficultyMarkup(S.ids.length)+quizProgressMarkup()+quizBankSwitcherMarkup()+quizCoreAdvBannerMarkup()+base.slice(splitIdx);
+  return base.slice(0,splitIdx)+quizDifficultyMarkup(S.ids.length)+weeklyEntryMarkup()+quizProgressMarkup()+quizBankSwitcherMarkup()+quizCoreAdvBannerMarkup()+base.slice(splitIdx);
 }
 
 /* Exam schedule for the home page and the rail badge; ophthalmology only, read once per load. */
@@ -1540,11 +1559,568 @@ function todayPage(){
   return head+todayDeadlines()+`<div class="today-row">${todayExams()}${todayReview()}</div><div class="today-continue">${todayReading()}${todayQuiz()}${todayInterview()}</div>`+todayChapters();
 }
 /* layout-shell:end */
+/* weekly:start */
+// Activity is attached to a local calendar date, not to a mutable week number.
+// Save the first and latest submitted choices and one day per question/day. No
+// generated clinical text, draft, SRS rating or device identifier is recorded.
+const WEEKLY_HOURS=[3,6,8,10,12];
+const WEEKLY_KEY='weekly:question:';
+const weeklyPrior=new Map();
+let weeklyCatalog;
+function weeklyDate(d=new Date()){
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+}
+function weeklyDay(s){
+  return typeof s==='string'&&/^20\d\d-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&
+    new Date(s).toISOString().slice(0,10)===s;
+}
+function weeklyShift(day,delta){
+  // UTC is only used here for arithmetic on date labels, so DST cannot move a boundary.
+  return new Date(Date.parse(day)+delta*86400000).toISOString().slice(0,10);
+}
+function weeklyIndex(){
+  // Hydration is deliberately unnecessary, including during early progress restore.
+  if(!weeklyCatalog)weeklyCatalog=new Map(quizAdvPool('all-banks').map(q=>[q.id,q]));
+  return weeklyCatalog;
+}
+function weeklyId(key){
+  if(!/^(?:q:|textbook:(?:extra-)?question:)/.test(key))return null;
+  const q=weeklyIndex().get(key.slice(key.lastIndexOf(':')+1));
+  return q&&quizAdvKey(q)===key?q.id:null;
+}
+function weeklySubmitted(key,v){
+  return quizValidChoice(v?.choice)&&(key.startsWith('q:')||v.revealed===true);
+}
+// A retry on a slower clock can precede the original first day on the calendar.
+// Store exceptions only, so existing ledgers and ordinary submissions stay compact.
+function weeklyFirstDay(v){return v.firstDay??v.days[0];}
+function weeklyPracticeAt(v){return v.practiceAt??v.at;}
+function weeklyDates(record,firstDay,practiceAt){
+  if(firstDay!==record.days[0])record.firstDay=firstDay;
+  if(practiceAt!==record.at)record.practiceAt=practiceAt;
+  return record;
+}
+function weeklyEntry(key,v){
+  if(!key.startsWith('weekly:'))return undefined;
+  if(SPEC.id!=='oph'||!v||typeof v!=='object'||Array.isArray(v)||!studyISO(v.at))return null;
+  const {at}=v;
+  if(key==='weekly:plan'){
+    const {start,hours}=v;
+    return weeklyDay(start)&&start<='2098-12-31'&&WEEKLY_HOURS.includes(hours)
+      ?{start,hours,manual:v.manual===true,at}:null;
+  }
+  if(/^weekly:tasks:(?:[1-9]|1\d|2[0-6])$/.test(key)){
+    return Number.isInteger(v.mask)&&v.mask>=0&&v.mask<=65535?{mask:v.mask,at}:null;
+  }
+  if(!key.startsWith(WEEKLY_KEY)||!weeklyIndex().has(key.slice(WEEKLY_KEY.length)))return null;
+  const {days,firstAt,choice,lastChoice,legacy}=v;
+  if(!Array.isArray(days)||days.length>36525||typeof legacy!=='boolean')return null;
+  if(!days.length)return legacy?{days:[],legacy:true,at}:null;
+  if(!studyISO(firstAt)||firstAt>at||!quizValidChoice(choice)||!quizValidChoice(lastChoice))return null;
+  if(!days.every((d,i)=>weeklyDay(d)&&(!i||d>days[i-1])))return null;
+  // Local dates differ by at most one day from the same instant in UTC.
+  const near=(day,iso)=>Math.abs(Date.parse(day)-Date.parse(iso.slice(0,10)))<=86400000;
+  const firstDay=weeklyFirstDay(v),practiceAt=weeklyPracticeAt(v);
+  if(!studyISO(practiceAt)||practiceAt<firstAt||practiceAt>at)return null;
+  if(!days.includes(firstDay)||!near(firstDay,firstAt)||!near(days[days.length-1],practiceAt))return null;
+  const result=weeklyDates({days,firstAt,choice,legacy,at,lastChoice},firstDay,practiceAt);
+  if(studyISO(v.lastAt)&&v.lastAt>at)result.lastAt=v.lastAt;
+  return result;
+}
+function weeklyPlan(){
+  return entries['weekly:plan']||{start:weeklyDate(),hours:10,manual:false};
+}
+function weeklySet(changes){
+  const next=weeklyEntry('weekly:plan',{...weeklyPlan(),...changes,manual:true,at:now()});
+  if(!next)return false;
+  entries['weekly:plan']=next;
+  changed();
+  return true;
+}
+function weeklySetTasks(week,mask){
+  const key='weekly:tasks:'+week;
+  const next=weeklyEntry(key,{mask,at:now()});
+  if(!next)return false;
+  if(!entries['weekly:plan'])entries['weekly:plan']={...weeklyPlan(),at:next.at};
+  entries[key]=next;
+  changed();
+  return true;
+}
+function weeklyHasPrior(q){
+  return weeklyPrior.has(q.id)||quizLastChoice(q)!==null;
+}
+function weeklyBeforeReset(q){
+  // A page reset only clears the current answer card. Even a pre-upgrade
+  // submission must not become a "first" attempt after a reset and reload.
+  const k=WEEKLY_KEY+q.id;
+  if(!entries[k]&&weeklyHasPrior(q))entries[k]={days:[],legacy:true,at:now()};
+}
+function weeklySubmit(key,value){
+  if(SPEC.id!=='oph')return;
+  const id=weeklyId(key);
+  if(!id)return;
+  const k=WEEKLY_KEY+id,old=entries[k],submittedAt=value.at;
+  // This answer causally follows any result just restored from another
+  // device, even when its clock was ahead. Use the same time in put().
+  const prior=Math.max(...[old?.at,old?.lastAt,entries[key]?.at].map(t=>Date.parse(t)||0));
+  if(prior>=Date.parse(value.at)&&prior<Date.parse('2100-01-01'))value.at=new Date(prior+1).toISOString();
+  if(!weeklySubmitted(key,value))return;
+  const {at,choice}=value;
+  // Only use the adjusted timestamp to order updates, never to place a practice day.
+  const day=weeklyDate(new Date(submittedAt)),plan=entries['weekly:plan'];
+  if(!plan||(!plan.manual&&day<plan.start))entries['weekly:plan']={start:day,hours:10,manual:false,at};
+  if(old?.days.length){
+    const days=old.days.includes(day)?old.days:[...old.days,day].sort();
+    const latest=weeklyPracticeAt(old);
+    entries[k]=weeklyDates({days,firstAt:old.firstAt,choice:old.choice,legacy:old.legacy,at,lastChoice:choice},
+      weeklyFirstDay(old),latest>submittedAt?latest:submittedAt);
+  }else{
+    const legacy=!!old||weeklyHasPrior(weeklyIndex().get(id));
+    entries[k]=weeklyDates({days:[day],firstAt:submittedAt,choice,legacy,at,lastChoice:choice},day,submittedAt);
+  }
+}
+// When an old backup is merged, a valid previous result is evidence of earlier
+// activity but never evidence that the saved choice was that person's first.
+function weeklyRemember(key,value,incoming){
+  if(SPEC.id!=='oph')return;
+  let id,at;
+  if(key.startsWith('study:srs:')){
+    id=key.slice(key.lastIndexOf(':')+1);
+    const q=weeklyIndex().get(id);
+    if(!q||key!=='study:srs:'+quizStudyPool(q)+':'+id)return;
+    at=value.attempt.at;
+  }else{
+    id=weeklyId(key);
+    if(!id||!(weeklySubmitted(key,value)||quizValidChoice(value.lastSubmittedChoice)))return;
+    at=value.at;
+  }
+  const ledger=incoming[WEEKLY_KEY+id];
+  if(ledger&&weeklyEntry(WEEKLY_KEY+id,ledger))return;
+  // Missing dates are normalized to the epoch by older imports. They establish
+  // previous activity for an untracked item, but cannot supersede a dated result.
+  const prior=weeklyPrior.get(id)||{earliest:Infinity};
+  const time=Date.parse(at);
+  if(time>0){
+    prior.earliest=Math.min(prior.earliest,time);
+    if(weeklySubmitted(key,value)&&time>(prior.latest||0)){
+      prior.latest=time;
+      prior.choice=value.choice;
+    }
+  }
+  weeklyPrior.set(id,prior);
+}
+function weeklyReconcile(){
+  let count=0;
+  for(const [id,prior] of weeklyPrior){
+    const key=WEEKLY_KEY+id,v=entries[key];
+    if(!v){
+      // A newer draft can win the answer merge without carrying the submitted
+      // choice. Keep the evidence of a retry even after exporting or reloading.
+      const q=weeklyIndex().get(id);
+      if(entries[quizAdvKey(q)]&&quizLastChoice(q)===null){
+        entries[key]={days:[],legacy:true,at:new Date(Number.isFinite(prior.earliest)?prior.earliest:0).toISOString()};
+        count++;
+      }
+      continue;
+    }
+    if(!v.days.length)continue;
+    const legacy=v.legacy||prior.earliest<Date.parse(v.firstAt);
+    // A confirmed answer from an older app can resolve a weakness. Its save
+    // date is not necessarily its practice day: never add it to the weekly counts.
+    if(prior.latest>Date.parse(v.lastAt||v.at)){
+      entries[key]={...v,legacy,lastAt:new Date(prior.latest).toISOString(),lastChoice:prior.choice};
+      count++;
+    }else if(legacy!==v.legacy){entries[key]={...v,legacy};count++;}
+  }
+  return count;
+}
+function weeklyMerge(key,a,b){
+  if(!a)return b;
+  if(key==='weekly:plan'){
+    if(a.manual!==b.manual)return a.manual?a:b;
+    if(!a.manual&&a.start!==b.start)return a.start<b.start?a:b;
+  }
+  if(!key.startsWith(WEEKLY_KEY))return (a.at>b.at||a.at===b.at&&canonical(a)<=canonical(b))?a:b;
+  if(!a.days.length||!b.days.length){
+    const kept=a.days.length?a:b.days.length?b:a.at>b.at?a:b;
+    return kept.legacy?kept:{...kept,legacy:true};
+  }
+  const first=a.firstAt<b.firstAt||a.firstAt===b.firstAt&&
+    (a.choice<b.choice||a.choice===b.choice&&weeklyFirstDay(a)<=weeklyFirstDay(b))?a:b;
+  const at=a.at>b.at?a.at:b.at;
+  const ta=a.lastAt||a.at,tb=b.lastAt||b.at;
+  const last=ta>tb||ta===tb&&a.lastChoice>=b.lastChoice?a:b;
+  const days=Array.from(new Set([...a.days,...b.days])).sort();
+  const pa=weeklyPracticeAt(a),pb=weeklyPracticeAt(b);
+  const merged=weeklyDates({days,firstAt:first.firstAt,choice:first.choice,legacy:a.legacy||b.legacy,at,lastChoice:last.lastChoice},
+    weeklyFirstDay(first),pa>pb?pa:pb);
+  if(last.lastAt>at)merged.lastAt=last.lastAt;
+  return canonical(merged)===canonical(a)?a:merged;
+}
+function weeklyTopic(q){
+  if(q.bankKind==='core')return shortTitle(mergedInto(q.topicId)||q.topicId);
+  if(q.domain)return HARD_DOMAINS.find(([id])=>id===q.domain)?.[1]||q.domain;
+  const book=BCSC_VOLUMES.find(([id])=>id===q.bookId);
+  return book?book[1]+' '+book[2]:QUIZ_PROGRESS_BANKS[q.bankKind];
+}
+function weeklyCounts(){return {done:0,fresh:0,first:0,correct:0};}
+function weeklyGroup(){
+  return {...weeklyCounts(),banks:{core:weeklyCounts(),bcsc:weeklyCounts(),hard:weeklyCounts(),extra:weeklyCounts()},
+    byLevel:{basic:weeklyCounts(),moderate:weeklyCounts(),advanced:weeklyCounts()},topics:new Map(),weak:[]};
+}
+function weeklyReport(){
+  const {start,hours}=weeklyPlan(),today=weeklyDate();
+  const weekOf=d=>Math.floor((Date.parse(d)-Date.parse(start))/604800000);
+  const current=Math.min(26,Math.max(1,weekOf(today)+1));
+  const weeks=Array.from({length:26},(_,i)=>({
+    ...weeklyGroup(),week:i+1,start:weeklyShift(start,7*i),end:weeklyShift(start,7*i+6),
+    tasks:entries['weekly:tasks:'+(i+1)]?.mask||0
+  }));
+  const total=weeklyGroup();
+  let legacy=0;
+  for(const q of weeklyIndex().values()){
+    const record=entries[WEEKLY_KEY+q.id];
+    if(!record?.days.length){
+      if(record?.legacy||weeklyHasPrior(q))legacy++;
+      continue;
+    }
+    if(record.legacy)legacy++;
+    const hit=new Set(record.days.map(weekOf).filter(i=>i>=0&&i<26));
+    if(!hit.size)continue;
+    const first=record.legacy?-1:weekOf(weeklyFirstDay(record)),fresh=hit.values().next().value;
+    const bank=q.bankKind,level=quizQuestionLevel(q),topic=weeklyTopic(q);
+    const add=(group,isFresh,isFirst)=>{
+      if(!group.topics.has(topic))group.topics.set(topic,{topic,...weeklyCounts()});
+      for(const row of [group,group.banks[bank],group.byLevel[level],group.topics.get(topic)]){
+        row.done++;
+        if(isFresh)row.fresh++;
+        if(isFirst){row.first++;if(record.choice===q.correctIndex)row.correct++;}
+      }
+      if(record.lastChoice!==q.correctIndex)group.weak.push({id:q.id,bank,topic,level});
+    };
+    add(total,true,hit.has(first));
+    for(const i of hit)add(weeks[i],i===fresh,i===first);
+  }
+  for(const group of [total,...weeks]){
+    group.topics=Array.from(group.topics.values()).sort((a,b)=>(b.first-b.correct)-(a.first-a.correct));
+  }
+  return {start,hours,today,current,legacy,weeks,total};
+}
+// The final two weeks use separate, evenly spaced samples from each bank.
+// Only this visit's answers are visible; saved scores and SRS stay intact.
+let weeklyMock=null;
+function weeklyRetest(week){
+  if(week!==25&&week!==26)return null;
+  const banks=WEEKLY_BANKS.map(bank=>Array.from(weeklyIndex().values()).filter(q=>q.bankKind===bank));
+  const ids=new Set();
+  for(let i=0;i<50;i++){
+    const bank=banks[i%4],slot=Math.floor(i/4);
+    ids.add(bank[Math.floor(slot*bank.length/13)+(week-25)].id);
+  }
+  return {week,ids,submitted:new Set()};
+}
+function weeklyPractice(bank,book,week){
+  if(SPEC.id!=='oph'||!Object.hasOwn(QUIZ_PROGRESS_BANKS,bank))return;
+  weeklyFilters();
+  if(bank==='core'){
+    const q=D.questions.find(q=>!entries['q:'+q.id]);
+    startQuiz('all','all',q?.id);
+  }else{
+    if(bank==='bcsc'&&BCSC_VOLUMES.some(([id])=>book===id))quizAdvVolume=book;
+    setQuizBankMode(bank,week);
+  }
+}
+function weeklyFilters(){
+  applyQuizDifficulty('all');
+  quizAdvVolume=quizAdvDomain=quizAdvStatus='all';
+  quizAdvSearch='';quizAdvSeed=0;
+}
+function weeklyReview(id){
+  if(SPEC.id!=='oph')return;
+  const q=weeklyIndex().get(id);
+  if(!q)return;
+  weeklyFilters();
+  if(q.bankKind==='core'){startQuiz('all','all',id);return;}
+  window.OphStudy?.clearCard?.(quizStudyPool(q),id);
+  resetQuizCard(q,true);
+  quizAdvSearch=id;
+  if(q.bankKind==='bcsc')quizAdvVolume=q.bookId;
+  setQuizBankMode(q.bankKind);
+}
+// The weekly template contains no learner records. Its index is zero-based; dates and controls use weeks 1–26.
+const WEEKLY_PLAN=[
+  {"topic":"視覺系統與基線","domain":"眼科基本原理","book":2,"core":29,"bcsc":20,"hard":2,"extra":5,"mock":0,"total":56,"goal":"畫出眼球剖面與視路，從症狀推測應檢查的部位。","deliver":"一張定位圖與三個判別問題，記下最不確定的一項。","oral":"一眼模糊，要先問哪三件事？答案怎樣改變你的判斷？","simulation":"用同儕角色扮演完成視力測量、左右眼確認和紀錄，請老師校正。","recall":"先做 10 題基礎題，合上解答後簡述錯因。"},
+  {"topic":"檢查順序與可信度","domain":"眼科基本原理","book":2,"core":29,"bcsc":20,"hard":2,"extra":5,"mock":0,"total":56,"goal":"把主訴、視力、瞳孔及基本眼部檢查串成一份有順序的摘要。","deliver":"用一個虛構情境寫 5 行病歷，區分觀察、推論與未知。","oral":"檢查與主訴不一致時，你先驗證什麼？","simulation":"在模型練裂隙燈調整、對焦與標準描述，取得一項具體修正。","recall":"不看圖重畫第一週的視路。"},
+  {"topic":"全身疾病與眼部表現","domain":"通識醫學","book":1,"core":30,"bcsc":19,"hard":2,"extra":5,"mock":0,"total":56,"goal":"把病史、用藥、全身風險與眼部發現組成問題清單。","deliver":"完成兩張對照卡，每張列出支持證據及反證。","oral":"若全身病史不完整，你會先補問什麼，再決定向誰求助？","simulation":"以虛構病例做 60 秒跨科交班，請同儕指出遺漏的風險。","recall":"用上週模板口述一份全身病史。"},
+  {"topic":"急症辨識與求援","domain":"通識醫學","book":1,"core":30,"bcsc":19,"hard":2,"extra":5,"mock":0,"total":56,"goal":"比較紅眼、突然看不清楚與外傷三種未定診斷的情境。","deliver":"製作一張安全檢核表，列出不能漏掉的問題和升級求助時機。","oral":"請比較兩個急迫程度不同的情境，說出改變分流的資訊。","simulation":"和老師走一次院內求援流程演練，記下誰能接手與怎樣交班。","recall":"挑一例，把第 2 週的摘要壓縮成 30 秒。"},
+  {"topic":"幾何光學與屈光","domain":"光學與屈調","book":3,"core":19,"bcsc":29,"hard":2,"extra":5,"mock":0,"total":55,"goal":"練習屈光度、焦距與正負號，先估方向再算。","deliver":"把 5 道算題寫成圖、式、單位和合理性檢查。","oral":"如何向病人解釋鏡片改變了什麼？","simulation":"用試鏡片與模型比較鏡片效果，交叉檢查左右及符號。","recall":"閉卷重做一題最容易算反的題目。"},
+  {"topic":"散光與驗光","domain":"光學與屈調","book":3,"core":19,"bcsc":29,"hard":2,"extra":5,"mock":0,"total":55,"goal":"用同一套座標描述主子午線，交叉驗證等值處方。","deliver":"繪製兩個光學十字，互換表示法後回算。","oral":"若兩張處方外觀不同，如何判斷它們是否等值？","simulation":"在模擬驗光站練主觀提問，請同儕刻意給矛盾回答。","recall":"延遲重測焦距、度數和單位換算。"},
+  {"topic":"低視能與功能目標","domain":"光學與屈調","book":3,"core":17,"bcsc":29,"hard":4,"extra":5,"mock":0,"total":55,"goal":"把視覺檢查結果連到閱讀、移動和生活需求。","deliver":"完成一頁功能目標表，列一個可追蹤的改善指標。","oral":"你如何知道一項輔具建議符合使用者實際需要？","simulation":"練習用白話說明選項後請對方回述，檢查是否聽懂。","recall":"混抽屈光、視路、全身病史各一例。"},
+  {"topic":"眼表與角膜","domain":"角膜疾病","book":8,"core":26,"bcsc":21,"hard":4,"extra":5,"mock":0,"total":56,"goal":"先描述影像層次、部位及分布，再列鑑別。","deliver":"用兩張教學影像做盲讀，各列兩個候選與一個反證。","oral":"相似的兩個紅眼案例，哪個追問能讓你改變排序？","simulation":"用訓練模型練照明及角膜描述，請老師指出不夠具體的地方。","recall":"回到第 4 週安全清單，用陌生情境測試。"},
+  {"topic":"角膜感染與非感染性問題","domain":"角膜疾病","book":8,"core":27,"bcsc":20,"hard":4,"extra":5,"mock":0,"total":56,"goal":"分清發病背景、影像證據、病程和需要進一步採證的問題。","deliver":"寫一張比較表，標出自己最可能犯的錯和應求助的情境。","oral":"若第一個假設不成立，哪項發現最能推翻它？","simulation":"模擬向上級簡報一例角膜病變，先講安全性與關鍵未知。","recall":"隔週重讀同一張圖，與第一次描述比較。"},
+  {"topic":"眼內發炎與病史","domain":"眼科免疫學","book":9,"core":11,"bcsc":36,"hard":4,"extra":5,"mock":0,"total":56,"goal":"練習以位置、時間及單雙眼整理眼內發炎。","deliver":"畫出三個分類軸，將兩個教學案例放入並說明缺失資訊。","oral":"你要追問什麼，才不會漏掉全身相關線索？","simulation":"用模擬病例設計一段非誘導式問診，讓老師評估完整性。","recall":"將角膜和眼內發炎案例互換判讀。"},
+  {"topic":"眼壓、隅角與視神經","domain":"青光眼","book":10,"core":31,"bcsc":16,"hard":4,"extra":5,"mock":0,"total":56,"goal":"整理不同量測能回答的問題與限制。","deliver":"為一組教學資料寫「可判斷／不可判斷／下一步」。","oral":"若眼壓與視神經外觀不一致，還需要哪些資訊？","simulation":"在指導下觀摩或模擬量測，口述可能造成偏差的因素。","recall":"不看書重述光學與角膜對檢查的影響。"},
+  {"topic":"視野與結構功能對照","domain":"青光眼","book":10,"core":31,"bcsc":16,"hard":4,"extra":5,"mock":0,"total":56,"goal":"檢查影像品質、視野可靠度和變化是否一致。","deliver":"將兩組 OCT 與視野配對，列出支持或質疑進展的理由。","oral":"當檢查結果互相衝突時，你怎麼說明不確定性？","simulation":"和老師盲讀圖表，逐點比較描述與判斷的差距。","recall":"回顧第 1–11 週安全錯誤，挑一項再次演練。"},
+  {"topic":"水晶體與視覺需求","domain":"水晶體","book":11,"core":28,"bcsc":15,"hard":8,"extra":5,"mock":0,"total":56,"goal":"連結混濁位置、症狀、共病與功能需求。","deliver":"製作一份模擬評估單，清楚標示預期效益的不確定性。","oral":"視力數字和生活受限程度不同時，你會怎樣溝通？","simulation":"練習共享決策對話，請同儕回述風險、替代方案與下一步。","recall":"拿第 7 週功能目標表套入新病例。"},
+  {"topic":"人工水晶體與術前評估","domain":"水晶體","book":11,"core":28,"bcsc":15,"hard":8,"extra":5,"mock":0,"total":56,"goal":"分辨生物測量欄位及量測品質，追蹤異常值來源。","deliver":"用兩組匿名教學數據完成品質檢核，列出需覆核的欄位。","oral":"測量與預期不同時，如何避免倉促承諾結果？","simulation":"觀摩術前核對流程；無臨床機會時以模擬清單演練，留待督導。","recall":"重做第 5、6 週各一題光學計算。"},
+  {"topic":"眼底描述與黃斑 OCT","domain":"視網膜疾病","book":12,"core":20,"bcsc":23,"hard":8,"extra":5,"mock":0,"total":56,"goal":"以方位、層次及形態報告，再從多幅影像形成推論。","deliver":"對同一案例先讀眼底照再讀 OCT，列出判斷怎樣改變。","oral":"如果只能先取得一項補充資料，你選哪一項？","simulation":"用教學影像做 90 秒口頭報告，先描述再解釋。","recall":"重新評估先前誤判的一張 OCT。"},
+  {"topic":"周邊視網膜與玻璃體","domain":"視網膜疾病","book":12,"core":20,"bcsc":23,"hard":8,"extra":5,"mock":0,"total":56,"goal":"整理症狀時間軸、危險訊號、影像限制與求援問題。","deliver":"繪一張眼底定位圖，透過第二情境測試能否遷移。","oral":"重要部位看不清楚時，你如何交代風險與後續？","simulation":"在模擬器或指導下練檢查視野覆蓋，請老師指出盲點。","recall":"混入一例第 4 週急症分流口試。"},
+  {"topic":"視路與定位","domain":"神經眼科","book":5,"core":23,"bcsc":20,"hard":8,"extra":5,"mock":0,"total":56,"goal":"由視野、瞳孔和病程分別提出定位，再以反證修正。","deliver":"畫出三張不同缺損圖，逐一說明側別和定位依據。","oral":"哪一個檢查結果會讓你放棄原本的定位？","simulation":"用模擬案例練瞳孔紀錄、視野描述及跨科交班。","recall":"閉卷重畫第 1 週圖，加入新視野案例。"},
+  {"topic":"複視、眼瞼與神經眼科","domain":"神經眼科","book":5,"core":23,"bcsc":20,"hard":8,"extra":5,"mock":0,"total":56,"goal":"把時間軸、眼位與伴隨徵象分成可檢驗的假說。","deliver":"以兩個複視案例練「定位、反證、急迫性」三句摘要。","oral":"若多一項神經學症狀，你會怎樣改變求援安排？","simulation":"由同儕檢查眼球運動描述有沒有把觀察與診斷混在一起。","recall":"重讀第 12 週視野，改用神經定位角度解釋。"},
+  {"topic":"小兒視覺與弱視","domain":"眼肌及小兒眼科","book":6,"core":19,"bcsc":22,"hard":10,"extra":5,"mock":0,"total":56,"goal":"按年齡和合作度規劃可取得的視覺資料。","deliver":"比較兩個年齡層的評估選項，寫出結果不可信時的替代方案。","oral":"怎樣向家長說明暫時無法確定的部分？","simulation":"與同儕演練家長回述和安全追蹤說明，記下需修正的一句話。","recall":"重做兩題屈光與功能需求的整合題。"},
+  {"topic":"眼位與斜視","domain":"眼肌及小兒眼科","book":6,"core":19,"bcsc":22,"hard":10,"extra":5,"mock":0,"total":56,"goal":"將遮蓋結果、眼球運動和測量條件放到同一張圖。","deliver":"完成兩張眼位圖並核對左右、方向與單位。","oral":"新資訊和原本眼位推論不合時，如何重測？","simulation":"在模型練遮蓋觀察與紀錄，請老師確認描述是否可重現。","recall":"把第 18 週複視案例與斜視病例交叉比較。"},
+  {"topic":"眼眶、眼瞼與淚器","domain":"眼窩及眼矯形科","book":7,"core":10,"bcsc":30,"hard":10,"extra":5,"mock":0,"total":55,"goal":"以解剖位置和功能影響組織鑑別，辨識優先處理的風險。","deliver":"用兩張影像做定位與交班摘要，不只列病名。","oral":"若視覺功能有變化，你會新增哪些問題、向誰求援？","simulation":"觀摩眼瞼及眼眶評估，或用教學資料模擬一次會診回覆。","recall":"用神經眼科案例檢查自己是否過早定論。"},
+  {"topic":"病理與眼內腫瘤","domain":"眼病理學","book":4,"core":4,"bcsc":36,"hard":10,"extra":5,"mock":0,"total":55,"goal":"用組織形態、發生部位及臨床背景建立臨床病理關聯。","deliver":"就一張病理圖和一張臨床圖各寫三個客觀發現，再連結兩圖。","oral":"有哪些反證能排除你最先想到的病變？","simulation":"模擬向病理科詢問一個可回答的臨床問題，請老師評語。","recall":"比較眼底與眼眶案例的定位思路。"},
+  {"topic":"屈光手術術前判讀","domain":"屈光手術","book":13,"core":21,"bcsc":20,"hard":10,"extra":5,"mock":0,"total":56,"goal":"整合屈光資料、角膜圖像及生活需求，指出缺失的評估條件。","deliver":"用兩組教學圖表列出可靠性與需再確認的風險。","oral":"若期待與檢查資料不符，你會如何說明限制？","simulation":"和同儕練習不過度承諾的風險說明，收集一項回饋。","recall":"重讀第 6 週光學與第 8 週角膜對照表。"},
+  {"topic":"術後追蹤與不確定性","domain":"屈光手術","book":13,"core":21,"bcsc":20,"hard":10,"extra":5,"mock":0,"total":56,"goal":"辨別描述、趨勢、併發症疑慮和需要升級評估的情況。","deliver":"製作時間軸，比較早期和後續影像，標出需請示的決策點。","oral":"當結果和病人預期不同，你怎樣回應並提出安全的下一步？","simulation":"模擬回診溝通，請老師分開評技術內容與同理表達。","recall":"從十三領域各抽一個概念做閉卷回想。"},
+  {"topic":"跨科模擬與弱點診斷","domain":"跨領域","book":0,"core":0,"bcsc":0,"hard":0,"extra":0,"mock":50,"total":50,"goal":"在不看提示下做兩組混合題，分開追蹤知識不足、誤讀與推理錯誤。","deliver":"完成 2 組各 25 題計時練習，另找 2 個未見過的教學案例口述。","oral":"抽一題紅眼、一題視力下降，讓同儕中途加入反證。","simulation":"請指導者觀察一次病歷摘要和一個檢查步驟，指定下週複驗任務。","recall":"重做累積錯題，將熟題成績與陌生情境表現分開。"},
+  {"topic":"能力回顧與入科交接","domain":"跨領域","book":0,"core":0,"bcsc":0,"hard":0,"extra":0,"mock":50,"total":50,"goal":"盤點知識、影像、口試、檢查及安全表現，列出仍待直接觀察的能力。","deliver":"完成 2 組各 25 題及 2 個新案例，寫下一頁入科後 90 天計畫。","oral":"向老師說明一個曾經答錯的案例，如何修正及還有哪些風險？","simulation":"與督導討論一項已能穩定演示及兩項仍需協助的能力，約定再觀察日期。","recall":"對第 25 週最弱兩項重新測試，未過關者排入下一輪。"}
+];
+
+const WEEKLY_BANKS=['core','bcsc','hard','extra'];
+const WEEKLY_LABELS={core:'共筆歷屆',bcsc:'BCSC',hard:'Hard',extra:'陌生病例'};
+const weeklyView={week:null,scope:'week',limit:8};
+function weeklyEntryMarkup(){
+  return SPEC.id==='oph'?`<button type="button" class="weekly-entry" data-action="weekly-open">26 週學習計畫<span>查看本週進度 ›</span></button>`:'';
+}
+function weeklyAccuracy(row){
+  if(!row.first)return '—';
+  const n=Math.round(10000*row.correct/row.first)/100;
+  return Number(n.toFixed(2))+'%';
+}
+function weeklyCredit(w,plan){
+  if(plan.mock)return Math.min(w.done,plan.mock);
+  return WEEKLY_BANKS.reduce((n,k)=>n+Math.min(w.banks[k].fresh,plan[k]),0);
+}
+function weeklyCount(tasks,offset=0,size=6){
+  let n=0;
+  for(let j=offset;j<offset+size;j++)if(tasks&(1<<j))n++;
+  return n;
+}
+function weeklyTrack(n,goal){
+  return `<span class="weekly-track" aria-hidden="true"><i style="width:${Math.min(100,n*100/goal)}%"></i></span>`;
+}
+function weeklyRows(w,plan){
+  return WEEKLY_BANKS.concat('all-banks').map(bank=>{
+    const all=bank==='all-banks',stats=all?w:w.banks[bank],goal=all?plan.total:plan[bank];
+    const count=plan.mock?stats.done:stats.fresh;
+    const credit=all?weeklyCredit(w,plan):count;
+    const label=all?'四庫合計':WEEKLY_LABELS[bank];
+    const book=bank==='bcsc'&&plan.book?`<small>第 ${plan.book} 冊</small>`:'';
+    return `<tr data-weekly-bank="${bank}" data-done="${stats.done}" data-first="${stats.first}" data-correct="${stats.correct}" data-goal="${goal}" data-fresh="${stats.fresh}">
+      <th scope="row">${all?label:`<button type="button" data-action="weekly-practice" data-value="${bank}" aria-label="練習${label}${bank==='bcsc'&&plan.book?'第 '+plan.book+' 冊':''}">${label} ›${book}</button>`}</th>
+      <td>${credit}${goal?` / ${goal}${weeklyTrack(credit,goal)}`:''}</td>
+      <td>${stats.done}</td><td>${stats.correct} / ${stats.first}</td><td><strong>${weeklyAccuracy(stats)}</strong></td>
+    </tr>`;
+  }).join('');
+}
+function weeklyPlanMarkup(){
+  if(SPEC.id!=='oph')return '';
+  const report=weeklyReport(),num=weeklyView.week||report.current;
+  const w=report.weeks[num-1],plan=WEEKLY_PLAN[num-1],credit=weeklyCredit(w,plan);
+  const preview=report.today<w.start||report.today>w.end;
+  const options=WEEKLY_PLAN.map((p,i)=>`<option value="${i+1}"${i+1===num?' selected':''}>第 ${i+1} 週${i+1===num?'':'　'+esc(p.topic)}</option>`).join('');
+  const dateInfo=report.today<report.start?'尚未開始，開始日以前的作答不計入計畫。':
+    report.today>report.weeks[25].end?'這期計畫已結束。可在課表調整開始日，重新檢視作答。':
+    preview?`目前是第 ${report.current} 週。練習按實際作答日記錄，切換檢視不會改變歸屬週。`:'';
+  return `<section id="weekly-plan" aria-labelledby="weekly-heading" data-week="${num}" data-goal="${plan.total}" data-credit="${credit}" data-weak="${w.weak.length}">
+    <header class="weekly-heading">
+      <div class="weekly-line"><h2 id="weekly-heading">26 週學習計畫</h2><span>${w.start} 至 ${w.end}</span></div>
+      <div class="weekly-nav">
+        <button type="button" id="weekly-prev" data-action="weekly-prev" aria-label="上一週"${num===1?' disabled':''}>‹</button>
+        <select id="weekly-select" aria-label="選擇學習週次">${options}</select>
+        <button type="button" id="weekly-next" data-action="weekly-next" aria-label="下一週"${num===26?' disabled':''}>›</button>
+        <button type="button" id="weekly-current" data-action="weekly-current">本週</button>
+      </div>
+      <p><b>${esc(plan.topic)}</b>${esc(plan.goal)}</p>
+    </header>
+    <div class="weekly-body">
+      ${dateInfo?`<p class="weekly-notice">${dateInfo}</p>`:''}
+      <div class="weekly-line weekly-stats" aria-live="polite">
+        <div><span>${plan.mock?'模擬進度':'四庫配額'} <strong>${credit} / ${plan.total}</strong></span> <span>首答正確率 <strong>${weeklyAccuracy(w)}</strong></span></div>
+        ${btn(plan.mock?'四庫混合再測':'四庫混合練習','weekly-practice','all-banks','primary small')}
+      </div>
+      <table class="weekly-table" aria-label="第 ${num} 週各題庫進度與首答正確率">
+        <thead><tr><th scope="col">選題庫</th><th scope="col">${plan.mock?'再測':'新練'}/目標</th>
+          <th scope="col">週作答</th><th scope="col">答對/首答</th><th scope="col">正確率</th></tr></thead>
+        <tbody>${weeklyRows(w,plan)}</tbody>
+      </table>
+      <p class="weekly-note">${plan.mock?'練習兩組各 25 題。當週相同題號只算一次，四庫可自由分配，既有題目重做不列首答。':
+        '新練指計畫內第一次練的題，每庫最多計至該週目標。週作答含複習，同週同題只算一次。'}</p>
+      <p class="weekly-note">首答只計可確認為首次送出的題目。重做不改分數，舊紀錄缺首答的題目不列入分母。${report.legacy?`目前有 ${report.legacy} 題缺首答紀錄。`:''}</p>
+    </div>
+    ${weeklyWeakPanel(report,w)}
+    ${weeklyTasksPanel(report,w,plan)}
+    ${weeklySchedulePanel(report,num)}
+  </section>`;
+}
+
+
+function weeklyWeakPanel(report,w){
+  const full=weeklyView.scope==='total',s=full?report.total:w;
+  const scope=(value,label)=>`<button type="button" class="btn small" id="weekly-scope-${value}" data-action="weekly-scope" data-value="${value}" aria-pressed="${weeklyView.scope===value}">${label}</button>`;
+  const topics=s.topics.filter(t=>t.correct<t.first).slice(0,5);
+  const lists=s.weak.slice(0,weeklyView.limit).map(q=>`<li>
+    <span>${esc(q.topic)}<small>${WEEKLY_LABELS[q.bank]} · ${QUIZ_DIFFICULTIES[q.level]} · ${esc(q.id)}</small></span>
+    ${btn('複習','weekly-review',q.id,'small')}</li>`).join('');
+  return `<details id="weekly-weak"><summary>弱項與複習<span>這週 ${w.weak.length} 題待練 · 全期 ${report.total.weak.length} 題</span></summary>
+    <div class="weekly-inset">
+      <div class="weekly-line"><div>${scope('week','第 '+w.week+' 週')} ${scope('total','全期')}</div>
+        <p>首答 ${s.correct} / ${s.first} 題正確 · ${weeklyAccuracy(s)}</p></div>
+      <p class="weekly-note">依首答錯題數列出前五個主題。樣本少時，先多練幾題再判斷。</p>
+      ${topics.length?`<ul class="weekly-list">${topics.map(t=>`<li><b>${esc(t.topic)}</b><span>首答 ${t.first} 題，錯 ${t.first-t.correct} 題 · ${weeklyAccuracy(t)}</span></li>`).join('')}</ul>`:
+        `<p>${s.first?'這段期間的首答都正確。':'有首答紀錄後，這裡會列出需要補強的主題。'}</p>`}
+      <p>${['basic','moderate','advanced'].map(k=>`${QUIZ_DIFFICULTIES[k]} ${s.byLevel[k].correct} / ${s.byLevel[k].first}`).join('　')} <small>答對 / 首答</small></p>
+      <h3>待複習題目</h3>
+      <p class="weekly-note">這段期間練過且仍答錯的題目，重做答對後會移出。上方的首答分析會保留。</p>
+      ${lists?`<ul class="weekly-list">${lists}</ul>`:'<p>目前沒有待複習題目。</p>'}
+      ${s.weak.length>weeklyView.limit?btn('顯示更多題目','weekly-more','','subtle small'):''}
+    </div>
+  </details>`;
+}
+function weeklyReviewDate(end,offset){
+  const d=new Date(end+'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate()+offset);
+  return d.toISOString().slice(0,10);
+}
+function weeklyTasksPanel(report,w,plan){
+  const has=i=>Boolean(w.tasks&(1<<i)),oral=weeklyCount(w.tasks,6,5);
+  const mark=(i,text)=>`<label><input id="weekly-task-${i}" data-weekly-task="${i}" data-for-week="${w.week}" type="checkbox"${has(i)?' checked':''}><span>${text}</span></label>`;
+  const six=[
+    ['概念與閉卷回想',plan.goal,12],
+    ['題庫與錯因',plan.mock?'兩組各 25 題，分開檢討熟題和陌生案例。':w.week===1?'先練 10 題，挑一題說明其餘選項為何不合適。':'優先做未答題。每道錯題記下一個能改變決策的線索。',18],
+    ['判讀與成果',plan.deliver,9],['口述練習',plan.oral,6],['模擬與回饋',plan.simulation,9],['間隔複習',plan.recall,6]
+  ];
+  const checks=['用一句話摘要主訴、時間及關鍵發現。','提出兩項鑑別，各說一項支持或反證。','說明下一項檢查能改變什麼決策。','指出重大風險及請上級協助的時機。','以病人能懂的話說明限制與安全追蹤。'];
+  const gate=(!has(9)||!has(10))?'請先演練風險、求援與安全追蹤。':
+    !plan.mock&&w.first<20?'練到至少 20 題可辨識的首答，再看知識表現。':
+    !plan.mock&&w.correct*5<w.first*4?'首答未達 80%，先回顧錯因，換題再驗。':
+    oral<4||!has(11)?'再練 90 秒口述與獨立判讀。':
+    !has(14)?'隔週請換至少 10 題複驗，目標答對 80%。':
+    !has(12)?'請指導者直接觀察並回饋。':'可安排下一次混合複習。';
+  return `<details id="weekly-tasks"><summary>練習與能力檢核<span>${weeklyCount(w.tasks)} / 6 項 · ${report.hours} 小時</span></summary>
+    <div class="weekly-inset">
+      <p class="weekly-note">自評不改變題庫統計。只用教學資料或模擬情境，臨床操作由院方授權及督導。</p>
+      <div class="weekly-checklist">${six.map(([title,text,minutes],i)=>mark(i,`<b>${title} · ${minutes*report.hours} 分鐘</b>${esc(text)}`)).join('')}</div>
+      <h3>90 秒口述 · ${oral} / 5</h3>
+      ${checks.map((t,i)=>mark(i+6,t)).join('')}
+      <h3>判讀與觀察</h3>
+      ${mark(11,'能獨立描述影像或檢查資料，並解釋限制。')}
+      ${mark(12,'指導者已直接觀察練習，並給予具體回饋。')}
+      <h3>從本週末起算的複習日</h3>
+      ${[1,7,28].map((n,i)=>mark(i+13,`${weeklyReviewDate(w.end,n)}　${['回想錯因','至少 10 道換題測驗達 80%','混合跨科案例，再做一次口述'][i]}`)).join('')}
+      <p id="weekly-check" role="status" class="weekly-notice">${gate}</p>
+      <p class="weekly-note">個人練習目標為首答至少 20 題達 80%（模擬週除外）、口述至少 4 項含最後 2 項、獨立判讀、隔週換題達標及督導回饋。這些提示不能代替正式評核。</p>
+    </div>
+  </details>`;
+}
+function weeklySchedulePanel(report,num){
+  const rows=report.weeks.map((w,i)=>{
+    const p=WEEKLY_PLAN[i];
+    return `<li${num===w.week?' class="is-selected"':''}>
+      <button type="button" data-action="weekly-go" data-value="${w.week}"${num===w.week?' aria-current="step"':''}>
+        <span>${w.week}</span><span>${esc(p.topic)}<small>${w.start} · ${esc(p.domain)}${p.book?' · BCSC '+p.book:' · 模擬'}</small></span>
+        <span>${weeklyCredit(w,p)} / ${p.total}<small>首答 ${weeklyAccuracy(w)}</small></span>
+      </button></li>`;
+  }).join('');
+  const due=report.weeks.filter(w=>w.tasks||w.done).flatMap(w=>[1,7,28].map((n,i)=>({
+    week:w.week,task:i+13,days:n,date:weeklyReviewDate(w.end,n),checked:w.tasks&(1<<(i+13))
+  }))).filter(item=>!item.checked&&item.date<=report.today).sort((a,b)=>a.date.localeCompare(b.date));
+  return `<details id="weekly-schedule"><summary>26 週課表與設定<span>全期練過 ${report.total.done} / 1,339 題</span></summary>
+    <div class="weekly-inset">
+      <div class="weekly-settings">
+        <label>開始日 <input id="weekly-start" type="date" value="${report.start}" min="2000-01-01" max="2098-12-31" required></label>
+        <label>每週 <select id="weekly-hours">${[3,6,8,10,12].map(h=>`<option value="${h}"${h===report.hours?' selected':''}>${h} 小時</option>`).join('')}</select></label>
+      </div>
+      <p class="weekly-note">調整開始日會依原作答日期重新分週，手動檢核留在原週次。時數只調整六項練習的時間分配。</p>
+      <p>前 24 週涵蓋四庫 1,339 題，超額練習計入全期覆蓋，不抵其他週或其他庫的目標。最後兩週各練 50 題，可重用熟題。</p>
+      ${due.length?`<h3>到期複驗</h3><div class="weekly-due">${due.map(d=>btn('第 '+d.week+' 週 ＋'+d.days+' 天','weekly-due',d.week+'|'+d.task,'small')).join('')}</div>`:''}
+      <ol class="weekly-timeline">${rows}</ol>
+      <h3>住院訓練與甄審</h3>
+      <p>考前整理去識別的模擬成果與回饋。訓練中請和指導醫師核對輪訓、學習護照與正式評核。課表配額是個人練習建議。</p>
+      <p class="weekly-due"><a href="https://www.oph.org.tw/upload/news/959/1002.pdf" target="_blank" rel="noopener noreferrer">眼科甄審原則</a><a href="https://www.mohw.gov.tw/dl-86773-af807c87-2fac-4c46-8113-07a4a94944b2.html" target="_blank" rel="noopener noreferrer">訓練課程基準</a><a href="https://www.oph.org.tw/news/index.php?type=3" target="_blank" rel="noopener noreferrer">醫學會公告</a></p>
+    </div>
+  </details>`;
+}
+
+function weeklyRerender(focus,opened,scroll=false){
+  const panels=opened||['weekly-schedule','weekly-tasks','weekly-weak'].filter(id=>document.getElementById(id)?.open);
+  render();
+  for(const id of panels){
+    const panel=document.getElementById(id);
+    if(panel)panel.open=true;
+  }
+  const target=document.getElementById(focus);
+  target?.focus?.({preventScroll:true});
+  if(scroll)target?.scrollIntoView?.({block:'center'});
+}
+function weeklyChoose(num,focus='weekly-select'){
+  if(num!==null&&(!Number.isInteger(num)||num<1||num>26))return;
+  weeklyView.week=num;
+  weeklyView.limit=8;
+  weeklyView.scope='week';
+  weeklyRerender(focus);
+}
+function weeklyPlanAction(a,v,b){
+  if(SPEC.id!=='oph'||!a?.startsWith('weekly-'))return false;
+  if(a==='weekly-open'){
+    Object.assign(weeklyView,{week:null,scope:'week',limit:8});
+    switchTab('progress');
+  }else if(a==='weekly-current')weeklyChoose(null,'weekly-current');
+  else if(a==='weekly-prev'||a==='weekly-next'){
+    const num=(weeklyView.week||weeklyReport().current)+(a==='weekly-next'?1:-1);
+    weeklyChoose(num,num===1||num===26?'weekly-select':a);
+  }else if(a==='weekly-go'||a==='weekly-due'){
+    const [num,task]=String(v).split('|').map(Number);
+    if(!Number.isInteger(num)||num<1||num>26)return true;
+    if(a==='weekly-due'&&![13,14,15].includes(task))return true;
+    Object.assign(weeklyView,{week:num,scope:'week',limit:8});
+    if(a==='weekly-due')weeklyRerender('weekly-task-'+task,['weekly-tasks'],true);
+    else weeklyRerender('weekly-select',[],true);
+  }else if(a==='weekly-scope'&&(v==='week'||v==='total')){
+    weeklyView.scope=v;
+    weeklyView.limit=8;
+    weeklyRerender('weekly-scope-'+v);
+  }else if(a==='weekly-more'){
+    weeklyView.limit+=16;
+    weeklyRerender('weekly-scope-'+weeklyView.scope);
+  }else if(a==='weekly-practice'&&(WEEKLY_BANKS.includes(v)||v==='all-banks')){
+    const w=weeklyView.week||weeklyReport().current;
+    const book=WEEKLY_PLAN[w-1].book;
+    weeklyPractice(v,v==='bcsc'&&book?'bcsc-s'+String(book).padStart(2,'0'):undefined,w);
+  }else if(a==='weekly-review')weeklyReview(v);
+  else return false;
+  return true;
+}
+function weeklyPlanChange(el){
+  if(SPEC.id!=='oph'||!el?.id?.startsWith('weekly-'))return false;
+  if(el.id==='weekly-select')weeklyChoose(Number(el.value));
+  else if(el.id==='weekly-hours'||el.id==='weekly-start'){
+    if(el.id==='weekly-hours')weeklySet({hours:Number(el.value)});
+    else{
+      if(el.validity&&!el.validity.valid){el.reportValidity?.();return true;}
+      weeklySet({start:el.value});
+      weeklyView.week=null;
+    }
+    weeklyRerender(el.id);
+  }else{
+    const match=/^weekly-task-(\d+)$/.exec(el.id);
+    if(!match||Number(match[1])>15)return false;
+    const r=weeklyReport(),week=Number(el.dataset?.forWeek)||weeklyView.week||r.current;
+    const w=r.weeks[week-1];
+    if(!w)return false;
+    const bit=1<<Number(match[1]);
+    weeklySetTasks(week,el.checked?w.tasks|bit:w.tasks&~bit);
+    weeklyRerender(el.id);
+  }
+  return true;
+}
+/* weekly:end */
 function pendingCard(section){return `<section class="card empty specialty-pending" aria-label="內容待補"><p class="eyebrow">${esc(SPEC.appTitle)}</p><h2>${esc(SPEC.label)} · ${esc(section)}：內容待補</h2><p>內容待補 — 僅收錄經核對之真實教材與歷屆考點，整理完成後公開。</p><p class="small">你仍可先使用「故事與證據」、「每日計畫」、「我的連結」與「保存與同步」整理個人備審與面試素材；各科進度獨立保存，互不覆蓋。</p></section>`;}
 applySpecialtyBranding();
 let entries=Object.create(null),meta=Object.create(null),dirty=false,toastTimer;
 let S={workshop:'stories',story:D.storySeeds[0]?.id||'',evidence:D.evidenceSeeds[0]?.id||'',storyTarget:null,tab:'today',original:1,originalQuery:'',originalScope:'all',originalPage:0,originalResultPage:0,originalFocus:0,search:'',searchChapter:'all',topic:'all',mode:'all',ids:D.questions.map(q=>q.id),qi:0,selected:null,confidence:0,round:Object.create(null),learn:D.topics[0]?.id||'',recall:false,learnExpandAll:true,learnDigest:false,revealed:new Set(),interview:D.interview[0]?.id||'',followup:0,seconds:D.interview[0]?.durationSeconds||180,deadline:null,onCall:false};
-const put=(key,value)=>{entries[key]={...value,at:now()};changed();};
+const put=(key,value)=>{const submitted={...value,at:now()};weeklySubmit(key,submitted);entries[key]=submitted;changed();};
 const putMeta=(key,value)=>{meta[key]={...seedMeta(key),...(meta[key]||{}),...value,at:now()};changed();};
 function changed(){dirty=true;$('#save-status').textContent='本次進度已更新 · 離開前請匯出';$('.topbar').classList.add('is-dirty');progressChanged();}
 function toast(message){$('#toast').textContent=message;$('#toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,3500);}
@@ -1595,7 +2171,7 @@ function appendToInterview(id,text,label){if(!text.trim()){toast('請先填入�
 function validateWorkshop(key,v,at){const isStory=key.startsWith('story:')&&D.storySeeds.some(s=>key==='story:'+s.id),isEvidence=key.startsWith('evidence:')&&D.evidenceSeeds.some(s=>key==='evidence:'+s.id);if(!isStory&&!isEvidence)return null;const fields=isStory?storyFields:evidenceFields;const out={at};for(const [k,,hint,max] of fields){if(v[k]!==undefined&&(typeof v[k]!=='string'||v[k].length>max))return null;out[k]=v[k]||'';}if(isStory){if(v.quality!==undefined&&(!Array.isArray(v.quality)||v.quality.length!==4||!v.quality.every(n=>Number.isInteger(n)&&n>=0&&n<=5)))return null;out.quality=v.quality||[0,0,0,0];}else out.confirmed=v.confirmed===true;return out;}
 
 function plan(){const before=D.dayBeforeChecklist||[],exam=D.examDayChecklist||[];if(!D.plan.length&&!before.length&&!exam.length)return heading('05 / STUDY PLAN','每日計畫','練習安排 · 可依自己的班表與目標調整。')+pendingCard('每日計畫');return heading('05 / STUDY PLAN','每日計畫',(SPEC.id==='oph'?'八日練習安排':'練習安排')+' · 可依自己的班表與目標調整。',`<label class="check-label"><input type="checkbox" id="on-call" ${S.onCall?'checked':''}>今天值班</label>`)+`<div class="notice"><strong>${S.onCall?'值班日 · 20–30 分鐘':'一般日 · 90–120 分鐘'}</strong>${S.onCall?'先重練錯題，再做一題短版口述。剩餘項目留到有精神時補齊。':'依當天主題讀重點、閉卷練題，再安排一輪面試口述。'} 這是練習建議，並非官方要求。</div><div class="day-list">${D.plan.map((p,n)=>`<article class="card day-card ${p.date===day?'today':''} ${entries['day:'+p.date]?.done?'is-done':''}"><div class="day-date"><strong>第 ${n+1} 天</strong><span>建議練習</span>${p.date===day?'<span class="tag">今天</span>':''}</div><div class="day-content">${(p.topicIds||[]).length?`<div class="day-topics">${p.topicIds.filter(id=>D.topics.some(t=>t.id===id)).map(id=>`<button class="chip" data-action="learn-topic" data-value="${id}">${esc(shortTitle(id))}</button>`).join('')}</div>`:''}${list(S.onCall?p.goals.slice(0,1):p.goals)}${p.courseTask?`<div class="course-task"><strong>面試練習</strong><p>${esc(p.courseTask.text)}</p>${btn('開始這項練習','course-task',p.courseTask.target,'small subtle')}</div>`:''}${S.onCall?'<p class="small">最低量：先做上列重點，再挑一題面試口述。</p>':''}</div><label class="check-label day-done"><input type="checkbox" class="day-check" data-date="${p.date}" ${entries['day:'+p.date]?.done?'checked':''}>已完成</label></article>`).join('')}</div><div class="check-grid">${[['before','考前一天',before],['exam','考試當天',exam]].map(([key,title,items])=>`<section class="card card-pad"><h3>${title}</h3>${items.map((x,n)=>`<label class="check-label"><input type="checkbox" class="checklist" data-key="${key}:${n}" ${meta['checklist:'+key+':'+n]?.done?'checked':''}><span>${esc(x)}</span></label>`).join('')}</section>`).join('')}</div><div class="sources-card card"><h3>自行核對甄選通知</h3><p>報名期限、報到資訊與評分方式請以目標單位的正式公告為準。</p></div>`;}
-function progress(){const st=stats(),review=D.questions.filter(q=>entries['q:'+q.id]&&(!entries['q:'+q.id].correct||meta['q:'+q.id]?.confidence===1)),hasContent=!!(D.questions.length||D.topics.length||D.interview.length);return heading('06 / LEARNING REVIEW','學習進度','用最近一次作答找出盲點。這些指標不代表考試成績或錄取機率。',D.questions.length?btn('錯題再練','wrong','','primary'):'')+quizProgressMarkup()+`<div class="metric-grid"><div class="card metric"><span>${SPEC.id==='oph'?'共筆與歷屆完成題數':'題庫完成'}</span><strong>${st.answered}<small> / ${D.questions.length}</small></strong><p>已作答題數</p><div class="bar"><span style="width:${D.questions.length?st.answered/D.questions.length*100:0}%"></span></div></div><div class="card metric"><span>${SPEC.id==='oph'?'共筆與歷屆正確率':'最近作答正確率'}</span><strong>${st.answered?Math.round(st.correct*100/st.answered)+'%':'—'}</strong><p>${st.answered?`${st.correct} 題答對 / ${st.answered} 題已答`:'完成第一題後開始計算'}</p></div><div class="card metric"><span>主題複習</span><strong>${st.topics}<small> / ${D.topics.length}</small></strong><p>由你標記完成</p><div class="bar"><span style="width:${D.topics.length?st.topics/D.topics.length*100:0}%"></span></div></div><div class="card metric"><span>面試演練</span><strong>${st.interviews}<small> / ${D.interview.length}</small></strong><p>已完成的題組</p><div class="bar"><span style="width:${D.interview.length?st.interviews/D.interview.length*100:0}%"></span></div></div></div>${hasContent?`<h2>下一輪，先練這些</h2><div class="review-list">${review.length?review.map(q=>{const m=meta['q:'+q.id]||{},r=entries['q:'+q.id];return `<article class="card review-item"><div><span class="tag">${esc(shortTitle(q.topicId))} · ${!r.correct?'待補強':'答對但不確定'}</span><p>${esc(q.stem)}</p><p class="note">${m.reason?'錯因：'+esc(m.reason)+'。 ':''}${m.note?esc(m.note):'先寫下一句提醒，再重新作答。'}</p></div>${btn('重練這題','practice-one',q.id,'small')}</article>`;}).join(''):`<div class="card empty"><h3>${st.answered?'目前沒有錯題或不確定題':'從第一輪練習開始'}</h3><p>${st.answered?'可以閉卷再做一輪，確認自己能說明理由。':'答錯或標記不確定的題目，會整理在這裡。'}</p>${D.questions.length?btn('開始筆試練習','all','','primary'):''}</div>`}</div><h2 class="space-top">主題練習分布</h2><div class="card" style="overflow:hidden;margin-top:18px"><table class="progress-table"><thead><tr><th>主題</th><th>最近答對 / 題數</th><th>複習狀態</th></tr></thead><tbody>${orderedTopics().map(t=>{const qs=topicQuestions(t);return `<tr><td><button class="text-button" data-action="learn-topic" data-value="${t.id}">${esc(shortTitle(t.id))}</button></td><td>${qs.length?qs.filter(q=>entries['q:'+q.id]?.correct).length+' / '+qs.length:'口述複習'}</td><td>${entries['topic:'+t.id]?.done?'✓ 已複習':'尚未標記'}</td></tr>`;}).join('')}</tbody></table></div>`:pendingCard('學習進度統計')}<section class="sources-card card"><h3>教材與使用範圍</h3>${btn(SPEC.id==='oph'?'查看共筆整合範圍與來源':'查看教材範圍與來源','tab','notebook','small')}<p>${esc(D.notes?.scope||'')}</p><p>${esc(D.notes?.questionDisclaimer||'')} ${esc(D.notes?.interviewDisclaimer||'')}</p><p>公開版面試與故事卡不預填個人經歷。</p>${refs(D.notes?.sources)}</section>`;}
+function progress(){const st=stats(),review=D.questions.filter(q=>entries['q:'+q.id]&&(!entries['q:'+q.id].correct||meta['q:'+q.id]?.confidence===1)),hasContent=!!(D.questions.length||D.topics.length||D.interview.length);return heading('06 / LEARNING REVIEW','學習進度',(SPEC.id==='oph'?'對照首次與最近作答，找出盲點。':'用最近一次作答找出盲點。')+'這些指標不代表考試成績或錄取機率。',D.questions.length?btn('錯題再練','wrong','','primary'):'')+(SPEC.id==='oph'?weeklyPlanMarkup():'')+quizProgressMarkup()+`<div class="metric-grid"><div class="card metric"><span>${SPEC.id==='oph'?'共筆與歷屆完成題數':'題庫完成'}</span><strong>${st.answered}<small> / ${D.questions.length}</small></strong><p>已作答題數</p><div class="bar"><span style="width:${D.questions.length?st.answered/D.questions.length*100:0}%"></span></div></div><div class="card metric"><span>${SPEC.id==='oph'?'共筆與歷屆正確率':'最近作答正確率'}</span><strong>${st.answered?Math.round(st.correct*100/st.answered)+'%':'—'}</strong><p>${st.answered?`${st.correct} 題答對 / ${st.answered} 題已答`:'完成第一題後開始計算'}</p></div><div class="card metric"><span>主題複習</span><strong>${st.topics}<small> / ${D.topics.length}</small></strong><p>由你標記完成</p><div class="bar"><span style="width:${D.topics.length?st.topics/D.topics.length*100:0}%"></span></div></div><div class="card metric"><span>面試演練</span><strong>${st.interviews}<small> / ${D.interview.length}</small></strong><p>已完成的題組</p><div class="bar"><span style="width:${D.interview.length?st.interviews/D.interview.length*100:0}%"></span></div></div></div>${hasContent?`<h2>下一輪，先練這些</h2><div class="review-list">${review.length?review.map(q=>{const m=meta['q:'+q.id]||{},r=entries['q:'+q.id];return `<article class="card review-item"><div><span class="tag">${esc(shortTitle(q.topicId))} · ${!r.correct?'待補強':'答對但不確定'}</span><p>${esc(q.stem)}</p><p class="note">${m.reason?'錯因：'+esc(m.reason)+'。 ':''}${m.note?esc(m.note):'先寫下一句提醒，再重新作答。'}</p></div>${btn('重練這題','practice-one',q.id,'small')}</article>`;}).join(''):`<div class="card empty"><h3>${st.answered?'目前沒有錯題或不確定題':'從第一輪練習開始'}</h3><p>${st.answered?'可以閉卷再做一輪，確認自己能說明理由。':'答錯或標記不確定的題目，會整理在這裡。'}</p>${D.questions.length?btn('開始筆試練習','all','','primary'):''}</div>`}</div><h2 class="space-top">主題練習分布</h2><div class="card" style="overflow:hidden;margin-top:18px"><table class="progress-table"><thead><tr><th>主題</th><th>最近答對 / 題數</th><th>複習狀態</th></tr></thead><tbody>${orderedTopics().map(t=>{const qs=topicQuestions(t);return `<tr><td><button class="text-button" data-action="learn-topic" data-value="${t.id}">${esc(shortTitle(t.id))}</button></td><td>${qs.length?qs.filter(q=>entries['q:'+q.id]?.correct).length+' / '+qs.length:'口述複習'}</td><td>${entries['topic:'+t.id]?.done?'✓ 已複習':'尚未標記'}</td></tr>`;}).join('')}</tbody></table></div>`:pendingCard('學習進度統計')}<section class="sources-card card"><h3>教材與使用範圍</h3>${btn(SPEC.id==='oph'?'查看共筆整合範圍與來源':'查看教材範圍與來源','tab','notebook','small')}<p>${esc(D.notes?.scope||'')}</p><p>${esc(D.notes?.questionDisclaimer||'')} ${esc(D.notes?.interviewDisclaimer||'')}</p><p>公開版面試與故事卡不預填個人經歷。</p>${refs(D.notes?.sources)}</section>`;}
 
 function orderedTopics(){return [...D.topics.filter(t=>t.chapter),...D.topics.filter(t=>!t.chapter&&!mergedInto(t.id))];}
 function medicalReviewNote(r){return r?`<details class="refs"${typeof learnOpenAttr==='function'?learnOpenAttr():''}><summary>2026-10-10 查核補充與依據</summary><p>${esc(r.reason)}</p><ul>${r.sources.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a></li>`).join('')}</ul></details>`:'';}
@@ -2430,11 +3006,29 @@ function canonical(value){return JSON.stringify(value,(k,v)=>v&&typeof v==='obje
 // Compare the validated form of both copies, so stored defaults and older field layouts do not cause needless writes.
 function normalizedProgress(p){const out={entries:{},meta:{}};for(const [k,v] of Object.entries(p?.entries||{})){const x=validateEntry(k,v);if(x)out.entries[k]=x;}for(const [k,v] of Object.entries(p?.meta||{})){const x=validateMeta(k,v);if(x)out.meta[k]=x;}return out;}
 function sameProgress(a,b){return canonical(normalizedProgress(a))===canonical(normalizedProgress(b));}
-// Merge another copy of progress without re-rendering or resetting the quiz round; the newer record per key wins.
+// The file importer and local/cloud restore share validation and merging.
+// A newer last answer must not destroy an older first attempt on another device.
+function mergeAnswerEntries(incoming,replaceEqual=false){
+  let count=0,skipped=0;
+  for(const [key,v] of Object.entries(incoming)){
+    const value=validateEntry(key,v);
+    if(!value){skipped++;continue;}
+    const old=entries[key];
+    let next;
+    if(key.startsWith('weekly:'))next=weeklyMerge(key,old,value);
+    else{
+      weeklyRemember(key,value,incoming);
+      if(key.startsWith('project:'))next=projectMerge(key,old,value);
+      else if(!old||Date.parse(value.at)>Date.parse(old.at)||(replaceEqual&&Date.parse(value.at)===Date.parse(old.at)))next=value;
+    }
+    if(next&&next!==old){entries[key]=next;count++;}
+  }
+  count+=weeklyReconcile();
+  return {count,skipped};
+}
 function absorbProgress(payload){
   if(!payload||!PROGRESS_FORMATS.includes(payload.format)||!payload.entries||typeof payload.entries!=='object'||Array.isArray(payload.entries))throw syncError('保存的進度格式不符。');
-  let count=0;
-  for(const [key,v] of Object.entries(payload.entries)){const value=validateEntry(key,v);if(value&&(key.startsWith('project:')||!entries[key]||Date.parse(value.at)>Date.parse(entries[key].at))){const next=key.startsWith('project:')?projectMerge(key,entries[key],value):value;if(next!==entries[key]){entries[key]=next;count++;}}}
+  let {count}=mergeAnswerEntries(payload.entries);
   if(payload.meta&&typeof payload.meta==='object'&&!Array.isArray(payload.meta))for(const [key,v] of Object.entries(payload.meta)){const value=validateMeta(key,v);if(value&&(!meta[key]||Date.parse(value.at)>Date.parse(meta[key].at))){meta[key]=value;count++;}}
   return count;
 }
@@ -2464,6 +3058,7 @@ function clearDevice(){
   window.OphWritten?.clearLocalCache?.();
   clearTimeout(workspaceTimer);workspaceTimer=null;
   clearTimeout(localTimer);clearTimeout(cloudTimer);localTimer=cloudTimer=null;
+  weeklyPrior.clear();
   entries=Object.create(null);meta=Object.create(null);dirty=false;
   Object.assign(syncState,{restored:false,lastLocal:null,pending:false,verified:false,lastSync:null,error:'',authError:false});
   S.round=Object.create(null);S.selected=null;S.confidence=0;S.ids=D.questions.map(q=>q.id);S.qi=0;S.topic='all';S.mode='all';
@@ -2823,7 +3418,7 @@ function schedulePage(){setTimeout(()=>window.OphSchedule?.mount(document.getEle
 function render(){window.OphStudy?.context(S.tab==='quiz'&&question()?'shared':null,S.tab==='quiz'&&question()?question().id:null);const active=navs.find(n=>n[0]===S.tab);$('#nav').innerHTML=navMarkup();$('#section-label').textContent=active[2];$('#main').setAttribute('data-view',S.tab);layoutChrome();$('#main').innerHTML=({schedule:schedulePage,notebook,today:todayPage,originals,quiz:quizPage,learn,interview,workshop,plan,progress,tutor:()=>(setTimeout(()=>window.OphTutor?.mount(document.getElementById('tutor-root')),0),heading('','蘇格拉底家教','一次問一題，帶你把一個主題真的學會。回答來自你 Mac 上的 Claude Code（自己的 Claude 訂閱）。')+'<section id="tutor-root" class="tutor-root" aria-label="蘇格拉底家教"><p class="small" role="status">正在載入家教…</p></section>'),pbl:pblPage,workflow:workflowPage,map:mapPage,links:linksPage,sync:syncPage,advanced:advancedPage,cram:cramPage,project:projectPage,textbook:textbookPage,study:studyPage})[S.tab]();if(S.tab==='advanced')window.OphAdvanced?.mount(document.getElementById('advanced-root'));if(S.tab==='interview')$('#main').innerHTML+=projectOralPanel();if(S.tab==='project')window.OphProject?.mount(document.getElementById('project-root'));syncPracticeHash();if(S.tab==='cram'&&window.OphCram)window.OphCram.mount(document.getElementById('cram-root'));window.OphWritten?.bindContainer?.($('#main'));if(S.tab==='map'&&window.OphKnowledgeMap)window.OphKnowledgeMap.mount(document.getElementById('knowledge-map-root'),{specialty:SPEC.id,specialtyLabel:SPEC.label,appTitle:SPEC.appTitle,selectedNodeId:S.mapNode||'',nodeId:S.mapNode||'',explicitRoute:Boolean(S.mapRouteExplicit),topics:D.topics,questions:D.questions,interview:D.interview,pbl:D.pbl,workflows:D.workflows,openRoute,switchTab,tabAllowed,onSelectNode(id){S.mapNode=id||'';S.mapRouteExplicit=true;syncPracticeHash();}});if(S.tab==='textbook'&&window.OphTextbook)window.OphTextbook.mount(document.getElementById('textbook-root'));if(S.tab==='study'&&window.OphStudy)window.OphStudy.mount(document.getElementById('study-root'));}
 function pauseTimer(){if(S.deadline)projectTimer('pause');if(S.deadline)S.seconds=Math.max(0,Math.ceil((S.deadline-Date.now())/1000));S.deadline=null;}
 function chooseInterview(id){if(!D.interview.some(i=>i.id===id))return;if(S.deadline)pauseTimer();S.deadline=null;S.interview=id;S.seconds=currentInterview().durationSeconds;S.followup=0;switchTab('interview');}
-document.addEventListener('click',e=>{layoutDismiss(e);const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const a=b.dataset.action,v=b.dataset.value;if(window.OphProject?.action(a,v,b))return;switch(a){
+document.addEventListener('click',e=>{layoutDismiss(e);const b=e.target.closest('[data-action]');if(!b||b.disabled)return;if(SPEC.id==='oph'&&b.dataset.action?.startsWith('weekly-')){weeklyPlanAction(b.dataset.action,b.dataset.value,b);return;}const a=b.dataset.action,v=b.dataset.value;if(window.OphProject?.action(a,v,b))return;switch(a){
 case'spec-toggle':case'top-menu':case'more-toggle':case'today-new':case'today-core-quiz':case'spec-quiz-mode':case'quiz-clear-filters':case'quiz-bank':case'quiz-bank-open':case'quiz-adv-answer':case'quiz-adv-reveal':case'quiz-adv-retry':case'quiz-adv-retry-load':case'quiz-adv-shuffle':case'quiz-adv-reset-shown':case'quiz-adv-more':case'quiz-hard-timed':case'quiz-hard-deepdives':case'quiz-adv-open-source':layoutAction(a,v,b);break;
 case'nav-toggle':{const rail=$('.rail'),open=!rail.classList.contains('nav-open');rail.classList.toggle('nav-open',open);$('#nav-toggle').setAttribute('aria-expanded',String(open));break;}
 case'tab':switchTab(v);break;
@@ -2878,9 +3473,9 @@ setInterval(()=>{if(!S.deadline||!currentInterview())return;S.seconds=Math.max(0
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 function exportProgress(){const payload={format:SPEC.exportFormat,exportedAt:now(),entries,meta:exportMeta()};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=SPEC.exportName+day+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);dirty=false;$('.topbar').classList.remove('is-dirty');$('#save-status').textContent='已啟動下載。請確認進度檔已保存；下次開啟 App 時匯入即可。';toast('已匯出進度與文字草稿。');}
 function validDate(v){return typeof v==='string'&&Number.isFinite(Date.parse(v))?v:'1970-01-01T00:00:00.000Z';}
-function validateEntry(key,v){const study=studyEntry(key,v);if(study!==undefined)return study;const textbook=textbookEntry(key,v);if(textbook!==undefined)return textbook;const project=projectEntry(key,v);if(project!==undefined)return project;const extra=practiceEntry(key,v);if(extra!==undefined)return extra;if(!v||typeof v!=='object'||Array.isArray(v))return null;const at=validDate(v.at);if(key.startsWith('q:')){const q=D.questions.find(q=>q.id===key.slice(2));return q&&Number.isInteger(v.choice)&&v.choice>=0&&v.choice<q.options.length?{choice:v.choice,correct:v.choice===q.correctIndex,at}:null;}if((key.startsWith('topic:')&&D.topics.some(t=>t.id===key.slice(6)))||(key.startsWith('day:')&&D.plan.some(p=>p.date===key.slice(4))))return typeof v.done==='boolean'?{done:v.done,at}:null;if(key.startsWith('interview:')&&D.interview.some(i=>i.id===key.slice(10))&&typeof v.draft==='string'&&v.draft.length<=12000&&Array.isArray(v.ratings)&&v.ratings.length===5&&v.ratings.every(x=>typeof x==='boolean')&&typeof v.practiced==='boolean')return {draft:v.draft,ratings:v.ratings,practiced:v.practiced,at};return null;}
+function validateEntry(key,v){const study=studyEntry(key,v);if(study!==undefined)return study;const textbook=textbookEntry(key,v);if(textbook!==undefined)return textbook;const project=projectEntry(key,v);if(project!==undefined)return project;const weekly=weeklyEntry(key,v);if(weekly!==undefined)return weekly;const extra=practiceEntry(key,v);if(extra!==undefined)return extra;if(!v||typeof v!=='object'||Array.isArray(v))return null;const at=validDate(v.at);if(key.startsWith('q:')){const q=D.questions.find(q=>q.id===key.slice(2));return q&&Number.isInteger(v.choice)&&v.choice>=0&&v.choice<q.options.length?{choice:v.choice,correct:v.choice===q.correctIndex,at}:null;}if((key.startsWith('topic:')&&D.topics.some(t=>t.id===key.slice(6)))||(key.startsWith('day:')&&D.plan.some(p=>p.date===key.slice(4))))return typeof v.done==='boolean'?{done:v.done,at}:null;if(key.startsWith('interview:')&&D.interview.some(i=>i.id===key.slice(10))&&typeof v.draft==='string'&&v.draft.length<=12000&&Array.isArray(v.ratings)&&v.ratings.length===5&&v.ratings.every(x=>typeof x==='boolean')&&typeof v.practiced==='boolean')return {draft:v.draft,ratings:v.ratings,practiced:v.practiced,at};return null;}
 function validateMeta(key,v){const project=projectMeta(key,v);if(project!==undefined)return project;const extra=practiceMeta(key,v);if(extra!==undefined)return extra;if(!v||typeof v!=='object'||Array.isArray(v))return null;const work=validateWorkshop(key,v,validDate(v.at));if(work)return work;const at=validDate(v.at),text=(s,max)=>typeof s==='string'?s.slice(0,max):'';if(key.startsWith('q:')&&D.questions.some(q=>q.id===key.slice(2)))return {at,confidence:[0,1,2,3].includes(v.confidence)?v.confidence:0,note:text(v.note,2000),reason:text(v.reason,60)};if(key.startsWith('interview:')&&D.interview.some(i=>i.id===key.slice(10)))return {at,note:text(v.note,2000)};if(key.startsWith('followup:')&&D.interview.some(i=>i.followups.some((_,n)=>key==='followup:'+i.id+':'+n)))return {at,note:text(v.note,3000)};if(key.startsWith('recall:')&&D.topics.some(t=>t.sections.some((_,n)=>key==='recall:'+t.id+':'+n))&&typeof v.mastered==='boolean')return {at,mastered:v.mastered};if(key.startsWith('memory:')&&D.topics.some(t=>t.chapter&&/^memory:[a-z0-9-]+:\d+$/.test(key)&&key.startsWith('memory:'+t.id+':')&&Number(key.slice(8+t.id.length))<8)&&typeof v.mastered==='boolean')return {at,mastered:v.mastered};if(key.startsWith('checklist:')&&[['before',D.dayBeforeChecklist],['exam',D.examDayChecklist]].some(([name,items])=>items.some((_,n)=>key==='checklist:'+name+':'+n))&&typeof v.done==='boolean')return {at,done:v.done};return null;}
-function mergeProgress(payload){window.OphStudy?.leave();if(!payload||!SPEC.formats.includes(payload.format)||!payload.entries||typeof payload.entries!=='object'||Array.isArray(payload.entries))throw Error('請選擇本 App 匯出的進度 JSON 檔。');let count=0,skipped=0;for(const [key,v] of Object.entries(payload.entries)){const value=validateEntry(key,v);if(value){if(key.startsWith('project:')||!entries[key]||Date.parse(value.at)>=Date.parse(entries[key].at)){entries[key]=key.startsWith('project:')?projectMerge(key,entries[key],value):value;count++;}}else skipped++;}if(payload.meta&&typeof payload.meta==='object'&&!Array.isArray(payload.meta))for(const [key,v] of Object.entries(payload.meta)){const value=validateMeta(key,v);if(value){if(!meta[key]||Date.parse(value.at)>=Date.parse(meta[key].at)){meta[key]=value;count++;}}else skipped++;}S.round=Object.create(null);S.selected=null;S.confidence=0;changed();render();return {count,skipped};}
+function mergeProgress(payload){window.OphStudy?.leave();if(!payload||!SPEC.formats.includes(payload.format)||!payload.entries||typeof payload.entries!=='object'||Array.isArray(payload.entries))throw Error('請選擇本 App 匯出的進度 JSON 檔。');let {count,skipped}=mergeAnswerEntries(payload.entries,true);if(payload.meta&&typeof payload.meta==='object'&&!Array.isArray(payload.meta))for(const [key,v] of Object.entries(payload.meta)){const value=validateMeta(key,v);if(value){if(!meta[key]||Date.parse(value.at)>=Date.parse(meta[key].at)){meta[key]=value;count++;}}else skipped++;}S.round=Object.create(null);S.selected=null;S.confidence=0;changed();render();return {count,skipped};}
 $('#import-file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const payload=JSON.parse(await file.text());if((Object.keys(entries).length||Object.keys(meta).length)&&!window.confirm('將合併進度；同一項目保留時間較新的版本。繼續？'))return;const result=mergeProgress(payload);toast(`已合併 ${result.count} 筆記錄${result.skipped?'，略過 '+result.skipped+' 筆無效資料':''}。`);}catch(e){toast(e instanceof SyntaxError?'無法讀取 JSON，請確認選擇的是進度檔。':e.message);}finally{e.target.value='';}});
 render();
 })();

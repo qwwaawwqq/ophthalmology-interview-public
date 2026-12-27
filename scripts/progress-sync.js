@@ -21,11 +21,29 @@ function canonical(value){return JSON.stringify(value,(k,v)=>v&&typeof v==='obje
 // Compare the validated form of both copies, so stored defaults and older field layouts do not cause needless writes.
 function normalizedProgress(p){const out={entries:{},meta:{}};for(const [k,v] of Object.entries(p?.entries||{})){const x=validateEntry(k,v);if(x)out.entries[k]=x;}for(const [k,v] of Object.entries(p?.meta||{})){const x=validateMeta(k,v);if(x)out.meta[k]=x;}return out;}
 function sameProgress(a,b){return canonical(normalizedProgress(a))===canonical(normalizedProgress(b));}
-// Merge another copy of progress without re-rendering or resetting the quiz round; the newer record per key wins.
+// The file importer and local/cloud restore share validation and merging.
+// A newer last answer must not destroy an older first attempt on another device.
+function mergeAnswerEntries(incoming,replaceEqual=false){
+  let count=0,skipped=0;
+  for(const [key,v] of Object.entries(incoming)){
+    const value=validateEntry(key,v);
+    if(!value){skipped++;continue;}
+    const old=entries[key];
+    let next;
+    if(key.startsWith('weekly:'))next=weeklyMerge(key,old,value);
+    else{
+      weeklyRemember(key,value,incoming);
+      if(key.startsWith('project:'))next=projectMerge(key,old,value);
+      else if(!old||Date.parse(value.at)>Date.parse(old.at)||(replaceEqual&&Date.parse(value.at)===Date.parse(old.at)))next=value;
+    }
+    if(next&&next!==old){entries[key]=next;count++;}
+  }
+  count+=weeklyReconcile();
+  return {count,skipped};
+}
 function absorbProgress(payload){
   if(!payload||!PROGRESS_FORMATS.includes(payload.format)||!payload.entries||typeof payload.entries!=='object'||Array.isArray(payload.entries))throw syncError('保存的進度格式不符。');
-  let count=0;
-  for(const [key,v] of Object.entries(payload.entries)){const value=validateEntry(key,v);if(value&&(key.startsWith('project:')||!entries[key]||Date.parse(value.at)>Date.parse(entries[key].at))){const next=key.startsWith('project:')?projectMerge(key,entries[key],value):value;if(next!==entries[key]){entries[key]=next;count++;}}}
+  let {count}=mergeAnswerEntries(payload.entries);
   if(payload.meta&&typeof payload.meta==='object'&&!Array.isArray(payload.meta))for(const [key,v] of Object.entries(payload.meta)){const value=validateMeta(key,v);if(value&&(!meta[key]||Date.parse(value.at)>Date.parse(meta[key].at))){meta[key]=value;count++;}}
   return count;
 }
@@ -55,6 +73,7 @@ function clearDevice(){
   window.OphWritten?.clearLocalCache?.();
   clearTimeout(workspaceTimer);workspaceTimer=null;
   clearTimeout(localTimer);clearTimeout(cloudTimer);localTimer=cloudTimer=null;
+  weeklyPrior.clear();
   entries=Object.create(null);meta=Object.create(null);dirty=false;
   Object.assign(syncState,{restored:false,lastLocal:null,pending:false,verified:false,lastSync:null,error:'',authError:false});
   S.round=Object.create(null);S.selected=null;S.confidence=0;S.ids=D.questions.map(q=>q.id);S.qi=0;S.topic='all';S.mode='all';

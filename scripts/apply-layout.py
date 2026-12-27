@@ -209,7 +209,40 @@ def build(text, quiz_index):
                 'core difficulty filter')
     text = once(text, "case'all':startQuiz();break;",
                 "case'all':quizDifficulty='all';startQuiz();break;", 'clear core filters')
-    return merge_hooks(interview_hooks(text))
+    return weekly_hooks(merge_hooks(interview_hooks(text)))
+
+
+def weekly_hooks(text):
+    """Embed the calendar and ledger separately from the knowledge map's shell."""
+    scripts = ROOT / 'scripts'
+    js = '\n'.join((scripts / path).read_text().strip() for path in ('weekly-model.js', 'weekly-plan.js'))
+    if '</script' in js.lower():
+        raise ValueError('Invalid weekly plan script')
+    block = '/* weekly:start */\n' + js + '\n/* weekly:end */'
+    if '/* weekly:start */' in text:
+        text = re.sub(r'/\* weekly:start \*/.*?/\* weekly:end \*/', lambda _: block, text, count=1, flags=re.S)
+    else:
+        text = once(text, END, END + '\n' + block, 'weekly scripts')
+    text = re.sub(r'/\* progress-sync:start \*/.*?/\* progress-sync:end \*/',
+                  lambda _: (scripts / 'progress-sync.js').read_text().strip(), text, count=1, flags=re.S)
+    text = once(text, 'const put=(key,value)=>{entries[key]={...value,at:now()};changed();};',
+                'const put=(key,value)=>{const submitted={...value,at:now()};weeklySubmit(key,submitted);entries[key]=submitted;changed();};',
+                'weekly submission')
+    text = once(text, 'const extra=practiceEntry(key,v);',
+                'const weekly=weeklyEntry(key,v);if(weekly!==undefined)return weekly;const extra=practiceEntry(key,v);',
+                'weekly validation')
+    text = once(text, "let count=0,skipped=0;for(const [key,v] of Object.entries(payload.entries)){const value=validateEntry(key,v);if(value){if(key.startsWith('project:')||!entries[key]||Date.parse(value.at)>=Date.parse(entries[key].at)){entries[key]=key.startsWith('project:')?projectMerge(key,entries[key],value):value;count++;}}else skipped++;}",
+                'let {count,skipped}=mergeAnswerEntries(payload.entries,true);', 'weekly import')
+    text = once(text, "const a=b.dataset.action,v=b.dataset.value;if(window.OphProject?.action(a,v,b))return;switch(a){",
+                "if(SPEC.id==='oph'&&b.dataset.action?.startsWith('weekly-')){weeklyPlanAction(b.dataset.action,b.dataset.value,b);return;}"
+                "const a=b.dataset.action,v=b.dataset.value;if(window.OphProject?.action(a,v,b))return;switch(a){",
+                'weekly actions')
+    text = once(text, "'用最近一次作答找出盲點。這些指標不代表考試成績或錄取機率。'",
+                "(SPEC.id==='oph'?'對照首次與最近作答，找出盲點。':'用最近一次作答找出盲點。')+'這些指標不代表考試成績或錄取機率。'",
+                'weekly heading')
+    return once(text, "btn('錯題再練','wrong','','primary'):'')+quizProgressMarkup()",
+                "btn('錯題再練','wrong','','primary'):'')+(SPEC.id==='oph'?weeklyPlanMarkup():'')+quizProgressMarkup()",
+                'weekly report')
 
 
 def merge_hooks(text):

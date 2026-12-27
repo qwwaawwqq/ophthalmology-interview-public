@@ -86,8 +86,11 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
   const q=a.qa.entries['project:challenge:2026-10-22:advanced'].items[0];
   a.change('advanced-answer',{name:'advanced-answer',value:String(q.correctIndex),dataset:{advancedAnswer:q.id}});
   assert(!a.root.innerHTML.includes('編輯難度：'));
+  assert.equal(a.qa.weeklyReport().total.done,0);
   a.action('advanced-submit');await a.settle();
   const note=a.context.window.OphTextbookBridge.difficultyNote(q.id,'extra');
+  const week=a.qa.weeklyReport().weeks[0];
+  assert.deepEqual([week.done,week.banks.hard.first,week.banks.hard.correct],[1,1,1]);
   assert(note&&a.root.innerHTML.includes(note));
   assert.equal(a.root.innerHTML.split('編輯難度：').length,2);
   a.action('tab','quiz');a.checkQuizTotals(1,1);
