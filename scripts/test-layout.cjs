@@ -49,17 +49,41 @@ function boot({search = '', fetchImpl, withStudySrs = false, clock = Date} = {})
     }
     return elements.get(key);
   }
+  // A visibility change has multiple listeners (daily rollover and autosave).
+  function events(handlers) {
+    const listeners = new Map();
+    return {
+      addEventListener(type, fn) {
+        handlers.set(type, fn);
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type).add(fn);
+      },
+      dispatchEvent(event) {
+        for (const fn of listeners.get(event.type) || []) fn.call(this, event);
+      }
+    };
+  }
   const location = {hash: '', search, href: 'https://qwwaawwqq.github.io/ophthalmology-interview-public/' + search, origin: 'https://qwwaawwqq.github.io', pathname: '/ophthalmology-interview-public/'};
   const window = {
-    addEventListener: (name, fn) => windowHandlers.set(name, fn), scrollTo() {}, confirm: () => true, location,
+    ...events(windowHandlers), scrollTo() {}, confirm: () => true, location,
     history: {replaceState(_s, _t, url) { const i = String(url).indexOf('#'); location.hash = i < 0 ? '' : String(url).slice(i); }},
   };
   const document = {
     currentScript: {src: 'https://qwwaawwqq.github.io/ophthalmology-interview-public/scripts/study-srs.js?v=test'},
-    getElementById: id => id in blocks ? {textContent: blocks[id]} : element('#' + id),
+    getElementById(id) {
+      if (id === 'weekly-daily') {
+        const tag = element('#main').innerHTML.match(/<section\b[^>]*\bid="weekly-daily"[^>]*>/)?.[0];
+        if (!tag) return null;
+        const panel = element('#weekly-daily');
+        panel.dataset = Object.fromEntries(Array.from(tag.matchAll(/data-([a-z-]+)="([^"]*)"/g),
+          ([, key, value]) => [key.replace(/-([a-z])/g, (_, c) => c.toUpperCase()), value]));
+        return panel;
+      }
+      return id in blocks ? {textContent: blocks[id]} : element('#' + id);
+    },
     querySelector: element, createElement: tag => ['link', 'script', 'button'].includes(tag)
       ? {dataset: {}, remove() {}} : element('anchor'),
-    addEventListener: (name, fn) => handlers.set(name, fn),
+    ...events(handlers), hidden: false, visibilityState: 'visible', activeElement: null,
   };
   const context = {document, window, Intl, Date: clock, Set, Map, Object, Array, String, Number, JSON, Math, Error, SyntaxError, Promise, URL, URLSearchParams, Blob,
     setInterval() {}, setTimeout() {}, clearTimeout() {}, console};
@@ -76,7 +100,7 @@ function boot({search = '', fetchImpl, withStudySrs = false, clock = Date} = {})
   const qa = context.__qa;
   windowHandlers.get('load')?.();
   const action = (name, value = '') => handlers.get('click')({target: {closest: () => ({dataset: {action: name, value}, disabled: false, setAttribute() {}})}});
-  return {qa, window, element, handlers, location, action, focused: () => focusedKey, main: () => element('#main').innerHTML, nav: () => element('#nav').innerHTML, tabbar: () => element('#tabbar').innerHTML};
+  return {qa, window, document, element, handlers, location, action, focused: () => focusedKey, main: () => element('#main').innerHTML, nav: () => element('#nav').innerHTML, tabbar: () => element('#tabbar').innerHTML};
 }
 
 // Balanced-tag check for controlled app templates, not an HTML rendering engine.
@@ -918,6 +942,104 @@ async function test(name, run) {
     quizChange(app, 'weekly-start', '2028-01-03');
     return {app, day(n) { offset = n; }};
   }
+
+  // Dispatch the registered browser events without calling the refresh function.
+  function returningTab() {
+    const {app, day} = timedPlan(), {document} = app;
+    const main = app.element('#main');
+    let html = main.innerHTML, writes = 0;
+    Object.defineProperty(main, 'innerHTML', {
+      get() { return html; },
+      set(value) { html = value; writes++; }
+    });
+    const panel = () => document.getElementById('weekly-daily').dataset;
+    const focus = () => app.window.dispatchEvent({type: 'focus'});
+    const visible = value => {
+      document.hidden = !value;
+      document.visibilityState = value ? 'visible' : 'hidden';
+      document.dispatchEvent({type: 'visibilitychange'});
+    };
+    return {app, day, panel, focus, visible, writes: () => writes};
+  }
+
+  await test('focus refreshes a new day once and visibility advances an explicitly selected current week', () => {
+    const {app, day, panel, focus, visible, writes} = returningTab();
+    assert.equal(panel().rendered, '2028-01-03');
+    focus();
+    assert.equal(writes(), 0, 'same-day focus should not replace the form');
+    day(1);
+    focus();
+    assert.deepEqual([panel().rendered, panel().date, panel().missed], ['2028-01-04', '2028-01-04', '4']);
+    assert.match(app.main(), /data-action="weekly-daily" data-value="2028-01-04"/);
+    const refreshed = writes();
+    visible(true);
+    assert.equal(writes(), refreshed);
+    quizChange(app, 'weekly-select', '1');
+    assert.equal(panel().active, 'true');
+    day(7);
+    const before = writes();
+    visible(false);
+    focus();
+    assert.equal(writes(), before, 'background tab stays untouched');
+    assert.equal(panel().date, '2028-01-04');
+    visible(true);
+    assert.deepEqual([panel().date, panel().carry], ['2028-01-10', '56']);
+    assert.match(app.main(), /id="weekly-plan"[^>]*data-week="2"/);
+    quizChange(app, 'weekly-select', '4');
+    day(8);
+    focus();
+    assert.deepEqual([panel().rendered, panel().active], ['2028-01-11', 'false']);
+    assert.match(app.main(), /id="weekly-plan"[^>]*data-week="4"/, 'preserve an intentional preview');
+    assert.doesNotMatch(app.main(), /data-action="weekly-daily"/);
+  });
+
+  await test('returning to an unfinished start-date edit defers the rollover until focus leaves the input', () => {
+    const {app, day, panel, focus, visible, writes} = returningTab();
+    const input = app.element('#weekly-start');
+    input.value = '2028-02-14';
+    input.matches = selector => selector.split(',').some(s => s === 'input' || s === 'input:not([type=checkbox])');
+    app.document.activeElement = input;
+    day(1);
+    focus();
+    visible(true);
+    assert.equal(writes(), 0);
+    assert.equal(input.value, '2028-02-14');
+    assert.equal(app.qa.entries['weekly:plan'].start, '2028-01-03');
+    assert.equal(panel().rendered, '2028-01-03');
+    app.document.activeElement = null;
+    focus();
+    assert.equal(panel().date, '2028-01-04');
+  });
+
+  await test('a quiz in progress survives focus and visibility changes across midnight', async () => {
+    const {app, day, focus, visible, writes} = returningTab();
+    app.action('weekly-daily', '2028-01-03');
+    await settle();
+    const ids = quizCards(app);
+    assert.equal(ids.length, 4);
+    app.action('quiz-adv-answer', ids[0] + '|0');
+    const before = writes(), quiz = app.main(), saved = JSON.stringify(app.qa.entries);
+    assert.match(quiz, /作答解析/);
+    // An absent panel would otherwise mask a missing tab guard.
+    const lookup = app.document.getElementById;
+    let panelReads = 0;
+    app.document.getElementById = id => {
+      if (id === 'weekly-daily') panelReads++;
+      return lookup(id);
+    };
+    visible(false);
+    day(1);
+    visible(true);
+    focus();
+    assert.equal(writes(), before);
+    assert.equal(panelReads, 0);
+    app.document.getElementById = lookup;
+    assert.equal(app.main(), quiz);
+    assert.equal(JSON.stringify(app.qa.entries), saved);
+    assert.deepEqual(quizCards(app), ids);
+    app.action('weekly-open');
+    assert.match(app.main(), /data-action="weekly-daily" data-value="2028-01-04"/);
+  });
 
   await test('a partial daily drill stays blind and redistributes only unfinished work on the next date', async () => {
     const {app, day} = timedPlan();
