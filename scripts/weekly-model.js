@@ -66,6 +66,7 @@ function weeklyEntry(key,v){
   if(!days.includes(firstDay)||!near(firstDay,firstAt)||!near(days[days.length-1],practiceAt))return null;
   const result=weeklyDates({days,firstAt,choice,legacy,at,lastChoice},firstDay,practiceAt);
   if(studyISO(v.lastAt)&&v.lastAt>at)result.lastAt=v.lastAt;
+  if(Array.isArray(v.follow)&&v.follow.length<=7)weeklyImpactFollow(result,v.follow);
   return result;
 }
 function weeklyPlan(){
@@ -120,6 +121,7 @@ function weeklySubmit(key,value){
     const legacy=!!old||weeklyHasPrior(weeklyIndex().get(id));
     entries[k]=weeklyDates({days:[day],firstAt:submittedAt,choice,legacy,at,lastChoice:choice},day,submittedAt);
   }
+  weeklyImpactAnswer(entries[k],old,id,day);
 }
 // When an old backup is merged, a valid previous result is evidence of earlier
 // activity but never evidence that the saved choice was that person's first.
@@ -171,6 +173,7 @@ function weeklyReconcile(){
     // date is not necessarily its practice day: never add it to the weekly counts.
     if(prior.latest>Date.parse(v.lastAt||v.at)){
       entries[key]={...v,legacy,lastAt:new Date(prior.latest).toISOString(),lastChoice:prior.choice};
+      weeklyImpactLegacy(entries[key],id,entries[key].lastAt);
       count++;
     }else if(legacy!==v.legacy){entries[key]={...v,legacy};count++;}
   }
@@ -179,7 +182,7 @@ function weeklyReconcile(){
 function weeklyMerge(key,a,b){
   if(!a)return b;
   // Concurrent first sessions converge on the earliest original plan.
-  if(key.startsWith(WEEKLY_BASELINE))return a.at<b.at||a.at===b.at&&canonical(a)<=canonical(b)?a:b;
+  if(key.startsWith(WEEKLY_BASELINE))return weeklyBaselineMerge(a,b);
   if(key.startsWith(STUDY_TIME_KEY))return studyTimeMerge(a,b);
   // An offline edit or import of an old backup cannot revive a removed session.
   if(key.startsWith(STUDY_MANUAL_KEY)&&a.removed!==b.removed)return a.removed?a:b;
@@ -202,6 +205,8 @@ function weeklyMerge(key,a,b){
   const merged=weeklyDates({days,firstAt:first.firstAt,choice:first.choice,legacy:a.legacy||b.legacy,at,lastChoice:last.lastChoice},
     weeklyFirstDay(first),pa>pb?pa:pb);
   if(last.lastAt>at)merged.lastAt=last.lastAt;
+  if(a.follow||b.follow||(a.lastAt||a.at)!==(b.lastAt||b.at)&&first.choice!==weeklyIndex().get(key.slice(WEEKLY_KEY.length)).correctIndex)
+    weeklyImpactMerge(merged,a,b);
   return canonical(merged)===canonical(a)?a:merged;
 }
 function weeklyTopic(q){
@@ -767,7 +772,7 @@ function weeklyReportBlind({weeks,today}){
 
 // Shared numerator and denominator for the report and the following week.
 // This pass reads answers only. It never opens a plan or saves a baseline.
-function weeklyScoreRows(week,{start,today,weeks},ledger=entries,blind=false){
+function weeklyScoreRows(week,{start,today,weeks},ledger=entries,blind=false,targets=null){
   const counts=()=>({first:0,correct:0,done:0,weak:0,unknown:0});
   const summary=()=>({...counts(),banks:Object.fromEntries(WEEKLY_BANKS.map(b=>[b,counts()]))});
   const trend=weeks.map(w=>({...summary(),week:w.week,start:w.start,end:w.end,
@@ -787,6 +792,8 @@ function weeklyScoreRows(week,{start,today,weeks},ledger=entries,blind=false){
     for(const i of new Set(days.map(weekOf))){
       const groups=[trend[i]];
       if(i===week-1&&!blind){
+        if(targets&&i===first&&!unknown&&record.choice!==q.correctIndex&&record.lastChoice!==q.correctIndex)
+          targets.push(q.id);
         const name=weeklyTopic(q);
         if(!topics.has(name))topics.set(name,{topic:name,...summary()});
         groups.push(topics.get(name));
@@ -833,10 +840,10 @@ function weeklyDirection(row,before,min){
 // Compute the adjustment from the preceding report's dates. Recent
 // corrections can retire errors without changing either week's first score.
 // Historical estimates never guess the earlier time ledger as it stood then.
-function weeklyTransition(report,week,estimate=null){
+function weeklyTransition(report,week,estimate=null,targets=null){
   if(week<2||week>26)return null;
   const from=week-1,blind=week>=25,goalSeconds=report.hours*3600;
-  const source=weeklyScoreRows(from,report,estimate||entries,blind);
+  const source=weeklyScoreRows(from,report,estimate||entries,blind,targets);
   const prior=source.trend[from-2],trend=weeklyDirection(source,prior,10);
   const banks={},factors={quiz:1,mistakes:1,textbook:1,learn:1,practice:1};
   let weak=0,bank='',priority=0,topic='',top=0;

@@ -126,6 +126,16 @@
 
 回看過去的週報時，下一週有相符的週初紀錄就顯示當時保存的活動時間。沒有紀錄就依週前的作答日期和可確認首答估算，不回推當時的實學比重或練習順序。補登、更正及重答會更新目前的建議，保留已保存的週初分配。
 
+### 調整後的學習成效
+
+在「學習進度」展開「調整後的學習成效」，選擇要觀察的週次和題庫。第 2 至 26 週以所選週對照前一週。第 1 週沒有前一週，進行中的週只列到今天。各週依設定的開始日連續計算七天。週末不必開啟 App 結算。這些前後差異也會受到題目組成、題數和實際練習影響，無法證明調整造成了改變。
+
+- **調整紀錄**　在本週首次正式作答、計時或補登本週時數前，系統用相同資料比較加入與不加入上週建議的七天課表。只有每日活動秒數、題量、首批選題或優先複習題實際不同才算有調整。週初有紀錄且安排相同時列為未調整。紀錄顯示課表的變動，無法確認是否依照建議練習。之後重排或補登不會改寫當時的安排。
+- **沒有紀錄時**　舊版只存活動分秒，無法確認當時有沒有套用調整。計畫開始日、每週時數或週次不符，或已有本週活動才取得資料，也不會補建紀錄。這些週仍可看首答成績，但不列入調整後的總結。
+- **首答比較**　全體按四庫答對與已知首答題數分別加總。各週至少 10 題才判讀全體，單庫及單庫內同主題各週至少 5 題。未四捨五入的正確率相差至少 10 個百分點才計為上升或下降。只有已結束且確有調整的週才納入總結，首答不足的週另列。匯入更早的有效首答可修正分母和日期，之後重做不會取代首答。
+- **弱項追蹤**　追蹤前一週首次答錯、調整當時尚未訂正的原題。按所選週最後一次正式重答判定已訂正或仍錯。訂正率以全部追蹤原題為分母，未重答與結果不明分列，不算答錯。跨週再答不會改變該週結果。同主題的新題另計首答。弱項總結涵蓋所有已結束且有調整的週，包含新題不足的週。
+- **盲測與同步**　第 25、26 週只調整可用時間，不記錄指定再測的弱題清單。到期再測或補測尚未完成時，所有週暫時隱藏優先題庫與主題。紀錄隨原有進度檔保存及私人同步，未新增對外傳送。只保留目標題的當週最後重答，舊版同步缺少結果或時間矛盾時保留不明。
+
 ### 每週適性練習
 
 在「學習進度」查看本週安排，按「開始適性練習」即可作答。每組最多 10 題，作答途中題號和順序固定。回到計畫再開練時，系統會依最新紀錄重新選題。「這組怎麼選？」列出各庫首答和配題依據。手動選庫和混合練習仍可使用。
@@ -280,7 +290,7 @@ PBL 與流程內容於 2026-10-13 由獨立審稿依 AAO／EyeWiki、AAP、ACR�
 - `content/interview-detailed.json`：45 題面試演練的詳細參考答案與追問回答。
 - `content/pbl-cases.json`、`content/clinical-workflows.json`：PBL 情境與臨床流程；來源 ID 必須是章節資源中已有的連結。
 - `scripts/progress-sync.js`：自動保存、回到上次畫面、GitHub 私人 repo 同步與裝置設定 QR，由建置腳本嵌入。
-- `scripts/weekly-model.js`、`scripts/weekly-baseline.js` 與 `scripts/weekly-report.js` 負責週計畫和報告資料、週初分配保存及報告畫面。修改後執行 `python3 scripts/apply-layout.py` 重新嵌入首頁，再以 `node scripts/test-progress-sync.cjs` 及 `node scripts/test-layout.cjs` 驗證。
+- `scripts/weekly-model.js`、`scripts/weekly-baseline.js`、`scripts/weekly-impact-model.js`、`scripts/weekly-report.js` 與 `scripts/weekly-impact.js` 負責週計畫和報告資料、週初分配與訂正紀錄保存及報告畫面。修改後執行 `python3 scripts/apply-layout.py` 重新嵌入首頁，再以 `node scripts/test-progress-sync.cjs` 及 `node scripts/test-layout.cjs` 驗證。
 - `scripts/specialty-registry.js`：科別登錄表（共 5 個臨床科別，僅保留有甄選面試的科別），由 `apply-enrichment.py` 以 `<script id="specialty-boot">` 嵌入（必須帶屬性，建置會改寫所有無屬性的 `<script>`），每個非眼科科別（`ent`、`rad`、`nm`、`neuro`）都有獨立的 `course-data-<科>` 索引，記錄教材 SHA-256 和腳本完整性摘要。首頁與左側欄皆可切換科別（眼科 `./`、其他科 `./?s=<科別代碼>`；未登錄或已移除的代碼，例如舊的 `?s=pmr`，會回到眼科）；尚未匯入教材的段落會顯示「內容待補」，不混入眼科題目或章節。各科使用自己的本機保存前綴（`<科>-prep:`）、雲端檔案（`progress-<科>.json`）與進度格式（`<科>-prep-progress-v1`），彼此不能互相匯入。眼科維持原本的 `course-data`、`oph-prep:`、`progress.json` 與 v1／v2／v3 格式。
 - `scripts/vendor/qrcode.js`：[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4（MIT，授權見 `scripts/vendor/qrcode-generator.LICENSE`），僅在顯示設定 QR code 時載入。
 - 建置會把產生的程式區塊放回原位，不移動其他工具（例如共筆考前衝刺）加入的程式。

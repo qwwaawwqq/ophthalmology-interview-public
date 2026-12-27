@@ -572,7 +572,7 @@ footer span:first-child{max-width:70ch}
   .question-footer .btn{min-height:48px}
 }
 </style>
-<link rel="stylesheet" href="scripts/layout.css?v=801fd90632dc">
+<link rel="stylesheet" href="scripts/layout.css?v=dc5b8b596880">
 <link rel="stylesheet" href="scripts/cram-review.css?v=20261016">
 <script defer src="scripts/cram-review.js?v=20261103"></script>
 <link rel="stylesheet" href="scripts/written-qa.css">
@@ -1726,6 +1726,7 @@ function weeklyEntry(key,v){
   if(!days.includes(firstDay)||!near(firstDay,firstAt)||!near(days[days.length-1],practiceAt))return null;
   const result=weeklyDates({days,firstAt,choice,legacy,at,lastChoice},firstDay,practiceAt);
   if(studyISO(v.lastAt)&&v.lastAt>at)result.lastAt=v.lastAt;
+  if(Array.isArray(v.follow)&&v.follow.length<=7)weeklyImpactFollow(result,v.follow);
   return result;
 }
 function weeklyPlan(){
@@ -1780,6 +1781,7 @@ function weeklySubmit(key,value){
     const legacy=!!old||weeklyHasPrior(weeklyIndex().get(id));
     entries[k]=weeklyDates({days:[day],firstAt:submittedAt,choice,legacy,at,lastChoice:choice},day,submittedAt);
   }
+  weeklyImpactAnswer(entries[k],old,id,day);
 }
 // When an old backup is merged, a valid previous result is evidence of earlier
 // activity but never evidence that the saved choice was that person's first.
@@ -1831,6 +1833,7 @@ function weeklyReconcile(){
     // date is not necessarily its practice day: never add it to the weekly counts.
     if(prior.latest>Date.parse(v.lastAt||v.at)){
       entries[key]={...v,legacy,lastAt:new Date(prior.latest).toISOString(),lastChoice:prior.choice};
+      weeklyImpactLegacy(entries[key],id,entries[key].lastAt);
       count++;
     }else if(legacy!==v.legacy){entries[key]={...v,legacy};count++;}
   }
@@ -1839,7 +1842,7 @@ function weeklyReconcile(){
 function weeklyMerge(key,a,b){
   if(!a)return b;
   // Concurrent first sessions converge on the earliest original plan.
-  if(key.startsWith(WEEKLY_BASELINE))return a.at<b.at||a.at===b.at&&canonical(a)<=canonical(b)?a:b;
+  if(key.startsWith(WEEKLY_BASELINE))return weeklyBaselineMerge(a,b);
   if(key.startsWith(STUDY_TIME_KEY))return studyTimeMerge(a,b);
   // An offline edit or import of an old backup cannot revive a removed session.
   if(key.startsWith(STUDY_MANUAL_KEY)&&a.removed!==b.removed)return a.removed?a:b;
@@ -1862,6 +1865,8 @@ function weeklyMerge(key,a,b){
   const merged=weeklyDates({days,firstAt:first.firstAt,choice:first.choice,legacy:a.legacy||b.legacy,at,lastChoice:last.lastChoice},
     weeklyFirstDay(first),pa>pb?pa:pb);
   if(last.lastAt>at)merged.lastAt=last.lastAt;
+  if(a.follow||b.follow||(a.lastAt||a.at)!==(b.lastAt||b.at)&&first.choice!==weeklyIndex().get(key.slice(WEEKLY_KEY.length)).correctIndex)
+    weeklyImpactMerge(merged,a,b);
   return canonical(merged)===canonical(a)?a:merged;
 }
 function weeklyTopic(q){
@@ -2427,7 +2432,7 @@ function weeklyReportBlind({weeks,today}){
 
 // Shared numerator and denominator for the report and the following week.
 // This pass reads answers only. It never opens a plan or saves a baseline.
-function weeklyScoreRows(week,{start,today,weeks},ledger=entries,blind=false){
+function weeklyScoreRows(week,{start,today,weeks},ledger=entries,blind=false,targets=null){
   const counts=()=>({first:0,correct:0,done:0,weak:0,unknown:0});
   const summary=()=>({...counts(),banks:Object.fromEntries(WEEKLY_BANKS.map(b=>[b,counts()]))});
   const trend=weeks.map(w=>({...summary(),week:w.week,start:w.start,end:w.end,
@@ -2447,6 +2452,8 @@ function weeklyScoreRows(week,{start,today,weeks},ledger=entries,blind=false){
     for(const i of new Set(days.map(weekOf))){
       const groups=[trend[i]];
       if(i===week-1&&!blind){
+        if(targets&&i===first&&!unknown&&record.choice!==q.correctIndex&&record.lastChoice!==q.correctIndex)
+          targets.push(q.id);
         const name=weeklyTopic(q);
         if(!topics.has(name))topics.set(name,{topic:name,...summary()});
         groups.push(topics.get(name));
@@ -2493,10 +2500,10 @@ function weeklyDirection(row,before,min){
 // Compute the adjustment from the preceding report's dates. Recent
 // corrections can retire errors without changing either week's first score.
 // Historical estimates never guess the earlier time ledger as it stood then.
-function weeklyTransition(report,week,estimate=null){
+function weeklyTransition(report,week,estimate=null,targets=null){
   if(week<2||week>26)return null;
   const from=week-1,blind=week>=25,goalSeconds=report.hours*3600;
-  const source=weeklyScoreRows(from,report,estimate||entries,blind);
+  const source=weeklyScoreRows(from,report,estimate||entries,blind,targets);
   const prior=source.trend[from-2],trend=weeklyDirection(source,prior,10);
   const banks={},factors={quiz:1,mistakes:1,textbook:1,learn:1,practice:1};
   let weak=0,bank='',priority=0,topic='',top=0;
@@ -2654,6 +2661,12 @@ function weeklyBaselineEntry(key,value){
   const first=weeklyShift(start,(week-1)*7);
   if(!weeklyDay(at.slice(0,10))||!weeklyDay(date)||date<first||date>weeklyShift(first,6)||
      Math.abs(Date.parse(date)-Date.parse(at.slice(0,10)))>86400000)return null;
+  const split=weeklyBaselineSeconds(seconds,hours);
+  if(!split)return null;
+  const impact=week>1&&weeklyImpactEntry(value.impact,week,hours,split);
+  return impact?{date,seconds:split,at,impact}:{date,seconds:split,at};
+}
+function weeklyBaselineSeconds(seconds,hours){
   if(!seconds||typeof seconds!=='object'||Array.isArray(seconds))return null;
   const split={};
   let total=0;
@@ -2664,7 +2677,17 @@ function weeklyBaselineEntry(key,value){
     total+=n;
   }
   if(total!==hours*3600||Object.keys(seconds).length!==Object.keys(split).length)return null;
-  return {date,seconds:split,at};
+  return split;
+}
+function weeklyBaselineMerge(a,b){
+  if(a.at!==b.at)return a.at<b.at?a:b;
+  // Compare the immutable original first. Prefer its full record when an
+  // older device omits the optional evidence from this same allocation.
+  const original=({date,seconds})=>canonical({date,seconds});
+  const x=original(a),y=original(b);
+  if(x!==y)return x<y?a:b;
+  if(!!a.impact!==!!b.impact)return a.impact?a:b;
+  return canonical(a)<=canonical(b)?a:b;
 }
 function weeklyRecordedPlan(history,week){
   const saved=entries[weeklyBaselineKey(history,week)];
@@ -2692,14 +2715,238 @@ function weeklyCaptureBaseline(date,at,activityDay=date){
   }
   // Use the actual adaptive scheduler with the last known corrections before
   // the first attempt or second is recorded. Preserve the full seven days.
-  const report=weeklyReport();
-  const daily=weeklyDaily({...report,today:first,current:week},week);
+  const report={...weeklyReport(),today:first,current:week},targets=[];
+  const adjustment=weeklyTransition(report,week,null,targets);
+  const daily=weeklyDaily(report,week,null,adjustment);
   const seconds={};
   for(const d of daily.days){
     for(const kind in d.focus)seconds[kind]=(seconds[kind]||0)+d.focus[kind];
   }
-  const record=weeklyEntry(key,{date,at,seconds});
+  const impact=week>1?weeklyImpactCapture(report,daily,targets):null;
+  const record=weeklyEntry(key,{date,at,seconds,impact});
   if(record)entries[key]=record;
+}
+// Optional evidence on an immutable baseline. Compare two actual schedules
+// before recording the first study event. Never replay today's rules to infer
+// whether an earlier week had an adjustment.
+function weeklyImpactCapture(report,daily,targets){
+  const a=daily.adjustment;
+  if(!a)return {applied:false};
+  const original=weeklyDaily(report,daily.week,null,null);
+  const changed=keys=>daily.days.some((day,i)=>keys.some(k=>day[k]!==original.days[i][k]));
+  const loadChanged=changed(['fresh','review','mock','makeup']);
+  const timeChanged=daily.days.some((day,i)=>
+    Object.keys(day.focus).some(k=>day.focus[k]!==original.days[i].focus[k]));
+  const orderChanged=daily.ids.some((id,i)=>i<original.ids.length&&id!==original.ids[i])||
+    daily.focus.reviewId!==original.focus.reviewId;
+  if(!timeChanged&&!loadChanged&&!orderChanged)return {applied:false};
+  const base=weeklyPlanTotals(original);
+  delete base.other;
+  // Store only catalog identifiers. Derive translated labels at display time.
+  const focus=a.topic&&targets.find(id=>{
+    const q=weeklyIndex().get(id);
+    return q.bankKind===a.bank&&weeklyTopic(q)===a.topic;
+  });
+  return {applied:true,base,orderChanged,loadChanged,timeChanged,seconds:a.seconds,
+    limited:a.limited,byTime:a.byTime,trend:a.trend,bank:a.bank,focus:focus||'',targets};
+}
+
+// Reject only the optional evidence on a malformed import. A valid older
+// allocation remains useful even if there is no identifiable comparison.
+function weeklyImpactEntry(value,week,hours,split){
+  if(!value||typeof value!=='object'||Array.isArray(value))return null;
+  if(value.applied===false&&Object.keys(value).length===1)return {applied:false};
+  const {orderChanged,loadChanged,timeChanged,seconds,limited,byTime,trend,bank,focus,targets}=value;
+  const base=weeklyBaselineSeconds(value.base,hours),goal=hours*3600,blind=week>=25;
+  if(value.applied!==true||!base||![orderChanged,loadChanged,timeChanged,limited,byTime].every(b=>typeof b==='boolean')||
+     !(orderChanged||loadChanged||timeChanged)||(!timeChanged&&Object.keys(split).some(k=>base[k]!==split[k]))||
+     !Number.isInteger(seconds)||seconds<0||seconds>7*86400||byTime&&seconds<goal/10||
+     limited!==(!blind&&seconds>=goal/10&&seconds*4<goal*3)||
+     !['up','down','stable','sparse'].includes(trend)||bank!==''&&!WEEKLY_BANKS.includes(bank)||
+     !Array.isArray(targets)||targets.length>weeklyIndex().size||new Set(targets).size!==targets.length||
+     targets.some(id=>!weeklyIndex().has(id))||blind&&(targets.length||bank||loadChanged||orderChanged)||
+     (targets.length?(!targets.includes(focus)||weeklyIndex().get(focus).bankKind!==bank):focus!=='')||
+     (!byTime&&!limited&&!bank&&trend!=='up'&&trend!=='down'))return null;
+  return {applied:true,base,orderChanged,loadChanged,timeChanged,seconds,limited,byTime,trend,bank,focus,targets:[...targets]};
+}
+
+// At most seven distinct week starts can immediately follow a question's
+// first day, even across plan edits. Keep only the final submission per start.
+// These stamps live on the answer ledger, never in a timer checkpoint.
+function weeklyImpactFollow(record,rows,sources=[record]){
+  const first=weeklyFirstDay(record),lastStart=weeklyShift(first,7),byStart=new Map();
+  const rank=choice=>choice===null?Infinity:choice;
+  for(const row of rows){
+    if(!Array.isArray(row)||row.length!==4)continue;
+    const [start,date,at,choice]=row;
+    if(!weeklyDay(start)||start<=first||start>lastStart||!weeklyDay(date)||date<start||
+       date>weeklyShift(start,6)||!studyISO(at)||at<record.firstAt||at>(record.lastAt||record.at)||
+       choice!==null&&(!record.days.includes(date)||!quizValidChoice(choice)||at>record.at)||
+       Math.abs(Date.parse(date)-Date.parse(at.slice(0,10)))>86400000)continue;
+    const prior=byStart.get(start);
+    if(!prior||at>prior[2]||at===prior[2]&&(rank(choice)>rank(prior[3])||choice===prior[3]&&date>prior[1]))
+      byStart.set(start,[start,date,at,choice]);
+  }
+  // Older clients do not keep per-week outcomes. A newer submission from
+  // one of them invalidates a stale stamp even if a third device is already
+  // weeks ahead. Preserve that uncertainty after later practice and merges.
+  for(const start of byStart.keys()){
+    const end=weeklyShift(start,6);
+    const check=(date,at,conflict=false)=>{
+      if(date>=start&&date<=end&&(at>byStart.get(start)[2]||conflict&&at===byStart.get(start)[2])&&
+         Math.abs(Date.parse(date)-Date.parse(at.slice(0,10)))<=86400000)
+        byStart.set(start,[start,date,at,null]);
+    };
+    for(const item of sources){
+      const conflict=!item.lastAt&&item.lastChoice!==byStart.get(start)[3]&&
+        !item.follow?.some(row=>row[0]===start&&row[2]===item.at);
+      check(item.days[item.days.length-1],item.at,conflict);
+      if(item.lastAt)check(weeklyDate(new Date(item.lastAt)),item.lastAt,item.lastChoice!==byStart.get(start)[3]);
+    }
+  }
+  if(byStart.size)record.follow=[...byStart.values()].sort((a,b)=>a[0]<b[0]?-1:1);
+}
+// When two older copies arrive before the device that saved the baseline,
+// retain a disappearing timestamp without guessing which plan was in use.
+// Only possible follow-up weeks containing that day can be marked unknown.
+function weeklyImpactUncertain(record,rows,old){
+  const at=old.lastAt||old.at;
+  if(record.legacy||old.follow?.some(r=>r[2]===at))return;
+  const first=weeklyFirstDay(record);
+  const date=old.lastAt?weeklyDate(new Date(old.lastAt)):old.days[old.days.length-1];
+  if(!old.lastAt&&date===record.days[record.days.length-1])return;
+  const offset=(Date.parse(date)-Date.parse(first))/86400000;
+  for(let i=Math.max(1,offset-6);i<=Math.min(7,offset);i++){
+    const start=weeklyShift(first,i);
+    if(!rows.some(r=>r[0]===start))rows.push([start,date,at,null]);
+  }
+}
+function weeklyImpactMerge(record,a,b){
+  const rows=[...(a.follow||[]),...(b.follow||[])];
+  const left=a.lastAt||a.at,right=b.lastAt||b.at;
+  if(left!==right)weeklyImpactUncertain(record,rows,left<right?a:b);
+  if(rows.length)weeklyImpactFollow(record,rows,[a,b]);
+}
+function weeklyImpactLegacy(record,id,at){
+  const day=weeklyDate(new Date(at)),plan=weeklyPlan();
+  const week=1+Math.floor((Date.parse(day)-Date.parse(plan.start))/604800000);
+  const rows=[...(record.follow||[])];
+  if(week>=2&&week<=24&&entries[weeklyBaselineKey(plan,week)]?.impact?.targets?.includes(id))
+    rows.push([weeklyShift(plan.start,7*(week-1)),day,at,null]);
+  if(rows.length)weeklyImpactFollow(record,rows);
+}
+function weeklyImpactAnswer(record,old,id,day){
+  if(!old?.days.length)return;
+  const plan=weeklyPlan(),week=1+Math.floor((Date.parse(day)-Date.parse(plan.start))/604800000);
+  const saved=week>=2&&week<=24&&entries[weeklyBaselineKey(plan,week)];
+  const rows=old.follow?[...old.follow]:[];
+  if(old.lastAt&&old.choice!==weeklyIndex().get(id).correctIndex)weeklyImpactUncertain(record,rows,old);
+  if(saved?.impact?.targets?.includes(id)&&day>=saved.date){
+    rows.push([weeklyShift(plan.start,7*(week-1)),day,record.at,record.lastChoice]);
+  }
+  if(rows.length)weeklyImpactFollow(record,rows);
+}
+
+function weeklyImpactWeak(){
+  return {targeted:0,retested:0,corrected:0,stillWrong:0,untested:0,unknown:0};
+}
+function weeklyImpactStatus(q,row,today){
+  const v=entries[WEEKLY_KEY+q.id];
+  if(!v?.days.length||v.legacy||v.choice===q.correctIndex||weeklyFirstDay(v)<weeklyShift(row.start,-7)||
+     weeklyFirstDay(v)>=row.start)return 'unknown';
+  const days=v.days.filter(day=>day>=row.start&&day<=row.end&&day<=today);
+  const last=v.follow?.find(x=>x[0]===row.start);
+  // Old imports can prove that a retry happened without preserving its
+  // outcome. Never use a later week's lastChoice to fill that gap.
+  const imported=v.lastAt&&weeklyDate(new Date(v.lastAt));
+  if(imported>=row.start&&imported<=row.end&&imported<=today)return 'unknown';
+  if(last&&last[1]<=today&&last[3]===null)return 'unknown';
+  if(!days.length)return 'untested';
+  if(!last||last[1]<row.date||last[1]!==days[days.length-1]||
+     v.days[v.days.length-1]===last[1]&&v.at===last[2]&&!v.lastAt&&v.lastChoice!==last[3])return 'unknown';
+  return last[3]===q.correctIndex?'corrected':'stillWrong';
+}
+function weeklyImpactMetric(before,after,min,tracked){
+  const pick=r=>({first:r?.first||0,correct:r?.correct||0});
+  const previous=pick(before),current=pick(after);
+  const trend=weeklyDirection(current,previous,min);
+  const delta=previous.first&&current.first?
+    100*(current.correct*previous.first-previous.correct*current.first)/(current.first*previous.first):null;
+  return {before:previous,after:current,delta,
+    direction:trend==='sparse'?'insufficient':trend==='stable'?'flat':trend,
+    weak:tracked?weeklyImpactWeak():null};
+}
+function weeklyImpactTopics(history){
+  const counts=history.weeks.map(()=>new Map());
+  for(const q of weeklyIndex().values()){
+    const v=entries[WEEKLY_KEY+q.id];
+    if(!v?.days.length||v.legacy)continue;
+    const day=weeklyFirstDay(v);
+    if(day>history.today)continue;
+    const map=counts[Math.floor((Date.parse(day)-Date.parse(history.start))/604800000)];
+    if(!map)continue;
+    const key=q.bankKind+':'+weeklyTopic(q);
+    if(!map.has(key))map.set(key,{first:0,correct:0});
+    const row=map.get(key);
+    row.first++;
+    if(v.choice===q.correctIndex)row.correct++;
+  }
+  return counts;
+}
+function weeklyImpactReport(history=studyHistory()){
+  const {today,current}=history,blind=weeklyReportBlind(history);
+  const minimum={all:10,bank:5,topic:5,points:10};
+  // One first-attempt pass for the entire plan. Only the saved target list,
+  // never the score rows' current weak counts, defines each follow-up cohort.
+  const {trend}=weeklyScoreRows(1,history,entries,true);
+  const topicCounts=blind?null:weeklyImpactTopics(history);
+  const summaries=Object.fromEntries(['all',...WEEKLY_BANKS].map(key=>[key,
+    {applied:0,up:0,down:0,flat:0,insufficient:0,weak:weeklyImpactWeak()}]));
+  const weeks=trend.map(({week,start,end,status},i)=>{
+    const saved=entries[weeklyBaselineKey(history,week)];
+    const date=saved&&saved.date<=today?saved.date:'';
+    const a=date&&saved.impact;
+    const evidence=week===1?'initial':status==='future'?'future':!a?'unrecorded':a.applied?'applied':'unchanged';
+    const tracked=a?.applied&&week<25;
+    const all=weeklyImpactMetric(trend[i-1],trend[i],minimum.all,tracked);
+    const banks=Object.fromEntries(WEEKLY_BANKS.map(k=>[k,
+      weeklyImpactMetric(trend[i-1]?.banks[k],trend[i].banks[k],minimum.bank,tracked)]));
+    const row={week,start,end,status,evidence,date,adjustment:null,all,banks,topics:[]};
+    if(!a?.applied)return row;
+    const {limited,byTime,seconds,trend:direction,orderChanged,loadChanged,timeChanged}=a;
+    row.adjustment={limited,byTime,seconds,trend:direction,orderChanged,loadChanged,timeChanged,
+      bank:blind?'':a.bank,topic:!blind&&a.focus?weeklyTopic(weeklyIndex().get(a.focus)):'',
+      delta:Object.fromEntries(Object.keys(a.base).map(k=>[k,saved.seconds[k]-a.base[k]]))};
+    const topics=new Map();
+    for(const id of a.targets){
+      const q=weeklyIndex().get(id),bank=q.bankKind;
+      const outcome=weeklyImpactStatus(q,row,today),groups=[all,banks[bank]];
+      if(!blind){
+        const topic=weeklyTopic(q),key=bank+':'+topic;
+        if(!topics.has(key))topics.set(key,{bank,topic,...weeklyImpactMetric(
+          topicCounts[i-1].get(key),topicCounts[i].get(key),minimum.topic,true)});
+        groups.push(topics.get(key));
+      }
+      for(const {weak} of groups){
+        weak.targeted++;
+        weak[outcome]++;
+        if(outcome==='corrected'||outcome==='stillWrong')weak.retested++;
+      }
+    }
+    row.topics=[...topics.values()].sort((x,y)=>y.weak.targeted-x.weak.targeted);
+    if(status==='past'){
+      for(const [key,metric] of Object.entries({all,...banks})){
+        const s=summaries[key];
+        s.applied++;
+        s[metric.direction]++;
+        // Re-answer outcomes have their own denominator, independent of
+        // whether the week had enough *new* questions for a trend.
+        if(metric.weak)for(const k in s.weak)s.weak[k]+=metric.weak[k];
+      }
+    }
+    return row;
+  });
+  return {today,current,blind,minimum,weeks,summary:summaries.all,summaries};
 }
 // UTC seconds in half-open intervals, grouped under the learner's local date.
 // Taking the union makes concurrent tabs and repeated imports idempotent.
@@ -3180,7 +3427,8 @@ function studyActivity(event){
   c.restoreHash='';
   if(c.status==='paused'||studyHidden()||(!c.manual&&!studyScreen()))return;
   if(event.target?.closest?.('[data-action="weekly-timer"]')||event.target?.closest?.('#study-manual')||
-    event.target?.closest?.('#study-history')||event.target?.closest?.('#weekly-report'))return;
+    event.target?.closest?.('#study-history')||event.target?.closest?.('#weekly-report')||
+    event.target?.closest?.('#weekly-impact'))return;
   studyAccrue();
   if(c.status==='running')c.lastInput=Date.now();
   else{
@@ -3700,6 +3948,229 @@ document.addEventListener('toggle',e=>{
   if(e.target.open)weeklyReportPaint();
   else weeklyReportReset();
 },true);
+// Read-only, independent of the practice and report pickers. Build the
+// 26-week view only while open. A timer tick never changes an answer.
+function weeklyImpactPanel(num){
+  const old=document.getElementById('weekly-impact'),open=old?.open&&!deviceDetached();
+  const which=open&&old.dataset.base===String(num)?old.dataset.which:weeklyView.week;
+  return `<details id="weekly-impact" data-base="${num}" data-which="${esc(which||'')}"
+    data-bank="${esc(open?old.dataset.bank||'all':'all')}"${open?' open':''}>
+    <summary>調整後的學習成效<span>26 週首答與弱項追蹤</span></summary>
+    <div id="impact-content"></div>
+  </details>`;
+}
+
+function impactFrame(weeks){
+  const options=weeks.map(w=>`<option value="${w.week}">第 ${w.week} 週</option>`).join('');
+  const banks=WEEKLY_BANKS.map(k=>`<option value="${k}">${WEEKLY_LABELS[k]}</option>`).join('');
+  const picks=weeks.map(w=>`<button type="button" id="impact-w${w.week}" data-impact-week="${w.week}"
+    data-action="weekly-impact-week" data-value="${w.week}" tabindex="-1">
+    <i aria-hidden="true"></i><span>${w.week}</span></button>`).join('');
+  return `<div id="impact-overview">
+    <div class="weekly-line">
+      <select id="impact-bank-select" aria-label="追蹤題庫"><option value="all">四庫合計</option>${banks}</select>
+      <div class="history-picker">
+        <select id="impact-week-select" aria-label="成效週次">${options}</select>
+        <button id="impact-current" type="button" data-action="weekly-impact-current">本週</button>
+      </div>
+    </div>
+    <div id="impact-summary"></div>
+    <div class="weekly-line impact-legend"><div><b>首答率</b><b>上週弱題訂正率</b></div>
+      <span>點選週次查看詳情</span></div>
+    <div id="impact-chart" role="group" aria-label="各週首答率及弱題訂正率，也可用週次選單切換">${picks}</div>
+    <p class="weekly-note">有底線為 0%，「—」為無分母，空格為未到週次。底色標示有調整記錄的週。</p>
+    <div id="impact-detail" aria-live="polite"></div>
+    <div class="impact-evidence">
+      <section aria-labelledby="impact-score-title"><h3 id="impact-score-title">首答正確率</h3>
+        <div id="impact-score"></div>
+      </section>
+      <section aria-labelledby="impact-target-title"><h3 id="impact-target-title">上週弱題追蹤</h3>
+        <div id="impact-weak"></div>
+      </section>
+    </div>
+    <div id="impact-topics"></div>
+    <p id="impact-note" class="weekly-note"></p>
+  </div>`;
+}
+
+const IMPACT_STATES={initial:'起始週',future:'尚未開始',unrecorded:'無調整記錄',unchanged:'沿用原安排',applied:'已套用調整'};
+const IMPACT_DIRECTIONS={up:'首答率上升',flat:'首答率變化小',down:'首答率下降',insufficient:'樣本不足'};
+function impactMetric(w,bank){return bank==='all'?w.all:w.banks[bank];}
+function impactRate(n,total){return weeklyAccuracy({correct:n,first:total});}
+function impactCount(s){return s.first?`${s.correct} / ${s.first}`:'—';}
+function impactDiff(n){
+  if(n==null)return '—';
+  return (n>0?'+':n<0?'−':'')+(n&&Math.abs(n)<.005?'＜0.01':Number(Math.abs(n).toFixed(2)));
+}
+function impactAttrs(el,data){
+  for(const [key,value] of Object.entries(data))el.dataset[key]=String(value??'');
+}
+function impactCounts(m){
+  return {beforeFirst:m.before.first,beforeCorrect:m.before.correct,first:m.after.first,correct:m.after.correct,
+    delta:m.delta,direction:m.direction,...impactWeakCounts(m.weak)};
+}
+function impactWeakCounts(w){
+  return {targeted:w?.targeted,retested:w?.retested,corrected:w?.corrected,stillWrong:w?.stillWrong,
+    untested:w?.untested,unknown:w?.unknown};
+}
+
+function impactSummary(s,name){
+  const el=document.getElementById('impact-summary'),comparable=s.up+s.flat+s.down;
+  impactAttrs(el,{applied:s.applied,up:s.up,flat:s.flat,down:s.down,insufficient:s.insufficient,...impactWeakCounts(s.weak)});
+  const result=`<b>${name}全期</b>　已結束且有調整 ${s.applied} 週`;
+  if(!s.applied){
+    el.innerHTML=result+'。完成有調整記錄的週次後，這裡會彙整表現。';
+    return;
+  }
+  const w=s.weak;
+  const retry=w.targeted?`<span>重答結果可確認 ${w.retested} / ${w.targeted} 題</span>　<span>已訂正 ${w.corrected} / ${w.targeted} 題</span>`:'尚無可追蹤的弱題。';
+  el.innerHTML=`<div class="weekly-line"><span>${result}</span><span>首答可比較 ${comparable} 週，樣本不足 ${s.insufficient} 週</span></div>
+    <div class="weekly-line"><b>上升 ${s.up} 週　持平 ${s.flat} 週　下降 ${s.down} 週</b><span>${retry}</span></div>`;
+}
+
+function impactChart(weeks,bank,week){
+  for(const w of weeks){
+    const btn=document.getElementById('impact-w'+w.week),m=impactMetric(w,bank);
+    const a=m.after,t=m.weak;
+    const accuracy=a.first?`首答 ${impactCount(a)} 題正確，${weeklyAccuracy(a)}`:'沒有首答';
+    const correction=t?.targeted?`訂正 ${t.corrected} / ${t.targeted} 題，${impactRate(t.corrected,t.targeted)}`:'沒有可算的訂正率';
+    const state=IMPACT_STATES[w.evidence]+(w.status==='current'?'，進行中':'');
+    const label=`第 ${w.week} 週，${state}${w.status==='future'?'':'，'+accuracy+'，'+correction}`;
+    btn.title=label;
+    btn.setAttribute('aria-label',label);
+    btn.setAttribute('aria-pressed',String(w.week===week));
+    btn.style.setProperty('--first',a.first?100*a.correct/a.first+'%':'0%');
+    btn.style.setProperty('--resolved',t?.targeted?100*t.corrected/t.targeted+'%':'0%');
+    impactAttrs(btn,{status:w.status,evidence:w.evidence,...impactCounts(m)});
+  }
+}
+
+function impactEvidence(w,blind){
+  if(w.evidence==='initial')return '第一週建立起點，下一週起可追蹤調整。';
+  if(w.evidence==='future')return '這週尚未開始，沒有可評估的結果。';
+  if(w.evidence==='unrecorded')return '未保存這週的調整內容。可查看首答，不回推當時的建議或弱題名單。';
+  if(w.evidence==='unchanged')return '這週沒有套用新的調整。首答可供參考，不列入調整週統計。';
+  const a=w.adjustment;
+  const changes=[];
+  if(a.orderChanged&&!blind)changes.push(a.bank?`優先練習 ${WEEKLY_LABELS[a.bank]}`:'調整練習順序');
+  if(a.loadChanged&&!blind)changes.push('調整練習量');
+  const delta=DAILY_FOCUS_KEYS.filter(k=>a.delta[k]).map(k=>
+    `<span>${STUDY_AUTO_KINDS[k]} ${a.delta[k]>0?'+':'−'}${studyClockText(Math.abs(a.delta[k]))}</span>`);
+  if(a.timeChanged)changes.push('調整配時');
+  const reason=changes.length?'，'+changes.join('、'):'';
+  return `${w.date} 依第 ${w.week-1} 週報告更新課表${reason}。${delta.length?`<small>配時增減　${delta.join('　')}</small>`:''}`;
+}
+
+function impactScores(w,bank,m,minimum){
+  const first=bank==='all'?minimum.all:minimum.bank;
+  const prior=w.week===1?'起始週沒有前週可比較。':
+    m.direction==='insufficient'?`兩週各需至少 ${first} 題首答，樣本不足時不判定升降。`:
+    `較前週 ${impactDiff(m.delta)} 個百分點，差距小於 ${minimum.points} 個百分點視為持平。`;
+  const rows=[...WEEKLY_BANKS,'all'].map(k=>{
+    const s=impactMetric(w,k);
+    return `<tr data-impact-bank="${k}"${k===bank?' class="impact-selected"':''}>
+      <th scope="row">${WEEKLY_LABELS[k]||'合計'}</th><td>${impactCount(s.before)}</td>
+      <td>${impactCount(s.after)}</td><td>${s.direction==='insufficient'?'—':impactDiff(s.delta)}</td></tr>`;
+  }).join('');
+  return `<div class="impact-rates">${w.week>1?'第 '+(w.week-1)+' 週 '+weeklyAccuracy(m.before)+'　':''}<b>第 ${w.week} 週 ${weeklyAccuracy(m.after)}</b></div>
+    <p>${prior}</p>
+    <table aria-label="各庫前後週答對題數與首答題數、增減百分點">
+      <thead><tr><th scope="col">題庫</th><th scope="col">前週</th><th scope="col">所選週</th><th scope="col">百分點</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    <p class="weekly-note">答對 / 首答。每題只算首次正式作答，重答不改首答率。「—」表示無首答或樣本不足。</p>`;
+}
+
+function impactWeak(w,m,blind){
+  if(!m.weak)return blind?'<p>指定再測期間，不顯示弱題名單或主題。</p>':'<p>沒有保存可供這週追蹤的弱題名單。</p>';
+  const t=m.weak;
+  if(!t.targeted)return '<p>所選題庫沒有列入這週追蹤的上週弱題。</p>';
+  const outcomes=[['corrected','已訂正'],['stillWrong','仍答錯'],['untested','未重答'],['unknown','結果不明']];
+  return `<div class="impact-rates"><b>訂正 ${impactRate(t.corrected,t.targeted)}</b>　${t.corrected} / ${t.targeted} 題</div>
+    <p>重答結果可確認 ${t.retested} / ${t.targeted} 題。以第 ${w.week} 週最後一次正式重答為準。</p>
+    <div class="impact-strip" aria-hidden="true">${outcomes.map(([k])=>`<i class="impact-${k}" style="width:${100*t[k]/t.targeted}%"></i>`).join('')}</div>
+    <ul>${outcomes.map(([k,label])=>`<li><i class="impact-${k}" aria-hidden="true"></i>${label} <b>${t[k]} 題</b></li>`).join('')}</ul>
+    <p class="weekly-note">訂正率的分母是所有列入追蹤的弱題。未重答和結果不明分開列出，均不算答錯。</p>`;
+}
+
+function impactTopics(w,bank,blind,minimum){
+  if(blind)return '<p>指定再測尚未完成，暫時隱藏主題與題號。</p>';
+  const rows=w.topics.filter(t=>(bank==='all'||t.bank===bank)&&t.weak?.targeted);
+  if(!rows.length)return '';
+  return `<h3>弱項主題</h3>
+    <p class="weekly-note">新題只看同主題的答對 / 首答，與重答舊題分開。前後週各至少 ${minimum.topic} 題才比較。</p>
+    <table aria-label="上週弱項各主題的新題首答與原弱題追蹤結果">
+      <thead><tr><th scope="col">主題與新題首答</th><th scope="col">重答結果<small>可確認 / 追蹤</small></th><th scope="col">已訂正<small>/ 追蹤</small></th></tr></thead>
+      <tbody>${rows.map(t=>{
+        const delta=t.direction==='insufficient'?'樣本不足':impactDiff(t.delta)+' 個百分點';
+        return `<tr data-impact-topic="${t.bank}">
+          <th scope="row">${esc(t.topic)}<small>${WEEKLY_LABELS[t.bank]}</small>
+            <small><span>前週 ${impactCount(t.before)}</span>　<span>所選週 ${impactCount(t.after)}</span>　<span>${delta}</span></small></th>
+          <td>${t.weak.retested} / ${t.weak.targeted}</td><td>${t.weak.corrected} / ${t.weak.targeted}</td></tr>`;
+      }).join('')}</tbody>
+    </table>`;
+}
+
+function impactSelection(report,w,bank){
+  const get=id=>document.getElementById(id),name=WEEKLY_LABELS[bank]||'四庫合計';
+  const m=impactMetric(w,bank),future=w.status==='future';
+  const {week,start,end,status,evidence,date}=w;
+  impactAttrs(get('impact-overview'),{week,start,end,status,evidence,bank,date,blind:report.blind,...impactCounts(m)});
+  get('impact-week-select').value=String(week);
+  get('impact-bank-select').value=bank;
+  get('impact-current').textContent=report.current===0?'第一週':report.current===27?'最後一週':'本週';
+  impactSummary(report.summaries[bank],name);
+  impactChart(report.weeks,bank,week);
+  const stage=future?'尚未開始':status==='current'?'進行中，結果暫列':'已結束';
+  const result=evidence==='applied'?` <span>${IMPACT_DIRECTIONS[m.direction]}</span>`:'';
+  get('impact-detail').innerHTML=`<div class="weekly-line"><h3><span>第 ${week} 週　${name}</span>${result}</h3><span>${stage}</span></div>
+    <small><span>${start} 至 ${end}</span>　<span>${IMPACT_STATES[evidence]}</span></small>
+    <p>${impactEvidence(w,report.blind)}</p>`;
+  get('impact-score-title').hidden=get('impact-target-title').hidden=future;
+  get('impact-score').innerHTML=future?'':impactScores(w,bank,m,report.minimum);
+  get('impact-weak').innerHTML=future?'':impactWeak(w,m,report.blind);
+  get('impact-topics').innerHTML=future?'':impactTopics(w,bank,report.blind,report.minimum);
+  get('impact-note').textContent='全期只計已結束且有調整記錄的週。首答比較需達樣本門檻，弱題另計。題目與難度每週不同，變化不能證明由調整造成。';
+}
+
+function weeklyImpactReset(){
+  const content=document.getElementById('impact-content');
+  if(content){content.innerHTML='';delete content.impact;}
+}
+
+function weeklyImpactPaint(action='',value=''){
+  const panel=document.getElementById('weekly-impact');
+  if(!panel?.open||S.tab!=='progress'||SPEC.id!=='oph')return;
+  if(deviceDetached()){weeklyImpactReset();return;}
+  const view=panel.dataset,content=document.getElementById('impact-content');
+  const plan=weeklyPlan(),today=weeklyDate(),cache=content.impact;
+  const baselines=WEEKLY_PLAN.map((_,i)=>entries[weeklyBaselineKey(plan,i+1)]);
+  const fresh=action==='storage'||!cache||cache.today!==today||cache.start!==plan.start||cache.hours!==plan.hours||
+    baselines.some((entry,i)=>entry!==cache.baselines[i]);
+  if(!action&&!fresh)return;
+  if(fresh){
+    const report=weeklyImpactReport();
+    if(!cache)content.innerHTML=impactFrame(report.weeks);
+    content.impact={today,start:plan.start,hours:plan.hours,baselines,report};
+  }
+  const {report}=content.impact;
+  if(action==='current')view.which='';
+  if(action==='week'&&report.weeks[Number(value)-1])view.which=String(Number(value));
+  if(action==='bank')view.bank=value;
+  const bank=WEEKLY_BANKS.includes(view.bank)?view.bank:'all';
+  const w=report.weeks[Number(view.which)-1]||report.weeks[Math.max(1,Math.min(26,report.current))-1];
+  impactSelection(report,w,bank);
+}
+
+// Question and follow-up records can be merged from a second tab even
+// if the stored allocation itself is unchanged.
+if(SPEC.id==='oph')window.addEventListener('storage',e=>{
+  if(e.key===STORE.state&&e.newValue)weeklyImpactPaint('storage');
+});
+document.addEventListener('toggle',e=>{
+  if(e.target?.id!=='weekly-impact'||e.target!==document.getElementById('weekly-impact'))return;
+  if(e.target.open)weeklyImpactPaint();
+  else weeklyImpactReset();
+},true);
 // The weekly template contains no learner records. Its index is zero-based; dates and controls use weeks 1–26.
 const WEEKLY_PLAN=[
   {"topic":"視覺系統與基線","domain":"眼科基本原理","book":2,"core":29,"bcsc":20,"hard":2,"extra":5,"mock":0,"total":56,"goal":"畫出眼球剖面與視路，從症狀推測應檢查的部位。","deliver":"一張定位圖與三個判別問題，記下最不確定的一項。","oral":"一眼模糊，要先問哪三件事？答案怎樣改變你的判斷？","simulation":"用同儕角色扮演完成視力測量、左右眼確認和紀錄，請老師校正。","recall":"先做 10 題基礎題，合上解答後簡述錯因。"},
@@ -4019,6 +4490,7 @@ function studyTimerPaint(state){
   if(S.tab==='progress'){
     studyHistoryPaint();
     weeklyReportPaint();
+    weeklyImpactPaint();
     if(!document.hidden)studyTimerReflow(state,refresh);
   }
 }
@@ -4333,6 +4805,7 @@ function weeklyPlanMarkup(){
       <p><b>${esc(plan.topic)}</b>${esc(plan.goal)}</p>
     </header>
     ${weeklyReportPanel(num)}
+    ${weeklyImpactPanel(num)}
     ${studyTimerMarkup()}
     ${dailyPanel(report,w,plan)}
     ${studyHistoryPanel()}
@@ -4469,6 +4942,7 @@ function weeklyChoose(num,focus='weekly-select'){
 function weeklyPlanAction(a,v,b){
   if(SPEC.id!=='oph'||!a?.startsWith('weekly-'))return false;
   if(a.startsWith('weekly-history-'))studyHistoryPaint(a.slice('weekly-history-'.length),v);
+  else if(a.startsWith('weekly-impact-'))weeklyImpactPaint(a.slice('weekly-impact-'.length),v);
   else if(a==='weekly-report-origin')weeklyReportOrigin(v);
   else if(a.startsWith('weekly-report-'))weeklyReportPaint(a.slice('weekly-report-'.length),v);
   else if(a==='weekly-timer')studyTimerAction(v);
@@ -4521,6 +4995,10 @@ function weeklyPlanAction(a,v,b){
   return true;
 }
 function weeklyPlanChange(el){
+  if(el?.id==='impact-week-select'||el?.id==='impact-bank-select'){
+    weeklyImpactPaint(el.id==='impact-week-select'?'week':'bank',el.value);
+    return true;
+  }
   if(el?.id==='report-week-select'||el?.id==='report-bank-select'){
     weeklyReportPaint(el.id==='report-week-select'?'week':'bank',el.value);
     return true;
@@ -5514,7 +5992,10 @@ function studyMergeStored(saved,clockOnly){
     }
   }
   for(const [key,item] of Object.entries(source)){
-    if(key!=='weekly:plan'&&!studyTimeKey(key)&&!key.startsWith(WEEKLY_BASELINE))continue;
+    // Keep a peer's weekly ledger (including dated retries) during a normal
+    // save, never in the clock checkpoint. Leave drafts and answer cards alone.
+    const question=!clockOnly&&key.startsWith(WEEKLY_KEY);
+    if(!question&&key!=='weekly:plan'&&!studyTimeKey(key)&&!key.startsWith(WEEKLY_BASELINE))continue;
     const value=weeklyEntry(key,item);
     if(!value)continue;
     if(key==='weekly:plan'&&value.manual){

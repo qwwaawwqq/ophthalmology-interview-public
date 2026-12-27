@@ -215,7 +215,7 @@ def build(text, quiz_index):
 def weekly_hooks(text):
     """Embed the calendar and ledger separately from the knowledge map's shell."""
     scripts = ROOT / 'scripts'
-    js = '\n'.join((scripts / path).read_text().strip() for path in ('weekly-model.js', 'weekly-baseline.js', 'study-timer.js', 'study-history.js', 'weekly-report.js', 'weekly-plan.js'))
+    js = '\n'.join((scripts / path).read_text().strip() for path in ('weekly-model.js', 'weekly-baseline.js', 'weekly-impact-model.js', 'study-timer.js', 'study-history.js', 'weekly-report.js', 'weekly-impact.js', 'weekly-plan.js'))
     if '</script' in js.lower():
         raise ValueError('Invalid weekly plan script')
     block = '/* weekly:start */\n' + js + '\n/* weekly:end */'

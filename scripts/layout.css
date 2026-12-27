@@ -657,3 +657,75 @@
   #report-chart{grid-template-columns:repeat(7,minmax(0,1fr))}
   #report-chart i{height:36px}
 }
+
+/* Two observations per week: accuracy on new items and follow-up of saved misses. */
+#weekly-impact{border-bottom:1px solid #c6dadd}
+#weekly-impact[open]>summary{background:#e4f1f0}
+#impact-content{container-type:inline-size;padding:0 var(--pad)}
+#impact-overview{padding:12px 0 16px;font-size:14px;line-height:1.6}
+#impact-overview h3{font:650 18px/1.5 "Songti TC","Noto Serif TC","PMingLiU",serif;color:#10343a;text-wrap:balance}
+#impact-overview p{margin-top:6px;text-wrap:pretty}
+#impact-current{border:1px solid #9ebcc0;border-radius:7px;background:white;color:#155b64;font-weight:650;padding:6px 10px}
+#impact-current:hover{background:#edf7f6}
+#impact-summary{margin:10px 0 12px;padding:9px 12px;background:#eff6f6;color:#294e57}
+#impact-summary .weekly-line{row-gap:2px}
+.impact-legend{font-size:13px;color:#365260;gap:2px 12px}
+.impact-legend b{white-space:nowrap;margin-right:10px}
+.impact-legend b:before{content:"";display:inline-block;width:9px;height:13px;margin-right:5px;vertical-align:-1px;background:#354d91}
+.impact-legend b+b:before{background:#147065}
+#impact-chart{display:grid;grid-template-columns:repeat(26,minmax(0,1fr));row-gap:7px;margin:7px 0 3px}
+#impact-chart button{min-width:0;height:83px;font-size:13px;color:#334e61;position:relative;cursor:pointer;padding:1px 2px;background:none;border:0;line-height:1}
+#impact-chart button:hover,#impact-chart button:focus-visible{background:#dbebf5;z-index:1}
+#impact-chart i{display:block;position:relative;height:53px;background:#f3f6f8;font-style:normal;font-size:11px}
+#impact-chart i:before,#impact-chart i:after{content:"";position:absolute;bottom:0;left:5%;width:43%;height:var(--first);min-height:3px;background:#354d91}
+#impact-chart i:after{left:52%;height:var(--resolved);background:#147065}
+#impact-chart button[data-first="0"] i:before,#impact-chart button:is([data-targeted="0"],[data-targeted=""]) i:after{content:"–";display:grid;place-items:center;height:100%;background:none}
+#impact-chart button[data-status=future] i{background:white;box-shadow:inset 0 0 0 1px #dae3e8}
+#impact-chart button[data-status=future] i:before,#impact-chart button[data-status=future] i:after{visibility:hidden}
+#impact-chart span{display:block;line-height:1.7;margin-top:4px;border-radius:4px}
+#impact-chart button[data-evidence=applied] span{background:#d9eee9;color:#10343a;font-weight:650}
+#impact-chart button[aria-pressed=true] span{background:#10343a;color:white;font-weight:650}
+#impact-chart button[aria-pressed=true] i{outline:2px solid #155b64}
+#impact-detail{margin:12px 0;padding:10px 12px;border-left:4px solid #155b64;background:#f2f7f8}
+#impact-detail .weekly-line>span{color:#155b64;font-weight:650}
+#impact-detail small{margin-top:4px}
+#impact-detail h3 span,#impact-detail small span,#impact-topics small span,#impact-summary span span{display:inline-block;white-space:nowrap}
+#impact-topics thead th:last-child{padding-left:8px}
+#impact-topics tbody th{padding-block:8px}
+#impact-topics thead small{white-space:nowrap}
+.impact-evidence{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+#impact-overview[data-status=future] .impact-evidence{display:none}
+.impact-rates{color:#365260;margin-top:6px}
+.impact-rates b{color:#155b64;font-size:18px}
+#impact-overview table{width:100%;margin-top:6px;border-collapse:collapse}
+#impact-overview :is(td,th){height:34px;font-size:inherit;text-align:right;padding:4px 2px;border-bottom:1px solid var(--line);line-height:1.4}
+#impact-overview td{white-space:nowrap}
+#impact-overview th{text-align:left;font-weight:500}
+#impact-overview thead th{color:#526a77;font-size:13px}
+#impact-overview thead th:not(:first-child){text-align:right;white-space:nowrap}
+#impact-overview .impact-selected :is(td,th){background:#eef7f6;color:#10343a;font-weight:650}
+#impact-weak ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;list-style:none;padding:0}
+#impact-weak li{display:flex;gap:5px;align-items:center;margin:0}
+#impact-weak b{margin-left:auto}
+#impact-weak li i{width:9px;height:9px;border-radius:2px;flex:none}
+.impact-strip{display:flex;height:10px;margin:12px 0}
+.impact-corrected{background:#147065}
+.impact-stillWrong{background:#ab5641}
+.impact-untested{background:#94aabd}
+.impact-unknown{background:#a78746}
+#impact-topics:not(:empty){margin-top:14px}
+#impact-topics tbody th{color:#155b64}
+#impact-note{border-top:1px solid var(--line);padding-top:8px;margin-top:12px}
+@container (max-width:710px){
+  #impact-chart{grid-template-columns:repeat(13,minmax(0,1fr))}
+  .impact-evidence{grid-template-columns:minmax(0,1fr);gap:12px}
+  #impact-overview table{font-size:13px}
+}
+@container (max-width:320px){
+  #impact-chart{grid-template-columns:repeat(7,minmax(0,1fr))}
+  #impact-chart button{height:64px}
+  #impact-chart i{height:35px}
+  #impact-overview table,#impact-overview thead th{font-size:12px}
+  #impact-weak ul{gap:6px}
+  #impact-weak li{font-size:13px}
+}

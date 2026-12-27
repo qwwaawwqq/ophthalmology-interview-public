@@ -13,6 +13,12 @@ function weeklyBaselineEntry(key,value){
   const first=weeklyShift(start,(week-1)*7);
   if(!weeklyDay(at.slice(0,10))||!weeklyDay(date)||date<first||date>weeklyShift(first,6)||
      Math.abs(Date.parse(date)-Date.parse(at.slice(0,10)))>86400000)return null;
+  const split=weeklyBaselineSeconds(seconds,hours);
+  if(!split)return null;
+  const impact=week>1&&weeklyImpactEntry(value.impact,week,hours,split);
+  return impact?{date,seconds:split,at,impact}:{date,seconds:split,at};
+}
+function weeklyBaselineSeconds(seconds,hours){
   if(!seconds||typeof seconds!=='object'||Array.isArray(seconds))return null;
   const split={};
   let total=0;
@@ -23,7 +29,17 @@ function weeklyBaselineEntry(key,value){
     total+=n;
   }
   if(total!==hours*3600||Object.keys(seconds).length!==Object.keys(split).length)return null;
-  return {date,seconds:split,at};
+  return split;
+}
+function weeklyBaselineMerge(a,b){
+  if(a.at!==b.at)return a.at<b.at?a:b;
+  // Compare the immutable original first. Prefer its full record when an
+  // older device omits the optional evidence from this same allocation.
+  const original=({date,seconds})=>canonical({date,seconds});
+  const x=original(a),y=original(b);
+  if(x!==y)return x<y?a:b;
+  if(!!a.impact!==!!b.impact)return a.impact?a:b;
+  return canonical(a)<=canonical(b)?a:b;
 }
 function weeklyRecordedPlan(history,week){
   const saved=entries[weeklyBaselineKey(history,week)];
@@ -51,12 +67,14 @@ function weeklyCaptureBaseline(date,at,activityDay=date){
   }
   // Use the actual adaptive scheduler with the last known corrections before
   // the first attempt or second is recorded. Preserve the full seven days.
-  const report=weeklyReport();
-  const daily=weeklyDaily({...report,today:first,current:week},week);
+  const report={...weeklyReport(),today:first,current:week},targets=[];
+  const adjustment=weeklyTransition(report,week,null,targets);
+  const daily=weeklyDaily(report,week,null,adjustment);
   const seconds={};
   for(const d of daily.days){
     for(const kind in d.focus)seconds[kind]=(seconds[kind]||0)+d.focus[kind];
   }
-  const record=weeklyEntry(key,{date,at,seconds});
+  const impact=week>1?weeklyImpactCapture(report,daily,targets):null;
+  const record=weeklyEntry(key,{date,at,seconds,impact});
   if(record)entries[key]=record;
 }

@@ -477,7 +477,8 @@ function studyActivity(event){
   c.restoreHash='';
   if(c.status==='paused'||studyHidden()||(!c.manual&&!studyScreen()))return;
   if(event.target?.closest?.('[data-action="weekly-timer"]')||event.target?.closest?.('#study-manual')||
-    event.target?.closest?.('#study-history')||event.target?.closest?.('#weekly-report'))return;
+    event.target?.closest?.('#study-history')||event.target?.closest?.('#weekly-report')||
+    event.target?.closest?.('#weekly-impact'))return;
   studyAccrue();
   if(c.status==='running')c.lastInput=Date.now();
   else{

@@ -1288,6 +1288,121 @@ async function test(name, run) {
     }
   });
 
+  function openImpact(app) {
+    app.action('tab', 'progress');
+    const panel = app.element('#weekly-impact');
+    panel.open = true;
+    app.document.dispatchEvent({type: 'toggle', target: panel});
+    return app.element('#impact-overview').dataset;
+  }
+
+  await test('impact week, chart and bank controls are independent, read-only and scrubbed on remote clearing', () => {
+    const {app, state} = timerPlan('2028-01-10T12:00:00');
+    const record = profile(app, -7);
+    for (const [i, id] of progressIds.hard.slice(0, 20).entries()) record(id, i < 10 ? -5 : 0, i < 10);
+    const before = JSON.stringify(app.qa.entries);
+    app.action('tab', 'progress');
+    assert.match(app.main(), /id="weekly-impact"/);
+    assert.doesNotMatch(app.main(), /id="impact-overview"/);
+    const data = openImpact(app);
+    const readout = app.element('#impact-content');
+    assert.deepEqual([data.week, data.evidence, data.first, data.correct, data.delta], ['2', 'unrecorded', '10', '0', '-100']);
+    assert.equal(data.targeted, '');
+    assert.equal(app.element('#impact-summary').dataset.applied, '0');
+    assert.match(app.element('#impact-score').innerHTML, /第 2 週 0%/);
+    assert.equal((readout.innerHTML.match(/data-impact-week=/g) || []).length, 26);
+    wellFormed(readout.innerHTML);
+    quizChange(app, 'impact-bank-select', 'core');
+    assert.equal(data.first, '0');
+    assert.equal(data.delta, '');
+    app.action('weekly-impact-week', '1');
+    assert.equal(data.evidence, 'initial');
+    quizChange(app, 'impact-week-select', '14');
+    assert.equal(data.evidence, 'future');
+    assert.equal(app.element('#impact-w14').getAttribute('aria-pressed'), 'true');
+    assert.equal(app.element('#impact-weak').innerHTML, '');
+    app.action('weekly-impact-current');
+    assert.equal(data.week, '2');
+    assert.equal(data.bank, 'core');
+    assert.equal(state().status, 'ready');
+    assert.equal(JSON.stringify(app.qa.entries), before);
+    assert.equal(app.qa.weeklyDaily().week, 2);
+    app.window.dispatchEvent({type: 'storage', key: null});
+    assert.equal(readout.innerHTML, '');
+    assert.equal(readout.impact, undefined);
+    const other = timerPlan(undefined, '?s=neuro');
+    other.app.action('tab', 'progress');
+    assert.doesNotMatch(other.app.main(), /id="weekly-impact"/);
+  });
+
+  await test('impact separates confirmed retry outcomes, missing results and new first attempts, even after another retry', () => {
+    const {app, control, tick} = timerPlan('2028-01-10T12:00:00');
+    const record = profile(app, -7);
+    const {entries, weeklyIndex} = app.qa;
+    const ids = progressIds.bcsc;
+    for (let i = 0; i < 10; i++) record(ids[i], -5, i >= 4);
+    const data = openImpact(app);
+    assert.equal(data.evidence, 'unrecorded');
+    control('start');
+    tick(1);
+    assert.equal(data.evidence, 'applied');
+    assert.equal(data.targeted, '4');
+    const cached = app.element('#impact-content').impact;
+    tick(5);
+    assert.equal(app.element('#impact-content').impact, cached);
+    control('pause');
+    for (let i = 10; i < 20; i++) record(ids[i], 0, true);
+    const retry = '2028-01-10T04:00:05.000Z';
+    for (let i = 0; i < 3; i++) {
+      const row = entries['weekly:question:' + ids[i]];
+      row.days.push('2028-01-10');
+      row.at = retry;
+      row.lastChoice = i === 0 ? weeklyIndex().get(ids[i]).correctIndex : row.choice;
+      if (i < 2) row.follow = [['2028-01-10', '2028-01-10', retry, row.lastChoice]];
+    }
+    app.element('#weekly-impact').open = false;
+    app.document.dispatchEvent({type: 'toggle', target: app.element('#weekly-impact')});
+    openImpact(app);
+    assert.deepEqual([data.beforeFirst, data.beforeCorrect, data.first, data.correct], ['10', '6', '10', '10']);
+    assert.deepEqual([data.targeted, data.retested, data.corrected, data.stillWrong, data.untested, data.unknown],
+      ['4', '2', '1', '1', '1', '1']);
+    assert.match(app.element('#impact-weak').innerHTML, /重答結果可確認 2 \/ 4/);
+    assert.match(app.element('#impact-topics').innerHTML, /新題首答/);
+    for (const id of ['detail', 'score', 'weak', 'topics']) wellFormed(app.element('#impact-' + id).innerHTML);
+    const totals = app.element('#impact-summary').dataset;
+    assert.equal(totals.applied, '0');
+    tick(7 * 86400);
+    const firstMiss = entries['weekly:question:' + ids[0]];
+    firstMiss.days.push('2028-01-17');
+    firstMiss.at = '2028-01-17T02:00:00.000Z';
+    firstMiss.lastChoice = firstMiss.choice;
+    app.action('weekly-impact-week', '2');
+    assert.deepEqual([data.status, data.direction, data.corrected, totals.applied, totals.up], ['past', 'up', '1', '1', '1']);
+    quizChange(app, 'impact-bank-select', 'extra');
+    assert.deepEqual([data.first, data.targeted, totals.insufficient], ['0', '0', '1']);
+  });
+
+  await test('timed blind retest browsing changes no answers, exposes no old results and keeps the final week in range', async () => {
+    const {app, tick} = timerPlan('2028-06-27T12:00:00');
+    const record = profile(app, -176);
+    for (const id of progressIds.bcsc.slice(0, 8)) record(id, -2, false);
+    const data = openImpact(app);
+    assert.deepEqual([data.week, data.blind], ['26', 'true']);
+    app.action('weekly-impact-week', '25');
+    assert.doesNotMatch(app.element('#impact-topics').innerHTML, /bcsc-|S01 |data-impact-topic/);
+    app.action('weekly-impact-current');
+    assert.equal(data.week, '26');
+    const answers = () => Object.fromEntries(Object.entries(app.qa.entries)
+      .filter(([k]) => k.startsWith('weekly:question:') || k.startsWith('textbook:question:')));
+    const before = JSON.stringify(answers());
+    app.action('weekly-practice', 'all-banks');
+    await settle();
+    tick(2);
+    assert.equal(app.qa.studyTimerState().todaySeconds, 2);
+    assert.equal(JSON.stringify(answers()), before);
+    assert.doesNotMatch(app.main(), /作答解析|option-status|quiz-adv-concept|quiz-adv-reveal|quiz-adv-open-source/);
+  });
+
   await test('the history chart compares seconds by day, week and plan without changing the practice week or answers', () => {
     const {app, state, tick} = timerPlan('2028-01-12T12:00:00');
     const {entries} = app.qa;
@@ -2363,7 +2478,9 @@ async function test(name, run) {
   });
 
   await test('weeks 25 and 26 start distinct mixed retests without exposing old answers or changing scores', async () => {
-    const app = boot({fetchImpl: async url => quizResponse(quizPath(url)), withStudySrs: true});
+    // This assertion compares the entire ledger, including elapsed time.
+    // Use the existing controlled clock so a slow render cannot earn study time.
+    const {app} = timerPlan();
     const {entries} = app.qa;
     for (const kind of ['core', 'bcsc', 'hard', 'extra']) {
       const prefix = kind === 'core' ? 'q:' : kind === 'bcsc' ? 'textbook:question:' : 'textbook:extra-question:';
