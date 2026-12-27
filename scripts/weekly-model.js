@@ -257,6 +257,160 @@ function weeklyRetest(week){
   }
   return {week,ids,submitted:new Set()};
 }
+
+// The base syllabus stays fixed. Rebuild a short, ordered round only from
+// dated answers in this plan. No queue, new progress keys or network requests.
+const WEEKLY_PACING={
+  start:{level:'moderate',limit:6,perRound:2},
+  support:{level:'basic',limit:16,perRound:4},
+  steady:{level:'moderate',limit:10,perRound:3},
+  stretch:{level:'advanced',limit:4,perRound:1}
+};
+function weeklyPace(row,min){
+  if(row.first<min)return 'start';
+  if(row.correct*100<row.first*70)return 'support';
+  return row.correct*100>=row.first*85?'stretch':'steady';
+}
+function weeklyAdaptive(report=weeklyReport()){
+  const {today,start,current:week}=report,w=report.weeks[week-1],plan=WEEKLY_PLAN[week-1];
+  const active=today>=w.start&&today<=w.end;
+  const banks=Object.fromEntries(WEEKLY_BANKS.map(k=>[k,{
+    first:0,correct:0,weak:0,fresh:0,review:0,level:'moderate',remaining:0
+  }]));
+  const result={week,active,banks,reason:'inactive',mode:'start',level:'moderate',
+    first:0,correct:0,weak:0,topic:'',cooling:0,remaining:0,
+    reviewLimit:0,reviewDone:0,reviewGoal:0,reviewLeft:0,mockDone:0,
+    ids:[],fresh:0,review:0,levels:{basic:0,moderate:0,advanced:0}};
+  if(!active)return result;
+  const recent=report.weeks[Math.max(0,week-4)].start;
+  const targetBook=plan.book?'bcsc-s'+String(plan.book).padStart(2,'0'):'';
+  const mock=weeklyRetest(week)?.ids,futureMock=week===25?weeklyRetest(26).ids:null;
+  const unsolved=new Set(mock);
+  const pools=Object.fromEntries(WEEKLY_BANKS.map(k=>[k,[]]));
+  const topics=new Map(),reviews=[];
+  for(const key of WEEKLY_BANKS)banks[key].remaining=plan[key];
+  // A corrected clock can place a retry before the stored first day. Never
+  // count a future submission, or use a future-only answer to rank a weakness.
+  for(const q of weeklyIndex().values()){
+    const bank=q.bankKind,row=banks[bank],record=entries[WEEKLY_KEY+q.id];
+    const days=record?.days||[],inPlan=days.filter(d=>d>=start&&d<=today);
+    const later=days.length>0&&days[days.length-1]>today;
+    if(!inPlan.length){
+      if(!plan.mock&&!later&&plan[bank])pools[bank].push(q);
+      continue;
+    }
+    const firstDay=weeklyFirstDay(record);
+    if(!record.legacy&&firstDay>=recent&&firstDay<=today){
+      row.first++;
+      result.first++;
+      if(record.choice===q.correctIndex){row.correct++;result.correct++;}
+    }
+    const fresh=inPlan[0]>=w.start;
+    const thisWeek=inPlan[inPlan.length-1]>=w.start;
+    if(fresh)row.remaining=Math.max(0,row.remaining-1);
+    if(thisWeek)unsolved.delete(q.id);
+    // A designated retest is the baseline for this week. Only a second
+    // practice day within the same week earns review credit for that item.
+    const assigned=mock?.has(q.id);
+    const reviewed=thisWeek&&inPlan.length>1&&(!assigned||inPlan[inPlan.length-2]>=w.start);
+    if(reviewed)result.reviewDone++;
+    if(later||record.lastChoice===q.correctIndex||futureMock?.has(q.id)||(assigned&&!thisWeek))continue;
+    // The last known submission from an old backup can delay a review.
+    // It never creates an extra practice day or earns review credit.
+    const imported=record.lastAt&&weeklyDate(new Date(record.lastAt));
+    if(imported>today)continue;
+    result.weak++;row.weak++;
+    const topic=weeklyTopic(q);
+    topics.set(topic,(topics.get(topic)||0)+1);
+    if(reviewed)continue;
+    if(inPlan[inPlan.length-1]===today||imported===today)result.cooling++;
+    else reviews.push({q,topic,day:inPlan[inPlan.length-1]});
+  }
+  result.mode=weeklyPace(result,10);
+  const pace=WEEKLY_PACING[result.mode];
+  result.level=pace.level;
+  result.reviewLimit=pace.limit;
+  const weights={},needs={};
+  for(const key of WEEKLY_BANKS){
+    const row=banks[key];
+    const mode=row.first>=5?weeklyPace(row,5):result.mode;
+    row.level=WEEKLY_PACING[mode].level;
+    result.remaining+=row.remaining;
+    // Reserve breadth first, then favor lagging banks without letting a
+    // single miss define the estimated ability of a small sample.
+    const need=row.first>=5?1-row.correct/row.first:.25;
+    needs[key]=need;
+    weights[key]=Math.sqrt(row.remaining)*(1+2*need+Math.min(1,row.weak/4));
+  }
+  result.mockDone=(mock?.size||0)-unsolved.size;
+  if(unsolved.size){
+    result.reason='mock';
+    return result;
+  }
+  result.reviewLeft=Math.min(reviews.length,Math.max(0,pace.limit-result.reviewDone));
+  result.reviewGoal=Math.min(pace.limit,result.reviewDone+result.reviewLeft);
+  const levelOrder=['basic','moderate','advanced'];
+  const rank=q=>{
+    const bank=q.bankKind;
+    const volume=bank==='bcsc'&&q.bookId===targetBook?1:0;
+    const weak=Math.min(4,topics.get(weeklyTopic(q))||0);
+    const distance=Math.abs(levelOrder.indexOf(quizQuestionLevel(q))-levelOrder.indexOf(banks[bank].level));
+    return volume*100+weak*10-distance*2-Number(weeklyHasPrior(q));
+  };
+  const take=q=>{
+    const topic=weeklyTopic(q);
+    if((topics.get(topic)||0)>(topics.get(result.topic)||0))result.topic=topic;
+    result.ids.push(q.id);
+    result.levels[quizQuestionLevel(q)]++;
+  };
+  // Oldest unresolved errors first within the most frequent weak areas.
+  reviews.sort((a,b)=>topics.get(b.topic)-topics.get(a.topic)||(a.day<b.day?-1:a.day>b.day?1:0));
+  // Take one per eligible bank before taking a second from any bank.
+  const queues=WEEKLY_BANKS.map(key=>({key,items:reviews.filter(r=>r.q.bankKind===key)}))
+    .filter(b=>b.items.length)
+    .sort((a,b)=>needs[b.key]-needs[a.key]||b.items.length-a.items.length);
+  const slots=Math.min(result.reviewLeft,pace.perRound);
+  for(let i=0;i<slots&&result.review<slots;i++){
+    for(const {key,items} of queues){
+      if(result.review===slots)break;
+      if(!items[i])continue;
+      take(items[i].q);
+      result.review++;
+      banks[key].review++;
+    }
+  }
+  for(const key of WEEKLY_BANKS){
+    if(!banks[key].remaining)continue;
+    pools[key]=pools[key].map(q=>({q,rank:rank(q)})).sort((a,b)=>b.rank-a.rank);
+  }
+  // First pass offers one from each bank with room. Subsequent picks use a
+  // weighted fair share and stop at each bank's remaining weekly target.
+  while(result.ids.length<10){
+    let best,score=-1;
+    for(const key of WEEKLY_BANKS){
+      const row=banks[key];
+      if(row.fresh>=row.remaining||row.fresh>=pools[key].length)continue;
+      const priority=row.fresh?weights[key]/(row.fresh+1):Infinity;
+      if(priority>score){best=key;score=priority;}
+    }
+    if(!best)break;
+    take(pools[best][banks[best].fresh++].q);
+    result.fresh++;
+  }
+  result.reason=result.ids.length?'ready':result.remaining?'exhausted':'complete';
+  return result;
+}
+function weeklyAdaptiveStart(week){
+  if(SPEC.id!=='oph')return;
+  const round=weeklyAdaptive();
+  if((week!=null&&Number(week)!==round.week)||!round.ids.length){
+    weeklyPlanAction('weekly-open');
+    return;
+  }
+  weeklyFilters();
+  const session={week:round.week,adaptive:true,ids:new Set(round.ids),submitted:new Set()};
+  setQuizBankMode('all-banks',round.week,session);
+}
 function weeklyPractice(bank,book,week){
   if(SPEC.id!=='oph'||!Object.hasOwn(QUIZ_PROGRESS_BANKS,bank))return;
   weeklyFilters();
