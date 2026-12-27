@@ -271,9 +271,10 @@ function weeklyPace(row,min){
   if(row.correct*100<row.first*70)return 'support';
   return row.correct*100>=row.first*85?'stretch':'steady';
 }
-function weeklyAdaptive(report=weeklyReport()){
+function weeklyAdaptive(report=weeklyReport(),daily=null){
   const {today,start,current:week}=report,w=report.weeks[week-1],plan=WEEKLY_PLAN[week-1];
-  const active=today>=w.start&&today<=w.end;
+  const active=!!daily||today>=w.start&&today<=w.end;
+  const since=daily?.start||w.start;
   const banks=Object.fromEntries(WEEKLY_BANKS.map(k=>[k,{
     first:0,correct:0,weak:0,fresh:0,review:0,level:'moderate',remaining:0
   }]));
@@ -282,13 +283,13 @@ function weeklyAdaptive(report=weeklyReport()){
     reviewLimit:0,reviewDone:0,reviewGoal:0,reviewLeft:0,mockDone:0,
     ids:[],fresh:0,review:0,levels:{basic:0,moderate:0,advanced:0}};
   if(!active)return result;
-  const recent=report.weeks[Math.max(0,week-4)].start;
+  const recent=weeklyShift(since,-21)<start?start:weeklyShift(since,-21);
   const targetBook=plan.book?'bcsc-s'+String(plan.book).padStart(2,'0'):'';
-  const mock=weeklyRetest(week)?.ids,futureMock=week===25?weeklyRetest(26).ids:null;
+  const mock=daily?.assigned||weeklyRetest(week)?.ids,futureMock=week===25?weeklyRetest(26).ids:null;
   const unsolved=new Set(mock);
   const pools=Object.fromEntries(WEEKLY_BANKS.map(k=>[k,[]]));
-  const topics=new Map(),reviews=[];
-  for(const key of WEEKLY_BANKS)banks[key].remaining=plan[key];
+  const topics=new Map(),reviews=[],morning={first:0,correct:0};
+  for(const key of WEEKLY_BANKS)banks[key].remaining=daily?daily.targets[key]:plan[key];
   // A corrected clock can place a retry before the stored first day. Never
   // count a future submission, or use a future-only answer to rank a weakness.
   for(const q of weeklyIndex().values()){
@@ -296,23 +297,27 @@ function weeklyAdaptive(report=weeklyReport()){
     const days=record?.days||[],inPlan=days.filter(d=>d>=start&&d<=today);
     const later=days.length>0&&days[days.length-1]>today;
     if(!inPlan.length){
-      if(!plan.mock&&!later&&plan[bank])pools[bank].push(q);
+      if(!later&&banks[bank].remaining&&!mock?.has(q.id)&&!futureMock?.has(q.id))pools[bank].push(q);
       continue;
     }
     const firstDay=weeklyFirstDay(record);
     if(!record.legacy&&firstDay>=recent&&firstDay<=today){
+      if(daily&&firstDay<today){
+        morning.first++;
+        if(record.choice===q.correctIndex)morning.correct++;
+      }
       row.first++;
       result.first++;
       if(record.choice===q.correctIndex){row.correct++;result.correct++;}
     }
-    const fresh=inPlan[0]>=w.start;
-    const thisWeek=inPlan[inPlan.length-1]>=w.start;
+    const fresh=inPlan[0]>=since&&!mock?.has(q.id)&&!futureMock?.has(q.id);
+    const thisWeek=inPlan[inPlan.length-1]>=since;
     if(fresh)row.remaining=Math.max(0,row.remaining-1);
     if(thisWeek)unsolved.delete(q.id);
     // A designated retest is the baseline for this week. Only a second
     // practice day within the same week earns review credit for that item.
     const assigned=mock?.has(q.id);
-    const reviewed=thisWeek&&inPlan.length>1&&(!assigned||inPlan[inPlan.length-2]>=w.start);
+    const reviewed=thisWeek&&inPlan.length>1&&(!assigned||inPlan[inPlan.length-2]>=since);
     if(reviewed)result.reviewDone++;
     if(later||record.lastChoice===q.correctIndex||futureMock?.has(q.id)||(assigned&&!thisWeek))continue;
     // The last known submission from an old backup can delay a review.
@@ -329,7 +334,9 @@ function weeklyAdaptive(report=weeklyReport()){
   result.mode=weeklyPace(result,10);
   const pace=WEEKLY_PACING[result.mode];
   result.level=pace.level;
-  result.reviewLimit=pace.limit;
+  // Keep the daily review budget anchored to the start of today. New
+  // answers may change difficulty immediately, but never enlarge the session.
+  result.reviewLimit=daily?WEEKLY_PACING[weeklyPace(morning,10)].limit:pace.limit;
   const weights={},needs={};
   for(const key of WEEKLY_BANKS){
     const row=banks[key];
@@ -343,12 +350,14 @@ function weeklyAdaptive(report=weeklyReport()){
     weights[key]=Math.sqrt(row.remaining)*(1+2*need+Math.min(1,row.weak/4));
   }
   result.mockDone=(mock?.size||0)-unsolved.size;
-  if(unsolved.size){
+  if(unsolved.size&&!daily){
     result.reason='mock';
     return result;
   }
-  result.reviewLeft=Math.min(reviews.length,Math.max(0,pace.limit-result.reviewDone));
-  result.reviewGoal=Math.min(pace.limit,result.reviewDone+result.reviewLeft);
+  result.reviewLeft=unsolved.size?0:Math.min(reviews.length,Math.max(0,result.reviewLimit-result.reviewDone));
+  result.reviewGoal=Math.min(result.reviewLimit,result.reviewDone+result.reviewLeft);
+  const limit=daily?.limits(result);
+  if(limit&&(limit.mock||limit.makeup||!limit.left))return result;
   const levelOrder=['basic','moderate','advanced'];
   const rank=q=>{
     const bank=q.bankKind;
@@ -369,7 +378,7 @@ function weeklyAdaptive(report=weeklyReport()){
   const queues=WEEKLY_BANKS.map(key=>({key,items:reviews.filter(r=>r.q.bankKind===key)}))
     .filter(b=>b.items.length)
     .sort((a,b)=>needs[b.key]-needs[a.key]||b.items.length-a.items.length);
-  const slots=Math.min(result.reviewLeft,pace.perRound);
+  const slots=Math.min(result.reviewLeft,pace.perRound,limit?.review??10);
   for(let i=0;i<slots&&result.review<slots;i++){
     for(const {key,items} of queues){
       if(result.review===slots)break;
@@ -385,7 +394,7 @@ function weeklyAdaptive(report=weeklyReport()){
   }
   // First pass offers one from each bank with room. Subsequent picks use a
   // weighted fair share and stop at each bank's remaining weekly target.
-  while(result.ids.length<10){
+  while(result.ids.length<10&&result.fresh<(limit?.fresh??10)){
     let best,score=-1;
     for(const key of WEEKLY_BANKS){
       const row=banks[key];
@@ -400,6 +409,172 @@ function weeklyAdaptive(report=weeklyReport()){
   result.reason=result.ids.length?'ready':result.remaining?'exhausted':'complete';
   return result;
 }
+// Use the actual weekday in each rolling plan week. Multipliers sum to
+// 60 min per weekly hour, matching the six checkboxes and Saturday's split.
+const DAILY_BLOCKS=[[[5,6]],[[0,6]],[[0,6]],[[1,9]],[[1,9]],[[2,9]],[[3,6],[4,9]]];
+function dailyCalendar(start,hours,plan,post){
+  return Array.from({length:7},(_,i)=>{
+    const date=weeklyShift(start,i),weekday=new Date(date).getUTCDay();
+    const blocks=DAILY_BLOCKS[weekday].map(([task,n])=>({task,minutes:n*hours}));
+    const minutes=blocks.reduce((s,b)=>s+b.minutes,0);
+    const base=post?0:plan.mock?(weekday===3||weekday===4?25:0):[4,4,4,17,plan.total-39,4,6][weekday];
+    // Practice fits inside today's study block. Allow up to one extra
+    // question per ten minutes to recover missed work, at least 3 min each.
+    const capacity=Math.min(Math.floor(minutes/3),base+Math.floor(minutes/10));
+    return {date,weekday,minutes,blocks,base,capacity,practiced:0,done:0,goal:base,left:0,review:0,
+      counts:{fresh:0,mock:0,makeup:0,review:0}};
+  });
+}
+
+// Rebuild the rest of a week from this morning's balance. Never spread a
+// partially answered session over all days again when returning to the plan.
+function dailySpread(days,kind,total,useBase){
+  const today=days[0],done=today.counts[kind];
+  const room=days.map(d=>{
+    const cap=kind==='mock'||kind==='makeup'?Math.min(25,d.capacity):d.capacity;
+    return Math.max(0,cap-d.left-d.practiced+(d===today?done:0));
+  });
+  const slots=days.map((d,i)=>useBase?Math.min(d.base,room[i]):0);
+  let spare=total-slots.reduce((n,v)=>n+v,0);
+  // Early practice retires the nearest scheduled work first.
+  for(let i=0;spare<0&&i<slots.length;i++){
+    const n=Math.min(slots[i],-spare);
+    spare+=n;slots[i]-=n;
+  }
+  // Give each available day one more item before adding a second.
+  while(spare>0){
+    const before=spare;
+    for(let i=0;i<slots.length&&spare;i++){
+      if(slots[i]<room[i]){slots[i]++;spare--;}
+    }
+    if(before===spare)break;
+  }
+  // Unscheduled work also counts. If today's quota has already been
+  // exceeded, remove the excess from overflow and then from future days.
+  let ahead=Math.max(0,done-slots[0]);
+  const extra=Math.min(spare,ahead);
+  spare-=extra;ahead-=extra;
+  days.forEach((d,i)=>{
+    const used=i===0?Math.min(done,slots[i]):Math.min(ahead,slots[i]);
+    if(i)ahead-=used;
+    d[kind]=slots[i]-used;
+    d.left+=d[kind];
+  });
+  return spare;
+}
+
+function weeklyDaily(report=weeklyReport(),week=report.current){
+  const plan=WEEKLY_PLAN[week-1],w=report.weeks[week-1],date=report.today;
+  const post=week===26&&date>w.end;
+  // After the course, offer additional catch-up weeks without moving the
+  // original dates or counting late submissions in the original report.
+  const start=post?weeklyShift(w.start,7*Math.floor((Date.parse(date)-Date.parse(w.start))/604800000)):w.start;
+  const days=dailyCalendar(start,report.hours,plan,post);
+  const today=days.find(d=>d.date===date)||null;
+  const result={week,post,days,today,active:!!today,ids:[],nextReview:0,mock:false,mockWeek:null,
+    carry:0,missed:0,deferred:0,remaining:0};
+  if(!today){
+    // A preview shows the affordable baseline only, without guessing future
+    // makeups or carrying today's answer history into another week's dates.
+    result.remaining=plan.total;
+    result.deferred=dailySpread(days,plan.mock?'mock':'fresh',plan.total,true);
+    for(const d of days)d.goal=d.left;
+    return result;
+  }
+  const past=days.slice(0,days.indexOf(today)),pending=days.slice(past.length);
+  const byDate=new Map(days.map(d=>[d.date,d]));
+  const targets={},current=new Set(),makeup=new Set();
+  const reserved=week===25?weeklyRetest(26).ids:new Set();
+  // A retest has a release date. Earlier exposure never completes it.
+  // A missed item can be submitted later, but may never be booked twice.
+  for(let n=25;n<=week;n++){
+    const release=report.weeks[n-1].start;
+    for(const id of weeklyRetest(n).ids){
+      if(n===week&&!post)current.add(id);
+      else if(!entries[WEEKLY_KEY+id]?.days.some(d=>d>=release&&d<start))makeup.add(id);
+    }
+  }
+  const assigned=new Set([...current,...makeup]);
+  for(const bank of WEEKLY_BANKS){
+    targets[bank]=WEEKLY_PLAN.slice(0,week).reduce((s,p)=>s+p[bank],0);
+  }
+  for(const q of weeklyIndex().values()){
+    const record=entries[WEEKLY_KEY+q.id],bank=q.bankKind;
+    const dates=record?.days.filter(d=>d>=report.start&&d<=date)||[];
+    const before=dates.length&&dates[0]<start;
+    const retest=assigned.has(q.id);
+    if(before||retest||reserved.has(q.id))targets[bank]=Math.max(0,targets[bank]-1);
+    const active=dates.filter(d=>d>=start);
+    if(!active.length)continue;
+    // Work beyond one bank's quota uses time but cannot settle another
+    // bank's balance. Count each distinct practiced ID once per calendar day.
+    for(const d of active)byDate.get(d).practiced++;
+    const row=byDate.get(active[0]);
+    if(retest)row.counts[current.has(q.id)?'mock':'makeup']++;
+    else if(!before&&!reserved.has(q.id))row.counts[bank]=(row.counts[bank]||0)+1;
+    const review=active[before&&!retest?0:1];
+    if(review)byDate.get(review).counts.review++;
+  }
+  // Cap daily credit by bank as well as by unique question. A second
+  // submission on the same date never creates a second credit.
+  const room={...targets};
+  for(const day of days){
+    const c=day.counts;
+    for(const k of WEEKLY_BANKS){
+      const used=Math.min(room[k],c[k]||0);
+      c.fresh+=used;room[k]-=used;
+    }
+    day.done=c.fresh+c.mock+c.makeup+c.review;
+  }
+  const fresh=Object.values(targets).reduce((s,n)=>s+n,0);
+  const baseline=WEEKLY_BANKS.reduce((s,k)=>s+Math.min(plan[k],targets[k]),0);
+  result.carry=fresh-baseline+makeup.size;
+  const prior=kind=>past.reduce((n,d)=>n+d.counts[kind],0);
+  const ahead=plan.mock?0:plan.total-baseline;
+  result.missed=Math.max(0,past.reduce((n,d)=>n+d.base,0)-ahead-prior(plan.mock?'mock':'fresh'));
+  result.deferred=dailySpread(pending,'mock',current.size-prior('mock'),!!current.size)
+    +dailySpread(pending,'makeup',makeup.size-prior('makeup'),false)
+    +dailySpread(pending,'fresh',fresh-prior('fresh'),!plan.mock);
+  const limits=stats=>{
+    // Reviews are optional, based on eligible errors now. They cannot
+    // displace required coverage or turn into a second backlog.
+    // Finishing a blind test must not append another session today.
+    if(!today.counts.mock&&!today.counts.makeup){
+      dailySpread(pending,'review',stats.reviewLeft+today.counts.review,false);
+    }
+    return today;
+  };
+  const round=weeklyAdaptive(report,{start,targets,assigned,limits});
+  for(const d of pending)d.goal=d.done+d.left;
+  result.remaining=result.deferred+pending.reduce((s,d)=>s+d.left,0);
+  if(today.mock||today.makeup){
+    result.mock=true;
+    const ids=today.mock?current:makeup;
+    result.ids=Array.from(ids).filter(id=>!entries[WEEKLY_KEY+id]?.days.some(d=>d>=start&&d<=date));
+    result.mockWeek=today.mock?week:weeklyRetest(25).ids.has(result.ids[0])?25:26;
+    const group=weeklyRetest(result.mockWeek).ids;
+    result.ids=result.ids.filter(id=>group.has(id)).slice(0,today.mock||today.makeup);
+  }else{
+    result.ids=round.ids;
+    result.nextReview=round.review;
+  }
+  return result;
+}
+function weeklyDailyStart(date){
+  if(SPEC.id!=='oph')return;
+  const daily=weeklyDaily();
+  if(!daily.ids.length||daily.today?.date!==date){
+    weeklyPlanAction('weekly-open');
+    return;
+  }
+  // Starting the first session also anchors an empty student's schedule.
+  if(!entries['weekly:plan'])weeklySet({start:date});
+  weeklyFilters();
+  const session={week:daily.week,adaptive:true,daily:date,mock:daily.mock,mockWeek:daily.mockWeek,
+    ids:new Set(daily.ids),submitted:new Set()};
+  setQuizBankMode('all-banks',daily.week,session);
+}
+
 function weeklyAdaptiveStart(week){
   if(SPEC.id!=='oph')return;
   const round=weeklyAdaptive();

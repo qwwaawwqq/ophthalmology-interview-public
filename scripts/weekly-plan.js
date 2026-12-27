@@ -91,11 +91,11 @@ function weeklyAdaptivePanel(a){
     <div class="adaptive-next">
       <div>
         ${mockGoal?`<strong>指定再測 ${a.mockDone} / ${mockGoal} 題</strong>`:''}
-        <h3 id="weekly-adaptive-title">${ready?`下一組　新練 ${a.fresh} 題 · 複習 ${a.review} 題`:'本週適性練習'}</h3>
+        <h3 id="weekly-adaptive-title">${ready?`整週加練　新練 ${a.fresh} 題 · 複習 ${a.review} 題`:'本週適性練習'}</h3>
         <p>${ready?`${a.first?'近 4 週首答 '+total:'近 4 週尚無首答紀錄'}，${reasons[a.mode]}`:message[a.reason]}</p>
         ${ready&&a.topic?`<p class="adaptive-focus">優先補強　${esc(a.topic)}</p>`:''}
       </div>
-      ${ready?btn('開始適性練習 · '+a.ids.length+' 題','weekly-adaptive',a.week,'primary'):''}
+      ${ready?btn('開始適性練習 · '+a.ids.length+' 題','weekly-adaptive',a.week,'small'):''}
     </div>
     ${a.reason!=='mock'?`<details id="weekly-rationale">
       <summary>${ready?'這組怎麼選？':'查看調整依據'}<span>${a.reviewGoal?'本週跨日複習 '+a.reviewDone+' / '+a.reviewGoal+' 題':'本週暫無跨日複習'}</span></summary>
@@ -107,11 +107,90 @@ function weeklyAdaptivePanel(a){
         </table>
         <p>計畫內最近 4 週（含本週）累積 10 題首答後調整整體難度，各庫滿 5 題就分開調整。首答正確率低於 70% 優先基礎，達 85% 優先進階，其餘優先中等。單庫不足時沿用整體難度，整體不足時從中等開始。</p>
         <p>本週自動安排的跨日複習上限為 ${a.reviewLimit} 題，依待練錯題調整。每題每週最多計一次複習，手動多練仍記錄實際題數。${a.week>24?'指定題本週第一次作答不佔複習額度，本週另一天再練才計入。':'複習不抵新練配額。'}${a.cooling?`今日新錯的 ${a.cooling} 題最早明天再排。`:''}</p>
-        <p>每次開練會重新選題。作答途中題組固定，若某難度題量不足會改選其他難度。</p>
+        <p>每次開練會重新選題。作答途中題組固定，若某難度題量不足會改選其他難度。整週加練不限今日題數，已做的題目會更新每日安排。</p>
       </div>
     </details>`:''}
   </section>`;
 }
+
+const DAILY_TASKS=['閱讀與回想','筆試與錯因','影像判讀','口述','模擬回饋','間隔複驗'];
+function dailyDateLabel(d){return d.date.slice(5).replace('-','/')+' 週'+'日一二三四五六'[d.weekday];}
+function dailyTasks(plan,day,w){
+  const link=plan.book?`<a href="#textbook-bcsc-s${String(plan.book).padStart(2,'0')}">BCSC 第 ${plan.book} 冊</a>`:'<a href="#textbook">原文書</a>';
+  const text=[
+    day.weekday===1?`閱讀${link}，把本週重點整理成一張圖。`:`闔書重述本週目標，再翻回${link}查漏。`,
+    plan.mock?'完成指定題再測，分開整理誤讀和推理錯誤。':day.weekday===3?'作答後挑一題說明其他選項為何不合適。':'檢討錯因，記下一個會改變判斷的線索。',
+    `先遮住說明，描述影像。${esc(plan.deliver)}`,esc(plan.oral),esc(plan.simulation),esc(plan.recall)
+  ];
+  return day.blocks.map(({task,minutes})=>`<div class="daily-task">
+    <p><b>${DAILY_TASKS[task]}${day.blocks.length>1?' · '+minutes+' 分鐘':''}</b>　${text[task]}</p>
+    <label><input type="checkbox" id="weekly-daily-task-${task}" data-for-week="${w.week}" data-date="${day.date}"${w.tasks&(1<<task)?' checked':''}>週自評　${DAILY_TASKS[task]}整週已完成</label>
+  </div>`).join('');
+}
+function dailyCalendarMarkup(daily,hours){
+  const rows=daily.days.map(d=>{
+    const current=d.date===daily.today?.date;
+    const title=d.blocks.map(b=>DAILY_TASKS[b.task]).join('與');
+    const tally=daily.active&&d.date<=daily.today.date?`已練 ${d.practiced} 題`:d.goal?`預排 ${d.goal} 題`:'—';
+    const sub=d.practiced>d.done?`計入 ${d.done} 題`:current&&d.left?`剩 ${d.left} 題`:daily.active&&d.goal!==d.base?`原排 ${d.base} 題`:'';
+    return `<li data-daily-date="${d.date}" data-weekday="${d.weekday}" data-minutes="${d.minutes}" data-base="${d.base}" data-practiced="${d.practiced}" data-capacity="${d.capacity}" data-goal="${d.goal}" data-done="${d.done}" data-left="${d.left}" data-review="${d.review}"${current?' aria-current="date"':''}>
+      <time datetime="${d.date}">${dailyDateLabel(d)}</time>
+      <span>${title}<small>${d.minutes} 分鐘</small></span>
+      <span>${tally}${sub?`<small>${sub}</small>`:''}</span>
+    </li>`;
+  }).join('');
+  return `<details id="weekly-days">
+    <summary>七日課表<span>每週 ${hours} 小時</span></summary>
+    <div class="weekly-inset"><ol aria-label="每日學習時間與題量">${rows}</ol>
+    ${!daily.active&&daily.deferred?`<p class="daily-adjust">預估有 ${daily.deferred} 題超出該週時段，將順延。</p>`:''}
+    ${daily.active?`<p>週內還有 ${daily.remaining-daily.deferred} 題待練${daily.deferred?'，另有 '+daily.deferred+' 題順延到下週':''}。</p>`:''}
+    <p class="weekly-note">依裝置日期安排，每日時間已包含練題。原排是當週的基本題量。漏練分配到剩餘時段，排不下的新題與指定再測順延。複習依現有弱項重排。</p>
+    <p class="weekly-note">題目送出後自動記錄。檢核勾選代表整週完成該項，和下方「練習與能力檢核」共用，不會抵銷題量。</p></div>
+  </details>`;
+}
+function dailyPanel(report,w,plan){
+  const daily=weeklyDaily(report,w.week),d=daily.today;
+  const size=daily.ids.length;
+  const full=d&&d.practiced>=d.capacity&&daily.remaining>0;
+  const note=[];
+  if(daily.carry)note.push(`週初有 ${daily.carry} 題待補`);
+  if(daily.missed)note.push(`截至昨天漏練 ${daily.missed} 題`);
+  const adjusted=note.length?`${note.join('，')}，已重排。`:'';
+  const overflow=daily.deferred?`預計順延 ${daily.deferred} 題。`:'';
+  const detail=daily.mock?`第 ${daily.mockWeek} 週指定再測`:daily.nextReview?`這組含 ${daily.nextReview} 題複習`:'';
+  return `<section id="weekly-daily" aria-label="每日學習" data-rendered="${report.today}" data-active="${daily.active}" data-post="${daily.post}" data-date="${d?.date||''}"
+    data-carry="${daily.carry}" data-missed="${daily.missed}" data-deferred="${daily.deferred}" data-remaining="${daily.remaining}"
+    data-size="${size}" data-practiced="${d?.practiced||0}" data-capacity="${d?.capacity||0}" data-goal="${d?.goal||0}" data-done="${d?.done||0}" data-left="${d?.left||0}" data-review="${d?.review||0}" data-next-review="${daily.nextReview||0}">
+    ${d?`<div class="daily-session">
+      <div class="daily-agenda">
+        <h3>今日${daily.post?'補課':''}　<time datetime="${d.date}">${dailyDateLabel(d)}</time><span>${d.minutes} 分鐘</span></h3>
+        ${daily.post?`<p class="weekly-note">${daily.days[0].date} 至 ${daily.days[6].date} 為補課週。${daily.remaining?'補足缺題後再回顧錯因。':'已無待補題目。'}</p>`:dailyTasks(plan,d,w)}
+      </div>
+      <div class="daily-practice">
+        <p aria-live="polite"><b>${d.practiced>d.done?`今日已練 ${d.practiced} 題，其中 ${d.done} 題計入排程`:
+          d.goal?`今日已練 ${d.done} / ${d.goal} 題${d.left?'，剩 '+d.left+' 題':full?'':'，已達標'}`:'今日無排定題量'}</b></p>
+        ${d.practiced>d.done?`<p class="weekly-note">額外練習佔用今日時間，不抵其他題庫的目標。${d.left?'今天還有 '+d.left+' 題。':''}</p>`:''}
+        ${full?'<p class="daily-adjust">今日練習時段已滿，待練題量已重排。</p>':''}
+        ${adjusted||overflow?`<p class="daily-adjust">${adjusted}${overflow}</p>`:''}
+        ${size?`${detail?`<p class="weekly-note">${detail}</p>`:''}${btn('開始今日練習 · '+size+' 題','weekly-daily',d.date,'primary')}`:d.left?'<p class="weekly-note">暫時沒有可選題目，請確認裝置日期與作答紀錄。</p>':''}
+      </div>
+    </div>`:''}
+    ${d&&!entries['weekly:plan']?`<div class="daily-start"><span>想先排課可固定今天為開始日。開始練習或勾選後會自動固定。</span>${btn('從今天開始','weekly-begin',d.date,'small')}</div>`:''}
+    ${dailyCalendarMarkup(daily,report.hours)}
+  </section>`;
+}
+
+// Only refresh a visible study plan after a date change. A quiz in progress or
+// the user's unfinished edit in the schedule form must stay exactly as it is.
+function refreshDailyPlan(){
+  if(SPEC.id!=='oph'||S.tab!=='progress'||document.hidden)return;
+  const panel=document.getElementById('weekly-daily')?.dataset;
+  if(!panel?.rendered||panel.rendered===weeklyDate()||document.activeElement?.matches?.('input:not([type=checkbox]),textarea,[contenteditable]'))return;
+  if(panel.active==='true')weeklyView.week=null;
+  weeklyRerender(document.activeElement?.id||'weekly-current');
+}
+window.addEventListener('focus',refreshDailyPlan);
+document.addEventListener('visibilitychange',refreshDailyPlan);
 
 function weeklyPlanMarkup(){
   if(SPEC.id!=='oph')return '';
@@ -121,7 +200,7 @@ function weeklyPlanMarkup(){
   const adaptive=preview?null:weeklyAdaptive(report);
   const options=WEEKLY_PLAN.map((p,i)=>`<option value="${i+1}"${i+1===num?' selected':''}>第 ${i+1} 週${i+1===num?'':'　'+esc(p.topic)}</option>`).join('');
   const dateInfo=report.today<report.start?'尚未開始，開始日以前的作答不計入計畫。':
-    report.today>report.weeks[25].end?'這期計畫已結束。可在課表調整開始日，重新檢視作答。':
+    report.today>report.weeks[25].end?'26 週已結束。接續補課會更新每日安排，原週報仍依實際作答日期統計。':
     preview?`目前是第 ${report.current} 週。練習按實際作答日記錄，切換檢視不會改變歸屬週。`:'';
   return `<section id="weekly-plan" aria-labelledby="weekly-heading" data-week="${num}" data-goal="${plan.total}" data-credit="${credit}" data-weak="${w.weak.length}">
     <header class="weekly-heading">
@@ -134,6 +213,7 @@ function weeklyPlanMarkup(){
       </div>
       <p><b>${esc(plan.topic)}</b>${esc(plan.goal)}</p>
     </header>
+    ${dailyPanel(report,w,plan)}
     ${adaptive?weeklyAdaptivePanel(adaptive):''}
     <div class="weekly-body">
       ${dateInfo?`<p class="weekly-notice">${dateInfo}</p>`:''}
@@ -233,8 +313,8 @@ function weeklySchedulePanel(report,num){
         <label>開始日 <input id="weekly-start" type="date" value="${report.start}" min="2000-01-01" max="2098-12-31" required></label>
         <label>每週 <select id="weekly-hours">${[3,6,8,10,12].map(h=>`<option value="${h}"${h===report.hours?' selected':''}>${h} 小時</option>`).join('')}</select></label>
       </div>
-      <p class="weekly-note">調整開始日會依原作答日期重新分週，手動檢核留在原週次。時數只調整六項練習的時間分配。</p>
-      <p>前 24 週涵蓋四庫 1,339 題，超額練習計入全期覆蓋，不抵其他週或其他庫的目標。最後兩週各練 50 題，可重用熟題。</p>
+      <p class="weekly-note">調整開始日會依原作答日期重新分週，手動檢核留在原週次。時數會調整每日與每週的時間分配。</p>
+      <p>前 24 週涵蓋四庫 1,339 題，週報按作答日和題庫計算。每日排程另看各庫累計進度，已補的題目不再重排。最後兩週各練 50 題，可重用熟題。</p>
       ${due.length?`<h3>到期複驗</h3><div class="weekly-due">${due.map(d=>btn('第 '+d.week+' 週 ＋'+d.days+' 天','weekly-due',d.week+'|'+d.task,'small')).join('')}</div>`:''}
       <ol class="weekly-timeline">${rows}</ol>
       <h3>住院訓練與甄審</h3>
@@ -245,7 +325,7 @@ function weeklySchedulePanel(report,num){
 }
 
 function weeklyRerender(focus,opened,scroll=false){
-  const panels=opened||['weekly-rationale','weekly-schedule','weekly-tasks','weekly-weak'].filter(id=>document.getElementById(id)?.open);
+  const panels=opened||['weekly-days','weekly-rationale','weekly-schedule','weekly-tasks','weekly-weak'].filter(id=>document.getElementById(id)?.open);
   render();
   for(const id of panels){
     const panel=document.getElementById(id);
@@ -285,6 +365,13 @@ function weeklyPlanAction(a,v,b){
   }else if(a==='weekly-more'){
     weeklyView.limit+=16;
     weeklyRerender('weekly-scope-'+weeklyView.scope);
+  }else if(a==='weekly-daily'||a==='weekly-begin'){
+    const r=weeklyReport();
+    if(v!==r.today||(weeklyView.week||r.current)!==r.current)weeklyChoose(null,'weekly-current');
+    else if(a==='weekly-begin'){
+      if(!entries['weekly:plan'])weeklySet({start:r.today});
+      weeklyRerender('weekly-current');
+    }else weeklyDailyStart(v);
   }else if(a==='weekly-adaptive'){
     const report=weeklyReport();
     if(Number(v)!==report.current||(weeklyView.week||report.current)!==report.current)weeklyChoose(null,'weekly-current');
@@ -309,7 +396,11 @@ function weeklyPlanChange(el){
     }
     weeklyRerender(el.id);
   }else{
-    const match=/^weekly-task-(\d+)$/.exec(el.id);
+    if(el.id.startsWith('weekly-daily-task-')&&el.dataset?.date!==weeklyDate()){
+      weeklyChoose(null,'weekly-current');
+      return true;
+    }
+    const match=/^weekly-(?:daily-)?task-(\d+)$/.exec(el.id);
     if(!match||Number(match[1])>15)return false;
     const r=weeklyReport(),week=Number(el.dataset?.forWeek)||weeklyView.week||r.current;
     const w=r.weeks[week-1];

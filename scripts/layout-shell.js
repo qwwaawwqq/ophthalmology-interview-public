@@ -766,6 +766,15 @@ function quizAdvPageMarkup(){
   }else{
     listHtml=errBanner+hydrated.map((q,i)=>quizAdvCardMarkup(q,i,filtered.length)).join('')+(isLoading?'<div class="card"><p role="status">正在載入此卷題目…</p></div>':'')+(filtered.length>shown.length?`<div class="quiz-adv-more"><button type="button" class="btn primary" data-action="quiz-adv-more">載入更多題目（已顯示 ${shown.length} / ${filtered.length} 題，顯示下 25 題）</button></div>`:'');
   }
+  if(weeklyMock?.daily){
+    const count=weeklyMock.submitted.size,done=count===filtered.length;
+    const name=weeklyMock.mock?'第 '+weeklyMock.mockWeek+' 週指定再測':'今日適性練習';
+    return heading('',name,
+      `${weeklyMock.daily}　已答 ${count} / ${filtered.length} 題。離開會保留作答，回到計畫後重新安排。`,
+      btn('返回每日計畫','weekly-open','','small'))+
+      `<div id="quizList" class="quiz-adv-list" data-quiz-adv-list data-weekly-adaptive-session data-weekly-daily-session="${weeklyMock.daily}">${listHtml}</div>`+
+      (done?btn('回到今日查看進度','weekly-open','','primary'):'');
+  }
   if(weeklyMock?.adaptive){
     const count=weeklyMock.submitted.size,done=count===filtered.length;
     const back=btn(done?'查看下一組':'返回本週計畫','weekly-open','','small');
@@ -930,6 +939,7 @@ function todayPage(){
   const has=D.topics.length||D.questions.length||D.interview.length;
   const head=`<div class="heading today-heading"><div><p class="today-date">${esc(date)}</p><h1>今日</h1><p class="subtitle">到期複習、下一場甄試、上次讀到的地方，都在這一頁。</p></div>${has?todayStats():''}</div>`;
   if(!has)return head+pendingCard('今日');
-  return head+todayDeadlines()+`<div class="today-row">${todayExams()}${todayReview()}</div><div class="today-continue">${todayReading()}${todayQuiz()}${todayInterview()}</div>`+todayChapters();
+  const daily=SPEC.id==='oph'?'<button type="button" class="weekly-entry today-daily" data-action="weekly-open">26 週學習計畫<span>查看今日課表及補課 ›</span></button>':'';
+  return head+todayDeadlines()+daily+`<div class="today-row">${todayExams()}${todayReview()}</div><div class="today-continue">${todayReading()}${todayQuiz()}${todayInterview()}</div>`+todayChapters();
 }
 /* layout-shell:end */
