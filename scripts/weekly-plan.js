@@ -317,6 +317,7 @@ function studyTimerPaint(state){
   if(S.tab==='progress'){
     studyHistoryPaint();
     weeklyReportPaint();
+    weeklyImpactPaint();
     if(!document.hidden)studyTimerReflow(state,refresh);
   }
 }
@@ -631,6 +632,7 @@ function weeklyPlanMarkup(){
       <p><b>${esc(plan.topic)}</b>${esc(plan.goal)}</p>
     </header>
     ${weeklyReportPanel(num)}
+    ${weeklyImpactPanel(num)}
     ${studyTimerMarkup()}
     ${dailyPanel(report,w,plan)}
     ${studyHistoryPanel()}
@@ -767,6 +769,7 @@ function weeklyChoose(num,focus='weekly-select'){
 function weeklyPlanAction(a,v,b){
   if(SPEC.id!=='oph'||!a?.startsWith('weekly-'))return false;
   if(a.startsWith('weekly-history-'))studyHistoryPaint(a.slice('weekly-history-'.length),v);
+  else if(a.startsWith('weekly-impact-'))weeklyImpactPaint(a.slice('weekly-impact-'.length),v);
   else if(a==='weekly-report-origin')weeklyReportOrigin(v);
   else if(a.startsWith('weekly-report-'))weeklyReportPaint(a.slice('weekly-report-'.length),v);
   else if(a==='weekly-timer')studyTimerAction(v);
@@ -819,6 +822,10 @@ function weeklyPlanAction(a,v,b){
   return true;
 }
 function weeklyPlanChange(el){
+  if(el?.id==='impact-week-select'||el?.id==='impact-bank-select'){
+    weeklyImpactPaint(el.id==='impact-week-select'?'week':'bank',el.value);
+    return true;
+  }
   if(el?.id==='report-week-select'||el?.id==='report-bank-select'){
     weeklyReportPaint(el.id==='report-week-select'?'week':'bank',el.value);
     return true;

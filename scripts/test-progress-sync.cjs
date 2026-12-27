@@ -12,7 +12,7 @@ const payload = html.match(/<script type="application\/json" id="course-data">([
 const source = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 const end = /render\(\);\s*\}\)\(\);\s*$/;
 assert(end.test(source), 'The test hook must match the app bootstrap.');
-const hooked = source.replace(end, 'globalThis.__qa={D,S,get entries(){return entries;},get meta(){return meta;},get dirty(){return dirty;},put,syncNow,syncState,cloudConfig,progressPayload,mergeProgress,exportProgress,weeklyAdaptive,weeklyDaily,studyTimerState,studyTimerTick,studyHistory,studyManualSave,studyManualEntries,studyManualRemove,render,weeklyReport,weeklyProgressReport,weeklyReportBlind,weeklyOpeningPlan,weeklyRecordedPlan,weeklyRetest,weeklyIndex,weeklyNextPlan};render();})();');
+const hooked = source.replace(end, 'globalThis.__qa={D,S,get entries(){return entries;},get meta(){return meta;},get dirty(){return dirty;},put,syncNow,syncState,cloudConfig,progressPayload,mergeProgress,exportProgress,weeklyAdaptive,weeklyDaily,studyTimerState,studyTimerTick,studyHistory,studyManualSave,studyManualEntries,studyManualRemove,render,weeklyReport,weeklyProgressReport,weeklyReportBlind,weeklyOpeningPlan,weeklyRecordedPlan,weeklyRetest,weeklyIndex,weeklyNextPlan,weeklyImpactReport};render();})();');
 
 class MemoryStorage {
   constructor() { this.map = new Map(); }
@@ -772,6 +772,225 @@ const Q = JSON.parse(payload).questions;
 
   const reading = {date: '2028-01-03', minutes: 30, kind: 'bcsc'};
   const baselineKey = 'weekly:baseline:2028-01-03:10:1';
+  const impactKey = 'weekly:baseline:2028-01-03:10:2';
+  const impactId = q => 'weekly:question:' + q.id;
+  function impactSubmit(qa, q, correct, revealed = true) {
+    const key = !q.bankKind || q.bankKind === 'core' ? 'q:' :
+      q.bankKind === 'bcsc' ? 'textbook:question:' : 'textbook:extra-question:';
+    qa.put(key + q.id, {choice:correct ? q.correctIndex : (q.correctIndex + 1) % 4, correct, revealed});
+  }
+
+  await test('a first real retry captures the original four-bank cohort, and later weeks never rewrite it', () => {
+    const a = reportFixture(7), {qa} = a, banks = ['core','bcsc','hard','extra'];
+    const groups = banks.map(bank => Array.from(qa.weeklyIndex().values()).filter(q => q.bankKind === bank));
+    const weak = groups.map(g => g[0]);
+    const previous = {};
+    for (const g of groups) {
+      for (const q of g.slice(0,5)) previous[impactId(q)] = a.answer(q, 5, q !== g[0]);
+      previous[impactId(g[5])] = a.answer(g[5], 5, false, 6, true);
+    }
+    a.merge(previous);
+    const original = JSON.stringify(qa.entries);
+    const early = qa.weeklyImpactReport();
+    assert.equal(early.weeks[0].evidence, 'initial');
+    assert.equal(early.weeks[1].evidence, 'unrecorded');
+    assert.equal(early.weeks[2].evidence, 'future');
+    assert.equal(early.weeks.length, 26);
+    assert.equal(JSON.stringify(qa.entries), original, 'browsing cannot capture an allocation');
+    impactSubmit(qa, weak[1], true, false);
+    assert(!qa.entries[impactKey], 'a draft is not a retry');
+    impactSubmit(qa, weak[0], true);
+    const baseline = qa.entries[impactKey];
+    assert.deepEqual(new Set(baseline.impact.targets), new Set(weak.map(q => q.id)));
+    impactSubmit(qa, weak[1], true);
+    impactSubmit(qa, weak[2], true);
+    impactSubmit(qa, weak[2], false);
+    const active = qa.weeklyImpactReport();
+    assert.equal(active.summary.applied, 0);
+    assert.equal(active.weeks[1].evidence, 'applied');
+    assert.equal(active.weeks[1].all.weak.corrected, 2);
+    assert.equal(active.weeks[1].all.weak.stillWrong, 1);
+    assert.equal(active.weeks[1].all.weak.untested, 1);
+    assert.equal(active.weeks[1].all.after.first, 0);
+    assert.equal(Object.values(active.weeks[1].adjustment.delta).reduce((a,b) => a+b,0), 0);
+    for (const g of groups) {
+      for (const q of g.slice(6,12)) impactSubmit(qa,q,true);
+    }
+    const done = reportFixture(14);
+    done.merge(qa.entries);
+    const report = done.qa.weeklyImpactReport(), week = report.weeks[1];
+    assert.deepEqual([week.all.before.first,week.all.before.correct,week.all.after.first,week.all.after.correct],
+      [24,16,24,24]);
+    assert.equal(week.all.direction,'up');
+    assert.equal(report.summary.up,1);
+    assert.equal(report.summary.weak.corrected,2);
+    assert.equal(week.topics.reduce((s,t)=>s+t.weak.targeted,0),4);
+    for (const bank of banks) {
+      assert.equal(report.summaries[bank].up,1);
+      assert.equal(week.banks[bank].weak.targeted,1);
+      assert.equal(week.banks[bank].after.first,6);
+    }
+    const serialized = JSON.stringify(week);
+    assert(!serialized.includes('targets') && !serialized.includes('reviewId'));
+    for (const q of weak) impactSubmit(done.qa,q,false);
+    assert.equal(JSON.stringify(done.qa.weeklyImpactReport().weeks[1]),serialized);
+    assert.equal(done.qa.entries[impactKey].at,baseline.at);
+  });
+
+  await test('a clock or manual first activity freezes changes; no signal, sparse samples and older archives stay distinct', () => {
+    const f = reportFixture(7), {qa} = f;
+    assert(qa.studyManualSave({...reading,date:f.date(7)}).ok);
+    assert.equal(qa.weeklyImpactReport().weeks[1].evidence, 'unchanged');
+    const earlier = reportFixture(7);
+    earlier.merge({[impactId(Q[0])]: f.answer(Q[0],6,false)});
+    assert(earlier.qa.studyManualSave({...reading,date:f.date(7)}).ok);
+    const saved = earlier.qa.entries[impactKey];
+    assert(saved.impact.applied);
+    impactSubmit(earlier.qa,Q[0],true);
+    const ended = reportFixture(14);
+    ended.merge(earlier.qa.entries);
+    const totals = ended.qa.weeklyImpactReport().summary;
+    assert.deepEqual([totals.applied,totals.insufficient,totals.weak.targeted,totals.weak.corrected], [1,1,1,1]);
+    const old = reportFixture(14);
+    old.merge({[impactKey]: {...saved,impact:undefined}});
+    assert.equal(old.qa.weeklyImpactReport().weeks[1].evidence,'unrecorded');
+    old.merge({[impactKey]: {...saved,impact:{...saved.impact,targets:['invalid']}}});
+    assert.equal(old.qa.weeklyImpactReport().weeks[1].evidence,'unrecorded');
+    assert.equal(old.qa.weeklyProgressReport(2).source,'saved');
+    old.merge({[impactKey]:saved});
+    assert.equal(old.qa.weeklyImpactReport().weeks[1].all.weak.unknown,1);
+    old.merge({[impactKey]: {...saved,impact:undefined}});
+    assert.equal(old.qa.weeklyImpactReport().weeks[1].evidence,'applied');
+    old.merge({'weekly:plan':{...old.qa.entries['weekly:plan'],start:old.date(1),at:old.stamp(14)}});
+    assert.equal(old.qa.weeklyImpactReport().weeks[1].evidence,'unrecorded');
+    const tab = timerTab(undefined,undefined,'2028-01-09T23:59:57');
+    tab.app.change('weekly-start',{value:reportStart});
+    impactSubmit(tab.app.qa,Q[0],false);
+    tab.control('start');
+    tab.tick(8);
+    tab.control('pause');
+    assert.equal(tab.app.qa.weeklyImpactReport().weeks[1].evidence,'applied');
+    const frozen = JSON.stringify(tab.app.qa.entries[impactKey]);
+    tab.control('start');
+    tab.tick(2);
+    tab.control('pause');
+    assert.equal(JSON.stringify(tab.app.qa.entries[impactKey]), frozen);
+  });
+
+  await test('an undated or superseded correction remains unknown across imports, merge order and later retries', () => {
+    const f = reportFixture(7), q = Q[0], id = impactId(q);
+    f.merge({[id]:f.answer(q,0,false)});
+    impactSubmit(f.qa,q,true);
+    const old = f.answer(q,0,false,8,false);
+    const check = qa => assert.equal(qa.weeklyImpactReport().weeks[1].all.weak.unknown,1);
+    const incoming = [ { [id]:old }, { ['q:'+q.id]: {at:f.stamp(8),correct:false,choice:old.lastChoice} } ];
+    for (const extra of incoming) {
+      const a = reportFixture(15);
+      a.merge(f.qa.entries);
+      a.merge(extra);
+      check(a.qa);
+      impactSubmit(a.qa,q,true);
+      check(a.qa);
+      a.merge(f.qa.entries);
+      check(a.qa);
+    }
+    const b = reportFixture(16);
+    b.merge(f.qa.entries);
+    impactSubmit(b.qa,q,true);
+    b.merge({[id]:old});
+    check(b.qa);
+    const missing = reportFixture(16);
+    const record = f.qa.entries[id];
+    missing.merge({...f.qa.entries,[id]:{...record,follow:[[f.date(14),f.date(7),record.at,record.lastChoice]]}});
+    check(missing.qa);
+    assert(!missing.qa.entries[id].follow);
+    // A stale client may arrive before the original baseline, even after
+    // changing the calendar. Losing its evidence would resurrect a correction.
+    const retry = f.answer(q,0,false,7,false);
+    retry.at = new Date(Date.parse(record.at)+1000).toISOString();
+    for (const prior of [retry,{...f.answer(q,0,false),lastAt:retry.at}]) {
+      const c = reportFixture(16);
+      c.merge({'weekly:plan':{start:c.date(2),manual:true,hours:10,at:c.stamp(10)}});
+      c.merge({[id]:prior});
+      c.merge({[id]:c.answer(q,0,false,14,true)});
+      c.merge({...f.qa.entries,'weekly:plan':{start:reportStart,manual:true,hours:10,at:c.stamp(16)}});
+      check(c.qa);
+      assert(c.qa.entries[id].follow.length<=7);
+    }
+  });
+
+  await test('peer saves, private sync and repeated imports retain only the final retry inside the measured week', async () => {
+    const github = fakeGitHub(), local = new MemoryStorage(), q = Q[0];
+    const open = (hour,store=local) => timerTab(store,github,'2028-01-10T'+hour+':00:00').app;
+    const first = timerTab(local,github,'2028-01-09T10:00:00').app;
+    first.change('weekly-start',{value:reportStart});
+    impactSubmit(first.qa,q,false);
+    await first.runTimers();
+    const a = open('08'), b = open('10');
+    impactSubmit(a.qa,q,true);
+    await a.runTimers();
+    const stateKey = 'oph-prep:progress-v3';
+    const event = {key:stateKey,newValue:local.getItem(stateKey)};
+    b.windowHandlers.get('storage')(event);
+    assert.equal(b.qa.weeklyImpactReport().weeks[1].all.weak.corrected,1);
+    impactSubmit(b.qa,q,false);
+    await b.runTimers();
+    // The stale tab writes an unrelated update before receiving a storage event.
+    impactSubmit(a.qa,Q[1],true);
+    await a.runTimers();
+    const c = open('11');
+    assert.equal(c.qa.weeklyImpactReport().weeks[1].all.weak.stillWrong,1);
+    assert.equal(c.qa.entries[impactId(q)].follow.length,1);
+    c.action('export');
+    const saved = JSON.parse(await c.blobs.at(-1).text());
+    const device = open('12',new MemoryStorage());
+    device.qa.mergeProgress(saved);
+    device.qa.mergeProgress(saved);
+    assert.equal(device.qa.entries[impactId(q)].follow.length,1);
+    github.add('me/p','tok');
+    for (const app of [c,device]) {
+      app.action('tab','sync');
+      app.type('sync-owner','me');
+      app.type('sync-repo','p');
+      app.type('sync-token','tok');
+      app.action('sync-connect');
+      await app.settle();
+    }
+    impactSubmit(device.qa,q,true);
+    assert(await device.qa.syncNow('manual'));
+    assert(await c.qa.syncNow('manual'));
+    assert.equal(c.qa.weeklyImpactReport().weeks[1].all.weak.corrected,1);
+    const commits = github.repos.get('me/p').commits.length;
+    assert(await c.qa.syncNow('manual'));
+    assert.equal(github.repos.get('me/p').commits.length,commits);
+    c.action('sync-clear');
+    impactSubmit(b.qa,Q[1],true);
+    await b.runTimers();
+    assert.equal(local.getItem(stateKey),null);
+  });
+
+  await test('a pending blind session suppresses past labels; week 26 accepts time-only evidence and no week 27', () => {
+    const f = reportFixture(7);
+    f.merge({[impactId(Q[0])]:f.answer(Q[0],1,false)});
+    impactSubmit(f.qa,Q[0],true);
+    const last = reportFixture(175);
+    last.merge({...f.qa.entries,'weekly:manual:impact-week-25':{kind:'bcsc',minutes:120,
+      date:last.date(174),at:last.stamp(174)}});
+    assert(last.qa.studyManualSave({...reading,date:last.date(175)}).ok);
+    const report = last.qa.weeklyImpactReport();
+    assert(report.blind);
+    assert.equal(report.weeks[1].topics.length,0);
+    assert.equal(report.weeks[1].adjustment.bank,'');
+    assert.equal(report.weeks[1].adjustment.topic,'');
+    assert.equal(report.weeks[1].all.weak.corrected,1);
+    assert.equal(report.weeks[25].evidence,'applied');
+    assert.equal(report.weeks[25].all.weak,null);
+    const after = reportFixture(182);
+    after.merge(last.qa.entries);
+    assert.equal(after.qa.weeklyImpactReport().weeks.length,26);
+    assert.equal(after.qa.weeklyImpactReport().weeks[25].status,'past');
+  });
+
   await test('first submission saves the real prior corrections, not the historical estimate or current result', () => {
     const {qa, merge, answer} = reportFixture(7);
     const prior = Object.fromEntries(Q.slice(0, 13).map(q =>

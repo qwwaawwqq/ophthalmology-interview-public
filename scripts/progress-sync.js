@@ -92,7 +92,10 @@ function studyMergeStored(saved,clockOnly){
     }
   }
   for(const [key,item] of Object.entries(source)){
-    if(key!=='weekly:plan'&&!studyTimeKey(key)&&!key.startsWith(WEEKLY_BASELINE))continue;
+    // Keep a peer's weekly ledger (including dated retries) during a normal
+    // save, never in the clock checkpoint. Leave drafts and answer cards alone.
+    const question=!clockOnly&&key.startsWith(WEEKLY_KEY);
+    if(!question&&key!=='weekly:plan'&&!studyTimeKey(key)&&!key.startsWith(WEEKLY_BASELINE))continue;
     const value=weeklyEntry(key,item);
     if(!value)continue;
     if(key==='weekly:plan'&&value.manual){
