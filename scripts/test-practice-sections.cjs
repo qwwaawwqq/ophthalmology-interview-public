@@ -171,10 +171,16 @@ test('saved links accept https and in-app locations, and reject unsafe schemes',
   assert.equal(qa.normalizeLinkUrl('javascript:alert(1)'), null);
   assert.equal(qa.normalizeLinkUrl('data:text/html,hi'), null);
   assert.equal(qa.normalizeLinkUrl('#notes-99-section-1'), null);
-  for (const hash of ['#textbook-bcsc-s01-review','#textbook-bcsc-s13-review','#textbook-extra-review']) {
+  for (const hash of ['#textbook-bcsc-s01-review','#textbook-bcsc-s13-review','#textbook-extra-review',
+      '#textbook-bcsc-s01-rq009-review','#textbook-bcsc-s03-ch010-iq001-review',
+      '#textbook-extra-extra-20261020-q001-review','#textbook-extra-extra-20261022-q013-review']) {
     assert.equal(qa.normalizeLinkUrl(hash), hash);
   }
   assert.equal(qa.normalizeLinkUrl('#textbook-bcsc-s14-review'), null);
+  for(const hash of ['#textbook-bcsc-s01-ch001-review','#textbook-bcsc-s13-ch010-u02-review',
+      '#textbook-extra-extra-20261022-q001-review-review','#textbook-bcsc-s14-rq009-review']){
+    assert.equal(qa.normalizeLinkUrl(hash),null);
+  }
   assert.equal(qa.normalizeLinkUrl('#notes-02-section-2'), '#notes-02-section-2');
   assert.equal(qa.normalizeLinkUrl('https://qwwaawwqq.github.io/ophthalmology-interview-public/#notes-02-section-2'), '#notes-02-section-2');
   assert.equal(qa.normalizeLinkUrl('eyewiki.aao.org/Glaucoma'), 'https://eyewiki.aao.org/Glaucoma');

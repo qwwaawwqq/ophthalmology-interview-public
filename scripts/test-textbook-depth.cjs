@@ -70,11 +70,13 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
    const fast=practiceReader(hash,file=>file===group(8)?new Promise(resolve=>{complete=resolve;}):null);
    const full=moduleBoot(new Map(),hash,book);
    await Promise.all([fast.mount(),full.mount()]);
-   assert.deepEqual(fast.files().sort(),[directory,starter,'assets/textbook/'+book.chapters[1].id+'.json'].sort());
+   assert.deepEqual(fast.files().sort(),[directory,starter,group(8),'assets/textbook/'+book.chapters[1].id+'.json'].sort());
    assert.equal(fast.requests.find(r=>r.file===starter).query,'?v='+tag);
+   assert.equal(fast.requests.find(r=>r.file===group(8)).query,'?v='+tag);
+   assert.equal(fast.requests.find(r=>r.file===group(8)).options.priority,'high');
    const both=async(kind,value)=>Promise.all([fast.action(kind,value),full.action(kind,value)]);
    await both('mode','questions');
-   assert.equal(fast.requests.at(-1).file,group(8));
+   assert.equal(fast.requests.at(-1).file,group(16));
    assert.equal(fast.requests.at(-1).query,'?v='+tag);
    assert.equal(fast.requests.at(-1).options.priority,'high');
    for(const [i,q] of book.questions.slice(0,8).entries()){
@@ -87,7 +89,7 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
     assert.equal(fast.root.innerHTML,full.root.innerHTML,q.id);
    }
    const shown=fast.root.innerHTML;complete(response(JSON.parse(raw(group(8)))));await new Promise(setImmediate);
-   assert(!fast.files().includes(group(16)),'no speculative chain without navigation');
+   assert(!fast.files().includes(group(24)),'no speculative chain without navigation');
    assert.equal(fast.root.innerHTML,shown,'late data must not redraw the answer');
    for(const q of book.questions){
     await both('question',q.id);
@@ -114,16 +116,16 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   assert.equal(r.requests.find(x=>x.file===start1).options.priority,'high');
   directoryReady(response(manifest));await mounted;
   assert(r.root.innerHTML.includes(second.stem));
-  assert.deepEqual(r.files().sort(),[directory,start1,group9].sort());
+  assert.deepEqual(r.files().sort(),[directory,start1,group9,start1.replace('.json','-q017.json')].sort());
   await r.action('mode','read');
   assert(r.root.innerHTML.includes('id="bcsc-s01-ch001-u01"'));
   await r.action('mode','questions');assert(r.root.innerHTML.includes(second.stem));
   await r.action('question',first.id);
   await r.action('answer',first.id+'|'+first.correctIndex);await r.action('reveal',first.id);
   await r.filter('review');assert(r.root.innerHTML.includes(second.stem));
-  assert.equal(r.window.location.hash,'#textbook-'+second.id);
+  assert.equal(r.window.location.hash,'#textbook-'+second.id+'-review');
   await r.action('chapter',book.chapters[1].id);await r.action('mode','questions');
-  assert.equal(r.window.location.hash,'#textbook-'+second.id);
+  assert.equal(r.window.location.hash,'#textbook-'+second.id+'-review');
   assert(r.root.innerHTML.includes(second.stem));
   assert.equal(r.progress.size,1);
   assert(!r.files().includes(book1));
@@ -145,7 +147,7 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
    }
    if(leave)await r.action('question',ninth.id);else await r.filter('review');
    assert(r.root.innerHTML.includes('回到已開啟的章節'));
-   assert.equal(r.window.location.hash,'#textbook-'+ninth.id);
+   assert.equal(r.window.location.hash,'#textbook-'+ninth.id+(leave?'':'-review'));
    if(leave)await r.action('chapter','bcsc-s01-ch002');
    const shown=r.root.innerHTML;
    resolveQuiz(response(JSON.parse(raw(group9))));await new Promise(setImmediate);
@@ -223,10 +225,10 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   const file=offset=>'assets/textbook-quiz/bcsc-s01-q'+String(offset+1).padStart(3,'0')+'.json';
   const reader=practiceReader('#textbook-'+q.id);await reader.mount();
   assert(reader.root.innerHTML.includes(q.stem));
-  assert.deepEqual(reader.files().sort(),[directory,file(16),file(24)].sort());
+  assert.deepEqual(reader.files().sort(),[directory,file(16),file(24),file(32)].sort());
   for(const entry of qs.slice(0,32))reader.progress.set('question:'+entry.id,{revealed:true,choice:entry.correctIndex});
   await reader.filter('review');assert(reader.root.innerHTML.includes(qs[32].stem));
-  assert.equal(reader.window.location.hash,'#textbook-'+qs[32].id);
+  assert.equal(reader.window.location.hash,'#textbook-'+qs[32].id+'-review');
   assert.deepEqual(reader.files().sort(),[directory,file(16),file(24),file(32)].sort());
   await reader.filter('all');assert(reader.root.innerHTML.includes(qs[0].stem));
   assert.equal(reader.window.location.hash,'#textbook-'+qs[0].id);
@@ -306,12 +308,139 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   await r.mount();await r.action('mode','questions');
   for(const entry of qs.slice(0,8))r.progress.set('question:'+entry.id,{revealed:true,choice:entry.correctIndex});
   await r.filter('review');
-  assert.equal(r.window.location.hash,'#textbook-'+q.id);
+  assert.equal(r.window.location.hash,'#textbook-'+q.id+'-review');
   assert(r.root.innerHTML.includes('data-tb-action="retry-book"'));
   deny=false;await r.action('retry-book');
-  assert.equal(r.window.location.hash,'#textbook-'+q.id);
+  assert.equal(r.window.location.hash,'#textbook-'+q.id+'-review');
   assert(r.root.innerHTML.includes(q.stem));assert(r.root.innerHTML.includes('value="review" selected'));
   assert.equal(r.progress.size,8);
+ });
+ await test('only a real chapter starts both opening groups and a question advances a bounded two-group window',async()=>{
+  const reader=practiceReader('#textbook'),book=JSON.parse(raw(book1)),q=book.questions;
+  const parts=()=>reader.files().filter(f=>f.startsWith('assets/textbook-quiz/'));
+  await reader.mount();
+  assert.deepEqual(parts(),[]);
+  await reader.action('book',book.bookId);
+  assert.deepEqual(parts(),[start1,group9]);
+  await reader.action('chapter',book.chapters[1].id);
+  assert.deepEqual(parts(),[start1,group9]);
+  await reader.action('mode','questions');
+  for(let i=0;i<24;i++){
+   if(i)await reader.action('question',q[i].id);
+   assert(reader.root.innerHTML.includes('data-value="'+q[i].id+'|0"'));
+   assert.equal(parts().length,Math.floor(i/8)+3);
+   assert(!reader.files().includes(quiz1)&&!reader.files().includes(book1));
+  }
+  assert.equal(new Set(parts()).size,5,'never repeat a group on navigation');
+  assert.equal(reader.progress.size,0);
+ });
+ await test('review prefetch follows eligible groups and releases a restored correct question on navigation',async()=>{
+  const qs=JSON.parse(raw(book1)).questions,reader=practiceReader('#textbook-'+qs[0].id+'-review');
+  const answered=q=>reader.progress.set('question:'+q.id,{choice:q.correctIndex,revealed:true});
+  for(const q of [...qs.slice(0,16),...qs.slice(24,32)])answered(q);
+  const before=JSON.stringify([...reader.progress]);
+  await reader.mount();
+  assert(reader.root.innerHTML.includes('答對了'));
+  assert(reader.root.innerHTML.includes('15 題可練習'));
+  assert.deepEqual(reader.files().filter(f=>f.startsWith('assets/textbook-quiz/')),
+    [start1,start1.replace('.json','-q017.json'),start1.replace('.json','-q033.json')]);
+  await reader.action('question',qs[16].id);
+  assert.equal(reader.window.location.hash,'#textbook-'+qs[16].id+'-review');
+  assert(reader.root.innerHTML.includes('14 題可練習'));
+  assert(!reader.root.innerHTML.includes('class="tb-feedback"'));
+  assert.equal(before,JSON.stringify([...reader.progress]));
+  await reader.filter('all');
+  assert.equal(reader.window.location.hash,'#textbook-'+qs[0].id);
+  assert(reader.root.innerHTML.includes('value="all" selected'));
+ });
+ await test('returning from reading publishes the eligible review question before a pending group or retry',async()=>{
+  const questions=JSON.parse(raw(book1)).questions,target=questions[16];
+  const review=q=>'#textbook-'+q.id+'-review';
+  for(const state of ['correct','timeout','wrong','all done']){
+   let release;
+   const r=practiceReader(review(target),file=>{
+    if(file===start1&&!release)return new Promise((resolve,reject)=>{
+     release=()=>state==='timeout'?reject(Object.assign(Error('stalled'),{name:'TimeoutError'})):resolve(response(JSON.parse(raw(file))));
+    });
+   });
+   if(state==='all done')for(const q of questions)r.progress.set('question:'+q.id,{choice:q.correctIndex,revealed:true});
+   await r.mount();
+   if(state!=='all done'){
+    const choice=(target.correctIndex+(state==='wrong'?1:0))%4;
+    await r.action('answer',target.id+'|'+choice);await r.action('reveal',target.id);
+   }
+   assert(r.root.innerHTML.includes('class="tb-feedback"'));
+   const saved=JSON.stringify([...r.progress]);
+   await r.action('mode','read');await r.action('mode','questions');
+   const expected=state==='all done'?'#textbook-bcsc-s01-review':review(state==='wrong'?target:questions[0]);
+   assert.equal(r.window.location.hash,expected);
+   const reload=practiceReader(expected);
+   for(const [key,value] of r.progress)reload.progress.set(key,value);
+   await reload.mount();
+   assert.equal(reload.window.location.hash,expected);
+   assert.equal(reload.root.innerHTML.includes('class="tb-feedback"'),state==='wrong');
+   release();await new Promise(setImmediate);
+   if(state==='timeout'){
+    assert(r.root.innerHTML.includes('data-tb-action="retry-book"'));
+    assert.equal(r.window.location.hash,expected);
+    await r.action('retry-book');
+   }
+   assert.equal(r.window.location.hash,expected);
+   assert(r.root.innerHTML.includes('value="review" selected'));
+   assert.equal(JSON.stringify([...r.progress]),saved);
+   assert.equal(JSON.stringify([...reload.progress]),saved);
+  }
+ });
+ await test('review links restore drafts and confirmed feedback without writing answers or revealing them to another learner',async()=>{
+  const extra=JSON.parse(raw('content/textbook-depth/additional-practice.json'));
+  const advanced=JSON.parse(raw('content/textbook-depth/advanced-practice.json'));
+  const book=JSON.parse(raw(book1)),inline=JSON.parse(raw('content/quiz/bcsc-s03.json')).questions.find(q=>q.id.endsWith('ch010-iq001'));
+  for(const q of [book.questions[8],inline,extra.questions[1],advanced.questions[12]]){
+   const isExtra=q.id.startsWith('extra-'),plain=(isExtra?'#textbook-extra-':'#textbook-')+q.id,hash=plain+'-review';
+   const create=()=>isExtra?moduleBoot(new Map(),hash,fixture,{extra,advanced}):practiceReader(hash);
+   const r=create();await r.mount();
+   assert.equal(r.window.location.hash,hash);assert.equal(r.api.__test.route(hash).target,q.id);
+   assert(r.root.innerHTML.includes('value="review" selected'));
+   assert(!r.root.innerHTML.includes('class="tb-feedback"'));
+   await r.action('answer',q.id+'|'+q.correctIndex);
+   const draft=JSON.stringify([...r.progress]);
+   await r.mount();
+   assert.equal(JSON.stringify([...r.progress]),draft);
+   assert(r.root.innerHTML.includes('aria-pressed="true"'));
+   assert(!r.root.innerHTML.includes('class="tb-feedback"'));
+   await r.action('reveal',q.id);
+   const confirmed=JSON.stringify([...r.progress]);
+   await r.mount();
+   assert.equal(r.window.location.hash,hash);
+   assert(r.root.innerHTML.includes('value="review" selected'));
+   assert(r.root.innerHTML.includes('答對了'));assert(r.root.innerHTML.includes('data-value="'+q.id+'|0"'));
+   assert.equal(JSON.stringify([...r.progress]),confirmed);
+   const other=create();await other.mount();
+   assert.equal(other.progress.size,0);assert(!other.root.innerHTML.includes('class="tb-feedback"'));
+   r.window.location.hash=plain;await r.mount();
+   assert(r.root.innerHTML.includes('value="all" selected'));
+   assert.equal(r.window.location.hash,plain);assert.equal(JSON.stringify([...r.progress]),confirmed);
+  }
+ });
+ await test('retry keeps the review suffix for both a failed group and a missing Hard link',async()=>{
+  const q=JSON.parse(raw(book1)).questions[8],hash='#textbook-'+q.id+'-review';
+  let failed=false;
+  const r=practiceReader(hash,f=>{
+   if(f===group9&&!failed){failed=true;return Promise.reject(Object.assign(Error('stalled'),{name:'TimeoutError'}));}
+  });
+  r.progress.set('question:'+q.id,{choice:q.correctIndex,revealed:true});
+  await r.mount();assert(r.root.innerHTML.includes('data-tb-action="retry-book"'));
+  await r.action('retry-book');assert.equal(r.window.location.hash,hash);
+  assert(r.root.innerHTML.includes('value="review" selected'));assert(r.root.innerHTML.includes('答對了'));
+  const extra=JSON.parse(raw('content/textbook-depth/additional-practice.json')),hard=JSON.parse(raw('content/textbook-depth/advanced-practice.json'));
+  const id=hard.questions[12].id,url='#textbook-extra-'+id+'-review';
+  const b=moduleBoot(new Map(),url,fixture,{extra});await b.mount();
+  assert(b.root.innerHTML.includes('data-tb-action="extra" data-value="'+id+'-review"'));
+  b.window.OphAdvancedCatalog={extra:async()=>hard};
+  await b.action('extra',id+'-review');assert.equal(b.window.location.hash,url);
+  assert(b.root.innerHTML.includes('value="review" selected'));
+  assert(b.root.innerHTML.includes('data-value="'+id+'|0"'));
+  assert.equal(b.progress.size,0);
  });
  await test('all chapter files and rendered pages match the 13 canonical books including chapter updates',async()=>{
   const expected=[];
