@@ -46,6 +46,8 @@ import webbrowser
 from collections import Counter
 from typing import Any
 
+from oph_course import PARTS, restore_course
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_PORT = 8002
 TPE = datetime.timezone(datetime.timedelta(hours=8))
@@ -65,7 +67,7 @@ PHASES = ("intent", "diagnostic", "teaching", "review", "final", "done")
 STATE_OPEN, STATE_CLOSE = "<<<STATE", "STATE>>>"
 SKILL_SOURCE = {"repo": "https://github.com/janestreet/agent_skills", "path": "socratic-tutor/SKILL.md",
                 "commit": "7c6715c", "license": "MIT (c) 2026 Jane Street Group, LLC"}
-# 與 scripts/specialty-registry.js 的科別一致。眼科教材內嵌，其餘科別由對應索引驗證本機檔。
+# 與 scripts/specialty-registry.js 的科別一致。眼科保留核心教材，詳解及其他科別由對應索引驗證本機檔。
 SPECIALTIES = {"oph": "眼科", "ent": "耳鼻喉科", "rad": "放射診斷科", "nm": "核子醫學科", "neuro": "神經內科"}
 # 早期快速重點已併入眼科各章（與 scripts/layout-shell.js 的 LEGACY_TOPICS 相同）。
 LEGACY_TOPICS = {"examination": "notes-01", "optics": "notes-02", "red-eye": "notes-14", "vision-loss": "notes-14",
@@ -401,7 +403,7 @@ class CourseIndex:
                 return None
 
         mtime = (stamp(path), *(stamp(os.path.join(self.root, "assets", "specialty", spec + ".js"))
-                                for spec in SPECIALTIES if spec != "oph"))
+                                for spec in (*SPECIALTIES, *PARTS) if spec != "oph"))
         if mtime == self._mtime:
             return
         data: dict[str, dict[str, Any]] = {}
@@ -414,7 +416,14 @@ class CourseIndex:
                 if not m:
                     continue
                 try:
-                    obj = json.loads(m.group(1))
+                    raw = m.group(1)
+                    if spec == "oph":
+                        try:
+                            raw = restore_course(page, raw, os.path.join(self.root, "assets", "specialty"))
+                        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                            # Missing/corrupt long-form text must not disable the embedded core course.
+                            pass
+                    obj = json.loads(raw)
                     if spec != "oph" and isinstance(obj, dict) and "assetSha256" in obj:
                         obj = self._asset(spec, obj)
                 except (OSError, ValueError, TypeError):

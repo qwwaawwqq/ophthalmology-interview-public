@@ -8,7 +8,7 @@ const vm = require('vm');
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const source = fs.readFileSync(path.join(root, 'scripts/knowledge-graph.js'), 'utf8');
-const data = JSON.parse(html.match(/<script type="application\/json" id="course-data">([\s\S]*?)<\/script>/)[1]);
+const data = JSON.parse(require('./specialty-assets.cjs').resolveCourse(html, path.join(root, 'index.html')));
 const results = [];
 const queue = [];
 function test(name, fn) { queue.push([name, fn]); }

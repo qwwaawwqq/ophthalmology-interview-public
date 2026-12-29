@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 
 const input = process.argv[2] || path.join(__dirname, '..', 'index.html');
 const html = fs.readFileSync(input, 'utf8');
-const payload = html.match(/<script type="application\/json" id="course-data">([\s\S]*?)<\/script>/)?.[1];
+const payload = require('./specialty-assets.cjs').resolveCourse(html, input);
 assert(payload, 'The app must include its course-data payload.');
 let script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)?.[1];
 assert(script, 'The app must include its application script.');

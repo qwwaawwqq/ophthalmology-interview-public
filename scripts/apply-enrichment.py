@@ -6,6 +6,7 @@ Run from any directory after content/study-enrichment.json and all 14 SVGs exist
 --check validates and generates in memory without changing index.html.
 """
 import argparse
+import base64
 import hashlib
 import json
 import re
@@ -1198,8 +1199,56 @@ def layout_styles(styles):
     return styles
 
 
-def build():
+PARTS = {'oph-lessons': ('enrichment', 'coverage'),
+         'oph-interview': ('interviewSamples', 'interviewDetailed')}
+
+
+def serialize(data):
+    return json.dumps(data, ensure_ascii=False).replace('</', '<\\/').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
+
+
+def course_parts(data, files):
+    """Keep routing, saved-link titles and standalone PBL/workflow citations in the shell."""
+    anchors = {}
+    resources = {}
+    source_ids = {sid for row in data['pbl']['cases'] + data['workflows']['workflows']
+                  for sid in row.get('sourceIds', [])}
+    for tid, chapter in data['enrichment']['chapters'].items():
+        integrated = chapter.get('integrated', {})
+        flags = {'tables': chapter.get('summaryTables'), 'case': integrated.get('case'),
+                 'connections': integrated.get('connections'), 'resources': chapter.get('resources'),
+                 'figure': chapter.get('figure'), 'deep': chapter.get('deepDive'),
+                 'challenge': chapter.get('oralChallenge')}
+        links = {key: True for key, enabled in flags.items() if enabled}
+        covered = data['coverage']['chapters'].get(tid)
+        if covered:
+            links['coverage'] = True
+            links.update({'coverage-' + row['id']: row['title'] for row in covered['entries']})
+        links.update({row['id']: row['title'] for row in integrated.get('units', [])})
+        anchors[tid] = links
+        for row in chapter['resources']:
+            if row['id'] in source_ids:
+                resources[row['id']] = {k: row[k] for k in ('id', 'url', 'provider', 'title')}
+
+    manifest = {'complete': hashlib.sha256(serialize(data).encode()).hexdigest(),
+                'anchors': anchors, 'resources': list(resources.values()), 'assets': {}}
+    shell = data.copy()
+    for name, keys in PARTS.items():
+        # Field strings preserve the original JSON spacing, key order and escapes byte for byte.
+        raw = serialize({key: serialize(data[key]) for key in keys})
+        digest = hashlib.sha256(raw.encode()).hexdigest()
+        script = ('document.currentScript.ophPart=' + serialize([name, digest, raw]) + ';\n').encode()
+        files[ROOT / 'assets' / 'specialty' / (name + '.js')] = script
+        integrity = 'sha256-' + base64.b64encode(hashlib.sha256(script).digest()).decode()
+        manifest['assets'][name] = {'assetSha256': digest, 'integrity': integrity}
+        for key in keys:
+            shell[key] = None
+    return shell, manifest
+
+
+def build(*, files=None, offline=False):
     html = INDEX.read_text(encoding='utf-8')
+    html = re.sub(r'<script type="application/json" id="oph-parts">.*?</script>\n?', '', html, flags=re.S)
     match = re.search(r'(<script type="application/json" id="course-data">)(.*?)(</script>)', html, re.S)
     if not match:
         raise ValueError('Missing course-data JSON')
@@ -1340,6 +1389,15 @@ def build():
     if JS_START not in js:
         raise ValueError('Missing render function')
     js=apply_practice(js)
+    js=strip_block(js, '/* course-parts:start */', '/* course-parts:end */', '')
+    parts_js=(ROOT / 'scripts/course-parts.js').read_text(encoding='utf-8').strip()
+    if '</script' in parts_js.lower():
+        raise ValueError('Invalid embedded course loader')
+    js=replace_once(js, PRACTICE_JS_START, parts_js+'\n'+PRACTICE_JS_START, 'course loader')
+    gate='if(waitForCoursePart())return;'
+    if gate not in js:
+        label="$('#section-label').textContent=active[2];"
+        js=replace_once(js, label, label+gate, 'course gate')
     if 'function startCourse(loadedCourse)' not in js:
         js = replace_once(js, "(()=>{\n'use strict';\n// Active specialty",
                           "(function startCourse(loadedCourse){\n'use strict';\n// Active specialty", 'course bootstrap')
@@ -1353,8 +1411,11 @@ def build():
             raise ValueError('Generated JavaScript is invalid: '+checked.stderr)
     else:
         raise RuntimeError('Node is required to validate generated JavaScript')
-    payload=json.dumps(data,ensure_ascii=False).replace('</','<\\/').replace('\u2028','\\u2028').replace('\u2029','\\u2029')
-    html=html[:match.start(2)]+payload+html[match.end(2):]
+    shell, extra = data, ''
+    if not offline:
+        shell, manifest = course_parts(data, files if files is not None else {})
+        extra = '<script type="application/json" id="oph-parts">'+serialize(manifest)+'</script>\n'
+    html=html[:match.start(2)]+serialize(shell)+html[match.start(3):match.end(3)]+extra+html[match.end(3):]
     html=re.sub(r'<script>.*?</script>',lambda _: '<script>'+js+'</script>',html,flags=re.S)
     html=apply_practice_html(html)
     html=apply_specialty_boot(html)
@@ -1368,22 +1429,42 @@ def build():
     for sid, _ in NON_OPH_SPECIALTIES:
         assert html.count(f'<script type="application/json" id="course-data-{sid}">') == 1
     assert set(re.findall(r'<script type="application/json" id="course-data-([a-z0-9]+)">', html)) == {sid for sid, _ in NON_OPH_SPECIALTIES}
-    return html, after
+    return html, data
 
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--check',action='store_true',help='Validate without writing index.html or layout.css')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--check', action='store_true', help='Check scripts, styles and both deferred assets')
+    mode.add_argument('--offline', type=Path, help='Write a new HTML with the full ophthalmology course embedded')
     args=parser.parse_args()
-    result,data=build()
-    encoded=result.encode('utf-8')
+    files = {}
+    result,data=build(files=files, offline=bool(args.offline))
     original_styles=LAYOUT_CSS.read_text(encoding='utf-8')
     styles=layout_styles(original_styles)
-    if styles != original_styles:
+    if args.offline:
+        result=re.sub(r'<link rel="stylesheet" href="scripts/layout\.css\?v=[a-f0-9]+">',
+                      lambda _: '<style>'+styles+'</style>', result, count=1)
+    elif styles != original_styles:
         if args.check:
             raise SystemExit('Run scripts/apply-enrichment.py and scripts/apply-layout.py to refresh layout.css')
         LAYOUT_CSS.write_text(styles, encoding='utf-8')
-    if not args.check:
+    encoded=result.encode('utf-8')
+    if args.offline:
+        with args.offline.open('xb') as output:
+            output.write(encoded)
+        print('Wrote full course to', args.offline)
+        raise SystemExit
+    for path, content in files.items():
+        if path.is_file() and path.read_bytes() == content:
+            continue
+        if args.check:
+            raise SystemExit('Missing or stale asset: '+path.name)
+        path.write_bytes(content)
+    if args.check:
+        if INDEX.read_bytes() != encoded:
+            raise SystemExit('Run scripts/apply-enrichment.py to refresh index.html')
+    else:
         INDEX.write_bytes(encoded)
     chapters=data['enrichment']['chapters']
     coverage_chapters = data.get('coverage', {}).get('chapters', {})
