@@ -64,6 +64,13 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
   await b.filter('review');await b.action('reveal');assert.equal(record(a,pool,q.id),null);await b.action('answer',q.id+'|'+q.correctIndex);assert.equal(record(a,pool,q.id),null);
   await b.action('reveal');const r=record(a,pool,q.id);assert(r&&!r.attempt.rated&&r.plan===null);assert(b.root.innerHTML.includes(q.options[q.correctIndex].rationale));
   await b.action('reveal');assert.equal(record(a,pool,q.id).answerCount,1);assert(a.study.grade(pool,q.id,r.attempt.id,'hard'));assert.equal(record(a,pool,q.id).plan.dueAt,'2026-10-21T14:00:00.000Z');
+  const plain=(pool==='extra'?'#textbook-extra-':'#textbook-')+q.id;
+  assert.equal(a.context.window.location.hash,plain+'-review');
+  const before=JSON.stringify(record(a,pool,q.id));
+  a.study.leave();await b.remount();
+  assert(b.root.innerHTML.includes('value="review" selected'));assert(b.root.innerHTML.includes(q.options[q.correctIndex].rationale));
+  assert.equal(JSON.stringify(record(a,pool,q.id)),before,'review remount cannot grade a second attempt');
+  a.context.window.location.hash=plain;
   a.study.leave();await b.remount();assert(b.root.innerHTML.includes(q.stem),'explicit dashboard route must open its target despite review filter');assert(b.root.innerHTML.includes('value="all" selected'));await b.action('retry');assert(!a.study.grade(pool,q.id,r.attempt.id,'easy'));assert.equal(record(a,pool,q.id).plan.reviewCount,1);
  });
  await test('draft extra cannot grade or schedule and q110 routes to its real auxiliary volume',async()=>{

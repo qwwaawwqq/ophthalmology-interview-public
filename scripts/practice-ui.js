@@ -27,7 +27,7 @@ function parseRoute(hash){
   const h=hash.trim();let m;
   if(SPEC.id!=='oph'&&h.startsWith('#textbook'))return null;
   if(/^#textbook-atlas(?:-bcsc-s(?:0[1-9]|1[0-3])(?:-atlas-s(?:0[1-9]|1[0-3])-(?:0[1-9]|[1-9]\d))?)?$/.test(h))return {kind:'tab',tab:'textbook',hash:h};
-  if(/^#textbook-(?:bcsc-s(?:0[1-9]|1[0-3])|extra)-review$/.test(h))return {kind:'tab',tab:'textbook',hash:h};
+  if(/^#textbook-(?:bcsc-s(?:0[1-9]|1[0-3])(?:-(?:rq|ch\d{3}-iq)\d{3})?|extra(?:-extra-\d{8}-q\d{3})?)-review$/.test(h))return {kind:'tab',tab:'textbook',hash:h};
   if(/^#textbook-written(?:-bcsc-s(?:0[1-9]|1[0-3]))?$/.test(h))return {kind:'tab',tab:'textbook',hash:h};
   if(/^#textbook(?:-extra(?:-extra-\d{8}-q\d{3})?|-bcsc-s(?:0[1-9]|1[0-3])(?:-(?:ch\d{3}(?:-iq\d{3}|-u\d{2})?|rq\d{3}))?)?$/.test(h))return {kind:'tab',tab:'textbook',hash:h};
   if(h==='#kaogu')return {kind:'kaogu',hash:h};
