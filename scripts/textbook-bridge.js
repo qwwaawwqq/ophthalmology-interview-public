@@ -31,6 +31,7 @@ window.OphTextbookBridge={
   manifestVersion:/* manifest-version */'',
   atlasVolume(id){return Object.hasOwn(atlasIndex,id)?atlasIndex[id]:null;},
   // Reuse the full-volume version that apply-layout.py generated for quiz fallback.
+  quizIndex(id){return QUIZ_INDEX.find(p=>p.bookId===id);},
   bookVersion(path){return QUIZ_INDEX.find(p=>p.fallback?.startsWith(path+'?v='))?.fallback.split('?v=')[1];},
   difficultyNote(id,pool='book'){
     const ratings=pool==='extra'?extraDifficulty:bcscDifficulty;

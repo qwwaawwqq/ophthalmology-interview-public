@@ -52,11 +52,12 @@ def editorial_difficulty(bank, sources, expected, pattern):
 
 ATLAS_DIR = ROOT / 'assets/atlas'
 CHAPTER_DIR = ROOT / 'assets/textbook'
+PRACTICE_DIR = ROOT / 'assets/textbook-quiz'
 MANIFEST = ROOT / 'content/textbook-manifest.json'
 
 
 def chapter_assets():
-    """Derive reading-only files, retaining the canonical order and chapter-scoped updates."""
+    """Derive chapter and initial practice files, retaining the canonical order and chapter-scoped updates."""
     files = {}
     for item in json.loads(MANIFEST.read_bytes())['books']:
         key = item['bookId']
@@ -67,6 +68,20 @@ def chapter_assets():
                 or len(item['chapters']) != len(book['chapters'])):
             raise ValueError(f'Book does not match the reading directory: {key}')
         version = hashlib.sha256(raw).hexdigest()[:16]
+        # Include the first three answerable questions and the page references that
+        # the compact quiz omits. A reading session never preloads the full quiz.
+        questions = book['questions']
+        if [q['id'] for q in questions] != [q['sourceQuestionKey'] for q in item['sourceQuestions']]:
+            raise ValueError(f'Question order does not match the directory: {key}')
+        units = {u['id']: u for c in book['chapters'] for u in c['units']}
+        pages = {q['id']: list(dict.fromkeys(
+            clue['pdfPage'] for uid in q['unitIds'] for clue in units[uid].get('imageClues', [])
+        )) for q in questions}
+        first = questions[:3]
+        ids = {q['id'] for q in first}
+        updates = [x for x in book.get('clinicalUpdates', []) if ids.intersection(x.get('questionIds', []))]
+        start = dict(version=version, questions=first, clinicalUpdates=updates, pages=pages)
+        files[PRACTICE_DIR / f'{key}.json'] = (json.dumps(start, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8')
         for row, chapter in zip(item['chapters'], book['chapters']):
             cid = chapter['id']
             if (not re.fullmatch(r'bcsc-s(?:0[1-9]|1[0-3])-ch\d{3}', cid)
@@ -202,12 +217,13 @@ def main():
         return
     ATLAS_DIR.mkdir(parents=True, exist_ok=True)
     CHAPTER_DIR.mkdir(parents=True, exist_ok=True)
+    PRACTICE_DIR.mkdir(parents=True, exist_ok=True)
     for asset in stale: asset.write_bytes(files[asset])
     if result != original:
         stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d-%H%M%S-%f')
         shutil.copy2(path, path.with_name(path.name + '.bak-' + stamp))
         path.write_text(result)
-    print('Textbook hooks built. Chapter and atlas files match the original books and figure pack.')
+    print('Textbook hooks built. Chapter, quiz and atlas files match the original books and figure pack.')
 
 
 if __name__ == '__main__':

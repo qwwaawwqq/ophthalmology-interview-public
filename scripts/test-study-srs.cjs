@@ -29,7 +29,7 @@ async function textbook(a,q,pool='book',pack=extra){
   const file=new URL(url).pathname.slice(1);
   const data=file==='content/textbook-manifest.json'?manifest:
    file==='content/textbook-depth/additional-practice.json'?pack:
-   /^assets\/textbook\/bcsc-s\d{2}-ch\d{3}\.json$/.test(file)?read(file):
+   /^(?:assets\/textbook\/bcsc-s\d{2}-ch\d{3}|(?:assets\/textbook-quiz|content\/quiz)\/bcsc-s\d{2})\.json$/.test(file)?read(file):
    volumes[manifest.books.find(b=>b.file===file)?.bookId];
   return {ok:!!data,json:async()=>structuredClone(data)};
  };
