@@ -171,6 +171,10 @@ test('saved links accept https and in-app locations, and reject unsafe schemes',
   assert.equal(qa.normalizeLinkUrl('javascript:alert(1)'), null);
   assert.equal(qa.normalizeLinkUrl('data:text/html,hi'), null);
   assert.equal(qa.normalizeLinkUrl('#notes-99-section-1'), null);
+  for (const hash of ['#textbook-bcsc-s01-review','#textbook-bcsc-s13-review','#textbook-extra-review']) {
+    assert.equal(qa.normalizeLinkUrl(hash), hash);
+  }
+  assert.equal(qa.normalizeLinkUrl('#textbook-bcsc-s14-review'), null);
   assert.equal(qa.normalizeLinkUrl('#notes-02-section-2'), '#notes-02-section-2');
   assert.equal(qa.normalizeLinkUrl('https://qwwaawwqq.github.io/ophthalmology-interview-public/#notes-02-section-2'), '#notes-02-section-2');
   assert.equal(qa.normalizeLinkUrl('eyewiki.aao.org/Glaucoma'), 'https://eyewiki.aao.org/Glaucoma');

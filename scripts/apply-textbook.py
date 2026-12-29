@@ -53,6 +53,7 @@ def editorial_difficulty(bank, sources, expected, pattern):
 ATLAS_DIR = ROOT / 'assets/atlas'
 CHAPTER_DIR = ROOT / 'assets/textbook'
 PRACTICE_DIR = ROOT / 'assets/textbook-quiz'
+PRACTICE_SIZE = 8
 MANIFEST = ROOT / 'content/textbook-manifest.json'
 
 
@@ -68,8 +69,8 @@ def chapter_assets():
                 or len(item['chapters']) != len(book['chapters'])):
             raise ValueError(f'Book does not match the reading directory: {key}')
         version = hashlib.sha256(raw).hexdigest()[:16]
-        # Include the first three answerable questions and the page references that
-        # the compact quiz omits. A reading session never preloads the full quiz.
+        # Every group includes the original page map, so a deep link can open
+        # any group directly and a compact fallback retains its figure references.
         questions = book['questions']
         if [q['id'] for q in questions] != [q['sourceQuestionKey'] for q in item['sourceQuestions']]:
             raise ValueError(f'Question order does not match the directory: {key}')
@@ -77,11 +78,14 @@ def chapter_assets():
         pages = {q['id']: list(dict.fromkeys(
             clue['pdfPage'] for uid in q['unitIds'] for clue in units[uid].get('imageClues', [])
         )) for q in questions}
-        first = questions[:3]
-        ids = {q['id'] for q in first}
-        updates = [x for x in book.get('clinicalUpdates', []) if ids.intersection(x.get('questionIds', []))]
-        start = dict(version=version, questions=first, clinicalUpdates=updates, pages=pages)
-        files[PRACTICE_DIR / f'{key}.json'] = (json.dumps(start, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8')
+        for offset in range(0, len(questions), PRACTICE_SIZE):
+            group = questions[offset:offset + PRACTICE_SIZE]
+            suffix = f'-q{offset+1:03d}' if offset else ''
+            ids = {q['id'] for q in group}
+            updates = [x for x in book.get('clinicalUpdates', []) if ids.intersection(x.get('questionIds', []))]
+            part = dict(version=f'{version}-g{PRACTICE_SIZE}', offset=offset, questions=group,
+                        clinicalUpdates=updates, pages=pages)
+            files[PRACTICE_DIR / f'{key}{suffix}.json'] = (json.dumps(part, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8')
         for row, chapter in zip(item['chapters'], book['chapters']):
             cid = chapter['id']
             if (not re.fullmatch(r'bcsc-s(?:0[1-9]|1[0-3])-ch\d{3}', cid)

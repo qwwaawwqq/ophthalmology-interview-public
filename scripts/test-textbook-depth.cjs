@@ -30,9 +30,9 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
  const directory='content/textbook-manifest.json',book1='content/textbook-depth/bcsc-s01.json';
  const part2='assets/textbook/bcsc-s01-ch002.json',unitHash='#textbook-bcsc-s01-ch002-u03';
  const response=data=>({ok:true,json:async()=>data});
- function chapterReader(hash,intercept,offline=false){
+ function chapterReader(hash,intercept,offline=false,clock={}){
   const context=offline?{document:{currentScript:{src:'file:///scripts/textbook-depth.js'},getElementById(){return null;}}}:{};
-  const reader=moduleBoot(new Map(),hash,fixture,{context}),requests=[];
+  const reader=moduleBoot(new Map(),hash,fixture,{context:{...context,...clock}}),requests=[];
   reader.window.OphTextbookBridge.manifestVersion=version(directory);
   reader.window.OphTextbookBridge.bookVersion=file=>manifest.books.some(b=>b.file===file)?version(file):undefined;
   reader.window.OphFetch=async(url,options,idle)=>{
@@ -43,33 +43,41 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   return {...reader,requests,files:()=>requests.map(x=>x.file)};
  }
  const quizIndex=JSON.parse(raw('index.html').toString().match(/const QUIZ_INDEX=(\[.*\]);/)[1]);
- const start1='assets/textbook-quiz/bcsc-s01.json',quiz1='content/quiz/bcsc-s01.json';
- function practiceReader(hash,intercept,offline=false){
-  const reader=chapterReader(hash,intercept,offline);
+ const start1='assets/textbook-quiz/bcsc-s01.json',group9='assets/textbook-quiz/bcsc-s01-q009.json',quiz1='content/quiz/bcsc-s01.json';
+ function practiceReader(hash,intercept,offline=false,clock){
+  const reader=chapterReader(hash,intercept,offline,clock);
   reader.window.OphTextbookBridge.quizIndex=id=>quizIndex.find(p=>p.bookId===id);
   return reader;
  }
  await test('all practice starts match their source, including original figure order, first graded answer and clinical updates',async()=>{
   let count=0;
+  const expected=[];
   for(const item of manifest.books){
    const book=JSON.parse(raw(item.file)),bid=book.bookId;
    const starter='assets/textbook-quiz/'+bid+'.json',quiz='content/quiz/'+bid+'.json';
    const units=new Map(book.chapters.flatMap(ch=>ch.units.map(u=>[u.id,u])));
-   const questions=book.questions.slice(0,3),clinicalUpdates=(book.clinicalUpdates||[]).filter(x=>questions.some(q=>x.questionIds?.includes(q.id)));
+   const group=offset=>offset?starter.replace('.json','-q'+String(offset+1).padStart(3,'0')+'.json'):starter;
    const pages=Object.fromEntries(book.questions.map(q=>[q.id,[...new Set(q.unitIds.flatMap(uid=>units.get(uid).imageClues.map(c=>c.pdfPage)))]]));
-   assert.deepEqual(JSON.parse(raw(starter)),{version:version(item.file),questions,clinicalUpdates,pages});
+   const tag=version(item.file)+'-g8',groups=[];
+   for(let offset=0;offset<book.questions.length;offset+=8){
+    const questions=book.questions.slice(offset,offset+8);
+    const clinicalUpdates=(book.clinicalUpdates||[]).filter(x=>questions.some(q=>x.questionIds?.includes(q.id)));
+    groups.push(group(offset));expected.push(path.basename(group(offset)));
+    assert.deepEqual(JSON.parse(raw(group(offset))),{version:tag,offset,questions,clinicalUpdates,pages});
+   }
    const hash='#textbook-'+book.chapters[1].id;
    let complete;
-   const fast=practiceReader(hash,file=>file===quiz?new Promise(resolve=>{complete=resolve;}):null);
+   const fast=practiceReader(hash,file=>file===group(8)?new Promise(resolve=>{complete=resolve;}):null);
    const full=moduleBoot(new Map(),hash,book);
    await Promise.all([fast.mount(),full.mount()]);
    assert.deepEqual(fast.files().sort(),[directory,starter,'assets/textbook/'+book.chapters[1].id+'.json'].sort());
-   assert.equal(fast.requests.find(r=>r.file===starter).query,'?v='+version(item.file));
+   assert.equal(fast.requests.find(r=>r.file===starter).query,'?v='+tag);
    const both=async(kind,value)=>Promise.all([fast.action(kind,value),full.action(kind,value)]);
    await both('mode','questions');
-   assert.equal(fast.requests.at(-1).query,'?v='+version(quiz));
+   assert.equal(fast.requests.at(-1).file,group(8));
+   assert.equal(fast.requests.at(-1).query,'?v='+tag);
    assert.equal(fast.requests.at(-1).options.priority,'high');
-   for(const [i,q] of questions.entries()){
+   for(const [i,q] of book.questions.slice(0,8).entries()){
     if(i)await both('question',q.id);
     assert.equal(fast.window.location.hash,'#textbook-'+q.id);
     assert(fast.root.innerHTML.includes('data-tb-action="answer"'),q.id);
@@ -78,7 +86,8 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
     assert.equal(fast.progress.get('question:'+q.id).revealed,true);
     assert.equal(fast.root.innerHTML,full.root.innerHTML,q.id);
    }
-   const shown=fast.root.innerHTML;complete(response(JSON.parse(raw(quiz))));await new Promise(setImmediate);
+   const shown=fast.root.innerHTML;complete(response(JSON.parse(raw(group(8)))));await new Promise(setImmediate);
+   assert(!fast.files().includes(group(16)),'no speculative chain without navigation');
    assert.equal(fast.root.innerHTML,shown,'late data must not redraw the answer');
    for(const q of book.questions){
     await both('question',q.id);
@@ -90,26 +99,29 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
    await both('mode','questions');
    assert.equal(fast.window.location.hash,'#textbook-'+book.questions.at(-1).id);
    assert.equal(fast.root.innerHTML,full.root.innerHTML,bid);
-   assert.equal(fast.files().filter(f=>f===quiz).length,1);
+   assert.deepEqual(fast.files().filter(f=>f.startsWith('assets/textbook-quiz/')),groups);
+   assert(!fast.files().includes(quiz));
    assert(!fast.files().includes(item.file),bid);
   }
   assert.equal(count,540);
+  assert.deepEqual(fs.readdirSync(path.join(__dirname,'../assets/textbook-quiz')).filter(f=>f.endsWith('.json')).sort(),expected.sort());
  });
  await test('a compact question deep link, review filter and chapter return preserve the requested item and answer history',async()=>{
   const book=JSON.parse(raw(book1)),[first,second]=book.questions;
   let directoryReady;
   const r=practiceReader('#textbook-'+second.id,file=>file===directory?new Promise(resolve=>{directoryReady=resolve;}):null);
   const mounted=r.mount();await new Promise(setImmediate);
-  assert.equal(r.requests.find(x=>x.file===quiz1).options.priority,'high');
+  assert.equal(r.requests.find(x=>x.file===start1).options.priority,'high');
   directoryReady(response(manifest));await mounted;
   assert(r.root.innerHTML.includes(second.stem));
-  assert.deepEqual(r.files().sort(),[directory,start1,quiz1].sort());
+  assert.deepEqual(r.files().sort(),[directory,start1,group9].sort());
   await r.action('mode','read');
   assert(r.root.innerHTML.includes('id="bcsc-s01-ch001-u01"'));
   await r.action('mode','questions');assert(r.root.innerHTML.includes(second.stem));
   await r.action('question',first.id);
   await r.action('answer',first.id+'|'+first.correctIndex);await r.action('reveal',first.id);
   await r.filter('review');assert(r.root.innerHTML.includes(second.stem));
+  assert.equal(r.window.location.hash,'#textbook-'+second.id);
   await r.action('chapter',book.chapters[1].id);await r.action('mode','questions');
   assert.equal(r.window.location.hash,'#textbook-'+second.id);
   assert(r.root.innerHTML.includes(second.stem));
@@ -121,51 +133,60 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   const offline=practiceReader(unitHash,null,true);await offline.mount();await offline.action('mode','questions');
   assert(offline.root.innerHTML.includes(first.stem));assert.deepEqual(offline.files(),[directory,book1]);
  });
- await test('next or review can wait for the same compact file; returning to reading cancels the pending view, not the answer',async()=>{
-  const book=JSON.parse(raw(book1)),[first,,,fourth]=book.questions;
+ await test('next or review can wait for the same pending group; returning to reading cancels the pending view, not the answer',async()=>{
+  const book=JSON.parse(raw(book1)),[first]=book.questions,ninth=book.questions[8];
   for(const leave of [true,false]){
    let resolveQuiz;
-   const r=practiceReader(unitHash,f=>f===quiz1?new Promise(resolve=>{resolveQuiz=resolve;}):null);
+   const r=practiceReader(unitHash,f=>f===group9?new Promise(resolve=>{resolveQuiz=resolve;}):null);
    await r.mount();await r.action('mode','questions');
-   for(const q of book.questions.slice(0,3)){
+   for(const q of book.questions.slice(0,8)){
     await r.action('question',q.id);
     await r.action('answer',q.id+'|'+q.correctIndex);await r.action('reveal',q.id);
    }
-   if(leave)await r.action('question',fourth.id);else await r.filter('review');
+   if(leave)await r.action('question',ninth.id);else await r.filter('review');
    assert(r.root.innerHTML.includes('回到已開啟的章節'));
+   assert.equal(r.window.location.hash,'#textbook-'+ninth.id);
    if(leave)await r.action('chapter','bcsc-s01-ch002');
    const shown=r.root.innerHTML;
-   resolveQuiz(response(JSON.parse(raw(quiz1))));await new Promise(setImmediate);
+   resolveQuiz(response(JSON.parse(raw(group9))));await new Promise(setImmediate);
    if(leave){assert.equal(r.root.innerHTML,shown);await r.action('mode','questions');}
-   assert(r.root.innerHTML.includes(fourth.stem));
+   assert(r.root.innerHTML.includes(ninth.stem));
    assert.equal(r.progress.get('question:'+first.id).revealed,true);
-   assert.equal(r.files().filter(file=>file===quiz1).length,1);
+   assert.equal(r.files().filter(file=>file===group9).length,1);
    assert(!r.files().includes(book1));
   }
  });
  await test('missing, stale or delayed first files cannot block reading or grading; stalled compact requests retry the selected question',async()=>{
-  const [first,,,fourth]=JSON.parse(raw(quiz1)).questions,good=JSON.parse(raw(start1));
+  const questions=JSON.parse(raw(quiz1)).questions,first=questions[0],ninth=questions[8],good=JSON.parse(raw(start1));
   for(const bad of [{ok:false,status:404},response({...good,version:'expired'}),response({...good,pages:{}}),new Promise(()=>{})]){
-   const r=practiceReader(unitHash,f=>f===start1?bad:null);
+   let rescue;
+   const r=practiceReader(unitHash,f=>f===start1?bad:null,false,{
+    setTimeout(fn,ms){assert.equal(ms,850);rescue=fn;return fn;},clearTimeout(fn){if(rescue===fn)rescue=null;}
+   });
    await r.mount();assert(r.root.innerHTML.includes('id="bcsc-s01-ch002-u03"'));
-   await r.action('mode','questions');assert(r.root.innerHTML.includes(first.stem));
+   await r.action('mode','questions');
+   if(bad instanceof Promise){
+    assert(!r.files().includes(quiz1));rescue();await new Promise(setImmediate);
+   }
+   assert.equal(r.requests.find(req=>req.file===quiz1).query,'?v='+version(quiz1));
+   assert(r.root.innerHTML.includes(first.stem));
    await r.action('answer',first.id+'|'+first.correctIndex);await r.action('reveal',first.id);
    assert(r.root.innerHTML.includes('答對了'));
    assert.equal(r.progress.size,1);
   }
   let failed=false;
   const retry=practiceReader(unitHash,f=>{
-   if(f===quiz1&&!failed){failed=true;return Promise.reject(Object.assign(Error('stalled'),{name:'TimeoutError'}));}
+   if(f===group9&&!failed){failed=true;return Promise.reject(Object.assign(Error('stalled'),{name:'TimeoutError'}));}
   });
   await retry.mount();await retry.action('mode','questions');
   assert(retry.root.innerHTML.includes(first.stem));
-  await retry.action('question',fourth.id);assert(retry.root.innerHTML.includes('data-tb-action="retry-book"'));
+  await retry.action('question',ninth.id);assert(retry.root.innerHTML.includes('data-tb-action="retry-book"'));
   await retry.action('retry-book');
-  assert.equal(retry.window.location.hash,'#textbook-'+fourth.id);
-  assert(retry.root.innerHTML.includes(fourth.stem));assert.equal(retry.requests.at(-1).options.cache,'reload');
+  assert.equal(retry.window.location.hash,'#textbook-'+ninth.id);
+  assert(retry.root.innerHTML.includes(ninth.stem));assert.equal(retry.requests.filter(x=>x.file===group9).at(-1).options.cache,'reload');
   assert(!retry.files().includes(book1));
-  const fallback=practiceReader('#textbook-'+fourth.id,f=>f===quiz1?response({...JSON.parse(raw(quiz1)),bookId:'bcsc-s02'}):null);
-  await fallback.mount();assert(fallback.root.innerHTML.includes(fourth.stem));
+  const fallback=practiceReader('#textbook-'+ninth.id,f=>f===group9?{ok:false,status:404}:f===quiz1?response({...JSON.parse(raw(quiz1)),bookId:'bcsc-s02'}):null);
+  await fallback.mount();assert(fallback.root.innerHTML.includes(ninth.stem));
   assert.equal(fallback.files().filter(f=>f===book1).length,1);
  });
  await test('damaged question files never turn graded answers into revealed drafts or break clinical update rendering',async()=>{
@@ -176,16 +197,17 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   ]){
    for(const isStart of [true,false]){
     let release;
-    const file=isStart?start1:quiz1,bad=JSON.parse(raw(file)),i=isStart?0:3,q=questions[i];
+    const file=isStart?start1:quiz1,bad=JSON.parse(raw(file)),i=isStart?0:8,q=questions[i];
     corrupt(bad,bad.questions[i]);
     const r=practiceReader(unitHash,f=>{
      if(f===quiz1)return new Promise(resolve=>{release=resolve;});
      if(f===start1&&isStart)return response(bad);
+     if(f===group9&&!isStart)return {ok:false,status:404};
     });
     await r.mount();await r.action('mode','questions');
     if(isStart)assert(!r.root.innerHTML.includes('class="tb-feedback"'));
-    release(response(isStart?JSON.parse(raw(quiz1)):bad));await new Promise(setImmediate);
     if(!isStart)await r.action('question',q.id);
+    release(response(isStart?JSON.parse(raw(quiz1)):bad));await new Promise(setImmediate);
     assert(r.root.innerHTML.includes(q.stem));assert(!r.root.innerHTML.includes('class="tb-feedback"'));
     assert(!r.root.innerHTML.includes(q.explanation));
     assert(r.root.innerHTML.includes('data-tb-action="reveal"'));
@@ -195,6 +217,101 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
     assert(r.root.innerHTML.includes('答對了'));
    }
   }
+ });
+ await test('direct and filtered jumps request only the selected group and the next relevant group',async()=>{
+  const qs=JSON.parse(raw(book1)).questions,q=qs[22];
+  const file=offset=>'assets/textbook-quiz/bcsc-s01-q'+String(offset+1).padStart(3,'0')+'.json';
+  const reader=practiceReader('#textbook-'+q.id);await reader.mount();
+  assert(reader.root.innerHTML.includes(q.stem));
+  assert.deepEqual(reader.files().sort(),[directory,file(16),file(24)].sort());
+  for(const entry of qs.slice(0,32))reader.progress.set('question:'+entry.id,{revealed:true,choice:entry.correctIndex});
+  await reader.filter('review');assert(reader.root.innerHTML.includes(qs[32].stem));
+  assert.equal(reader.window.location.hash,'#textbook-'+qs[32].id);
+  assert.deepEqual(reader.files().sort(),[directory,file(16),file(24),file(32)].sort());
+  await reader.filter('all');assert(reader.root.innerHTML.includes(qs[0].stem));
+  assert.equal(reader.window.location.hash,'#textbook-'+qs[0].id);
+  assert(reader.root.innerHTML.includes('答對了'));
+  assert(!reader.files().includes(quiz1));assert(!reader.files().includes(book1));
+ });
+ await test('filtered empty results are shareable and reload without a stale question or new attempt in either reader',async()=>{
+  for(const extra of [false,true]){
+   const data=JSON.parse(raw(extra?'content/textbook-depth/additional-practice.json':book1)),qs=data.questions;
+   const prefix=extra?'#textbook-extra-':'#textbook-',key=extra?'extra-question:':'question:';
+   const create=hash=>extra?moduleBoot(new Map(),hash,fixture,{extra:data}):practiceReader(hash);
+   const r=create(prefix+qs[2].id);await r.mount();
+   await r.action('answer',qs[2].id+'|'+qs[2].correctIndex);
+   await r.filter('all');assert.equal(r.window.location.hash,prefix+qs[0].id);
+   assert(!r.root.innerHTML.includes('class="tb-feedback"'));
+   assert.equal(r.progress.get(key+qs[2].id).revealed,false);
+   for(const q of qs)r.progress.set(key+q.id,{revealed:true,choice:q.correctIndex});
+   const before=JSON.stringify([...r.progress]);
+   await r.filter('review');
+   const empty=extra?'#textbook-extra-review':'#textbook-bcsc-s01-review';
+   assert.equal(r.window.location.hash,empty);
+   assert(r.root.innerHTML.includes('0 題可練習'));
+   assert(!r.root.innerHTML.includes('data-tb-action="answer"'));
+   const reopened=create(empty);
+   for(const [k,v] of r.progress)reopened.progress.set(k,v);
+   await reopened.mount();
+   assert(reopened.root.innerHTML.includes('0 題可練習'));
+   assert.equal(reopened.window.location.hash,empty);
+   await reopened.filter('all');
+   assert.equal(reopened.window.location.hash,prefix+qs[0].id);
+   assert(reopened.root.innerHTML.includes('答對了'));
+   assert.equal(JSON.stringify([...reopened.progress]),before);
+  }
+ });
+ await test('a failed fallback cannot hide a healthy late group or start a whole-book download prematurely',async()=>{
+  const q=JSON.parse(raw(book1)).questions[8];
+  for(const late of ['healthy','timeout','missing']){
+   let release,wake;
+   const r=practiceReader('#textbook-'+q.id,f=>{
+    if(f===group9&&!release)return new Promise(resolve=>{release=resolve;});
+    if(f===quiz1)return {ok:false,status:500};
+   },false,{setTimeout(fn,ms){assert.equal(ms,850);wake=fn;return fn;},clearTimeout(){}});
+   const opening=r.mount();await new Promise(setImmediate);
+   wake();await new Promise(setImmediate);
+   assert(r.root.innerHTML.includes('正在開啟'));
+   assert(r.files().includes(quiz1));assert(!r.files().includes(book1));
+   if(late==='healthy')release(response(JSON.parse(raw(group9))));
+   else if(late==='timeout')release(Promise.reject(Object.assign(Error('idle'),{name:'TimeoutError'})));
+   else release({ok:false,status:404});
+   await opening;
+   if(late==='timeout'){
+    assert(r.root.innerHTML.includes('data-tb-action="retry-book"'));
+    await r.action('retry-book');
+    assert.equal(r.requests.filter(x=>x.file===group9).at(-1).options.cache,'reload');
+   }
+   assert.equal(r.files().includes(book1),late==='missing');
+   assert(r.root.innerHTML.includes(q.stem));
+   assert.equal(r.window.location.hash,'#textbook-'+q.id);
+  }
+ });
+ await test('wrong group, stale version or damaged answer cannot enter the reader, including on a filtered retry',async()=>{
+  const qs=JSON.parse(raw(book1)).questions,q=qs[8];
+  for(const mutate of [d=>{d.offset=0;},d=>{d.version=d.version.replace('-g8','');},
+      d=>{d.questions.reverse();},d=>{delete d.questions[0].readiness;},d=>{d.clinicalUpdates=[null];},
+      d=>{d.questions[0].correctIndex=(q.correctIndex+1)%4;},d=>{d.pages[q.id]=[0];}]){
+   const bad=JSON.parse(raw(group9));mutate(bad);
+   const r=practiceReader(unitHash,f=>f===group9?response(bad):null);
+   await r.mount();await r.action('mode','questions');
+   assert(!r.files().includes(quiz1),'unused prefetch failure must not expand into a larger fetch');
+   await r.action('question',q.id);
+   assert(r.root.innerHTML.includes(q.stem));assert(!r.root.innerHTML.includes(q.explanation));
+   assert.equal(r.files().filter(f=>f===quiz1).length,1);
+   assert(!r.files().includes(book1));
+  }
+  let deny=true;
+  const r=practiceReader(unitHash,f=>deny&&[group9,quiz1,book1].includes(f)?{ok:false,status:503}:null);
+  await r.mount();await r.action('mode','questions');
+  for(const entry of qs.slice(0,8))r.progress.set('question:'+entry.id,{revealed:true,choice:entry.correctIndex});
+  await r.filter('review');
+  assert.equal(r.window.location.hash,'#textbook-'+q.id);
+  assert(r.root.innerHTML.includes('data-tb-action="retry-book"'));
+  deny=false;await r.action('retry-book');
+  assert.equal(r.window.location.hash,'#textbook-'+q.id);
+  assert(r.root.innerHTML.includes(q.stem));assert(r.root.innerHTML.includes('value="review" selected'));
+  assert.equal(r.progress.size,8);
  });
  await test('all chapter files and rendered pages match the 13 canonical books including chapter updates',async()=>{
   const expected=[];
