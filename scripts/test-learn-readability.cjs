@@ -17,6 +17,7 @@ const blocks = Object.fromEntries(
   [...html.matchAll(/<script type="application\/json" id="([^"]+)">([\s\S]*?)<\/script>/g)]
     .map(m => [m[1], m[2]])
 );
+blocks['course-data'] = require('./specialty-assets.cjs').resolveCourse(html, input);
 const payload = blocks['course-data'];
 assert(payload, 'The app must include its course-data payload.');
 

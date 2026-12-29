@@ -18,7 +18,11 @@
 
 ### 切換科別
 
-眼科首頁直接使用內嵌教材。從「科別 · 切換」選擇其他科別，或開啟 `?s=ent#kaogu` 等連結時，才會下載該科的教材。若載入失敗，按「重新載入」會重試原本的頁面，也可以選「回眼科」。在本機直接開啟 `index.html` 時，請保留 `assets/specialty/` 及其他網站檔案的相對位置。
+眼科首頁內嵌核心題目、答案、進度與導覽所需的教材資料。開啟共筆、章節或知識地圖時才下載章節詳解，進入口試時才下載參考答案與示範回答。全站搜尋會等兩份教材都就緒再列出完整結果。等候期間可以切換頁面，遲到的教材不會蓋掉目前的答案解析或表單。
+
+從「科別 · 切換」選擇其他科別，或開啟 `?s=ent#kaogu` 等連結時，才會下載該科的教材。若載入失敗，按「重新載入」會重試原本的頁面，也可以選「回眼科」。在本機直接開啟 `index.html` 時，請保留 `assets/specialty/` 及其他網站檔案的相對位置。
+
+如需單檔帶走眼科共筆和面試教材，可在專案根目錄執行 `python3 -B scripts/apply-enrichment.py --offline ../oph-offline.html`，用瀏覽器開啟輸出的新檔。指令僅將眼科課程資料與 `scripts/layout.css` 內嵌，不覆寫舊檔。BCSC、圖檔、進階題庫、其他科別與延伸功能仍需要完整網站目錄，使用這些功能時請開啟網站或本機伺服器。
 
 主程式就緒後立即開啟網址指定的頁面或本機上次的畫面。背景工具載入完成時會保留目前的分頁、答案解析與面試反思。考試時程只更新首頁的考期、報名截止提示與側欄徽章，不會重建補登表單。
 
@@ -26,6 +30,8 @@
 
 ### 載入較慢或失敗時
 
+- 眼科共筆詳解與口試參考答案若下載失敗或等候超過 15 秒，可按「重新載入教材」重試。搜尋時仍可更改關鍵字。
+- 直入 BCSC 章節或單元時，會同步讀取目錄和該章正文，缺少分章資料時會改讀原冊。原文書內的練習題與覆蓋對照仍讀取完整原冊。
 - 進入 BCSC 書架後，原文書工具若 3 秒仍未啟動，會自動重試一次。重試失敗或再等 5 秒仍未就緒，可按「重試載入原文書」。切換分頁會停止等候提示。
 - BCSC 書架或原冊資料若連續 8 秒沒有進度，可在原位置重試。其他經由 `OphFetch` 載入的資料預設為 15 秒。每次收到新資料，會重新計算等候時間。切換科別與知識地圖等候超過 20 秒會提供重新載入。
 - 開啟 BCSC 章節時，內文與該卷圖解（`assets/atlas/`）並行載入。圖解較慢時會先顯示內文，稍後可按「顯示本章圖解」。直入圖解時不必先載入整卷內文。圖解資料失敗可就地重試，若圖解程式本身未載入，可按「重試圖解（重新載入此頁）」重開同一網址。
@@ -302,6 +308,8 @@ PBL 與流程內容於 2026-10-13 由獨立審稿依 AAO／EyeWiki、AAP、ACR�
 
 ## 維護與發布
 
+- 修改眼科共筆或口試資料及 `scripts/course-parts.js` 後，執行 `python3 -B scripts/apply-enrichment.py`。一併提交 `index.html` 和 `assets/specialty/oph-lessons.js`、`oph-interview.js`。用 `--check` 驗證輸出，再以 `python3 -B scripts/apply-specialty.py --check` 和 `node scripts/test-specialty.cjs` 還原完整教材、比對 SHA-256 並測試載入失敗、重試及跨頁。
+- 修改 BCSC 原冊或目錄後，執行 `python3 -B scripts/apply-textbook.py`，一併提交 `index.html` 及 `assets/textbook/` 下產生的分章檔。使用 `python3 -B scripts/apply-textbook.py --check` 和 `node scripts/test-textbook-depth.cjs` 核對原冊內容與讀取路徑。
 - `content/study-enrichment.json`：整合單元、病例、跨章路線、深入解析、圖說、外部資源及來源對應。
 - `content/source-coverage.json`：14 份共筆的頁面核對紀錄、563 個主題詳解、原檔限制與單元對應。
 - `assets/figures/notes-01.svg` 至 `notes-14.svg`：本地教學圖解。

@@ -25,7 +25,14 @@ function record(a,p,id){return a.bridge.read(key(p,id));}
 function shared(a,correct=true){a.action('all');const q=a.qa.D.questions.find(q=>q.id===a.qa.S.ids[a.qa.S.qi]);a.change('answer',{name:'answer',value:String(correct?q.correctIndex:(q.correctIndex+1)%4)});return q;}
 async function textbook(a,q,pool='book',pack=extra){
  const ctx=a.context,handlers=new Map(),root={isConnected:true,dataset:{},innerHTML:'',querySelector(){return null;},addEventListener(n,fn){handlers.set(n,fn);}};
- ctx.fetch=async url=>({ok:true,json:async()=>structuredClone(String(url).endsWith('textbook-manifest.json')?manifest:String(url).endsWith('additional-practice.json')?pack:volumes[String(url).match(/bcsc-s\d{2}/)?.[0]])});
+ ctx.fetch=async url=>{
+  const file=new URL(url).pathname.slice(1);
+  const data=file==='content/textbook-manifest.json'?manifest:
+   file==='content/textbook-depth/additional-practice.json'?pack:
+   /^assets\/textbook\/bcsc-s\d{2}-ch\d{3}\.json$/.test(file)?read(file):
+   volumes[manifest.books.find(b=>b.file===file)?.bookId];
+  return {ok:!!data,json:async()=>structuredClone(data)};
+ };
  ctx.window.location.hash=pool==='extra'?'#textbook-extra-'+q.id:'#textbook-'+q.id;a.qa.S.tab='textbook';
  a.document.currentScript={src:'https://example.test/scripts/textbook-depth.js'};
  const get=a.document.getElementById;a.document.getElementById=()=>null;

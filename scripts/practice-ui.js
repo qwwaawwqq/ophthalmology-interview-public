@@ -16,12 +16,12 @@ function pblCase(){return pblCases().find(c=>c.id===S.pbl)||pblCases()[0];}
 function wfCurrent(){return wfList().find(w=>w.id===S.workflow)||wfList()[0];}
 function wfCategory(w){return (D.workflows?.categories||[]).find(c=>c.id===w.category)||{id:w.category,label:w.category};}
 function topicLabel(t){return (t.chapter?(SPEC.id==='oph'?'共筆 ':'第 ')+String(t.chapter).padStart(2,'0')+(SPEC.id==='oph'?' · ':' 章 · '):'')+t.title.split('：')[0];}
-function allResources(){if(!resourceCache){resourceCache=new Map();for(const c of Object.values(D.enrichment?.chapters||{}))for(const r of c.resources||[])resourceCache.set(r.id,r);}return resourceCache;}
+function allResources(){if(!resourceCache){resourceCache=new Map((courseParts?.resources||[]).map(r=>[r.id,r]));for(const c of Object.values(D.enrichment?.chapters||{}))for(const r of c.resources||[])resourceCache.set(r.id,r);}return resourceCache;}
 function practiceSources(ids,src){const items=(ids||[]).map(id=>allResources().get(id)).filter(r=>r&&/^https:\/\//.test(r.url)),note=SPEC.id!=='oph'&&src?`<p class="small source-location">依據來源：${esc(Array.isArray(src)?src.join('；'):src)}</p>`:'';return note+(items.length?`<details class="refs"><summary>延伸來源</summary><ul>${items.map(r=>`<li><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a><span class="small"> · ${esc(r.provider)}</span></li>`).join('')}</ul></details>`:'');}
 function practiceRelated(topicIds,extra=''){return `<div class="practice-related"><span class="small">相關內容</span>${(topicIds||[]).filter(id=>D.topics.some(t=>t.id===id)).map(id=>btn(esc(shortTitle(id)),'learn-topic',id,'small subtle')).join('')}${extra}</div>`;}
 
 /* Routes: every view and lesson anchor can be expressed as a hash so it can be saved and shared. */
-function anchorValid(t,target){if(target==='written'&&t.chapter)return true;if(target==='compare'&&t.chapter&&(t.compare||[]).length)return true;if(target==='memory'&&t.chapter)return true;if(typeof coverageTarget==='function'&&chapterCoverage(t))return coverageTarget(t,target);if(chapterEnrichment(t)?.integrated?.units.some(u=>u.id===target))return true;const m=target.match(/^section-(\d+)$/);return !!m&&Number(m[1])<t.sections.length;}
+function anchorValid(t,target){if(!D.enrichment&&Object.prototype.hasOwnProperty.call(courseParts?.anchors?.[t.id]||{},target))return true;if(target==='written'&&t.chapter)return true;if(target==='compare'&&t.chapter&&(t.compare||[]).length)return true;if(target==='memory'&&t.chapter)return true;if(typeof coverageTarget==='function'&&chapterCoverage(t))return coverageTarget(t,target);if(chapterEnrichment(t)?.integrated?.units.some(u=>u.id===target))return true;const m=target.match(/^section-(\d+)$/);return !!m&&Number(m[1])<t.sections.length;}
 function parseRoute(hash){
   if(typeof hash!=='string')return null;
   const h=hash.trim();let m;
@@ -67,8 +67,8 @@ function routeLabel(route){
     if(target==='figure')return name+' · 圖解';
     if(target==='deep')return name+' · 深入理解';
     if(target==='challenge')return name+' · 口述挑戰';
-    if(target.startsWith('coverage-'))return name+' · '+(chapterCoverage(t)?.entries.find(e=>'coverage-'+e.id===target)?.title||'共筆詳解');
-    return name+' · '+(chapterEnrichment(t)?.integrated?.units.find(u=>u.id===target)?.title||'學習單元');
+    if(target.startsWith('coverage-'))return name+' · '+(chapterCoverage(t)?.entries.find(e=>'coverage-'+e.id===target)?.title||courseParts?.anchors?.[t.id]?.[target]||'共筆詳解');
+    return name+' · '+(chapterEnrichment(t)?.integrated?.units.find(u=>u.id===target)?.title||courseParts?.anchors?.[t.id]?.[target]||'學習單元');
   }
   if(route.kind==='kaogu')return kaoguRouteMode()==='kaogu-hosp'?'筆試練習 · 110–113 各院考古單選':'筆試練習 · 歷屆考點單選';
   if(route.kind==='map'){const sub=route.id&&(window.OphKnowledgeMap?.routeLabel?.(route.id,SPEC.id)||KM_NODE_LABELS[route.id]);return sub?'知識地圖 · '+sub:'知識地圖';}

@@ -132,7 +132,7 @@ function boot({search = '', hash = '', withBoot = true, local = new MemoryStorag
   const document = {
     activeElement: null, visibilityState: 'visible', title: '',
     getElementById(id) { return id in blocks ? {textContent: blocks[id]} : element('#' + id); },
-    querySelector: element, querySelectorAll: () => [], createElement: tag => element(tag === 'a' ? 'anchor' : tag),
+    querySelector: element, querySelectorAll: () => [], createElement: tag => element(tag === 'a' ? 'anchor' : tag === 'script' ? 'script-' + scripts.length : tag),
     head: {append(script) { scripts.push(script); }},
     addEventListener(name, fn) { handlers.set(name, fn); },
   };
@@ -167,6 +167,13 @@ function boot({search = '', hash = '', withBoot = true, local = new MemoryStorag
   hookedScript.runInContext(context, {timeout: 10000});
   return {
     scripts,
+    deliverPart(script, id) {
+      const asset = fs.readFileSync(path.join(path.dirname(input), 'assets/specialty', id + '.js'), 'utf8');
+      document.currentScript = script;
+      try { vm.runInContext(asset, context); } finally { document.currentScript = null; }
+      script.onload?.();
+    },
+    retryPart() { element('#retry-course-part').onclick(); },
     executeAsset(id) {
       const asset = fs.readFileSync(path.join(path.dirname(input), 'assets/specialty', id + '.js'), 'utf8');
       vm.runInContext(asset, context);
@@ -269,6 +276,81 @@ async function practise(app) {
         assert.equal(app.location.search, search);
         assert.equal(app.location.hash, '#tab-tutor');
       }
+    }
+  });
+
+  await test('the shipped shell answers immediately, loads only requested texts and restores deep links on HTTP and file', async () => {
+    assert(Buffer.byteLength(html) < 1_750_000, 'keep the initial shell under 1.75 MB');
+    const manifest = JSON.parse(rawBlocks['oph-parts']);
+    const complete = JSON.parse(jsonBlocks['course-data']);
+    for (const protocol of ['https:', 'file:']) {
+      const app = boot({blocks:rawBlocks, protocol});
+      app.windowHandlers.get('load')();
+      for (const name of ['enrichment','coverage','interviewSamples','interviewDetailed']) assert.equal(app.qa.D[name], null);
+      for (const tab of ['quiz','pbl','workflow','progress','today']) app.qa.switchTab(tab);
+      assert.equal(app.scripts.length, 0);
+      for (const [topic, links] of Object.entries(manifest.anchors)) {
+        for (const target of Object.keys(links)) assert(app.qa.parseRoute('#'+topic+'-'+target));
+      }
+      const hash = '#notes-02-coverage-' + complete.coverage.chapters['notes-02'].entries[0].id;
+      assert.equal(app.qa.normalizeLinkUrl(hash), hash);
+      app.qa.openRoute(hash);
+      app.qa.render();
+      assert.equal(app.scripts.length, 1, 'deduplicate simultaneous requests');
+      const first = app.scripts[0];
+      assert.equal(first.integrity, protocol === 'file:' ? undefined : manifest.assets['oph-lessons'].integrity);
+      assert.match(first.src, /^assets\/specialty\/oph-lessons\.js\?v=[a-f0-9]{12}$/);
+      app.deliverPart(first, 'oph-lessons');
+      await app.settle();
+      assert.equal(app.location.hash, hash);
+      assert(app.main().includes(hash.slice(1)));
+      assert.equal(app.qa.D.interviewDetailed, null);
+      app.qa.switchTab('interview');
+      assert.equal(app.scripts.length, 2);
+      app.deliverPart(app.scripts[1], 'oph-interview');
+      await app.settle();
+      assert(app.main().includes('iv-detailed'));
+      assert.deepEqual(plain(app.qa.D), complete);
+    }
+  });
+
+  await test('full search waits for both texts, recovers from failure and ignores late responses after navigation', async () => {
+    const app = boot({blocks:rawBlocks});
+    app.windowHandlers.get('load')();
+    app.qa.S.search = 'RAPD';
+    app.qa.switchTab('notebook');
+    assert.equal(app.scripts.length, 2);
+    app.deliverPart(app.scripts[1], 'oph-interview');
+    await app.settle();
+    assert(!app.main().includes('搜尋結果'));
+    app.scripts[0].onerror();
+    await app.settle();
+    assert.match(app.main(), /retry-course-part/);
+    app.retryPart();
+    assert.equal(app.scripts.length, 3);
+    assert.match(app.scripts[2].src, /oph-lessons\.js\?.*&retry=2$/);
+    app.deliverPart(app.scripts[2], 'oph-lessons');
+    await app.settle();
+    assert.match(app.main(), /搜尋結果/);
+    const full = boot();
+    assert.deepEqual(plain(app.qa.notebookIndex()), plain(full.qa.notebookIndex()));
+    for (const mode of ['invalid', 'timeout']) {
+      const race = boot({blocks:rawBlocks});
+      race.windowHandlers.get('load')();
+      race.qa.switchTab('learn');
+      if (mode === 'invalid') race.deliverPart(race.scripts[0], 'oph-interview');
+      else await race.runTimers();
+      await race.settle();
+      assert.match(race.main(), /retry-course-part/);
+      assert.equal(race.qa.D.enrichment, null);
+      race.retryPart();
+      race.qa.switchTab('quiz');
+      const quiz = race.main();
+      race.deliverPart(race.scripts[0], 'oph-lessons');
+      race.deliverPart(race.scripts[1], 'oph-lessons');
+      await race.settle();
+      assert.equal(race.main(), quiz);
+      assert.equal(race.location.hash, '#tab-quiz');
     }
   });
 

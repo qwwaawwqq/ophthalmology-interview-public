@@ -13,6 +13,8 @@ import pathlib
 import re
 import sys
 
+from oph_course import restore_course
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DEFAULT_INDEX = ROOT / 'index.html'
 DEFAULT_CONTENT_ROOT = ROOT / 'content'
@@ -1452,6 +1454,8 @@ def main(argv=None):
     html = index_path.read_text(encoding='utf-8')
     new_html, summaries, oph_sha, assets = apply_specialties(html, specialties=targets, content_root=content_root)
     asset_dir = index_path.parent / 'assets' / 'specialty'
+    raw = extract_block(new_html, 'course-data').group(2)
+    oph_sha = hashlib.sha256(restore_course(new_html, raw, asset_dir).encode()).hexdigest()
     pending = {}
     for sid, asset in assets.items():
         path = asset_dir / (sid + '.js')

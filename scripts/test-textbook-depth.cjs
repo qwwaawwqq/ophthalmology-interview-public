@@ -23,6 +23,167 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
  return {api:window.OphTextbook,root,calls,scrolled,progress,window,windowHandlers,async mount(){await window.OphTextbook.mount(root);},async filter(value){for(const fn of handlers.get('change')||[])fn({target:{matches:selector=>selector==='[data-tb-filter]',value}});for(let i=0;i<6;i++)await new Promise(r=>setImmediate(r));},async action(kind,value=''){for(const fn of handlers.get('click')||[])fn({target:{closest:sel=>!sel||sel==='[data-tb-action]'?({dataset:{tbAction:kind,value},disabled:false}):null}});for(let i=0;i<6;i++)await new Promise(r=>setImmediate(r));}};
 }
 (async()=>{
+ // Use the same file versions as the build. Keep legacy fixture tests below
+ // on the original whole-book path to exercise both delivery modes.
+ const raw=file=>fs.readFileSync(path.join(__dirname,'..',file));
+ const version=file=>require('node:crypto').createHash('sha256').update(raw(file)).digest('hex').slice(0,16);
+ const directory='content/textbook-manifest.json',book1='content/textbook-depth/bcsc-s01.json';
+ const part2='assets/textbook/bcsc-s01-ch002.json',unitHash='#textbook-bcsc-s01-ch002-u03';
+ const response=data=>({ok:true,json:async()=>data});
+ function chapterReader(hash,intercept,offline=false){
+  const context=offline?{document:{currentScript:{src:'file:///scripts/textbook-depth.js'},getElementById(){return null;}}}:{};
+  const reader=moduleBoot(new Map(),hash,fixture,{context}),requests=[];
+  reader.window.OphTextbookBridge.manifestVersion=version(directory);
+  reader.window.OphTextbookBridge.bookVersion=file=>manifest.books.some(b=>b.file===file)?version(file):undefined;
+  reader.window.OphFetch=async(url,options,idle)=>{
+   const file=url.pathname.slice(1);
+   requests.push({file,query:url.search,options,idle});
+   return intercept?.(file)??response(JSON.parse(raw(file)));
+  };
+  return {...reader,requests,files:()=>requests.map(x=>x.file)};
+ }
+ await test('all chapter files and rendered pages match the 13 canonical books including chapter updates',async()=>{
+  const expected=[];
+  for(const item of manifest.books){
+   const book=JSON.parse(raw(item.file)),sha=version(item.file);
+   const split=chapterReader('#textbook'),full=moduleBoot(new Map(),'#textbook',book);
+   await Promise.all([split.mount(),full.mount()]);
+   await Promise.all([split.action('book',item.bookId),full.action('book',item.bookId)]);
+   for(const [i,ch] of book.chapters.entries()){
+    const file='assets/textbook/'+ch.id+'.json';
+    expected.push(ch.id+'.json');
+    assert.deepEqual(JSON.parse(raw(file)),{version:sha,chapter:ch,clinicalUpdates:(book.clinicalUpdates||[]).filter(x=>x.chapterIds?.includes(ch.id))});
+    if(i)await Promise.all([split.action('chapter',ch.id),full.action('chapter',ch.id)]);
+    assert.equal(split.requests.at(-1).file,file);
+    assert.equal(split.requests.at(-1).query,'?v='+sha);
+    assert(split.root.innerHTML.includes('id="'+ch.units[0].id+'"'));
+    assert.equal(split.root.innerHTML,full.root.innerHTML,ch.id);
+   }
+   await split.action('chapter',book.chapters[0].id);
+   assert.equal(split.requests.length,book.chapters.length+1,'one directory, one request per chapter and no whole book');
+   assert.equal(split.progress.size,0);
+  }
+  assert.deepEqual(fs.readdirSync(path.join(__dirname,'../assets/textbook')).filter(f=>f.endsWith('.json')).sort(),expected.sort());
+ });
+ await test('the requested chapter starts before the directory returns and restores the exact unit and written slot',async()=>{
+  let release;
+  const reader=chapterReader(unitHash,file=>file===directory?new Promise(resolve=>{release=resolve;}):null);
+  const mount=reader.mount();
+  await new Promise(setImmediate);
+  assert.deepEqual(reader.files().sort(),[part2,directory]);
+  const part=reader.requests.find(x=>x.file===part2);
+  assert.equal(part.options.priority,'high');
+  assert.equal(part.query,'?v='+version(book1));
+  assert.equal(part.idle,8000);
+  assert.equal(reader.requests.find(x=>x.file===directory).query,'?v='+version(directory));
+  release(response(manifest));await mount;
+  assert.equal(reader.scrolled.at(-1).sel,'#bcsc-s01-ch002-u03');
+  assert(reader.root.innerHTML.includes('data-written-slot="bcsc-chapter"'));
+  await reader.action('rate','bcsc-s01-ch002-u03|known');
+  await reader.action('mode','written');
+  assert(reader.root.innerHTML.includes('data-written-slot="bcsc-book"'));
+  await reader.action('mode','read');
+  assert.equal(reader.window.location.hash,'#textbook-bcsc-s01-ch002');
+  assert.equal(reader.progress.get('unit:bcsc-s01-ch002-u03').rating,'known');
+  assert.equal(reader.requests.length,2);
+ });
+ await test('question and coverage tabs load the complete volume once, retry in place and keep the selected chapter',async()=>{
+  const book=JSON.parse(raw(book1)),q=book.questions[0];
+  for(const mode of ['questions','coverage']){
+   let fail=true;
+   const r=chapterReader(unitHash,file=>{if(file===book1&&fail){fail=false;return {ok:false,status:503};}});
+   await r.mount();await r.action('mode',mode);
+   assert(r.root.innerHTML.includes('data-tb-action="retry-book"'));
+   assert.equal(r.progress.size,0);
+   await r.action('retry-book');
+   assert.equal(r.requests.at(-1).options.cache,'reload');
+   if(mode==='coverage'){
+    assert(r.root.innerHTML.includes('tb-coverage'));await r.action('mode','questions');
+   }
+   assert(r.root.innerHTML.includes(q.stem));
+   assert(!r.root.innerHTML.includes(q.explanation));
+   const leave=[],commit=[];
+   r.window.OphStudy={context(){},ratingHtml(){return '';},leave(){leave.push(true);},commit(...args){commit.push(args);}};
+   await r.action('answer',q.id+'|'+q.correctIndex);await r.action('reveal',q.id);
+   assert.deepEqual(commit,[['book',q.id,true]]);
+   assert.equal(r.progress.get('question:'+q.id).revealed,true);
+   await r.action('mode','read');
+   assert(leave.length);
+   assert.equal(r.window.location.hash,'#textbook-bcsc-s01-ch002');
+   await r.action('chapter','bcsc-s01-ch003');
+   assert(r.root.innerHTML.includes('id="bcsc-s01-ch003-u01"'));
+   assert.deepEqual(r.files().sort(),[part2,book1,book1,directory].sort());
+  }
+  const deep=chapterReader('#textbook-'+q.id);await deep.mount();
+  assert.deepEqual(deep.files(),[directory,book1]);
+  assert(deep.root.innerHTML.includes(q.stem));
+ });
+ await test('missing or stale chapters fall back to the original book; offline local files never require chapter assets',async()=>{
+  const valid=JSON.parse(raw(part2));
+  for(const bad of [{ok:false,status:404},response({...valid,version:'outdated'}),
+     response({...valid,clinicalUpdates:[null]}),response({...valid,chapter:{...valid.chapter,units:[{id:42,title:'broken'}]}}),
+     response({...valid,chapter:{...valid.chapter,units:[]}}),response({...valid,chapter:{...valid.chapter,id:'bcsc-s01-ch001'}})]){
+   const r=chapterReader(unitHash,file=>file===part2?bad:null);await r.mount();
+   assert.equal(r.scrolled.at(-1).sel,'#bcsc-s01-ch002-u03');
+   await r.action('chapter','bcsc-s01-ch001');
+   assert.deepEqual(r.files().sort(),[part2,directory,book1].sort());
+  }
+  const local=chapterReader(unitHash,null,true);await local.mount();
+  assert.deepEqual(local.files(),[directory,book1]);
+  assert(local.requests.every(x=>x.query===''));
+  assert.equal(local.scrolled.at(-1).sel,'#bcsc-s01-ch002-u03');
+ });
+ await test('returning to a chapter during or after a failed quiz load never waits for or replays that quiz',async()=>{
+  for(const when of ['failed','in flight']){
+   let resolveBook;
+   const r=chapterReader(unitHash,file=>file===book1?new Promise(resolve=>{resolveBook=resolve;}):null);
+   await r.mount();await r.action('mode','questions');
+   if(when==='failed'){
+    const book=JSON.parse(raw(book1));book.chapters[1].units=[];
+    resolveBook(response(book));await new Promise(setImmediate);
+    assert(r.root.innerHTML.includes('data-tb-action="retry-book"'));
+   }
+   assert(r.root.innerHTML.includes('回到已開啟的章節'));
+   await r.action('chapter','bcsc-s01-ch002');
+   assert(r.root.innerHTML.includes('id="bcsc-s01-ch002-u03"'));
+   assert.equal(r.files().filter(x=>x===part2).length,1);
+   await r.action('chapter','bcsc-s01-ch003');
+   assert(r.root.innerHTML.includes('id="bcsc-s01-ch003-u01"'));
+   const shown=r.root.innerHTML;
+   if(when==='in flight'){
+    resolveBook(response(JSON.parse(raw(book1))));await new Promise(setImmediate);
+    assert.equal(r.root.innerHTML,shown);
+    assert.equal(r.window.location.hash,'#textbook-bcsc-s01-ch003');
+    await r.action('mode','questions');
+    assert(r.root.innerHTML.includes('tb-question-toolbar'));
+   }
+   assert.equal(r.files().filter(x=>x===book1).length,1);
+   assert.equal(r.progress.size,0);
+  }
+ });
+ await test('a stalled chapter retries its exact URL without starting a full download or overwriting a later answer',async()=>{
+  let complete,tries=0;
+  const r=chapterReader(unitHash,file=>{
+   if(file!==part2)return;
+   if(++tries===1)return Promise.reject(Object.assign(Error('stalled'),{name:'TimeoutError'}));
+   return new Promise(resolve=>{complete=resolve;});
+  });
+  await r.mount();
+  assert(r.root.innerHTML.includes('data-tb-action="retry-book"'));
+  await r.action('retry-book');
+  assert.equal(r.requests.at(-1).options.cache,'reload');
+  assert.equal(r.requests.at(-1).file,part2);
+  await r.action('library');await r.action('book','bcsc-s07');await r.action('mode','questions');
+  const q=fixture.questions[0];await r.action('answer',q.id+'|'+q.correctIndex);await r.action('reveal',q.id);
+  const shown=r.root.innerHTML,hash=r.window.location.hash;
+  assert(shown.includes('答對了'));
+  complete(response(JSON.parse(raw(part2))));await new Promise(setImmediate);
+  assert.equal(r.root.innerHTML,shown);
+  assert.equal(r.window.location.hash,hash);
+  assert(!r.files().includes(book1));
+  assert.equal(r.progress.size,1);
+  assert.equal(r.progress.get('question:'+q.id).revealed,true);
+ });
  await test('the recovery reader keeps chapter slots live when written and atlas scripts are late',async()=>{
   const book=require('../content/textbook-depth/bcsc-s01.json'),pack=require('../assets/atlas/bcsc-s01.json');
   const hash='#textbook-bcsc-s01-ch002-u03',file='assets/atlas/bcsc-s01.json';

@@ -51,6 +51,34 @@ def editorial_difficulty(bank, sources, expected, pattern):
 
 
 ATLAS_DIR = ROOT / 'assets/atlas'
+CHAPTER_DIR = ROOT / 'assets/textbook'
+MANIFEST = ROOT / 'content/textbook-manifest.json'
+
+
+def chapter_assets():
+    """Derive reading-only files, retaining the canonical order and chapter-scoped updates."""
+    files = {}
+    for item in json.loads(MANIFEST.read_bytes())['books']:
+        key = item['bookId']
+        raw = (ROOT / item['file']).read_bytes()
+        book = json.loads(raw)
+        if (key != book['bookId'] or item['source'] != book['source']
+                or item['coverage'] != book['coverage']['summary']
+                or len(item['chapters']) != len(book['chapters'])):
+            raise ValueError(f'Book does not match the reading directory: {key}')
+        version = hashlib.sha256(raw).hexdigest()[:16]
+        for row, chapter in zip(item['chapters'], book['chapters']):
+            cid = chapter['id']
+            if (not re.fullmatch(r'bcsc-s(?:0[1-9]|1[0-3])-ch\d{3}', cid)
+                    or not cid.startswith(key + '-') or any(row[k] != chapter[k] for k in ('id', 'number', 'title'))):
+                raise ValueError(f'Chapter does not match the reading directory: {cid}')
+            path = CHAPTER_DIR / f'{cid}.json'
+            if path in files:
+                raise ValueError(f'Duplicate chapter id: {cid}')
+            updates = [x for x in book.get('clinicalUpdates', []) if cid in x.get('chapterIds', [])]
+            data = dict(version=version, chapter=chapter, clinicalUpdates=updates)
+            files[path] = (json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8')
+    return files
 
 
 def atlas_assets():
@@ -87,7 +115,12 @@ def build(html):
     if "if(S.tab==='textbook'&&window.OphTextbook)" not in result: result = once(result, old, new)
     if 'const study=studyEntry(key,v)' not in result: result = once(result, 'function validateEntry(key,v){const extra=practiceEntry(key,v);', 'function validateEntry(key,v){const textbook=textbookEntry(key,v);if(textbook!==undefined)return textbook;const extra=practiceEntry(key,v);')
     bridge = (ROOT / 'scripts/textbook-bridge.js').read_text().strip()
-    manifest = json.loads((ROOT / 'content/textbook-manifest.json').read_text(encoding='utf-8'))
+    manifest_bytes = MANIFEST.read_bytes()
+    manifest = json.loads(manifest_bytes)
+    marker = "/* manifest-version */''"
+    if bridge.count(marker) != 1:
+        raise ValueError('Missing or duplicated manifest version marker')
+    bridge = bridge.replace(marker, json.dumps(hashlib.sha256(manifest_bytes).hexdigest()[:16]))
     books = [book['file'] for book in manifest['books']]
     extras = ['content/textbook-depth/advanced-practice.json', 'content/textbook-depth/additional-practice.json']
     for bank, sources, expected, pattern in [
@@ -160,19 +193,21 @@ def main():
     original = path.read_text()
     result = build(original)
     files = atlas_assets()[1]
+    files.update(chapter_assets())
     stale = [p for p, data in files.items() if not p.is_file() or p.read_bytes() != data]
     if args.check:
-        if stale: raise SystemExit('Atlas volumes are not current: ' + ', '.join(p.name for p in stale))
+        if stale: raise SystemExit('Textbook assets are not current: ' + ', '.join(p.name for p in stale))
         if result != original: raise SystemExit('Textbook hooks are not built into index.html')
         print('Textbook hooks current; no payload or unrelated blocks changed.')
         return
     ATLAS_DIR.mkdir(parents=True, exist_ok=True)
+    CHAPTER_DIR.mkdir(parents=True, exist_ok=True)
     for asset in stale: asset.write_bytes(files[asset])
     if result != original:
         stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d-%H%M%S-%f')
         shutil.copy2(path, path.with_name(path.name + '.bak-' + stamp))
         path.write_text(result)
-    print('Textbook hooks built. Content remains in on-demand per-volume JSON.')
+    print('Textbook hooks built. Chapter and atlas files match the original books and figure pack.')
 
 
 if __name__ == '__main__':

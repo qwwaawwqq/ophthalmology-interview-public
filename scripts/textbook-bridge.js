@@ -28,6 +28,7 @@ const extraDifficulty = Object.freeze(/* extra-difficulty */{});
 // Filled by apply-textbook.py: the figures of one volume, so a chapter does not wait for all thirteen.
 const atlasIndex = Object.freeze(/* atlas-index */{});
 window.OphTextbookBridge={
+  manifestVersion:/* manifest-version */'',
   atlasVolume(id){return Object.hasOwn(atlasIndex,id)?atlasIndex[id]:null;},
   // Reuse the full-volume version that apply-layout.py generated for quiz fallback.
   bookVersion(path){return QUIZ_INDEX.find(p=>p.fallback?.startsWith(path+'?v='))?.fallback.split('?v=')[1];},
