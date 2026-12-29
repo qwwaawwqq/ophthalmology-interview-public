@@ -72,8 +72,8 @@ def atlas_assets():
 
 
 def build(html):
-    # Keep the existing study/depth adjacency used by study_hooks.
-    html = html.replace('<script src="scripts/textbook-atlas.js?v=volume-atlas-20261028" defer></script>\n', '')
+    atlas_version = hashlib.sha256((ROOT / 'scripts/textbook-atlas.js').read_bytes()).hexdigest()[:12]
+    html = re.sub(r'<script src="scripts/textbook-atlas\.js\?v=[\w-]+" defer></script>\n', '', html)
     # Normalize our versioned URLs before the existing idempotent hook pass.
     version = hashlib.sha256((ROOT / 'scripts/textbook-depth.js').read_bytes()).hexdigest()[:12]
     html = re.sub(r'scripts/textbook-depth\.js\?v=[\w-]+', 'scripts/textbook-depth.js', html)
@@ -109,14 +109,22 @@ def build(html):
     result = study_hooks(result)
     if 'scripts/textbook-atlas.css?v=volume-atlas-20261028' not in result:
         result = once(result, '<link rel="stylesheet" href="scripts/textbook-depth.css">', '<link rel="stylesheet" href="scripts/textbook-depth.css">\n<link rel="stylesheet" href="scripts/textbook-atlas.css?v=volume-atlas-20261028">')
-    if 'scripts/textbook-atlas.js?v=volume-atlas-20261028' not in result:
-        anchor = '<link rel="stylesheet" href="scripts/advanced-training.css">' if '<link rel="stylesheet" href="scripts/advanced-training.css">' in result else '<script src="scripts/study-srs.js" defer></script>'
-        result = once(result, anchor, '<script src="scripts/textbook-atlas.js?v=volume-atlas-20261028" defer></script>\n' + anchor)
+    if f'scripts/textbook-atlas.js?v={atlas_version}' not in result:
+        anchor = '<link rel="stylesheet" href="scripts/advanced-training.css">' if '<link rel="stylesheet" href="scripts/advanced-training.css">' in result else '<script src="scripts/textbook-depth.js" defer></script>'
+        result = once(result, anchor, f'<script src="scripts/textbook-atlas.js?v={atlas_version}" defer></script>\n' + anchor)
     return result.replace('href="scripts/textbook-depth.css"', 'href="scripts/textbook-depth.css?v=volume-atlas-20261028"').replace('src="scripts/textbook-depth.js"', f'src="scripts/textbook-depth.js?v={version}"')
 
 
 def study_hooks(result):
-    result = once(result, '<script src="scripts/textbook-depth.js" defer></script>', '<script src="scripts/study-srs.js" defer></script>\n<script src="scripts/textbook-depth.js" defer></script>')
+    # SRS and first-answer rewards must be ready as soon as the quiz can accept clicks.
+    # Keep the standalone source authoritative and the inline copy after the course data.
+    result = result.replace('<script src="scripts/study-srs.js" defer></script>\n', '')
+    result = re.sub(r'<script id="study-srs">.*?</script>\n?', '', result, flags=re.S)
+    study = (ROOT / 'scripts/study-srs.js').read_text().strip()
+    if '</script' in study.lower():
+        raise ValueError('study-srs.js must not contain a closing script tag')
+    boot = '<script>(function startCourse(loadedCourse){'
+    result = once(result, boot, '<script id="study-srs">\n' + study + '\n</script>\n' + boot)
     result = once(result, "const navs=[['textbook'", "const navs=[['study','↻','今日複習'],['textbook'")
     result = once(result, "['閱讀',['textbook','cram'", "['閱讀',['study','textbook','cram'")
     result = once(result, 'textbook:textbookPage}', 'textbook:textbookPage,study:studyPage}')

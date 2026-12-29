@@ -24,7 +24,9 @@
   if(typeof document==='undefined')return;
   /* browser:start */
   if(g.OphStudy)return;
-  const base=new URL('../',document.currentScript.src),labels={shared:'共筆',book:'原書概念',extra:'自編陌生題',cram:'考前衝刺卡',atlas:'視覺圖譜回想',written:'手寫問答'},subLabels={'shared-notes':'共筆自編題','shared-kaogu':'歷屆考古考點',book:'原書概念',hard:'Hard｜深度推理','extra-legacy':'自編陌生病例',cram:'考前衝刺卡',atlas:'視覺圖譜回想',written:'手寫問答'},gradeLabels={again:'Again · 重練',hard:'Hard · 勉強',good:'Good · 熟悉',easy:'Easy · 很熟'};
+  // Inline study tools resolve from the page; a standalone copy lives under scripts/.
+  const base=document.currentScript?.src?new URL('../',document.currentScript.src):new URL('./',document.baseURI);
+  const labels={shared:'共筆',book:'原書概念',extra:'自編陌生題',cram:'考前衝刺卡',atlas:'視覺圖譜回想',written:'手寫問答'},subLabels={'shared-notes':'共筆自編題','shared-kaogu':'歷屆考古考點',book:'原書概念',hard:'Hard｜深度推理','extra-legacy':'自編陌生病例',cram:'考前衝刺卡',atlas:'視覺圖譜回想',written:'手寫問答'},gradeLabels={again:'Again · 重練',hard:'Hard · 勉強',good:'Good · 熟悉',easy:'Easy · 很熟'};
   const ophPoolOptions=[['all','全部題庫與記憶卡'],['shared','共筆題庫全部'],['shared-notes','共筆自編題'],['shared-kaogu','歷屆考古考點'],['book','BCSC 13 卷原書題'],['extra','Hard ＋ 自編陌生全部'],['hard','Hard｜深度臨床推理'],['extra-legacy','BCSC 自編陌生病例'],['cram','共筆考前衝刺卡'],['atlas','視覺圖譜推演回想'],['written','手寫問答題']];
   const BCSC_VOLS=Array.from({length:13},(_,i)=>{const s=String(i+1).padStart(2,'0');return ['bcsc-s'+s,'S'+s];});
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

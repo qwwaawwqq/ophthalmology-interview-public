@@ -12,7 +12,7 @@
 - 面試演練在寬螢幕分三欄：題目清單、作答區、參考答案與追問。
 - 手機改用底部五個分頁（今日／教材／筆試／面試／更多）；筆試作答時隱藏分頁列。
 - 去除重複入口（2026-11-02）：12 個早期快速重點主題併入對應章節，章節選單、筆試主題與學習進度只列 14 章，該章練題包含原主題題目；舊主題網址仍可開啟並指向新章節。側欄不再另列「主動複習」（章節頁內可切換「遮住答案，主動回想」）。章節教材頁不再重複「今日」的大卡片與統計；章節裡的臨床口試只列情境，參考回答留在面試演練。
-- 程式在 `scripts/layout-shell.js` 與 `scripts/layout.css`，由 `python3 scripts/apply-layout.py` 套用；`--check` 與 `node scripts/test-layout.cjs` 已加入 CI。
+- 主畫面程式在 `scripts/layout-shell.js`，樣式在 `scripts/layout.css`。樣式表開頭兩段由 `scripts/apply-enrichment.py` 的 CSS 和 `scripts/practice-ui.css` 產生。修改這兩個來源後，先執行 `python3 scripts/apply-enrichment.py`，再執行 `python3 scripts/apply-layout.py` 更新首頁的樣式版本。兩者都支援 `--check`。
 
 ## 載入教材
 
@@ -20,7 +20,15 @@
 
 眼科首頁直接使用內嵌教材。從「科別 · 切換」選擇其他科別，或開啟 `?s=ent#kaogu` 等連結時，才會下載該科的教材。若載入失敗，按「重新載入」會重試原本的頁面，也可以選「回眼科」。在本機直接開啟 `index.html` 時，請保留 `assets/specialty/` 及其他網站檔案的相對位置。
 
-延後載入的教材連續 15 秒沒有收到任何資料時會停止等待，並顯示重試；慢但仍在下載的連線不會中斷。切換科別與知識地圖等候超過 20 秒會提供重新載入。開啟 BCSC 章節只下載該卷圖解（`assets/atlas/`），圖解較慢時先顯示內文，再由讀者決定何時插入。
+主程式就緒後立即開啟網址指定的頁面或本機上次的畫面。背景工具載入完成時會保留目前的分頁、答案解析與面試反思。考試時程只更新首頁的考期、報名截止提示與側欄徽章，不會重建補登表單。
+
+間隔複習排程會在第一次作答前就緒，讓第一題也能寫入複習紀錄與訓練里程。修改 `scripts/study-srs.js` 後，請執行 `python3 scripts/apply-textbook.py` 同步到 `index.html`，再以 `python3 scripts/apply-textbook.py --check` 核對兩者一致。
+
+### 載入較慢或失敗時
+
+- 進入 BCSC 書架後，原文書工具若 3 秒仍未啟動，會自動重試一次。重試失敗或再等 5 秒仍未就緒，可按「重試載入原文書」。切換分頁會停止等候提示。
+- BCSC 書架或原冊資料若連續 8 秒沒有進度，可在原位置重試。其他經由 `OphFetch` 載入的資料預設為 15 秒。每次收到新資料，會重新計算等候時間。切換科別與知識地圖等候超過 20 秒會提供重新載入。
+- 開啟 BCSC 章節時，內文與該卷圖解（`assets/atlas/`）並行載入。圖解較慢時會先顯示內文，稍後可按「顯示本章圖解」。直入圖解時不必先載入整卷內文。圖解資料失敗可就地重試，若圖解程式本身未載入，可按「重試圖解（重新載入此頁）」重開同一網址。
 
 ### 筆試題庫與知識地圖
 
@@ -307,7 +315,7 @@ PBL 與流程內容於 2026-10-13 由獨立審稿依 AAO／EyeWiki、AAP、ACR�
 - `scripts/vendor/qrcode.js`：[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4（MIT，授權見 `scripts/vendor/qrcode-generator.LICENSE`），僅在顯示設定 QR code 時載入。
 - 建置會把產生的程式區塊放回原位，不移動其他工具（例如共筆考前衝刺）加入的程式。
 - `scripts/practice-ui.js`、`scripts/practice-ui.css`：PBL、流程、我的連結與網址路由的介面，由建置腳本嵌入。
-- `scripts/apply-enrichment.py`：驗證並將深入教材嵌入 `index.html`，同時保留題庫與進度資料格式。
+- `scripts/apply-enrichment.py` 驗證並將深入教材嵌入 `index.html`，同步更新 `scripts/layout.css` 的教材與練習樣式，保留題庫與進度資料格式。
 - `scripts/apply-specialty.py`：驗證各科 `content/<科別代碼>/` 教材與題庫（強制檢查每題正解與每個項目的 `source` 來源依據），產生 `assets/specialty/<科>.js` 並更新首頁的索引，逐位元組確認眼科 `course-data` 不變。請將生成的腳本與 `index.html` 一同提交。詳見 [分科教材規格](docs/specialty-content-schema.md)。
 
 更新內容後執行：

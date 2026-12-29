@@ -299,6 +299,17 @@ test('all 45 interview items show a detailed answer pack, follow-up references a
 
 test('mobile header save-status CSS prevents single-character orphan wrap while preserving exact status string', () => {
   const practiceCss = fs.readFileSync(path.join(__dirname, 'practice-ui.css'), 'utf8');
+  const layout = fs.readFileSync(path.join(path.dirname(input), 'scripts/layout.css'));
+  const version = require('node:crypto').createHash('sha256').update(layout).digest('hex').slice(0, 12);
+  // A commented-out link or one inside the inert map template cannot style the header.
+  const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)[1]
+    .replace(/<!--[\s\S]*?-->|<(template|script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+  const links = head.match(/<link\b[^>]*href="scripts\/layout\.css(?:\?[^"]*)?"[^>]*>/g) || [];
+  assert.deepEqual(links, [`<link rel="stylesheet" href="scripts/layout.css?v=${version}">`]);
+  const layoutCss = layout.toString('utf8');
+  assert(layoutCss.includes(practiceCss.trim()), 'the loaded stylesheet must contain the complete practice styles');
+  assert.equal(html.match(/<span id="save-status" role="status">([^<]*)<\/span>/)?.[1], '正在讀取保存的進度…');
+  assert(script.includes("text='已自動保存在此裝置'"));
   const extractMediaBlocks = (css, query) => {
     const blocks = [];
     let pos = 0;
@@ -316,7 +327,7 @@ test('mobile header save-status CSS prevents single-character orphan wrap while 
     return blocks;
   };
   const expectedRule = '.topbar{flex-wrap:wrap;gap:6px}.top-status{flex:1 0 10.25em;max-width:100%}.top-actions{margin-left:auto}.top-actions .btn{white-space:nowrap;padding:8px 6px}';
-  for (const sheet of [practiceCss, html]) {
+  for (const sheet of [practiceCss, layoutCss]) {
     assert.match(sheet, /#save-status\{text-wrap:pretty\}/);
     const blocks = extractMediaBlocks(sheet, '@media(max-width:760px)');
     assert(blocks.some(b => b.includes(expectedRule)));

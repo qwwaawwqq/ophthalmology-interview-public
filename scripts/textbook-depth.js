@@ -3,6 +3,10 @@
   if(window.OphTextbook)return;
   const base=new URL('../',document.currentScript.src),books=new Map(),pending=new Map(),localPdfs=new Map(),pdfMessages=new Map(),pdfChanges=new Map(),openFigures=new Set(),atlasFailed=new Set(),zoomedInlineAtlas=new Set();
   let manifest,manifestPending,root,request=0,extraPack,extraPending,atlasPack,atlasPending=null,readStyle='full';
+  // Books and the manifest are cached after validation. Only a second fetch
+  // of the same URL (e.g. after a failed download) bypasses the HTTP cache.
+  const requested=new Set();
+  let opening=null;
   const view={bookId:null,chapterId:null,questionId:null,mode:'read',filter:'all',extra:false,feedbackId:null,figure:null,atlasId:null};
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const bridge=()=>window.OphTextbookBridge;
@@ -146,33 +150,53 @@
   function pageUrl(bid,n){const pdf=localPdfs.get(bid),item=books.get(bid)||manifest?.books.find(b=>b.bookId===bid),count=item?.source.pdfPageCount;return pdf&&Number.isInteger(n)&&n>0&&n<=count?pdf.url+'#page='+n:null;}
   function inlinePdf(){const nav=window.navigator;if(!nav)return true;if(nav.pdfViewerEnabled===false)return false;return !/iP(hone|ad|od)/.test(nav.userAgent||'')&&!(nav.platform==='MacIntel'&&nav.maxTouchPoints>1);}
   function figureFrame(bid,n){const url=pageUrl(bid,n),section=manifest?.books.find(b=>b.bookId===bid)?.section,message=pdfMessages.get(bid);if(!localPdfs.has(bid))return '<div class="tb-figure tb-figure-empty"><p>原書圖頁 PDF p. '+esc(n)+'：尚未選擇第 '+esc(section)+' 卷PDF。</p><label class="tb-figure-load">選擇本卷PDF以顯示圖頁<input type="file" accept="application/pdf,.pdf" data-tb-pdf data-book="'+esc(bid)+'"></label>'+(message?'<p role="status">'+esc(message)+'</p>':'')+'<p class="tb-small">檔案只在本機顯示，不上傳、不存入進度；重新整理後需再選。</p></div>';if(!url)return '<div class="tb-figure tb-figure-empty"><p>PDF p. '+esc(n)+' 不在本卷PDF頁數內，無法顯示。</p></div>';return '<figure class="tb-figure">'+(inlinePdf()?'<iframe src="'+esc(url)+'" title="原書 PDF 第 '+n+' 頁" loading="lazy"></iframe>':'<p class="tb-small">這個瀏覽器無法在頁內顯示PDF，請改用新分頁開啟。</p>')+'<figcaption>第 '+esc(section)+' 卷 PDF p. '+n+' · 只在本機顯示，版次與頁序請自行確認 · <a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">在新分頁開啟</a></figcaption></figure>';}
-  function questionFigures(q,bid){const out=[],seen=new Set(),add=(book,n)=>{if(Number.isInteger(n)&&n>0&&!seen.has(book+'|'+n)){seen.add(book+'|'+n);out.push({bid:book,n});}};const missing=[...new Set((q.unitIds||[]).map(id=>String(id).match(/^bcsc-s\d{2}/)?.[0]).filter(b=>b&&!books.has(b)))];if(missing.length)Promise.all(missing.map(loadBook)).then(()=>{if(view.questionId===q.id&&root?.isConnected)render();},()=>{});if(q.requiresImage)for(const r of q.sourceRefs||[])for(const n of r.pdfPages||[])add(view.extra?(r.bookId||bid):bid,n);for(const id of q.unitIds||[]){const book=String(id).match(/^bcsc-s\d{2}/)?.[0],u=books.get(book)?.chapters.flatMap(c=>c.units).find(u=>u.id===id);for(const i of u?.imageClues||[])add(book,i.pdfPage);}return out;}
+  function questionFigures(q,bid){const out=[],seen=new Set(),add=(book,n)=>{if(Number.isInteger(n)&&n>0&&!seen.has(book+'|'+n)){seen.add(book+'|'+n);out.push({bid:book,n});}};const missing=[...new Set((q.unitIds||[]).map(id=>String(id).match(/^bcsc-s\d{2}/)?.[0]).filter(b=>b&&!books.has(b)))];if(missing.length){const token=request;Promise.all(missing.map(loadBook)).then(()=>{if(token===request&&view.mode==='questions'&&view.questionId===q.id&&root?.isConnected)render();},()=>{});}if(q.requiresImage)for(const r of q.sourceRefs||[])for(const n of r.pdfPages||[])add(view.extra?(r.bookId||bid):bid,n);for(const id of q.unitIds||[]){const book=String(id).match(/^bcsc-s\d{2}/)?.[0],u=books.get(book)?.chapters.flatMap(c=>c.units).find(u=>u.id===id);for(const i of u?.imageClues||[])add(book,i.pdfPage);}return out;}
   function withFigures(q,bid,article){const figures=questionFigures(q,bid);if(!figures.length)return article;const key=view.figure?.startsWith(q.id+'|')?view.figure.slice(q.id.length+1):'',current=figures.find(f=>f.bid+'|'+f.n===key)||figures[0];return '<div class="tb-question-layout">'+article+'<aside class="tb-figure-panel" aria-label="原書圖頁"><h3>原書圖頁</h3>'+(figures.length>1?'<div class="tb-figure-pages">'+figures.map(f=>button('p. '+f.n,'figure',q.id+'|'+f.bid+'|'+f.n,'aria-pressed="'+(f===current)+'"')).join('')+'</div>':'')+figureFrame(current.bid,current.n)+'</aside></div>';}
   function record(kind,id){return bridge()?.read(kind,id)||null;}
   function data(){return view.extra?extraPack:books.get(view.bookId);}
   function chapter(){const b=data();return b?.chapters.find(c=>c.id===view.chapterId)||b?.chapters[0];}
   const atlasApi=()=>window.TextbookAtlas||window.OphTextbookAtlas;
-  const atlasVolume=bid=>atlasApi()?.loadVolume?bridge()?.atlasVolume?.(bid)||null:null;
+  const atlasVolume=bid=>bridge()?.atlasVolume?.(bid)||null;
   const atlasReady=bid=>Boolean(atlasPack||atlasApi()?.hasVolume?.(bid));
   // With a volume id only that volume's figures are fetched. A failure returns null and can be retried.
   function ensureAtlas(bid=null){
     const atlas=atlasApi(),item=bid&&atlasVolume(bid);
     if(atlasPack)return Promise.resolve(atlasPack);
-    if(item)return atlas.loadVolume(bid,item.file).catch(e=>e?.name==='TimeoutError'?null:ensureAtlas());
+    if(item&&atlas?.loadVolume)return atlas.loadVolume(bid,item.file).catch(e=>e?.name==='TimeoutError'?null:ensureAtlas());
     if(!atlas?.load)return Promise.resolve(null);
     atlasPending||=atlas.load().then(d=>(atlasPack=d),()=>{atlasPending=null;return null;});
     return atlasPending;
   }
-  function lateAtlas(bid){return !atlasVolume(bid)||atlasReady(bid)?'':'<p class="tb-small" role="status" data-tb-atlas-note>'+(atlasFailed.has(bid)?atlasNotes.failed():atlasNotes.loading)+'</p>';}
+  function lateAtlas(bid){
+    if(!atlasVolume(bid)||atlasReady(bid))return '';
+    const message=!atlasApi()?'圖解工具尚未載入，可先閱讀內文。'+button('重新載入此頁','atlas-retry'):
+      atlasFailed.has(bid)?atlasNotes.failed():atlasNotes.loading;
+    return '<p class="tb-small" role="status" data-tb-atlas-note>'+message+'</p>';
+  }
   const atlasNotes={loading:'圖解仍在載入，可先閱讀內文。',ready:()=>atlasApi().unitsForChapter(view.bookId,chapter()?.id).length?'圖解已載入。'+button('顯示本章圖解','atlas-show'):'圖解已載入，本章沒有專屬圖解。',failed:()=>'圖解暫時無法載入，內文不受影響。'+button('重試圖解','atlas-retry')};
   // Text that is being read never moves by itself: late figures wait for the reader's click.
   function watchAtlas(bid,wanted){
+    const token=request;
     atlasFailed.delete(bid);
     void wanted.then(()=>{
+      if(token!==request)return;
       if(!atlasReady(bid))atlasFailed.add(bid);
-      const note=view.bookId===bid&&root?.isConnected?root.querySelector('[data-tb-atlas-note]'):null;
+      const note=view.bookId===bid&&view.mode==='read'&&root?.isConnected?root.querySelector('[data-tb-atlas-note]'):null;
       if(note)note.innerHTML=atlasReady(bid)?atlasNotes.ready():atlasNotes.failed();
     });
+  }
+  function requestChapterAtlas(){
+    const bid=view.bookId;
+    if(!bid||view.extra||view.mode!=='read'||opening?.token===request||!root?.isConnected)return;
+    const note=root.querySelector('[data-tb-atlas-note]');
+    if(!note||!atlasApi())return;
+    note.textContent=atlasNotes.loading;
+    watchAtlas(bid,ensureAtlas(bid));
+  }
+  // The recovery script can start this reader ahead of the deferred atlas.
+  // Fill only the current chapter's status. Never replay the old route.
+  if(!atlasApi()){
+    document.querySelector?.('script[src^="scripts/textbook-atlas.js"]')?.addEventListener?.('load',requestChapterAtlas,{once:true});
   }
   function atlasCount(bid){const item=atlasVolume(bid);if(item)return item.units;const v=atlasPack?.volumes?.find(x=>x.bookId===bid);return v?v.units.length:null;}
   function route(hash){const w=String(hash||'').match(/^#textbook-written(?:-(bcsc-s(?:0[1-9]|1[0-3])))?$/);if(w)return {written:true,bookId:w[1]||null};const atlas=String(hash||'').match(/^#textbook-atlas(?:-(bcsc-s(?:0[1-9]|1[0-3]))(?:-(atlas-s(?:0[1-9]|1[0-3])-(?:0[1-9]|[1-9]\d)))?)?$/);if(atlas)return {atlas:true,bookId:atlas[1]||null,unitId:atlas[2]||null};const x=String(hash||'').match(/^#textbook-extra(?:-(extra-\d{8}-q\d{3}))?$/);if(x)return {extra:true,target:x[1]||null};const m=String(hash||'').match(/^#textbook(?:-(bcsc-s(?:0[1-9]|1[0-3]))(?:-(ch\d{3}(?:-iq\d{3}|-u\d{2})?|rq\d{3}))?)?$/);if(!m)return null;return {bookId:m[1]||null,target:m[2]?m[1]+'-'+m[2]:null};}
@@ -186,20 +210,27 @@
     const token=++request;window.OphStudy?.leave();window.OphStudy?.context(null,null);
     window.history?.replaceState(null,'','#textbook-atlas'+(bookId?'-'+bookId:'')+(unitId?'-'+unitId:''));bridge()?.rememberLocation();
     root.innerHTML='<p role="status">正在開啟圖解與進階內容…</p>';
-    try{const book=bookId?await loadBook(bookId):null;if(token!==request||!root?.isConnected)return;if(!window.OphTextbookAtlas)throw Error('圖解元件尚未載入');
-      await window.OphTextbookAtlas.mount(root,{manifest,book,bookId,unitId,focus,isCurrent:()=>token===request&&view.mode==='atlas',onSelect:(bid,uid)=>{void openAtlas(bid,uid);},onBack:()=>{request++;view.mode='read';view.extra=false;view.bookId=null;view.atlasId=null;setHash();render();root.querySelector('.tb-heading')?.scrollIntoView({block:'start'});},onChapter:async id=>{const bid=id.match(/^bcsc-s\d{2}/)?.[0];if(!bid)return;view.bookId=bid;view.extra=false;view.mode='read';setHash(id===bid?'':id);await openBook(bid,id===bid?null:id);const heading=root?.querySelector('.tb-chapter-heading');heading?.setAttribute('tabindex','-1');heading?.focus({preventScroll:true});heading?.scrollIntoView({block:'start',behavior:'auto'});}});
-      if(!atlasPack)window.OphTextbookAtlas.load?.().then(d=>{atlasPack=d;},()=>{});
-    }catch(_){if(token===request&&root?.isConnected)root.innerHTML='<div class="tb-empty"><h2>圖解暫時無法開啟</h2><p>請重試，或先讀原有章節。</p>'+button('重試圖解','atlas',bookId||'')+button('全部卷別','library')+'</div>';}
+    // The atlas links back by chapter id and title, both already in the manifest.
+    try{const book=manifest.books.find(b=>b.bookId===bookId);if(token!==request||!root?.isConnected)return;if(!window.OphTextbookAtlas)throw Error('圖解元件尚未載入');
+      const loaded=await window.OphTextbookAtlas.mount(root,{manifest,book,bookId,unitId,focus,isCurrent:()=>token===request&&view.mode==='atlas',onSelect:(bid,uid)=>{void openAtlas(bid,uid);},onBack:()=>{request++;view.mode='read';view.extra=false;view.bookId=null;view.atlasId=null;setHash();render();root.querySelector('.tb-heading')?.scrollIntoView({block:'start'});},onChapter:async id=>{const bid=id.match(/^bcsc-s\d{2}/)?.[0];if(!bid)return;view.bookId=bid;view.extra=false;view.mode='read';setHash(id===bid?'':id);if(!await openBook(bid,id===bid?null:id))return;const heading=root?.querySelector('.tb-chapter-heading');heading?.setAttribute('tabindex','-1');heading?.focus({preventScroll:true});heading?.scrollIntoView({block:'start',behavior:'auto'});}});
+      if(loaded)atlasPack=loaded;
+    }catch(_){
+      const retry=window.OphTextbookAtlas?'重試圖解':'重試圖解（重新載入此頁）';
+      if(token===request&&root?.isConnected)root.innerHTML='<div class="tb-empty"><h2>圖解暫時無法開啟</h2><p>請重試，或先讀原有章節。</p>'+button(retry,'retry-open-atlas')+button('全部卷別','library')+'</div>';
+    }
   }
   async function json(path){
     const url=new URL(path,base),version=bridge()?.bookVersion?.(path);
     if(version&&url.protocol!=='file:')url.searchParams.set('v',version);
-    const r=await (window.OphFetch||fetch)(url);
+    const options=url.protocol!=='file:'&&requested.has(url.href)?{cache:'reload'}:undefined;
+    requested.add(url.href);
+    // Each received chunk resets the idle deadline, including in the JSON body.
+    const r=await (window.OphFetch||fetch)(url,options,8000);
     if(!r.ok)throw Error('無法讀取教材');
     return r.json();
   }
-  async function catalog(){if(manifest)return manifest;manifestPending||=json('content/textbook-manifest.json').then(d=>{if(d.schemaVersion!==1||!Array.isArray(d.books))throw Error('教材清單格式不符');manifest=d;return d;}).catch(e=>{manifestPending=null;throw e;});return manifestPending;}
-  async function loadBook(id){if(books.has(id))return books.get(id);const item=manifest.books.find(x=>x.bookId===id);if(!item||!/^content\/textbook-depth\/bcsc-s\d{2}\.json$/.test(item.file))throw Error('找不到這卷教材');if(!pending.has(id))pending.set(id,json(item.file).then(b=>{if(b.schemaVersion!==1||b.bookId!==id||!Array.isArray(b.chapters)||!Array.isArray(b.questions))throw Error('教材內容格式不符');books.set(id,b);return b;}).catch(e=>{pending.delete(id);throw e;}));return pending.get(id);}
+  async function catalog(){if(manifest)return manifest;manifestPending||=json('content/textbook-manifest.json').then(d=>{if(d.schemaVersion!==1||!Array.isArray(d.books)||!d.books.length||d.books.some(b=>!b?.expected||!Array.isArray(b.chapters)))throw Error('教材清單格式不符');manifest=d;return d;}).catch(e=>{manifestPending=null;throw e;});return manifestPending;}
+  async function loadBook(id){if(books.has(id))return books.get(id);const item=manifest.books.find(x=>x.bookId===id);if(!item||!/^content\/textbook-depth\/bcsc-s\d{2}\.json$/.test(item.file))throw Error('找不到這卷教材');if(!pending.has(id))pending.set(id,json(item.file).then(b=>{if(b.schemaVersion!==1||b.bookId!==id||!Array.isArray(b.chapters)||!b.chapters.length||b.chapters.some(c=>!Array.isArray(c?.units))||!b.source||!b.coverage?.summary||!Array.isArray(b.questions))throw Error('教材內容格式不符');books.set(id,b);return b;}).finally(()=>pending.delete(id)));return pending.get(id);}
   async function loadExtra(){if(window.OphAdvancedCatalog){const merged=await window.OphAdvancedCatalog.extra();extraPack={...merged,source:{edition:merged.packId},chapters:[]};return extraPack;}if(extraPack)return extraPack;extraPending||=json('content/textbook-depth/additional-practice.json').then(p=>{if(p.schemaVersion!==1||p.packId!=='additional-20261020'||p.origin!=='original-extra-practice'||!Array.isArray(p.questions)||p.questions.some(q=>!/^extra-20261020-q\d{3}$/.test(q.id)||!manifest.books.some(b=>b.bookId===q.bookId)||!Array.isArray(q.options)||q.options.length!==4))throw Error('自編練習格式不符');extraPack={...p,source:{edition:p.packId},chapters:[]};return extraPack;}).catch(e=>{extraPending=null;throw e;});return extraPending;}
   function extraHeader(){return '<div class="tb-back">'+button('全部卷別','library')+'</div><header class="tb-heading"><h1>自編陌生病例</h1><p>'+esc(String(extraPack.notice||'全新原創練習，非原書題').replace(/[。.\s]+$/,''))+'。本區額外 '+extraPack.questions.length+' 題，與原書540個題目概念分開記錄。</p><p>先選答案再看逐選項推理；看過解答與掌握相關單元分開記錄。</p></header>';}
   async function openExtra(target){view.feedbackId=null;view.extra=true;view.bookId=null;view.mode='questions';const token=++request;root.innerHTML='<p role="status">正在載入自編陌生病例…</p>';try{const p=await loadExtra();if(token!==request||!root?.isConnected)return;if(target&&/^extra-20261022-/.test(target)&&!p.questions.some(q=>q.id===target))throw Error('指定進階題目前無法載入');view.questionId=p.questions.some(q=>q.id===target)?target:p.questions[0]?.id;if(target&&view.questionId===target)view.filter='all';render();}catch(_){if(token===request&&root?.isConnected)root.innerHTML='<div class="tb-empty"><h2>自編練習暫時無法載入</h2><p>請重試，或先回原文書書架。</p>'+button('重試','extra',target||'')+button('全部卷別','library')+'</div>';}}
@@ -211,24 +242,70 @@
   function chapterToolbar(b,ch){if(!ch.units.length)return '<p class="tb-chapter-atlas">'+button('搭配本卷圖解延伸閱讀','atlas',b.bookId)+button('本章手寫問答','jump-written',ch.id,'class="tb-atlas-link-btn"')+'</p>';return '<div class="tb-read-toolbar" role="region" aria-label="本章學習工具"><div class="tb-style-switch"><span>學習視圖：</span>'+button('完整精讀','read-style','full','aria-pressed="'+(readStyle==='full')+'"')+button('圖解速記（好背模式）','read-style','digest','aria-pressed="'+(readStyle==='digest')+'"')+button('搭配本卷圖解延伸閱讀','atlas',b.bookId,'class="tb-atlas-link-btn"')+button('本章手寫問答','jump-written',ch.id,'class="tb-atlas-link-btn"')+'</div><nav class="tb-unit-pills" aria-label="本章單元快速跳轉">'+ch.units.map((u,i)=>button((i+1)+'. '+esc(u.title),'jump-unit',u.id,'class="tb-unit-pill"')).join('')+'</nav></div>';}
   function unit(u,book=data(),seenAtlas=null,seenUpdates=null){const mark=record('unit',u.id);const na=u.notApplicable||{};const bookId=book?.bookId||view.bookId,unitVisuals=window.TextbookAtlas?.renderInlineUnitCards?window.TextbookAtlas.renderInlineUnitCards(bookId,u.id,zoomedInlineAtlas,seenAtlas):(window.OphTextbookAtlas?.renderInlineUnitCards?.(bookId,u.id,zoomedInlineAtlas,seenAtlas)||'');function section(title,key,body){if(u[key]?.length){const inner='<section class="tb-domain"><h3>'+title+'</h3>'+body+'</section>';if(readStyle==='digest'&&key!=='differential'){const keepOpen=key==='imageClues'&&(u.imageClues||[]).some((_,n)=>openFigures.has(u.id+'|'+n));return '<details class="tb-digest-fold"'+(keepOpen?' open':'')+'><summary>展開詳讀：'+title+'（'+u[key].length+' 項）</summary>'+inner+'</details>';}return inner;}return na[key]?'<p class="tb-na">'+title+'：'+esc(na[key])+'</p>':'';}
     return '<article class="tb-unit" id="'+esc(u.id)+'"><header><h2>'+esc(u.title)+'</h2><span class="tb-status">'+label(u.status)+'</span></header>'+sourceRefs(u.sourceRefs)+memoryAidHtml(u)+unitVisuals+section('機轉與因果','mechanism',list(u.mechanism||[])+renderCalcChecks(u.calculationChecks))+section('看到什麼，代表什麼','clinicalClues','<dl class="tb-clues tb-clinical-clues">'+(u.clinicalClues||[]).map(c=>'<div><dt>'+formatRich(c.finding)+'</dt><dd>'+formatRich(c.meaning)+'</dd></div>').join('')+'</dl>')+section('鑑別與分辨線索','differential','<div class="tb-table-wrap"><table><thead><tr><th>鑑別</th><th>支持／反對</th><th>下一個分辨點</th></tr></thead><tbody>'+(u.differential||[]).map(d=>'<tr><th>'+formatRich(d.diagnosis)+'</th><td><b>支持：</b>'+formatRich(d.for)+'<br><b>反對：</b>'+formatRich(d.against)+'</td><td>'+formatRich(d.discriminator)+'</td></tr>').join('')+'</tbody></table></div>')+section('檢查要回答的問題','investigations','<div class="tb-investigations">'+(u.investigations||[]).map(i=>'<section><h4>'+formatRich(i.test)+'</h4><p><b>目的：</b>'+formatBullet(i.purpose)+'</p><p><b>解讀：</b>'+formatBullet(i.interpretation)+'</p><p class="tb-small"><b>限制：</b>'+formatBullet(i.limitation)+'</p></section>').join('')+'</div>')+section('分層處置與理由','management','<ol class="tb-management">'+(u.management||[]).map(m=>'<li><strong>'+formatRich(m.stage)+'</strong><p class="tb-condition">'+formatRich(m.condition)+'</p><p>'+formatBullet(m.action)+'</p><p><b>理由：</b>'+formatBullet(m.rationale)+'</p><p class="tb-small"><b>留意：</b>'+formatBullet(m.caution)+'</p></li>').join('')+'</ol>')+section('圖像判讀線索','imageClues',(u.imageClues||[]).map((i,n)=>'<div class="tb-image-clue"><span class="tb-image-status">'+esc(imageLabels[i.status]||imageLabels['not-reviewed'])+'</span><h4>'+esc(i.modality)+'</h4><p><b>找：</b>'+formatRich(i.clue)+'</p><p><b>解讀：</b>'+formatRich(i.interpretation)+'</p>'+(i.figureId||i.pdfPage?'<p class="tb-source">'+esc(i.figureId||'')+(i.pdfPage?' · PDF p. '+esc(i.pdfPage):'')+'</p>':'')+(Number.isInteger(i.pdfPage)&&i.pdfPage>0?(openFigures.has(u.id+'|'+n)?button('收起原書圖頁','unit-figure',u.id+'|'+n,'aria-expanded="true"')+figureFrame(view.bookId,i.pdfPage):button('在這裡顯示原書圖頁 p. '+i.pdfPage,'unit-figure',u.id+'|'+n,'aria-expanded="false"')):'')+'</div>').join(''))+section('易錯之處','pitfalls','<dl class="tb-clues tb-pitfalls">'+(u.pitfalls||[]).map(p=>'<div class="tb-pitfall-card"><dt><span class="tb-pf-tag tb-pf-mistake">✗ 常見誤區</span>'+formatRich(p.mistake)+'</dt><dd><span class="tb-pf-tag tb-pf-correct">✓ 臨床正解</span>'+formatRich(p.correction)+'</dd></div>').join('')+'</dl>')+updates(u,[],seenUpdates)+renderRecall(u.recall)+'<div class="tb-self"><span>這一單元的自評</span>'+button('待複習','rate',u.id+'|review','aria-pressed="'+(mark?.rating==='review')+'"')+button('能解釋','rate',u.id+'|known','aria-pressed="'+(mark?.rating==='known')+'"')+'</div></article>';}
-  function reading(b){const ch=chapter();if(!ch)return '<p>這卷章節尚未補入。</p>';const seenAtlas=new Set(),seenUpdates=new Set(),zhTitle=CHAPTER_ZH_TITLES[ch.id]||'',chapterUnitIds=ch.units.map(u=>u.id),atlas=window.TextbookAtlas||window.OphTextbookAtlas,visuals=atlas?.renderInlineChapterCards?atlas.renderInlineChapterCards(b.bookId,ch.id,chapterUnitIds,zoomedInlineAtlas):(atlas?.inlineChapterHtml?.(b.bookId,ch.id,zoomedInlineAtlas)||''),writtenInline=window.OphWritten?.bcscChapterHtml?.(b.bookId,ch.id)||'';return '<div class="tb-reading"><aside class="tb-chapter-nav" aria-label="本卷章節">'+b.chapters.map(c=>{const czh=CHAPTER_ZH_TITLES[c.id];return button('<span>'+c.number+'</span><span class="tb-nav-label">'+esc(c.title)+(czh?'<small class="tb-nav-zh">'+esc(czh.split('：')[0])+'</small>':'')+'</span>','chapter',c.id,(c.id===ch.id?'aria-current="page"':''));}).join('')+'</aside><div class="tb-chapter"><header class="tb-chapter-heading"><p>第 '+ch.number+' 章</p><h2>'+esc(ch.title)+'</h2>'+(zhTitle?'<p class="tb-chapter-zh">'+esc(zhTitle)+'</p>':'')+sourceRefs(ch.sourceRefs)+'</header>'+chapterToolbar(b,ch)+lateAtlas(b.bookId)+studyGuideHtml(ch)+visuals+updates({},scopedUpdates(b,'chapterIds',ch.id),seenUpdates)+(ch.units.length?ch.units.map(u=>unit(u,b,seenAtlas,seenUpdates)).join(''):'<p class="tb-empty">這一章只有來源對照，教材尚待補入；不列為已完成。</p>')+(writtenInline?'<div id="tb-written-'+esc(ch.id)+'">'+writtenInline+'</div>':'')+'</div></div>';}
+  function reading(b){const ch=chapter();if(!ch)return '<p>這卷章節尚未補入。</p>';const seenAtlas=new Set(),seenUpdates=new Set(),zhTitle=CHAPTER_ZH_TITLES[ch.id]||'',chapterUnitIds=ch.units.map(u=>u.id),atlas=window.TextbookAtlas||window.OphTextbookAtlas,visuals=atlas?.renderInlineChapterCards?atlas.renderInlineChapterCards(b.bookId,ch.id,chapterUnitIds,zoomedInlineAtlas):(atlas?.inlineChapterHtml?.(b.bookId,ch.id,zoomedInlineAtlas)||''),writtenInline=window.OphWritten?.bcscChapterHtml?.(b.bookId,ch.id)??'<div data-written-slot="bcsc-chapter" data-book-id="'+esc(b.bookId)+'" data-chapter-id="'+esc(ch.id)+'"></div>';return '<div class="tb-reading"><aside class="tb-chapter-nav" aria-label="本卷章節">'+b.chapters.map(c=>{const czh=CHAPTER_ZH_TITLES[c.id];return button('<span>'+c.number+'</span><span class="tb-nav-label">'+esc(c.title)+(czh?'<small class="tb-nav-zh">'+esc(czh.split('：')[0])+'</small>':'')+'</span>','chapter',c.id,(c.id===ch.id?'aria-current="page"':''));}).join('')+'</aside><div class="tb-chapter"><header class="tb-chapter-heading"><p>第 '+ch.number+' 章</p><h2>'+esc(ch.title)+'</h2>'+(zhTitle?'<p class="tb-chapter-zh">'+esc(zhTitle)+'</p>':'')+sourceRefs(ch.sourceRefs)+'</header>'+chapterToolbar(b,ch)+lateAtlas(b.bookId)+studyGuideHtml(ch)+visuals+updates({},scopedUpdates(b,'chapterIds',ch.id),seenUpdates)+(ch.units.length?ch.units.map(u=>unit(u,b,seenAtlas,seenUpdates)).join(''):'<p class="tb-empty">這一章只有來源對照，教材尚待補入；不列為已完成。</p>')+(writtenInline?'<div id="tb-written-'+esc(ch.id)+'">'+writtenInline+'</div>':'')+'</div></div>';}
   function questions(b){const progressKind=view.extra?'extra-question':'question',all=b.questions;const available=view.filter==='review'?all.filter(q=>{const r=record(progressKind,q.id);return q.id===view.feedbackId||!r?.revealed||r.choice!==q.correctIndex;}):all;const q=available.find(q=>q.id===view.questionId)||available[0];if(q)view.questionId=q.id;window.OphStudy?.context(q?(view.extra?'extra':'book'):null,q?.id);const rec=q?record(progressKind,q.id):null;const selected=rec?.choice;const verified=q?.readiness==='ready';const revealed=!verified||rec?.revealed===true;const seenUpdates=new Set(),advHtml=q&&revealed?(window.OphAdvanced?.reasoningHtml(q,revealed)||''):'',expText=q?(advHtml?coreExplanation(q):String(q.explanation||'')):'';
     return (!verified&&q?'<p class="tb-draft-notice">本題已編寫，仍待來源與醫學核對；目前只供檢閱推理，不記錄答題成績。</p>':'')+'<div class="tb-question-toolbar"><label>練習範圍 <select data-tb-filter><option value="all" '+(view.filter==='all'?'selected':'')+'>全部已補入概念</option><option value="review" '+(view.filter==='review'?'selected':'')+'>未答與待複習</option></select></label><span>'+available.length+' 題可練習</span></div>'+(q?withFigures(q,view.extra?q.bookId:view.bookId,'<article class="tb-question"><div class="tb-question-meta"><span>'+(available.indexOf(q)+1)+' / '+available.length+'</span><span>'+(view.extra?'自編原創練習 · '+esc(manifest.books.find(x=>x.bookId===q.bookId)?.title||''):esc(q.questionScope==='chapter-inline'?'章內練習':'卷末練習')+' · 原書題號 '+esc(q.sourceNumber))+'</span><span>'+esc(imageLabels[q.imageStatus]||imageLabels['not-reviewed'])+'</span></div>'+updates({},scopedUpdates(b,'questionIds',q.id),seenUpdates)+'<h2>'+esc(q.stem)+'</h2><div class="tb-options" role="group" aria-label="答案選項">'+optionOrder(q).map((i,position)=>{const o=q.options[i];return button('<span class="tb-option-letter">'+String.fromCharCode(65+position)+'</span><span>'+esc(o.text)+'</span>','answer',q.id+'|'+i,'aria-pressed="'+(selected===i)+'" '+(revealed?'disabled':'')+' class="'+(revealed?(i===q.correctIndex?'correct':i===selected?'wrong':''):'')+'"');}).join('')+'</div><div class="tb-question-actions">'+(verified?button(revealed?'重新作答':'看逐選項推理',revealed?'retry':'reveal',q.id,selected===undefined?'disabled':''):'')+'</div>'+(revealed?'<section class="tb-feedback"><h3>'+(!verified?'待核對的原創題解':selected===q.correctIndex?'答對了，確認理由是否相同':'先找出改變答案的線索')+'</h3>'+(verified&&rec?.revealed&&Number.isInteger(selected)?bridge()?.difficultyNote?.(q.id,view.extra?'extra':'book')||'':'')+(expText?'<p>'+esc(expText)+'</p>':'')+advHtml+'<ol class="tb-rationales">'+optionOrder(q).map((i,position)=>{const o=q.options[i];return '<li><strong>'+String.fromCharCode(65+position)+' · '+(i===q.correctIndex?'本題正確':'本題不選')+'</strong><p>'+esc(o.rationale)+'</p>'+(o.whenTrue?'<p class="tb-small"><b>在哪種設定可能成立：</b>'+esc(o.whenTrue)+'</p>':'')+'</li>';}).join('')+'</ol>'+(window.OphStudy?.ratingHtml(view.extra?'extra':'book',q.id)||'')+updates(q,[],seenUpdates)+sourceRefs(q.sourceRefs,view.extra?q.bookId:view.bookId)+'<div class="tb-related">'+(view.extra?q.unitIds.map((id,i)=>button('回讀相關單元 '+(i+1),'linked-unit',id.match(/^bcsc-s\d{2}/)[0]+'|'+id)):q.chapterIds.map(id=>{const c=b.chapters.find(c=>c.id===id);return c?button('回讀：'+esc(c.title),'chapter',id):'';})).join('')+'</div></section>':'')+'<div class="tb-question-nav">'+button('上一題','question',available[(available.indexOf(q)-1+available.length)%available.length].id)+button('下一題','question',available[(available.indexOf(q)+1)%available.length].id)+'</div></article>'):'<p class="tb-empty">這個範圍沒有待複習題。可切回全部概念，或回章節練習解釋。</p>');}
   function coverage(b){const c=b.coverage;return '<section class="tb-coverage"><h2>來源對照與仍待補的部分</h2><p>原書題目概念使用重新編寫的題幹與選項。原圖核對、來源答案核對與學習自評各自記錄。</p><p class="tb-source">'+esc(b.source.title)+' · '+esc(b.source.edition)+' · PDF '+b.source.pdfPageCount+' 頁</p><div class="tb-table-wrap"><table><thead><tr><th>章節</th><th>教材</th><th>原圖</th><th>仍待補</th></tr></thead><tbody>'+c.chapterRows.map(r=>{const ch=b.chapters.find(c=>c.id===r.chapterId);return '<tr><th>'+esc(ch?.title||r.chapterId)+'</th><td>'+label(r.teachingStatus)+'</td><td>'+esc(imageLabels[r.originalImageStatus])+'</td><td>'+esc(r.gaps.join('；')||'目前未另列')+'</td></tr>';}).join('')+'</tbody></table></div><h3>題目概念對照</h3><div class="tb-table-wrap"><table><thead><tr><th>原題號</th><th>概念重述</th><th>來源答案</th><th>原圖與缺口</th></tr></thead><tbody>'+c.questionRows.map(r=>'<tr><th>'+esc(r.questionScope==='chapter-inline'?'章內 ':'卷末 ')+esc(r.sourceNumber)+'</th><td>'+(r.questionId?button(label(r.conceptStatus),'question',r.questionId):label(r.conceptStatus))+'</td><td>'+esc({matched:'已對照',missing:'來源缺答案',unverified:'尚未核對'}[r.sourceAnswerStatus]||'尚未核對')+'</td><td>'+esc(imageLabels[r.originalImageStatus])+(r.gaps.length?'<br>'+esc(r.gaps.join('；')):'')+'</td></tr>').join('')+'</tbody></table></div></section>';}
-  function render(){if(!root?.isConnected||!manifest)return;if(view.mode==='atlas'){void openAtlas(view.bookId,view.atlasId,false);return;}if(!data()||!view.extra&&view.mode!=='questions')window.OphStudy?.context(null,null);root.innerHTML=view.extra&&data()?extraHeader()+questions(data()):view.bookId&&data()?bookHeader(data())+(view.mode==='read'?reading(data()):view.mode==='questions'?questions(data()):view.mode==='written'?(window.OphWritten?.bcscBookHtml?.(data().bookId)||'<div data-written-slot="bcsc-book" data-book-id="'+esc(data().bookId)+'"></div>'):coverage(data())):(!view.bookId&&view.mode==='written'?'<div class="tb-back">'+button('全部卷別','library')+'</div>'+(window.OphWritten?.bcscBookHtml?.(null)||'<div data-written-slot="bcsc-book" data-book-id="all"></div>'):library());window.OphWritten?.bindContainer?.(root);}
-  async function openBook(id,target,initialMode='read'){view.feedbackId=null;view.extra=false;view.bookId=id;const token=++request;root.innerHTML='<p role="status">正在開啟這卷教材…</p>';try{
-    // A question deep link uses the book's own figures, not the chapter atlas.
-    const questionLink=target&&manifest.books.find(b=>b.bookId===id)?.sourceQuestions?.some(q=>q.sourceQuestionKey===target);
-    const figures=questionLink||initialMode==='written'?null:ensureAtlas(id);
-    const b=await loadBook(id);
-    // Figures normally arrive with the text. If they are late, the text opens without them.
-    if(figures)await(atlasVolume(id)&&typeof setTimeout==='function'?Promise.race([figures,new Promise(done=>setTimeout(done,1000))]):figures);
-    if(figures&&atlasVolume(id)&&!atlasReady(id))watchAtlas(id,figures);
-    if(token!==request||!root?.isConnected)return;if(initialMode==='written'){view.mode='written';view.chapterId=b.chapters[0]?.id;}else if(target&&b.questions.some(q=>q.id===target)){view.mode='questions';view.questionId=target;view.filter='all';}else{view.mode='read';view.chapterId=b.chapters.find(c=>c.id===target||c.units.some(u=>u.id===target))?.id||b.chapters[0]?.id;}render();if(target&&/-u\d{2}$/.test(target))root.querySelector('#'+target)?.scrollIntoView({block:'start'});}catch(_){if(token===request&&root?.isConnected)root.innerHTML='<div class="tb-empty"><h2>這卷暫時無法開啟</h2><p>請重試載入，或先回書架選擇其他卷。</p>'+button('重試','book',id)+button('全部卷別','library')+'</div>';}}
+  function render(){if(!root?.isConnected||!manifest||opening?.token===request)return;if(view.mode==='atlas'){void openAtlas(view.bookId,view.atlasId,false);return;}if(!data()||!view.extra&&view.mode!=='questions')window.OphStudy?.context(null,null);root.innerHTML=view.extra&&data()?extraHeader()+questions(data()):view.bookId&&data()?bookHeader(data())+(view.mode==='read'?reading(data()):view.mode==='questions'?questions(data()):view.mode==='written'?(window.OphWritten?.bcscBookHtml?.(data().bookId)||'<div data-written-slot="bcsc-book" data-book-id="'+esc(data().bookId)+'"></div>'):coverage(data())):(!view.bookId&&view.mode==='written'?'<div class="tb-back">'+button('全部卷別','library')+'</div>'+(window.OphWritten?.bcscBookHtml?.(null)||'<div data-written-slot="bcsc-book" data-book-id="all"></div>'):library());window.OphWritten?.bindContainer?.(root);}
+  async function openBook(id,target,initialMode='read'){
+    view.feedbackId=null;view.extra=false;view.bookId=id;
+    const token=++request;
+    opening={token,id,target,initialMode};
+    const current=()=>token===request&&root?.isConnected;
+    root.innerHTML='<div class="tb-back">'+button('全部卷別','library')+'</div><p role="status">正在開啟這卷教材…</p>';
+    let grace;
+    try{
+      const questionLink=target&&manifest.books.find(b=>b.bookId===id)?.sourceQuestions?.some(q=>q.sourceQuestionKey===target);
+      const book=loadBook(id);
+      const needsFigures=!questionLink&&initialMode==='read';
+      const figures=needsFigures&&atlasApi()?ensureAtlas(id):null;
+      // Start the short grace period alongside the book, so a long download
+      // never incurs an extra wait. Late figures remain opt-in while reading.
+      const early=figures&&atlasVolume(id)&&typeof setTimeout==='function'?
+        Promise.race([figures,new Promise(done=>{grace=setTimeout(done,250);})]):figures;
+      const [b]=await Promise.all([book,early]);
+      if(!current())return false;
+      // The module may also have arrived during the book download.
+      if(needsFigures&&atlasVolume(id)&&atlasApi()&&!atlasReady(id))watchAtlas(id,figures||ensureAtlas(id));
+      if(initialMode==='written'){
+        view.mode='written';view.chapterId=b.chapters[0]?.id;
+      }else if(target&&b.questions.some(q=>q.id===target)){
+        view.mode='questions';view.questionId=target;view.filter='all';
+      }else{
+        view.mode='read';view.chapterId=b.chapters.find(c=>c.id===target||c.units.some(u=>u.id===target))?.id||b.chapters[0]?.id;
+      }
+      opening=null;
+      render();
+      if(target&&/-u\d{2}$/.test(target))root.querySelector('#'+target)?.scrollIntoView({block:'start'});
+      return true;
+    }catch(_){
+      if(!current())return false;
+      opening={token,id,target,initialMode};
+      books.delete(id);
+      root.innerHTML='<div class="tb-empty"><h2>這卷暫時無法開啟</h2><p>請重試載入，或先回書架選擇其他卷。</p>'+button('重試','retry-book')+button('全部卷別','library')+'</div>';
+      return false;
+    }finally{
+      if(grace!==undefined&&typeof clearTimeout==='function')clearTimeout(grace);
+    }
+  }
   function action(e){const a=e.target.closest('[data-tb-action]');if(!a||a.disabled)return;const value=a.dataset.value,kind=a.dataset.tbAction;if(['library','book','mode','chapter','question','linked-unit','extra','retry','open-atlas-unit','jump-written'].includes(kind))window.OphStudy?.leave();const b=data();
+    if(kind==='reload'){void mount(root);return;}
+    if(kind==='retry-book'&&opening?.token===request){
+      void openBook(opening.id,opening.target,opening.initialMode);return;
+    }
+    if(kind==='retry-open-atlas'&&view.mode==='atlas'){
+      // A failed script cannot retry its JSON loader. Reload the same deep link.
+      if(!window.OphTextbookAtlas)window.location.reload();
+      else void openAtlas(view.bookId,view.atlasId);
+      return;
+    }
     if(kind==='atlas'){void openAtlas(value||null);return;}
     if(kind==='atlas-show'){render();root.querySelector('.tb-chapter-heading')?.scrollIntoView({block:'start'});return;}
-    if(kind==='atlas-retry'){watchAtlas(view.bookId,ensureAtlas(view.bookId));const note=root.querySelector('[data-tb-atlas-note]');if(note)note.textContent=atlasNotes.loading;return;}
+    if(kind==='atlas-retry'){
+      if(!atlasApi())window.location.reload();
+      else requestChapterAtlas();
+      return;
+    }
     if(kind==='read-style'){readStyle=value==='digest'?'digest':'full';render();return;}
     if(kind==='inline-atlas-zoom'){if(!/^atlas-s(?:0[1-9]|1[0-3])-(?:0[1-9]|[1-9]\d)$/.test(value))return;if(zoomedInlineAtlas.has(value))zoomedInlineAtlas.delete(value);else zoomedInlineAtlas.add(value);render();return;}
     if(kind==='open-atlas-unit'){if(!view.bookId||!/^atlas-s(?:0[1-9]|1[0-3])-(?:0[1-9]|[1-9]\d)$/.test(value)||!value.startsWith('atlas-'+view.bookId.slice(5)+'-'))return;void openAtlas(view.bookId,value);return;}
@@ -247,11 +324,11 @@
     if(kind==='answer'){const [id,n]=value.split('|');if(!b.questions.some(q=>q.id===id&&q.readiness==='ready'))return;bridge()?.write(view.extra?'extra-question':'question',id,{choice:Number(n),revealed:false,edition:b.source.edition});render();}
     if(kind==='reveal'||kind==='retry'){const q=b.questions.find(q=>q.id===value&&q.readiness==='ready');if(!q)return;const progressKind=view.extra?'extra-question':'question',old=record(progressKind,value);if(!old)return;if(kind==='reveal'){if(old.revealed)return;window.OphStudy?.commit(view.extra?'extra':'book',value,old.choice===q.correctIndex);}view.feedbackId=kind==='reveal'?value:null;bridge()?.write(progressKind,value,{...old,revealed:kind==='reveal',edition:b.source.edition});render();}
   }
-  async function mount(target){root=target;if(!root)return;if(!root.dataset.tbBound){root.dataset.tbBound='true';root.addEventListener('click',action);root.addEventListener('change',e=>{if(e.target.matches('[data-tb-pdf]')){void choosePdf(e.target);return;}if(e.target.matches('[data-tb-filter]')){window.OphStudy?.leave();view.feedbackId=null;view.filter=e.target.value;view.questionId=null;render();}});}const token=++request;try{await catalog();if(token!==request||!root?.isConnected)return;const r=route(window.location?.hash);if(r?.atlas){await openAtlas(r.bookId,r.unitId,false);}else if(r?.written){if(r.bookId){await openBook(r.bookId,null,'written');}else{view.extra=false;view.bookId=null;view.atlasId=null;view.mode='written';render();}}else if(r?.extra){await openExtra(r.target);}else if(r?.bookId){await openBook(r.bookId,r.target);}else{view.extra=false;view.mode='read';view.bookId=null;view.atlasId=null;render();if(!atlasVolume('bcsc-s01'))void ensureAtlas().then(d=>{if(d&&token===request&&root?.isConnected&&!view.bookId&&!view.extra&&view.mode!=='atlas')render();});}}catch(_){if(root?.isConnected)root.innerHTML='<div class="tb-empty"><h1>原文書書架暫時無法載入</h1><p>請重新開啟本頁。原來的共筆與練習功能仍可使用。</p>'+button('重試','reload')+'</div>';root?.querySelector('[data-tb-action="reload"]')?.addEventListener('click',()=>mount(root));}}
+  async function mount(target){root=target;if(!root)return;if(!root.dataset.tbBound){root.dataset.tbBound='true';root.addEventListener('click',action);root.addEventListener('change',e=>{if(e.target.matches('[data-tb-pdf]')){void choosePdf(e.target);return;}if(e.target.matches('[data-tb-filter]')){window.OphStudy?.leave();view.feedbackId=null;view.filter=e.target.value;view.questionId=null;render();}});}const token=++request;try{await catalog();if(token!==request||!root?.isConnected)return;const r=route(window.location?.hash);if(r?.atlas){await openAtlas(r.bookId,r.unitId,false);}else if(r?.written){if(r.bookId){await openBook(r.bookId,null,'written');}else{view.extra=false;view.bookId=null;view.atlasId=null;view.mode='written';render();}}else if(r?.extra){await openExtra(r.target);}else if(r?.bookId){await openBook(r.bookId,r.target);}else{view.extra=false;view.mode='read';view.bookId=null;view.atlasId=null;render();if(!atlasVolume('bcsc-s01'))void ensureAtlas().then(d=>{if(d&&token===request&&root?.isConnected&&!view.bookId&&!view.extra&&view.mode!=='atlas')render();});}}catch(_){if(token===request&&root?.isConnected)root.innerHTML='<div class="tb-empty"><h1>原文書書架暫時無法載入</h1><p>請重新開啟本頁。原來的共筆與練習功能仍可使用。</p>'+button('重試','reload')+'</div>';}}
   window.addEventListener('hashchange',()=>{if(root?.isConnected&&route(window.location?.hash))mount(root);});
   window.addEventListener('pagehide',disposePdfs);
   window.addEventListener('beforeunload',disposePdfs);
-  window.addEventListener('pageshow',()=>render());
+  window.addEventListener('pageshow',e=>{if(e.persisted)render();});
   window.OphTextbook={mount};window.OphTextbook.refresh=render;
   const initial=document.getElementById('textbook-root');if(initial)mount(initial);
 })();

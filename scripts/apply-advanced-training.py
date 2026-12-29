@@ -40,7 +40,9 @@ def external(name):
 def build(s):
  s=s.replace("if(file.size>2000000)throw Error('檔案過大，請使用本 App 匯出的進度檔。');",'')
  s=re.sub(r'/\* practice-ui:start \*/.*?/\* practice-ui:end \*/',lambda _:(ROOT/'scripts/practice-ui.js').read_text().strip(),s,count=1,flags=re.S)
- s=once(s,'<script src="scripts/study-srs.js" defer></script>','<link rel="stylesheet" href="scripts/advanced-training.css">\n<script src="scripts/advanced-practice.js" defer></script>\n<script src="scripts/study-srs.js" defer></script>')
+ # The scheduler now runs inline. Keep the advanced catalog before the versioned reader.
+ anchor='<script src="scripts/textbook-depth.js'
+ s=once(s,anchor,'<link rel="stylesheet" href="scripts/advanced-training.css">\n<script src="scripts/advanced-practice.js" defer></script>\n'+anchor)
  version=hashlib.sha256((ROOT/'scripts/advanced-training.js').read_bytes()).hexdigest()[:12]
  tag=f'<script src="scripts/advanced-training.js?v={version}" defer></script>'
  s=re.sub(r'<script src="scripts/advanced-training\.js(?:\?v=[0-9a-f]+)?" defer></script>',tag,s)

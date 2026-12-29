@@ -25,6 +25,7 @@ PBL = ROOT / 'content/pbl-cases.json'
 WORKFLOWS = ROOT / 'content/clinical-workflows.json'
 PRACTICE_JS = ROOT / 'scripts/practice-ui.js'
 PRACTICE_CSS = ROOT / 'scripts/practice-ui.css'
+LAYOUT_CSS = ROOT / 'scripts/layout.css'
 SYNC_JS = ROOT / 'scripts/progress-sync.js'
 SPECIALTY_JS = ROOT / 'scripts/specialty-registry.js'
 SPECIALTY_BOOT = '<script id="specialty-boot">'
@@ -1185,6 +1186,18 @@ def function_line(js, name):
     return match
 
 
+def layout_styles(styles):
+    """Refresh only the two generated blocks ahead of the existing layout rules."""
+    for start, end, block in ((CSS_START, CSS_END, CSS),
+                              (PRACTICE_CSS_START, PRACTICE_CSS_END, PRACTICE_CSS.read_text(encoding='utf-8'))):
+        if styles.count(start) != 1 or styles.count(end) != 1:
+            raise ValueError('Expected one layout.css section: ' + start)
+        left = styles.index(start)
+        right = styles.index(end, left) + len(end)
+        styles = styles[:left] + block.strip() + styles[right:]
+    return styles
+
+
 def build():
     html = INDEX.read_text(encoding='utf-8')
     match = re.search(r'(<script type="application/json" id="course-data">)(.*?)(</script>)', html, re.S)
@@ -1343,19 +1356,14 @@ def build():
     payload=json.dumps(data,ensure_ascii=False).replace('</','<\\/').replace('\u2028','\\u2028').replace('\u2029','\\u2029')
     html=html[:match.start(2)]+payload+html[match.end(2):]
     html=re.sub(r'<script>.*?</script>',lambda _: '<script>'+js+'</script>',html,flags=re.S)
-    html=re.sub(re.escape(CSS_START)+r'.*?'+re.escape(CSS_END)+r'\n?', '', html, flags=re.S)
-    css=CSS
-    html=html.replace('</style>',css.strip()+'\n</style>',1)
-    html=re.sub(re.escape(PRACTICE_CSS_START)+r'.*?'+re.escape(PRACTICE_CSS_END)+r'\n?', '', html, flags=re.S)
-    html=html.replace('</style>',PRACTICE_CSS.read_text(encoding='utf-8').strip()+'\n</style>',1)
     html=apply_practice_html(html)
     html=apply_specialty_boot(html)
     html=ensure_specialty_shells(html)
     after=json.loads(re.search(r'<script type="application/json" id="course-data">(.*?)</script>',html,re.S).group(1))
     if {k:v for k,v in after.items() if k not in GENERATED_KEYS} != preserved:
         raise ValueError('Existing app data changed')
-    assert html.count(JS_START)==1 and html.count(CSS_START)==1
-    assert html.count(PRACTICE_JS_START)==1 and html.count(PRACTICE_CSS_START)==1 and html.count(SYNC_JS_START)==1
+    assert html.count(JS_START)==1 and CSS_START not in html
+    assert html.count(PRACTICE_JS_START)==1 and PRACTICE_CSS_START not in html and html.count(SYNC_JS_START)==1
     assert html.count(SPECIALTY_BOOT)==1
     for sid, _ in NON_OPH_SPECIALTIES:
         assert html.count(f'<script type="application/json" id="course-data-{sid}">') == 1
@@ -1365,10 +1373,16 @@ def build():
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--check',action='store_true',help='Validate without writing index.html')
+    parser.add_argument('--check',action='store_true',help='Validate without writing index.html or layout.css')
     args=parser.parse_args()
     result,data=build()
     encoded=result.encode('utf-8')
+    original_styles=LAYOUT_CSS.read_text(encoding='utf-8')
+    styles=layout_styles(original_styles)
+    if styles != original_styles:
+        if args.check:
+            raise SystemExit('Run scripts/apply-enrichment.py and scripts/apply-layout.py to refresh layout.css')
+        LAYOUT_CSS.write_text(styles, encoding='utf-8')
     if not args.check:
         INDEX.write_bytes(encoded)
     chapters=data['enrichment']['chapters']

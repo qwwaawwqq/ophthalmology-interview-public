@@ -278,7 +278,8 @@
       if(!target||!context||target.disabled)return;
       const {atlasAction:action,value}=target.dataset;
       if(action==='back')context.onBack();
-      if(action==='overview'||action==='retry')context.onSelect(null,null);
+      if(action==='overview')context.onSelect(null,null);
+      if(action==='retry')context.onSelect(context.bookId,context.unitId);
       if(action==='unit'){const [bookId,unitId]=value.split('|');if(pack.volumes.some(v=>v.bookId===bookId&&v.units.some(u=>u.id===unitId)))context.onSelect(bookId,unitId);}
       if(action==='chapter'&&/^bcsc-s(?:0[1-9]|1[0-3])(?:-ch\d{3})?$/.test(value))context.onChapter(value);
       if(action==='zoom'){
@@ -300,7 +301,7 @@
   document.addEventListener?.('click',handleSrsClick);
   async function mount(root,context) {
     contexts.set(root,context);bind(root);
-    try{await load();if(contexts.get(root)!==context||!root.isConnected||!context.isCurrent())return;render(root,context);}
+    try{await load();if(contexts.get(root)!==context||!root.isConnected||!context.isCurrent())return;render(root,context);return pack;}
     catch(error){if(contexts.get(root)!==context||!root.isConnected||!context.isCurrent())return;root.innerHTML='<div class="atlas-root atlas-error"><h1>圖解教材暫時無法載入</h1><p>請重新載入，或先回原有卷別閱讀。</p>'+button('重試圖解','retry')+button('返回全部卷別','back')+'</div>';}
   }
   window.OphTextbookAtlas={mount,load,unitsForChapter,inlineChapterHtml};

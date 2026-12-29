@@ -16,12 +16,77 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
  if(env.studyBridge)window.OphStudyBridge=env.studyBridge;
  const context={window,document:{currentScript:{src:'https://example.test/scripts/textbook-depth.js'},getElementById(){return null;}},URL:env.URL||URL,Blob,Map,Set,WeakMap,Promise,console,setInterval(){},clearInterval(){},...env.context,fetch:async url=>{calls.push(String(url));if(env.volume&&String(url).includes('assets/atlas/'))return env.volume();const u=String(url),bookMatch=env.books&&u.match(/\/(bcsc-s\d{2})\.json$/),data=u.endsWith('textbook-manifest.json')?manifest:u.endsWith('additional-practice.json')?env.extra:u.endsWith('advanced-practice.json')?env.advanced:u.includes('visual-atlas.json')?env.atlas:bookMatch?env.books[bookMatch[1]]:volume;if(!data)return {ok:false,json:async()=>null};return {ok:true,json:async()=>JSON.parse(JSON.stringify(data))};}};
  vm.createContext(context);
- if(env.atlas!==undefined){context.document.currentScript={src:'https://example.test/scripts/textbook-atlas.js'};vm.runInContext(atlasSource,context);context.document.currentScript={src:'https://example.test/scripts/textbook-depth.js'};}
+ const loadAtlas=()=>{context.document.currentScript={src:'https://example.test/scripts/textbook-atlas.js'};vm.runInContext(atlasSource,context);context.document.currentScript={src:'https://example.test/scripts/textbook-depth.js'};};
+ if(env.deferAtlas)env.deferAtlas(loadAtlas);else if(env.atlas!==undefined)loadAtlas();
  if(env.advanced!==undefined){for(const name of ['advanced-training-core.js','advanced-practice.js','advanced-training.js']){context.document.currentScript={src:'https://example.test/scripts/'+name};vm.runInContext(fs.readFileSync(path.join(__dirname,name),'utf8'),context);}context.document.currentScript={src:'https://example.test/scripts/textbook-depth.js'};}
  vm.runInContext(source.replace('window.OphTextbook={mount};','window.OphTextbook={mount,__test:{optionOrder,route,choosePdf,localPdfs,formatRich,formatBullet,prettyExpr,renderCalcChecks,CHAPTER_ZH_TITLES,coreExplanation}};'),context);
  return {api:window.OphTextbook,root,calls,scrolled,progress,window,windowHandlers,async mount(){await window.OphTextbook.mount(root);},async filter(value){for(const fn of handlers.get('change')||[])fn({target:{matches:selector=>selector==='[data-tb-filter]',value}});for(let i=0;i<6;i++)await new Promise(r=>setImmediate(r));},async action(kind,value=''){for(const fn of handlers.get('click')||[])fn({target:{closest:sel=>!sel||sel==='[data-tb-action]'?({dataset:{tbAction:kind,value},disabled:false}):null}});for(let i=0;i<6;i++)await new Promise(r=>setImmediate(r));}};
 }
 (async()=>{
+ await test('the recovery reader keeps chapter slots live when written and atlas scripts are late',async()=>{
+  const book=require('../content/textbook-depth/bcsc-s01.json'),pack=require('../assets/atlas/bcsc-s01.json');
+  const hash='#textbook-bcsc-s01-ch002-u03',file='assets/atlas/bcsc-s01.json';
+  for(const phase of ['during','after','other chapter','answer','library']){
+   let onLoad,attach,finishBook;
+   const document={
+    currentScript:{src:'https://example.test/scripts/textbook-depth.js'},
+    getElementById(){return null;},
+    querySelector(sel){
+     if(sel==='script[src^="scripts/textbook-atlas.js"]')return {addEventListener(event,fn){if(event==='load')onLoad=fn;}};
+     return null;
+    }
+   };
+   const b=moduleBoot(new Map(),hash,book,{context:{document},deferAtlas:load=>{attach=load;}});
+   const note={innerHTML:'',set textContent(v){this.innerHTML=v;}},query=b.root.querySelector;
+   b.root.querySelector=sel=>sel==='[data-tb-atlas-note]'&&b.root.innerHTML.includes('data-tb-atlas-note')?note:query(sel);
+   b.window.OphTextbookBridge.atlasVolume=()=>({file,units:pack.volume.units.length});
+   const paths=[];
+   b.window.OphFetch=async url=>{
+    paths.push(url.pathname);
+    if(url.pathname==='/content/textbook-manifest.json')return {ok:true,json:async()=>manifest};
+    if(url.pathname==='/'+file)return {ok:true,json:async()=>pack};
+    assert.equal(url.pathname,'/content/textbook-depth/bcsc-s01.json');
+    return {ok:true,json:()=>new Promise(resolve=>{finishBook=()=>resolve(book);})};
+   };
+   const pending=b.mount();
+   await new Promise(setImmediate);
+   assert.equal(typeof onLoad,'function');
+   if(phase==='during'){attach();onLoad();}
+   finishBook();await pending;
+   assert.equal(b.window.location.hash,hash);
+   assert(b.root.innerHTML.includes('data-written-slot="bcsc-chapter" data-book-id="bcsc-s01" data-chapter-id="bcsc-s01-ch002"'));
+   if(phase==='other chapter')await b.action('chapter','bcsc-s01-ch001');
+   if(phase==='library')await b.action('library');
+   if(phase==='answer'){
+    await b.action('mode','questions');
+    await b.action('answer',book.questions[0].id+'|1');
+   }
+   const page=b.root.innerHTML,route=b.window.location.hash,progress=JSON.stringify([...b.progress]);
+   if(phase!=='during'){attach();onLoad();}
+   await new Promise(setImmediate);
+   assert.equal(b.root.innerHTML,page,'a late module must not replace the page or its input');
+   assert.equal(b.window.location.hash,route);assert.equal(JSON.stringify([...b.progress]),progress);
+   if(phase==='answer'||phase==='library'){assert.equal(paths.length,2);continue;}
+   assert.equal(paths[2],'/'+file);
+   assert(note.innerHTML.includes('data-tb-action="atlas-show"'));
+   await b.action('atlas-show');
+   assert(b.root.innerHTML.includes('data-inline-atlas='));
+   await b.action('chapter',phase==='other chapter'?'bcsc-s01-ch002':'bcsc-s01-ch001');
+   assert(b.root.innerHTML.includes('data-inline-atlas='));
+   assert.equal(paths.length,3,'one manifest, one book and one atlas volume');
+  }
+ });
+
+ await test('the retry button reloads the current atlas URL if the JavaScript module failed',async()=>{
+  const hash='#textbook-atlas-bcsc-s01',b=moduleBoot(new Map(),hash);
+  const visited=[];
+  b.window.location.reload=()=>visited.push(b.window.location.hash);
+  await b.mount();
+  assert(b.root.innerHTML.includes('重試圖解（重新載入此頁）'));
+  assert.equal(visited.length,0);
+  await b.action('retry-open-atlas');
+  assert.deepEqual(visited,[hash]);
+ });
  await test('phone layout keeps chapter pages within the viewport and styles extra entry cards like atlas entry',async()=>{
   const css=fs.readFileSync(path.join(__dirname,'textbook-depth.css'),'utf8');assert.match(css,/@media\(max-width:800px\)\{#textbook-root \.tb-reading\{grid-template-columns:minmax\(0,1fr\)/);assert.match(css,/\.tb-unit>header h2\{[^}]*overflow-wrap:anywhere/);
   assert.match(css,/#textbook-root \.tb-atlas-entry,#textbook-root \.tb-extra-entry\{padding:24px;background:#eef6f7;border-left:4px solid #187b78;margin-bottom:26px\}/);
@@ -107,6 +172,11 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   assert(!quick.b.root.innerHTML.includes('data-tb-atlas-note'));
   assert.equal(quick.b.calls.filter(u=>u.includes('assets/atlas/bcsc-s01.json?v=')).length,1);
   assert(!quick.b.calls.some(u=>u.includes('visual-atlas.json')));
+  await quick.b.action('chapter','bcsc-s01-ch001');
+  assert(quick.b.root.innerHTML.includes('data-inline-atlas="atlas-s01-03"'));
+  await quick.b.action('chapter','bcsc-s01-ch002');
+  assert(quick.b.root.innerHTML.includes('data-inline-atlas="atlas-s01-01"'));
+  assert.equal(quick.b.calls.length,3,'shelf, book and one volume of diagrams suffice for both chapters');
 
   let reply;const late=await start(()=>new Promise((resolve,reject)=>{reply={resolve,reject};}));
   assert(!late.b.root.innerHTML.includes('tb-chapter-heading'));
@@ -126,6 +196,120 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   const missing=await start(async()=>({ok:false}));await missing.opened;await settle();
   assert(missing.b.calls.some(u=>u.includes('visual-atlas.json')),'a partial deployment falls back to the full pack');
  });
+ await test('a failed chapter, unit, question or written deep link retries the original target and mode',async()=>{
+  const book=require('../content/textbook-depth/bcsc-s01.json');
+  const q=book.questions.find(q=>q.id==='bcsc-s01-rq002'),unit=book.chapters[1].units[2];
+  assert.equal(unit.id,'bcsc-s01-ch002-u03');
+  for(const [hash,marker] of [
+   ['#textbook-bcsc-s01-ch002','id="'+unit.id+'"'],['#textbook-'+unit.id,'id="'+unit.id+'"'],
+   ['#textbook-'+q.id,q.stem],['#textbook-written-bcsc-s01','data-written-slot="bcsc-book"']
+  ]){
+   const b=moduleBoot(new Map(),hash,book),attempts=[];
+   b.window.OphFetch=async(url,options,idle)=>{
+    assert.equal(idle,8000);
+    if(url.pathname.endsWith('textbook-manifest.json'))return {ok:true,json:async()=>manifest};
+    attempts.push(options?.cache);
+    return attempts.length===1?{ok:false,status:503}:{ok:true,json:async()=>book};
+   };
+   await b.mount();
+   assert(b.root.innerHTML.includes('data-tb-action="retry-book"'),hash);
+   b.windowHandlers.get('pageshow')({persisted:true});
+   assert(b.root.innerHTML.includes('data-tb-action="retry-book"'));
+   await b.action('retry-book');
+   assert.deepEqual(attempts,[undefined,'reload']);
+   assert.equal(b.window.location.hash,hash);
+   assert(b.root.innerHTML.includes(marker),hash);
+   if(hash.endsWith('-u03'))assert.equal(b.scrolled.at(-1).sel,'#'+unit.id);
+   if(hash.endsWith('-rq002'))assert(!b.root.innerHTML.includes(q.explanation));
+   assert.equal(b.progress.size,0);
+  }
+ });
+ await test('a retry superseded by manual navigation cannot overwrite a different book or an answer',async()=>{
+  for(const failLate of [false,true]){
+   const book=require('../content/textbook-depth/bcsc-s01.json');
+   const b=moduleBoot(new Map(),'#textbook-bcsc-s01-ch002-u03',book);
+   let retry,attempts=0;
+   b.window.OphFetch=async url=>{
+    if(url.pathname.endsWith('textbook-manifest.json'))return {ok:true,json:async()=>manifest};
+    if(url.pathname.endsWith('bcsc-s07.json'))return {ok:true,json:async()=>fixture};
+    if(++attempts===1)return {ok:false};
+    return {ok:true,json:()=>new Promise((resolve,reject)=>{retry=()=>failLate?reject(Error('late')):resolve(book);})};
+   };
+   await b.mount();await b.action('retry-book');
+   assert(b.root.innerHTML.includes('正在開啟這卷教材'));
+   await b.action('library');await b.action('book',fixture.bookId);await b.action('mode','questions');
+   const q=fixture.questions[0];
+   await b.action('answer',q.id+'|'+q.correctIndex);
+   await b.action('reveal',q.id);
+   const shown=b.root.innerHTML,hash=b.window.location.hash;
+   assert(shown.includes('答對了'));
+   retry();await new Promise(setImmediate);
+   assert.equal(b.root.innerHTML,shown);
+   assert.equal(b.window.location.hash,hash);
+   assert.equal(b.scrolled.length,0);
+   assert.equal(b.progress.get('question:'+q.id).revealed,true);
+  }
+ });
+ await test('an idle reader can retry a partial response, but every new chunk renews the book deadline',async()=>{
+  const book=require('../content/textbook-depth/bcsc-s01.json'),timers=new Map();
+  const b=moduleBoot(new Map(),'#textbook-bcsc-s01-ch002-u03',book);
+  let send,attempts=0;
+  const ctx={window:b.window,document:{},URLSearchParams,Blob,AbortController,
+   setTimeout(fn,ms){timers.set(fn,ms);return fn;},clearTimeout(fn){timers.delete(fn);},
+   fetch:async(url,opts)=>{
+    if(url.pathname.endsWith('textbook-manifest.json'))return {ok:true,json:async()=>manifest};
+    if(++attempts>1)return {ok:true,json:async()=>book};
+    return {ok:true,body:{getReader:()=>({read:()=>new Promise((resolve,reject)=>{
+     send=resolve;
+     opts.signal.addEventListener('abort',()=>reject(opts.signal.reason));
+    })})}};
+   }
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'specialty-registry.js'),'utf8'),ctx);
+  const pending=b.mount();
+  await new Promise(setImmediate);
+  for(const part of ['{"bookId":','"bcsc-s01",']){
+   const old=[...timers.keys()][0];
+   send({value:new TextEncoder().encode(part)});
+   await new Promise(setImmediate);
+   assert.deepEqual([...timers.values()],[8000]);
+   assert(!timers.has(old));
+  }
+  [...timers.keys()][0]();await pending;
+  assert(b.root.innerHTML.includes('data-tb-action="retry-book"'));
+  await b.action('retry-book');
+  assert.equal(timers.size,0);
+  assert.equal(attempts,2);
+  assert.equal(b.scrolled.at(-1).sel,'#bcsc-s01-ch002-u03');
+ });
+ await test('a late volume of figures has no power to replace an active question or answer',async()=>{
+  const book=require('../content/textbook-depth/bcsc-s01.json'),pack=require('../assets/atlas/bcsc-s01.json');
+  let reveal,done;
+  const b=moduleBoot(new Map(),'#textbook-bcsc-s01',book,{atlas:true,
+   context:{setTimeout(fn,ms){assert(ms>0&&ms<=250);done=fn;}}});
+  b.window.OphTextbookBridge.atlasVolume=()=>({units:pack.volume.units.length,file:'assets/atlas/bcsc-s01.json'});
+  let release;
+  b.window.OphFetch=async url=>{
+   if(url.pathname.endsWith('textbook-manifest.json'))return {ok:true,json:async()=>manifest};
+   if(url.pathname.includes('assets/atlas'))return new Promise(resolve=>{reveal=()=>resolve({ok:true,json:async()=>pack});});
+   return {ok:true,json:()=>new Promise(resolve=>{release=()=>resolve(book);})};
+  };
+  const pending=b.mount();await new Promise(setImmediate);
+  assert.equal(typeof done,'function','the grace period starts while the chapter is downloading');
+  done();release();await pending;
+  assert(b.root.innerHTML.includes('圖解仍在載入'));
+  await b.action('mode','questions');
+  const q=book.questions[0];
+  await b.action('answer',q.id+'|'+q.correctIndex);
+  const shown=b.root.innerHTML;
+  assert(shown.includes(q.stem));
+  reveal();await new Promise(setImmediate);assert.equal(b.root.innerHTML,shown);
+  await b.action('mode','read');
+  assert(b.root.innerHTML.includes('data-inline-atlas="atlas-s01-03"'));
+  await b.action('chapter','bcsc-s01-ch002');
+  assert(b.root.innerHTML.includes('data-inline-atlas="atlas-s01-01"'));
+ });
+
  await test('BCSC S03 Q9 compares the marker and straight sightline on the same floor, with feedback after confirmation',async()=>{
   const book=JSON.parse(fs.readFileSync(path.join(__dirname,'../content/textbook-depth/bcsc-s03.json'),'utf8'));
   const q=book.questions.find(item=>item.id==='bcsc-s03-rq009');

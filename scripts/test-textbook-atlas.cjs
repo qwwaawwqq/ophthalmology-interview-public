@@ -72,6 +72,23 @@ function boot({integrated=false,hash='#textbook',data=pack,fetchOverride=null}={
   await test('a stale fetch cannot overwrite the page after navigation and a failed request can be retried',async()=>{
     let resolve;const promise=new Promise(r=>resolve=r);const b=boot({fetchOverride:url=>url.includes('visual-atlas.json')?promise:null});let current=true;const pending=b.mount(null,null,{isCurrent:()=>current});current=false;b.root.innerHTML='Other page';resolve({ok:true,json:async()=>pack});await pending;assert.equal(b.root.innerHTML,'Other page');let fail=true;const c=boot({fetchOverride:url=>url.includes('visual-atlas.json')&&fail?Promise.resolve({ok:false}):null});await c.start();assert(c.root.innerHTML.includes('圖解教材暫時無法載入'));fail=false;await c.root.click('atlas','retry');assert(c.root.innerHTML.includes('各卷圖解與進階推演'));
   });
+  await test('a failed direct atlas unit link retries exactly that diagram without downloading the entire textbook',async()=>{
+    const volume=pack.volumes[0],unit=volume.units[1],hash='#textbook-atlas-'+volume.bookId+'-'+unit.id;
+    let attempts=0;
+    const b=boot({integrated:true,hash,fetchOverride:url=>{
+      if(url.includes('visual-atlas.json')&&++attempts===1)return Promise.resolve({ok:false,status:503});
+    }});
+    await b.start();await settle();
+    assert(b.root.innerHTML.includes('data-atlas-action="retry"'));
+    assert.equal(attempts,1);
+    await b.root.click('atlas','retry');
+    assert.equal(attempts,2);
+    assert.equal(b.window.location.hash,hash);
+    assert(b.root.innerHTML.includes(unit.title));
+    assert(b.root.innerHTML.includes(manifest.books[0].chapters.find(c=>c.id===unit.chapterIds[0]).title));
+    assert(!b.calls.some(u=>u.includes('/bcsc-s01.json')));
+    assert.equal(b.writes.length,0);
+  });
   await test('renderer escapes content, drops unapproved SVG elements and never promotes unsafe links',async()=>{
     const bad=JSON.parse(JSON.stringify(pack));const u=bad.volumes[0].units[0];u.title='<img src=x onerror=alert(1)>';u.diagram.elements.push({type:'foreignObject',html:'<script>alert(1)</script>'},{type:'path',d:'M 0 0" onload="alert(1)',stroke:'url(https://evil.test/image)'},{type:'text',x:20,y:20,lines:['<script>bad</script>'],onclick:'bad'});u.references[0].url='javascript:alert(1)';const b=boot({data:bad});await b.mount(bad.volumes[0].bookId,u.id);assert(!b.root.innerHTML.includes('<img src=x'));assert(!b.root.innerHTML.includes('<foreignObject'));assert(!b.root.innerHTML.includes('<script>'));assert(!b.root.innerHTML.includes('href="javascript:'));assert(!b.root.innerHTML.includes('url(https://evil'));assert(b.root.innerHTML.includes('&lt;script&gt;bad&lt;/script&gt;'));
   });

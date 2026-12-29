@@ -26,11 +26,11 @@ const DAY = 86400000;
 const taipei = t => new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(t));
 const inDays = n => taipei(Date.now() + n * DAY);
 
-const studySrsScript = fs.readFileSync(path.join(root, 'scripts/study-srs.js'), 'utf8');
+const studySrsScript = html.match(/<script id="study-srs">([\s\S]*?)<\/script>/)?.[1];
 
-function boot({search = '', fetchImpl, withStudySrs = false, clock = Date} = {}) {
+function boot({search = '', hash = '', holdLoad = false, fetchImpl, withStudySrs = false, clock = Date} = {}) {
   const elements = new Map(), handlers = new Map(), windowHandlers = new Map();
-  const intervals = new Map();
+  const intervals = new Map(), timeouts = new Map(), scripts = [], microtasks = [];
   let focusedKey = null;
   function element(key) {
     if (!elements.has(key)) {
@@ -64,16 +64,34 @@ function boot({search = '', fetchImpl, withStudySrs = false, clock = Date} = {})
       }
     };
   }
-  const location = {hash: '', search, href: 'https://qwwaawwqq.github.io/ophthalmology-interview-public/' + search, origin: 'https://qwwaawwqq.github.io', pathname: '/ophthalmology-interview-public/'};
+  // The schedule response updates just these slots, leaving the rest of #main intact.
+  Object.defineProperty(element('#main .exam-hero'), 'outerHTML', {set(value) {
+    const main = element('#main');
+    main.innerHTML = main.innerHTML.replace(/<section class="exam-hero"[^>]*>[\s\S]*?<\/section>/, value);
+  }});
+  element('#main .today-heading').insertAdjacentHTML = (where, markup) => {
+    assert.equal(where, 'afterend');
+    const main = element('#main');
+    main.innerHTML = main.innerHTML.replace(/<\/dl><\/div>/, '$&' + markup);
+  };
+  element('#nav [data-value="schedule"]').insertAdjacentHTML = (where, markup) => {
+    assert.equal(where, 'beforeend');
+    const nav = element('#nav');
+    nav.innerHTML = nav.innerHTML.replace(/(data-value="schedule"[^]*?)<\/button>/, '$1' + markup + '</button>');
+  };
+  const location = {hash, search, href: 'https://qwwaawwqq.github.io/ophthalmology-interview-public/' + search + hash, origin: 'https://qwwaawwqq.github.io', pathname: '/ophthalmology-interview-public/'};
   const window = {
+    queueMicrotask(fn) { microtasks.push(fn); },
     setInterval(fn, delay) { intervals.set(fn, {fn, delay}); return fn; },
     clearInterval(id) { intervals.delete(id); },
     ...events(windowHandlers), scrollTo() {}, confirm: () => true, location,
     history: {replaceState(_s, _t, url) { const i = String(url).indexOf('#'); location.hash = i < 0 ? '' : String(url).slice(i); }},
   };
   const document = {
-    currentScript: {src: 'https://qwwaawwqq.github.io/ophthalmology-interview-public/scripts/study-srs.js?v=test'},
+    head: {append(node) { scripts.push(node); }},
+    currentScript: {src: ''}, baseURI: location.href,
     getElementById(id) {
+      if (id === 'study-root' && !element('#main').innerHTML.includes('id="study-root"')) return null;
       if (id === 'weekly-daily') {
         const tag = element('#main').innerHTML.match(/<section\b[^>]*\bid="weekly-daily"[^>]*>/)?.[0];
         if (!tag) return null;
@@ -89,7 +107,7 @@ function boot({search = '', fetchImpl, withStudySrs = false, clock = Date} = {})
     ...events(handlers), hidden: false, visibilityState: 'visible', activeElement: null,
   };
   const context = {document, window, Intl, Date: clock, Set, Map, Object, Array, String, Number, JSON, Math, Error, SyntaxError, Promise, URL, URLSearchParams, Blob,
-    setInterval() {}, setTimeout() {}, clearTimeout() {}, console};
+    setInterval() {}, setTimeout(fn, ms) { if (holdLoad) timeouts.set(fn, ms); return fn; }, clearTimeout(key) { timeouts.delete(key); }, console};
   if (fetchImpl) context.fetch = fetchImpl;
   vm.createContext(context);
   vm.runInContext(registry, context);
@@ -101,7 +119,15 @@ function boot({search = '', fetchImpl, withStudySrs = false, clock = Date} = {})
   const script = appScript.replace(end, 'globalThis.__qa={D,S,navs,get entries(){return entries;},render,parseRoute,normalizeLinkUrl,currentLocationHash,tabAllowed,mergeProgress,weeklyRetest,weeklyAdaptive,weeklyDaily,weeklyIndex,weeklyTopic,WEEKLY_PLAN,weeklyReport,studyTimerState};render();})();');
   vm.runInContext(script, context, {timeout: 10000});
   const qa = context.__qa;
-  windowHandlers.get('load')?.();
+  const start = () => { while (microtasks.length) microtasks.shift()(); };
+  const fireTimer = delay => {
+    const tasks = [...timeouts].filter(([, ms]) => ms === delay);
+    assert.equal(tasks.length, 1, 'one timer at ' + delay);
+    timeouts.delete(tasks[0][0]);
+    tasks[0][0]();
+  };
+  if (holdLoad) Object.assign(qa, {start, scripts, timeouts, fireTimer});
+  else { start(); windowHandlers.get('load')?.(); }
   const action = (name, value = '') => handlers.get('click')({target: {closest: () => ({dataset: {action: name, value}, disabled: false, setAttribute() {}})}});
   return {qa, window, document, element, handlers, location, intervals, action, focused: () => focusedKey, main: () => element('#main').innerHTML, nav: () => element('#nav').innerHTML, tabbar: () => element('#tabbar').innerHTML};
 }
@@ -160,6 +186,126 @@ async function test(name, run) {
     assert.deepEqual([...order].sort(), Array.from(app.qa.navs, n => n[0]).filter(id => app.qa.tabAllowed(id) && id !== 'learn').sort(), 'each visible tab exactly once; the chapter page has no second entry');
     assert(order.indexOf('notebook') < order.indexOf('quiz') && order.indexOf('quiz') < order.indexOf('interview') && order.indexOf('interview') < order.indexOf('schedule'));
     assert(nav.indexOf('data-value="study"') > nav.indexOf('<p class="nav-group-label">筆試</p>'), '今日複習 sits with 筆試');
+  });
+
+  await test('a late load cannot rewind a submitted quiz or a later hash change', () => {
+    const app = boot({hash: '#tab-today', holdLoad: true});
+    app.qa.start();
+    app.action('tab', 'quiz');
+    assert.equal(app.location.hash, '#tab-quiz');
+    const {D, S} = app.qa;
+    const q = D.questions.find(x => x.id === S.ids[S.qi]);
+    app.handlers.get('change')({target: {...app.element('#answer'), name: 'answer', value: String(q.correctIndex)}});
+    app.action('submit');
+    const feedback = app.main();
+    assert.match(feedback, /class="feedback/);
+    app.window.dispatchEvent({type: 'load'});
+    assert.equal(app.main(), feedback);
+    assert.equal(app.qa.entries['q:' + q.id]?.correct, true);
+    app.location.hash = '#tab-progress';
+    app.window.dispatchEvent({type: 'hashchange'});
+    assert.equal(S.tab, 'progress');
+  });
+
+  await test('SRS is ready before the very first quiz interaction even when load is delayed', () => {
+    assert.equal(studySrsScript?.trim(), fs.readFileSync(path.join(root, 'scripts/study-srs.js'), 'utf8').trim());
+    assert(html.indexOf('id="course-data"') < html.indexOf('<script id="study-srs">'));
+    assert(html.indexOf('<script id="study-srs">') < html.indexOf('<script>(function startCourse'));
+    assert.equal((html.match(/<script id="study-srs">/g) || []).length, 1);
+    assert.doesNotMatch(html, /<script [^>]*src="scripts\/study-srs.js/);
+    for (const when of ['before selection', 'before submit', 'after submit']) {
+      const app = boot({hash: '#tab-quiz', holdLoad: true, withStudySrs: true});
+      app.qa.start();
+      const {D, S, entries} = app.qa;
+      assert.equal(S.tab, 'quiz');
+      const q = D.questions.find(x => x.id === S.ids[S.qi]);
+      const load = () => app.window.dispatchEvent({type: 'load'});
+      if (when === 'before selection') load();
+      app.handlers.get('change')({target: {...app.element('#answer'), name: 'answer', value: String((q.correctIndex + 1) % 4)}});
+      if (when === 'before submit') load();
+      app.action('submit');
+      if (when === 'after submit') load();
+      assert.equal(entries['q:' + q.id]?.correct, false, when);
+      assert.equal(entries['study:srs:shared:' + q.id]?.answerCount, 1, when);
+      assert.equal(entries['study:srs:shared:' + q.id]?.plan?.rating, 'again', when);
+      assert.equal(Object.keys(entries).filter(k => k.startsWith('project:reward:') && k.endsWith(':shared:' + q.id)).length, 1, when);
+      assert.match(app.main(), /class="feedback/);
+    }
+  });
+
+  await test('early oral reflections and self-assessment survive a tab switch before the journal loads', () => {
+    const app = boot({hash: '#tab-interview', holdLoad: true});
+    app.qa.start();
+    assert.equal(app.window.OphProject, undefined);
+    app.handlers.get('input')({target: {...app.element('#project-reflection'), value: '先說出問診重點'}});
+    app.handlers.get('change')({target: {...app.element('#project-oral-reviewed'), checked: true}});
+    app.window.dispatchEvent({type: 'load'});
+    app.action('tab', 'quiz');
+    app.action('tab', 'interview');
+    assert.match(app.main(), /先說出問診重點<\/textarea>/);
+    assert.match(app.main(), /id="project-oral-reviewed" checked/);
+  });
+
+  await test('a late written module fills the current chapter, PBL and workflow slots in place', () => {
+    for (const hash of ['#notes-02-written', '#pbl-dr', '#wf-chemical']) {
+      const app = boot({hash, holdLoad: true});
+      let loaded, calls = 0;
+      app.element('script[src$="/written-qa.js"]').addEventListener = (event, fn) => { if (event === 'load') loaded = fn; };
+      app.qa.start();
+      assert.match(app.main(), /data-written-slot=/);
+      app.element('#main').innerHTML += '<div id="preserved"></div>';
+      app.window.OphWritten = {hydrateSlots() { calls++; }};
+      loaded();
+      assert.equal(calls, 1);
+      assert.match(app.main(), /id="preserved"/);
+      assert.equal(app.location.hash, hash);
+    }
+  });
+
+  await test('a study catalog opened before the Hard module includes its questions as soon as it loads', async () => {
+    const app = boot({hash: '#tab-study', holdLoad: true, withStudySrs: true,
+      fetchImpl: async () => ({ok: true, json: async () => ({books: [], questions: [], hospitals: []})})});
+    let loaded;
+    app.element('script[src="scripts/advanced-practice.js"]').addEventListener = (event, fn) => { if (event === 'load') loaded = fn; };
+    const panel = app.element('#study-root');
+    panel.isConnected = true;
+    app.qa.start();
+    await settle();
+    assert.match(panel.innerHTML, /data-study-pool/);
+    assert.doesNotMatch(panel.innerHTML, /Hard 1 /);
+    app.window.OphAdvancedCatalog = {extra: async () => ({questions: [{id: 'extra-20261022-q001', difficulty: 'advanced'}]})};
+    loaded();
+    await settle();
+    assert.match(panel.innerHTML, /Hard 1 /);
+  });
+
+  await test('a stalled reader retries the versioned script once, preserves the deep link and ignores stale errors', () => {
+    const hash = '#textbook-bcsc-s01-ch002-u03';
+    const app = boot({hash, holdLoad: true});
+    const source = app.element('script[src^="scripts/textbook-depth.js"]');
+    source.src = 'https://example.test/scripts/textbook-depth.js?v=original';
+    app.qa.start();
+    assert.equal(app.qa.S.tab, 'textbook');
+    assert.equal(app.qa.studyTimerState().status, 'ready');
+    app.qa.fireTimer(3000);
+    const [first] = app.qa.scripts;
+    assert.equal(first.src, source.src + '&retry=1');
+    app.qa.fireTimer(5000);
+    const target = app.element('#textbook-root');
+    assert.match(target.innerHTML, /retry-textbook/);
+    app.action('retry-textbook');
+    const second = app.qa.scripts[1];
+    assert.notEqual(second.src, first.src);
+    first.onerror();
+    assert.doesNotMatch(target.innerHTML, /retry-textbook/);
+    assert.equal(app.location.hash, hash);
+    app.action('tab', 'quiz');
+    assert(![...app.qa.timeouts.values()].includes(5000));
+    second.onerror();
+    app.window.dispatchEvent({type: 'load'});
+    assert.equal(app.qa.S.tab, 'quiz');
+    assert.equal(app.location.hash, '#tab-quiz');
+    assert.equal(app.qa.scripts.length, 2);
   });
 
   await test('one specialty switcher replaces the pill wall and opens, filters and closes', () => {
@@ -232,8 +378,10 @@ async function test(name, run) {
     let calls = 0;
     const app = boot({fetchImpl: () => { calls++; return Promise.resolve({ok: true, json: () => Promise.resolve(schedule)}); }});
     assert(app.main().includes('正在讀取考試時程'));
+    app.element('#main').innerHTML += '<input id="draft" value="untouched">';
     await settle();
     const main = app.main();
+    assert(main.includes('value="untouched"'), 'schedule response must not recreate #main');
     wellFormed(main);
     assert.equal(calls, 1, 'the schedule is read once');
     assert(main.includes('<h2 id="exam-next">甲醫院</h2>'));

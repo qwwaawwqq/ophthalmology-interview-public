@@ -116,6 +116,39 @@ function loadKnowledgeMapAssets(){
     document.getElementById('main').prepend(retry);
   });
 }
+// A blocked defer can hold up all the following tools. Retry the reader alone
+// when it is needed. Its own singleton mounts the current root on first success.
+let readerTimer=null,readerAttempt=0;
+function checkTextbookScript(){
+  if(S.tab!=='textbook'||window.OphTextbook){
+    if(readerTimer!==null)readerAttempt++;
+    clearTimeout(readerTimer);
+    readerTimer=null;
+    return;
+  }
+  if(readerTimer===null)readerTimer=setTimeout(retryTextbookScript,3000);
+}
+function retryTextbookScript(){
+  const root=document.getElementById('textbook-root');
+  const source=document.querySelector('script[src^="scripts/textbook-depth.js"]');
+  if(!root||S.tab!=='textbook'||window.OphTextbook||!source?.src)return;
+  const url=new URL(source.src),script=document.createElement('script');
+  const attempt=++readerAttempt;
+  url.searchParams.set('retry',String(attempt));
+  script.src=url.href;
+  root.innerHTML='<p role="status">正在重新載入原文書工具…</p>';
+  const failed=()=>{
+    if(attempt!==readerAttempt||S.tab!=='textbook'||window.OphTextbook)return;
+    readerAttempt++;
+    clearTimeout(readerTimer);
+    readerTimer=null;
+    const target=document.getElementById('textbook-root');
+    if(target)target.innerHTML='<p role="alert">原文書工具暫時無法載入，請檢查連線後重試。</p>'+btn('重試載入原文書','retry-textbook');
+  };
+  readerTimer=setTimeout(failed,5000);
+  script.onerror=failed;
+  document.head.append(script);
+}
 // Only the active view decides what is being timed. Card focus stays in
 // memory and never writes a choice, changes SRS, or starts a paused timer.
 let studyCardId='',studyReviewId='',studyQuizScope=[];
@@ -204,6 +237,7 @@ function layoutDismiss(e){
   if(specState.open&&!t.closest('.spec-switch')){specState.open=false;const nav=$('#nav');if(nav)nav.innerHTML=navMarkup();}
 }
 function layoutAction(a,v,b){
+  if(a==='retry-textbook'){retryTextbookScript();return true;}
   if(a==='spec-toggle'){specState.open=!specState.open;specState.tab=S.tab;$('#nav').innerHTML=navMarkup();if(specState.open)document.getElementById('spec-filter')?.focus?.();return true;}
   if(a==='top-menu'){setTopMenu(!$('.topbar')?.classList.contains('menu-open'));return true;}
   if(a==='more-toggle'){const rail=$('.rail'),open=!rail.classList.contains('nav-open');rail.classList.toggle('nav-open',open);$('#nav-toggle').setAttribute('aria-expanded',String(open));b?.setAttribute?.('aria-expanded',String(open));return true;}
@@ -612,8 +646,10 @@ window.OphQuizBank={
   }
 };
 
+let coreQuestionBank;
 function quizAdvPool(mode=quizBankMode){
-  if(mode==='core')return D.questions.map(q=>({...q,bankKind:'core'}));
+  // Core question metadata is immutable. Learner answers live separately in entries.
+  if(mode==='core')return coreQuestionBank??=D.questions.map(q=>({...q,bankKind:'core'}));
   const packs=quizPacksFor(mode).flatMap(pack=>pack.questions);
   if(mode!=='all-banks')return packs;
   return quizAdvPool('core').concat(packs);
@@ -932,7 +968,16 @@ function loadExamSchedule(){
     if(window.OphSchedule?.validate)window.OphSchedule.validate(data);
     else if(!data||!Array.isArray(data.hospitals))throw Error('schedule');
     examData=data;examState='ready';
-  }).catch(()=>{examData=null;examState='error';}).then(()=>{if(S.tab==='today')render();else{const nav=$('#nav');if(nav)nav.innerHTML=navMarkup();}});
+  }).catch(()=>{examData=null;examState='error';}).then(()=>{
+    // Do not replace the timer, an open manual entry or a focused menu item.
+    const badge=scheduleBadge();
+    if(badge)$('#nav [data-value="schedule"]')?.insertAdjacentHTML?.('beforeend',badge);
+    if(S.tab!=='today')return;
+    const hero=$('#main .exam-hero');
+    if(hero)hero.outerHTML=todayExams();
+    const deadlines=todayDeadlines();
+    if(deadlines)$('#main .today-heading')?.insertAdjacentHTML?.('afterend',deadlines);
+  });
 }
 function examEvents(){
   if(!examData)return [];
@@ -950,8 +995,7 @@ function examDetail(g){
 }
 
 /* 今日: what to do now, built only from data the app already has. */
-function todayStats(){
-  const st=stats();
+function todayStats(st){
   return `<dl class="today-stats"><div><dt>選擇題已練習</dt><dd>${st.answered}<small> / ${D.questions.length}</small></dd></div><div><dt>待補強</dt><dd>${st.wrong}</dd></div><div><dt>口試已演練</dt><dd>${st.interviews}<small> / ${D.interview.length}</small></dd></div></dl>`;
 }
 function todayDeadlines(){
@@ -973,9 +1017,9 @@ function todayPlanLine(){
   if(ref&&Array.isArray(ref.normalDayMinutes)&&Array.isArray(ref.onCallMinimumMinutes))return `<p class="today-plan">建議練習量：一般日 ${ref.normalDayMinutes.join('–')} 分鐘 · 值班日 ${ref.onCallMinimumMinutes.join('–')} 分鐘</p>`;
   return '';
 }
-function todayReview(){
+function todayReview(st){
   if(!tabAllowed('study')||(SPEC.id!=='oph'&&!D.questions.length))return '';
-  const now=quizAdvClockNow(),today=taipeiDate(now),st=stats(),bank=new Set(D.questions.map(q=>q.id)),kaogu=new Set(D.questions.filter(q=>q.pastExam).map(q=>q.id));
+  const now=quizAdvClockNow(),today=taipeiDate(now),bank=new Set(D.questions.map(q=>q.id)),kaogu=new Set(D.questions.filter(q=>q.pastExam).map(q=>q.id));
   // Ophthalmology counts written entries directly. Other specialties only need the
   // question list when they have saved written records to reconcile.
   const checkWritten=SPEC.id!=='oph'&&Object.keys(entries).some(k=>k.startsWith('study:srs:written:'));
@@ -1012,16 +1056,15 @@ function todayReading(){
   const started=Object.keys(entries).length>0,qs=topicQuestions(t),done=qs.filter(q=>entries['q:'+q.id]).length;
   return `<article class="card home-card"><p class="today-kicker">${started?'繼續閱讀':'從這裡開始'} · 章節教材</p><h3>${t.chapter?String(t.chapter).padStart(2,'0')+' ':''}${esc(t.title)}</h3><p class="today-summary">${esc(t.summary||'')}</p>${qs.length?`<p class="small">本章已答 ${done} / ${qs.length} 題</p>`:''}<div class="today-actions">${btn(started?'繼續閱讀':'開始閱讀','learn-topic',t.id,'primary')}${qs.length?btn('做本章 '+qs.length+' 題','practice-topic',t.id):''}</div></article>`;
 }
-function todayQuiz(){
+function todayQuiz(st){
   if(!D.questions.length)return '';
-  const cur=question(),q=cur||D.questions[0],st=stats();
+  const cur=question(),q=cur||D.questions[0];
   const hasHospPast=SPEC.id!=='oph'&&D.questions.some(isHospPastExam);
   const advLinks=SPEC.id==='oph'?`<div class="today-quiz-banks" data-today-quiz-banks aria-label="進階題庫快速啟動">${btn('BCSC 1–13 卷（540 題）','quiz-bank-open','bcsc','small subtle')}${btn('Hard 多步臨床推理','quiz-bank-open','hard','small subtle')}${btn('自編陌生病例（120 題）','quiz-bank-open','extra','small subtle')}${btn('手寫問答題','quiz-bank-open','written','small subtle')}</div>`:`<div class="today-quiz-banks" data-today-spec-written aria-label="手寫問答題快速啟動">${hasHospPast?btn('110–113 各院考古單選','spec-quiz-mode','mcq-past-hosp','small subtle')+btn(SPEC.id==='ent'?'110–113 筆試申論（中榮為主）':'110–113 各院筆試申論','spec-quiz-mode','written-past','small subtle'):''}${btn('手寫問答題','spec-quiz-mode','written','small subtle')}</div>`;
   return `<article class="card home-card"><p class="today-kicker">${cur?`繼續筆試 · 第 ${S.qi+1} / ${S.ids.length} 題`:'筆試練習'}</p><h3>${esc(shortTitle(q.topicId))}</h3><p class="today-summary clamp">${esc(q.stem)}</p><p class="small">已練習 ${st.answered} / ${D.questions.length} · 待補強 ${st.wrong}</p><div class="today-actions">${cur?btn('繼續作答','today-core-quiz','continue','primary'):btn('開始練習','all','','primary')}${btn('換主題','today-core-quiz','topic')}</div>${advLinks}</article>`;
 }
-function todayInterview(){
+function todayInterview(st){
   const i=currentInterview();if(!i)return '';
-  const st=stats();
   const mapLinks=`<div class="today-quiz-banks" data-today-knowledge-map aria-label="知識地圖與簡報工具快速啟動">${btn('知識地圖','knowledge-map-open','#knowledge-map','small subtle')}${btn('Obsidian 285 動態簡報外掛','knowledge-map-open','#knowledge-map-obsidian-motion-285','small subtle')}</div>`;
   return `<article class="card home-card"><p class="today-kicker">面試演練 · ${i.clinical?'臨床口試':'通用面試'}</p><h3>${esc(i.title)}</h3><p class="today-summary clamp">${esc(i.question)}</p><p class="small">目標 ${i.durationSeconds} 秒 · 已演練 ${st.interviews} / ${D.interview.length}</p><div class="today-actions">${btn('開始計時練習','interview',i.id,'primary')}${btn('換一題','tab','interview')}</div>${mapLinks}</article>`;
 }
@@ -1032,10 +1075,10 @@ function todayChapters(){
 function todayPage(){
   loadExamSchedule();
   const date=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'long',day:'numeric',weekday:'long'}).format(new Date());
-  const has=D.topics.length||D.questions.length||D.interview.length;
-  const head=`<div class="heading today-heading"><div><p class="today-date">${esc(date)}</p><h1>今日</h1><p class="subtitle">到期複習、下一場甄試、上次讀到的地方，都在這一頁。</p></div>${has?todayStats():''}</div>`;
+  const has=D.topics.length||D.questions.length||D.interview.length,st=has&&stats();
+  const head=`<div class="heading today-heading"><div><p class="today-date">${esc(date)}</p><h1>今日</h1><p class="subtitle">到期複習、下一場甄試、上次讀到的地方，都在這一頁。</p></div>${has?todayStats(st):''}</div>`;
   if(!has)return head+pendingCard('今日');
   const daily=SPEC.id==='oph'?studyTimerMarkup()+'<button type="button" class="weekly-entry today-daily" data-action="weekly-open">26 週學習計畫<span>查看今日課表及補課 ›</span></button>':'';
-  return head+todayDeadlines()+daily+`<div class="today-row">${todayExams()}${todayReview()}</div><div class="today-continue">${todayReading()}${todayQuiz()}${todayInterview()}</div>`+todayChapters();
+  return head+todayDeadlines()+daily+`<div class="today-row">${todayExams()}${todayReview(st)}</div><div class="today-continue">${todayReading()}${todayQuiz(st)}${todayInterview(st)}</div>`+todayChapters();
 }
 /* layout-shell:end */
