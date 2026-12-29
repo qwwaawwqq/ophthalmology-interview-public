@@ -28,7 +28,9 @@ def external(name):
   s=once(s,"if(key.startsWith('project:exam:')){", "if(key.startsWith('project:exam:')||key.startsWith('project:challenge:')){")
  elif name=='scripts/textbook-depth.js':
   s=once(s,"  async function loadExtra(){if(extraPack)return extraPack;", "  async function loadExtra(){if(window.OphAdvancedCatalog){const merged=await window.OphAdvancedCatalog.extra();extraPack={...merged,source:{edition:merged.packId},chapters:[]};return extraPack;}if(extraPack)return extraPack;")
-  s=once(s,"const p=await loadExtra();if(token!==request||!root?.isConnected)return;view.questionId=", "const p=await loadExtra();if(token!==request||!root?.isConnected)return;if(target&&/^extra-20261022-/.test(target)&&!p.questions.some(q=>q.id===target))throw Error('指定進階題目前無法載入');view.questionId=")
+  # Guard the requested Hard id before either the review filter or a single-question route chooses a fallback.
+  anchor="const p=await loadExtra();if(token!==request||!root?.isConnected)return;"
+  s=once(s,anchor,anchor+"if(target&&/^extra-20261022-/.test(target)&&!p.questions.some(q=>q.id===target))throw Error('指定進階題目前無法載入');")
   # Keep exact legacy content strings and source indices. Additional reasoning is shown only after reveal.
   if 'OphAdvanced?.reasoningHtml' not in s:
    old="esc(q.explanation)+'</p><ol class=\"tb-rationales\">'"
