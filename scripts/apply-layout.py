@@ -179,8 +179,11 @@ def build(text, quiz_index):
     prev_cases = "case'spec-toggle':case'top-menu':case'more-toggle':case'today-new':case'today-core-quiz':case'quiz-bank':case'quiz-bank-open':case'quiz-adv-answer':case'quiz-adv-reveal':case'quiz-adv-retry':case'quiz-adv-retry-load':case'quiz-adv-shuffle':case'quiz-adv-reset-shown':case'quiz-adv-more':case'quiz-hard-timed':case'quiz-hard-deepdives':case'quiz-adv-open-source':layoutAction(a,v,b);break;"
     new_cases = "case'spec-toggle':case'top-menu':case'more-toggle':case'today-new':case'today-core-quiz':case'spec-quiz-mode':case'quiz-bank':case'quiz-bank-open':case'quiz-adv-answer':case'quiz-adv-reveal':case'quiz-adv-retry':case'quiz-adv-retry-load':case'quiz-adv-shuffle':case'quiz-adv-reset-shown':case'quiz-adv-more':case'quiz-hard-timed':case'quiz-hard-deepdives':case'quiz-adv-open-source':layoutAction(a,v,b);break;"
     old_quiz_cases = new_cases
-    new_cases = new_cases.replace("case'quiz-bank':", "case'quiz-clear-filters':case'quiz-bank':")
-    if old_quiz_cases in text:
+    before_reader_retry = new_cases.replace("case'quiz-bank':", "case'quiz-clear-filters':case'quiz-bank':")
+    new_cases = before_reader_retry.replace("case'quiz-bank':", "case'retry-textbook':case'quiz-bank':")
+    if before_reader_retry in text:
+        text = text.replace(before_reader_retry, new_cases, 1)
+    elif old_quiz_cases in text:
         text = text.replace(old_quiz_cases, new_cases, 1)
     elif prev_cases in text and new_cases not in text:
         text = text.replace(prev_cases, new_cases, 1)

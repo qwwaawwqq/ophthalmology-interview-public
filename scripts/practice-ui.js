@@ -105,11 +105,14 @@ function routeMatchesView(route){
 function currentViewHash(){if(S.tab==='quiz'&&window.OphQuizBank?.getMode?.()==='written')return window.OphWritten?.currentHash?.()||(window.OphQuizBank?.getWrittenScope?.()==='past'&&SPEC.id==='ent'?'#written-past':'#written');if(S.tab==='quiz')return (!window.OphQuizBank?.getMode||['core','mcq'].includes(window.OphQuizBank.getMode()))&&S.mode==='kaogu-hosp'?'#kaogu':'#tab-quiz';return S.tab==='learn'?(S.learn?'#topic-'+S.learn:'#tab-learn'):S.tab==='pbl'?(S.pbl?'#'+S.pbl:'#pbl'):S.tab==='workflow'?(S.workflow?'#'+S.workflow:'#workflow'):S.tab==='interview'?(S.interview?'#interview-'+S.interview:'#tab-interview'):S.tab==='map'?(S.mapNode?'#knowledge-map-'+S.mapNode:'#knowledge-map'):S.tab==='links'?'#links':S.tab==='today'?'':'#tab-'+S.tab;}
 function currentLocationHash(){const route=parseRoute(window.location?.hash||'');return route&&routeMatchesView(route)?route.hash:(currentViewHash()||'#tab-today');}
 function syncPracticeHash(){
+  checkTextbookScript();
   if(S.tab!=='map')window.OphKnowledgeMap?.unmount?.();
   window.OphKnowledgeGraph?.sync?.(S.tab==='map'?{specialtyLabel:SPEC.label,topics:D.topics,questions:D.questions,questionCount:t=>topicQuestions(t).length,enrichment:D.enrichment,openRoute}:null);
   rememberWorkspace();
   if(!practiceHashReady||!window.history?.replaceState||!window.location)return;
   const route=parseRoute(window.location.hash||'');
+  // Keep a deep link's question id until the written-question module can read it.
+  if(route?.kind==='written'&&!window.OphWritten&&S.tab==='quiz'&&window.OphQuizBank?.getMode()==='written')return;
   if(route&&routeMatchesView(route))return;
   const next=currentViewHash();
   if(next){if(window.location.hash!==next)window.history.replaceState(null,'',next);}
@@ -409,6 +412,15 @@ function practiceIndex(){
 
 /* Events routed from the app's existing handlers. */
 function practiceInput(el){
+  // The interview panel is part of the shell, so it can accept text before
+  // the deferred training journal has registered its own input handlers.
+  if(!window.OphProject&&SPEC.id==='oph'&&S.tab==='interview'){
+    if(el.id==='project-reflection'){projectOralWrite({reflection:el.value.slice(0,2000)});return true;}
+    if(el.id==='iv-draft'){
+      const oral=projectOral();
+      if(oral.runningAt||oral.timerDone)projectOralWrite({draftTouched:true});
+    }
+  }
   if(syncInput(el))return true;
   if(window.OphWritten?.input?.(el))return true;
   if(window.OphKnowledgeMap?.input?.(el))return true;
@@ -419,8 +431,19 @@ function practiceInput(el){
   if(id==='pbl-issues'){const c=pblCase(),v=pblNotes(c.id);putMeta('pbl:'+c.id,{notes:v.notes,issues:el.value});return true;}
   return false;
 }
-function practiceChange(el){if(window.OphAdvanced?.change(el))return true;if(window.OphWritten?.change?.(el))return true;if(syncChange(el))return true;if(el?.id==='link-topic'){S.linkDraft.topicId=el.value;return true;}return false;}
+function practiceChange(el){if(window.OphAdvanced?.change(el))return true;
+  if(!window.OphProject&&SPEC.id==='oph'&&S.tab==='interview'&&el?.id==='project-oral-reviewed'){
+    projectOralWrite({reviewed:el.checked});return true;
+  }
+  if(window.OphWritten?.change?.(el))return true;
+  if(syncChange(el))return true;
+  if(el?.id==='link-topic'){S.linkDraft.topicId=el.value;return true;}
+  return false;
+}
 function practiceAction(a,v,b){if(window.OphAdvanced?.action(a,v,b))return true;
+  if(!window.OphProject&&a==='project-oral-complete'&&SPEC.id==='oph'&&S.tab==='interview'){
+    window.OphProjectBridge.finishOral();return true;
+  }
   if(a==='written-bank-open'){openRoute('#written');return true;}
   if(a==='knowledge-map-open'){openRoute(v&&v.startsWith('#')?v:'#knowledge-map');return true;}
   if(window.OphKnowledgeMap?.action?.(a,v,b))return true;
@@ -453,6 +476,34 @@ function practiceAction(a,v,b){if(window.OphAdvanced?.action(a,v,b))return true;
 }
 window.OphWrittenBridge={get S(){return S;},get D(){return D;},get entries(){return entries;},get meta(){return meta;},put,putMeta,save:changed,render,switchTab,openRoute,toast,setQuizWritten(){return window.OphQuizBank?.setWritten?.();}};
 // Replaces the coverage-only hash listeners; coverage anchors are still restored through coverageRestoreHash.
+// Restore the current address once the inline course and local workspace are
+// ready. Deferred tools and images may still be loading when the user answers.
+let practiceStarted=false;
+function startPractice(){
+  if(practiceStarted)return;
+  practiceStarted=true;
+  if(window.location?.hash==='#tutor')window.history?.replaceState?.(null,'','#tab-tutor');
+  // An early #tab-study can have a catalog built from the legacy extra pack.
+  // The scheduler refreshes an existing catalog only and leaves other views alone.
+  if(SPEC.id==='oph'&&!window.OphAdvancedCatalog){
+    document.querySelector('script[src="scripts/advanced-practice.js"]')?.addEventListener?.('load',()=>{
+      window.OphStudy?.refreshCatalog?.();
+    },{once:true});
+  }
+  if(!window.OphWritten){
+    document.querySelector('script[src$="/written-qa.js"]')?.addEventListener?.('load',()=>{
+      if(S.tab==='quiz'&&window.OphQuizBank?.getMode()==='written'){
+        const route=parseRoute(window.location.hash);
+        if(route?.kind==='written'){openRoute(route.hash,false);return;}
+      }
+      // The user may already be reading a chapter, PBL case or workflow.
+      // Let the module fill the slots that are still visible.
+      window.OphWritten?.hydrateSlots?.();
+    },{once:true});
+  }
+  appRestoreHash();
+}
 window.addEventListener('hashchange',appRestoreHash);
-window.addEventListener('load',appRestoreHash);
+window.queueMicrotask?.(startPractice);
+window.addEventListener('load',startPractice,{once:true});
 /* practice-ui:end */
