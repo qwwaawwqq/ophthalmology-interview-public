@@ -66,6 +66,9 @@
     requests.set(url.href,entry);
   };
   const chapter=route[2]||(location.hash==='#textbook-'+id?'ch001':null);
-  if(chapter)start('assets/textbook/'+id+'-'+chapter+'.json',volume+'-MANIFEST_VERSION-r1');
+  if(chapter){
+    start('assets/textbook/'+id+'-'+chapter+'.json',volume+'-MANIFEST_VERSION-r1');
+    w.OphChapterSeed={id,volume,manifestVersion:'MANIFEST_VERSION',hash:location.hash,request:requests.values().next().value};
+  }
   start('assets/textbook-workbook/'+id+'.json',volume+'-MANIFEST_VERSION-p2');
 })(window);

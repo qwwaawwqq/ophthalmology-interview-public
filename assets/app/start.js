@@ -1,4 +1,4 @@
-if (document.currentScript.dataset.version === '0c54cc93075b1e61') {
+if (document.currentScript.dataset.version === 'e826f5313097aa18') {
 window.OphPageBoot.register('start',()=>{
 (function startCourse(loadedCourse){
 'use strict';
@@ -5953,10 +5953,18 @@ function progressChanged(){
   if(cloudConfig()){syncState.pending=true;if(deviceSettings().autoSync)scheduleSync(SYNC_DELAY);}
   syncStatus();
 }
+function clearReaderDrafts(){
+  if(SPEC.id!=='oph')return;
+  try{
+    const s=window.localStorage;
+    for(const key of Object.keys(s))if(key.startsWith(SPEC.storePrefix+'reader-journal-v1:'))s.removeItem(key);
+  }catch{}
+}
 function clearDevice(){
   if(SPEC.id==='oph'){
     studyTimerReset();
     setDeviceSetting('clearGeneration',Number(deviceGeneration)+1);
+    clearReaderDrafts();
     deviceGeneration=rawSettings().clearGeneration||0;
     if(deviceSettings().studyPaused)setDeviceSetting('studyPaused',false);
   }
@@ -6244,7 +6252,7 @@ function syncChange(el){
   const id=el?.id;
   if(id?.startsWith('sync-')&&deviceDetached()){detachDevice();return true;}
   if(id==='sync-remember'){S.syncDraft.remember=el.checked;return true;}
-  if(id==='sync-autosave'){setDeviceSetting('autosave',el.checked);if(!el.checked&&deviceSettings().studyPaused)setDeviceSetting('studyPaused',false);if(el.checked)saveLocal();else{clearTimeout(localTimer);localTimer=null;clearTimeout(workspaceTimer);workspaceTimer=null;removeKey(STORE.study);removeKey(STORE.state);removeKey(WORKSPACE_KEY);syncState.lastLocal=null;dirty=true;}render();syncStatus();return true;}
+  if(id==='sync-autosave'){setDeviceSetting('autosave',el.checked);if(!el.checked&&deviceSettings().studyPaused)setDeviceSetting('studyPaused',false);if(el.checked)saveLocal();else{clearReaderDrafts();clearTimeout(localTimer);localTimer=null;clearTimeout(workspaceTimer);workspaceTimer=null;removeKey(STORE.study);removeKey(STORE.state);removeKey(WORKSPACE_KEY);syncState.lastLocal=null;dirty=true;}render();syncStatus();return true;}
   if(id==='sync-auto'){setDeviceSetting('autoSync',el.checked);if(!el.checked)cancelAutoSync();else if(syncState.pending)scheduleSync(2000);syncStatus();return true;}
   return false;
 }
@@ -6343,6 +6351,83 @@ window.OphTextbookBridge={
   rememberLocation(){rememberWorkspace();},
   saveStatus(){return document.getElementById('save-status')?.textContent||'';}
 };
+// Replay validated reader events through the same validators, weekly
+// accounting and award rules. A journal is retired only after a durable save.
+function resumeTextbook(){
+  if(SPEC.id!=='oph')return false;
+  const early=window.OphEarlyReader;
+  let s;
+  const drafts=new Map(),prefix=SPEC.storePrefix+'reader-journal-v1:';
+  try{
+    s=window.localStorage;
+    for(const key of Object.keys(s||{})){
+      if(!key.startsWith(prefix)||!deviceSettings().autosave)continue;
+      const doc=readJSON(s,key);
+      if(doc?.generation===deviceGeneration&&Array.isArray(doc.events))
+        drafts.set(key,{doc,raw:JSON.stringify(doc)});
+    }
+  }catch{}
+  if(early&&early.pending.generation===deviceGeneration)
+    drafts.set(early.key,{doc:early.pending,raw:JSON.stringify(early.pending)});
+  let modified=false;
+  if(drafts.size){
+    const rows=new Map(QUIZ_INDEX.filter(p=>p.bankKind==='bcsc').flatMap(p=>p.rows));
+    const events=[...drafts.values()].flatMap(({doc})=>doc.events.filter((e,i,list)=>{
+      if(!Array.isArray(e)||typeof e[0]!=='string'||!studyISO(e[1]?.at))return false;
+      if(!e[0].startsWith('study:srs:book:'))return true;
+      const id=e[0].split(':').pop(),v=e[1],next=list[i+1];
+      // A grade changes the plan on a prior attempt. A new attempt must
+      // be paired with its actual submitted answer in this same journal.
+      if(v.attempt?.correct&&v.attempt?.rated)return true;
+      if(next?.[0]!=='textbook:question:'+id||next[1]?.revealed!==true||!studyISO(next[1].at))return false;
+      const answer=textbookEntry(next[0],next[1]);
+      return answer&&v.attempt?.correct===(answer.choice===rows.get(id))&&!(entries[next[0]]?.at>answer.at);
+    }))
+      .sort((a,b)=>Date.parse(a[1].at)-Date.parse(b[1].at));
+    for(const [key,v] of events){
+      const study=key.startsWith('study:srs:book:');
+      const value=study?studyEntry(key,v):textbookEntry(key,v);
+      if(!value)continue;
+      const id=key.split(':').pop(),old=entries[key];
+      if((study||key.startsWith('textbook:question:'))&&!rows.has(id))continue;
+      const same=study&&old?.attempt?.id===value.attempt.id;
+      if(old&&(old.at>value.at||old.at===value.at&&!(same&&!old.attempt.rated&&value.attempt.rated)))continue;
+      if(study){
+        if(!same&&value.attempt.correct&&value.attempt.rated)continue;
+        if(old&&value.answerCount<old.answerCount)continue;
+        const wasDue=srsDueNow(old,Date.parse(value.attempt.at));
+        if(!same&&(!old||wasDue)){
+          const award=window.OphProjectCore.award(entries,'question',value.attempt.at,
+            {pool:'book',id,correct:value.attempt.correct,wasDue});
+          if(award)entries[award.key]=award.value;
+        }
+      }else weeklySubmit(key,value);
+      entries[key]=value;
+      modified=true;
+    }
+    if(modified)changed();
+    if(!modified||saveLocal()){
+      for(const [key,{raw}] of drafts)try{if(s?.getItem(key)===raw)s.removeItem(key);}catch{}
+    }
+  }
+  if(!early)return false;
+  window.OphEarlyReader=null;
+  for(const [key,value] of early.values){
+    if(entries[key]?.at>value.at)return false;
+  }
+  if(early.waiting||early.pending.generation!==deviceGeneration||!early.target.isConnected||
+     early.target!==document.getElementById('textbook-root')||parseRoute(window.location.hash)?.tab!=='textbook')return false;
+  // Keep the live reader, focus, in-flight downloads, and the SRS attempt token.
+  S.tab='textbook';
+  $('#nav').innerHTML=navMarkup();
+  $('#section-label').textContent=navs.find(n=>n[0]===S.tab)[2];
+  layoutChrome();
+  syncPracticeHash();
+  window.OphWritten?.bindContainer?.($('#main'));
+  early.adopt();
+  if(early.lastInput&&Date.now()-early.lastInput<STUDY_IDLE_MS)studyActivity({});
+  return true;
+}
 /* textbook-bridge:end */
 /* study-bridge:start */
 function studyISO(s){try{return typeof s==='string'&&new Date(s).toISOString()===s;}catch(_){return false;}}
@@ -6431,6 +6516,7 @@ function validateEntry(key,v){const study=studyEntry(key,v);if(study!==undefined
 function validateMeta(key,v){const project=projectMeta(key,v);if(project!==undefined)return project;const extra=practiceMeta(key,v);if(extra!==undefined)return extra;if(!v||typeof v!=='object'||Array.isArray(v))return null;const work=validateWorkshop(key,v,validDate(v.at));if(work)return work;const at=validDate(v.at),text=(s,max)=>typeof s==='string'?s.slice(0,max):'';if(key.startsWith('q:')&&D.questions.some(q=>q.id===key.slice(2)))return {at,confidence:[0,1,2,3].includes(v.confidence)?v.confidence:0,note:text(v.note,2000),reason:text(v.reason,60)};if(key.startsWith('interview:')&&D.interview.some(i=>i.id===key.slice(10)))return {at,note:text(v.note,2000)};if(key.startsWith('followup:')&&D.interview.some(i=>i.followups.some((_,n)=>key==='followup:'+i.id+':'+n)))return {at,note:text(v.note,3000)};if(key.startsWith('recall:')&&D.topics.some(t=>t.sections.some((_,n)=>key==='recall:'+t.id+':'+n))&&typeof v.mastered==='boolean')return {at,mastered:v.mastered};if(key.startsWith('memory:')&&D.topics.some(t=>t.chapter&&/^memory:[a-z0-9-]+:\d+$/.test(key)&&key.startsWith('memory:'+t.id+':')&&Number(key.slice(8+t.id.length))<8)&&typeof v.mastered==='boolean')return {at,mastered:v.mastered};if(key.startsWith('checklist:')&&[['before',D.dayBeforeChecklist],['exam',D.examDayChecklist]].some(([name,items])=>items.some((_,n)=>key==='checklist:'+name+':'+n))&&typeof v.done==='boolean')return {at,done:v.done};return null;}
 function mergeProgress(payload){window.OphStudy?.leave();if(!payload||!SPEC.formats.includes(payload.format)||!payload.entries||typeof payload.entries!=='object'||Array.isArray(payload.entries))throw Error('請選擇本 App 匯出的進度 JSON 檔。');let {count,skipped}=mergeAnswerEntries(payload.entries,true);if(payload.meta&&typeof payload.meta==='object'&&!Array.isArray(payload.meta))for(const [key,v] of Object.entries(payload.meta)){const value=validateMeta(key,v);if(value){if(!meta[key]||Date.parse(value.at)>=Date.parse(meta[key].at)){meta[key]=value;count++;}}else skipped++;}S.round=Object.create(null);S.selected=null;S.confidence=0;changed();render();return {count,skipped};}
 $('#import-file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const payload=JSON.parse(await file.text());if((Object.keys(entries).length||Object.keys(meta).length)&&!window.confirm('將合併進度；同一項目保留時間較新的版本。繼續？'))return;const result=mergeProgress(payload);toast(`已合併 ${result.count} 筆記錄${result.skipped?'，略過 '+result.skipped+' 筆無效資料':''}。`);}catch(e){toast(e instanceof SyntaxError?'無法讀取 JSON，請確認選擇的是進度檔。':e.message);}finally{e.target.value='';}});
+if(resumeTextbook())return;
 render();
 })();
 });

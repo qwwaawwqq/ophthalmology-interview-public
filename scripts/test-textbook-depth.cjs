@@ -109,6 +109,162 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   vm.runInNewContext(boot,{window:r.window,location,document,URL,performance:{now:()=>0}});
   return {...r,links,location};
  }
+ await test('ordinary navigation replaces the question and figure together and matches a full redraw',async()=>{
+  const {questions}=JSON.parse(raw(book1)),r=workbookReader(unitHash),context=[];
+  r.window.OphStudy={leave(){context.push('left');},context:(pool,id)=>context.push(pool+':'+id),commit(){},ratingHtml:()=>''};
+  await r.mount();await r.action('mode','questions');
+  let swaps=0,link;
+  r.root.lastElementChild={
+   matches:s=>s.includes('.tb-question'),previousElementSibling:{matches:s=>s==='.tb-question-toolbar'},
+   contains:a=>a===link,
+   set outerHTML(article){
+    const i=r.root.innerHTML.search(/<(?:article class="tb-question"|div class="tb-question-layout")>/);
+    assert(i>0);
+    assert(!article.includes('tb-question-toolbar'));
+    r.root.innerHTML=r.root.innerHTML.slice(0,i)+article;
+    swaps++;
+   }
+  };
+  async function jump(q){
+   link={dataset:{tbAction:'question',value:q.id},closest:s=>s==='.tb-question-nav'};
+   await r.action('question',q.id,link);
+   const page=r.root.innerHTML;
+   r.api.refresh();
+   assert.equal(r.root.innerHTML,page,q.id);
+  }
+  const first=questions[0];
+  await r.action('answer',first.id+'|'+first.correctIndex);await r.action('reveal',first.id);
+  for(const q of questions.slice(1)){
+   await jump(q);
+   assert.equal(r.window.location.hash,'#textbook-'+q.id);
+   assert.deepEqual(context.slice(-3),['left','book:'+q.id,'book:'+q.id]);
+   assert(!r.root.innerHTML.includes('tb-rationales'));
+  }
+  await jump(first);
+  assert(r.root.innerHTML.includes('tb-rationales'));
+  assert.equal(swaps,questions.length);
+  await r.filter('review');await jump(questions[2]);
+  assert.equal(r.window.location.hash,'#textbook-'+questions[2].id+'-review');
+  assert.equal(swaps,questions.length);
+  assert.equal(r.progress.size,1);
+ });
+ // Exercise the real reader, inline scheduler and adoption function, with
+ // the two full startup scripts held back and the parser already finished.
+ async function earlyReader(options={}){
+  const hash=options.hash||unitHash;
+  const r=workbookReader(hash,file=>options.alter&&file===part2?
+    response(options.alter(JSON.parse(raw(file)))):null);
+  const w=r.window,store=options.store||Object.assign(Object.create({
+   setItem(k,v){this[k]=v;},getItem(k){return this[k]??null;},removeItem(k){delete this[k];}
+  }),{'oph-prep:reader-journal-v1:corrupt':'{bad','oph-prep:settings':JSON.stringify({autosave:options.autosave!==false})});
+  delete w.OphTextbook;delete w.OphTextbookBridge;
+  Object.assign(w.OphSpecialty,{storePrefix:'oph-prep:',formats:['v3'],stateKey:'oph-prep:test'});
+  if(options.denied)Object.defineProperty(w,'localStorage',{get(){throw Error('denied');}});
+  else w.localStorage=store;
+  const elements={'app-status':{},'section-label':{},'save-status':{},main:{
+    setAttribute(){},set innerHTML(html){assert(html.includes('textbook-root'));elements['textbook-root']=r.root;}
+  }};
+  r.root.removeEventListener=()=>{};
+  const document={currentScript:{src:'https://example.test/scripts/textbook-depth.js'},readyState:'interactive',
+   getElementById:id=>elements[id],querySelector:()=>null,addEventListener(){}};
+  const ctx={window:w,document,URL,performance:{now:()=>9000},setTimeout,clearTimeout};
+  vm.createContext(ctx);
+  if(options.away)w.location.hash='#tab-today';
+  vm.runInContext(raw('scripts/study-srs.js').toString(),ctx);
+  vm.runInContext(source,ctx);
+  await new Promise(done=>setTimeout(done,12));
+  return {...r,ctx,store};
+ }
+ function handoff(r,{reload=false,generation=0,entries={},durable=true}={}){
+  const w=r.window,seen={entries,weekly:[],awards:[],writes:0};
+  if(reload)delete w.OphEarlyReader;
+  w.OphProjectCore={award(_,kind,at,detail){seen.awards.push({kind,at,...detail});}};
+  Object.assign(r.ctx,{entries,SPEC:w.OphSpecialty,deviceGeneration:generation,QUIZ_INDEX:quizIndex,
+    readJSON(s,key){try{return JSON.parse(s.getItem(key));}catch{return null;}},
+    validDate:x=>x,deviceSettings:()=>({autosave:true}),changed(){},saveLocal(){seen.writes++;return durable;},
+    weeklySubmit(k,v){if(v.revealed)seen.weekly.push([k,v.choice]);},
+    parseRoute:h=>({tab:h.startsWith('#textbook')?'textbook':'today'}),navs:[['textbook','','書']],
+    S:{},$:()=>({}),navMarkup(){},layoutChrome(){},syncPracticeHash(){}});
+  const study=page.slice(page.indexOf('function studyISO('),page.indexOf('function srsWeakEntry('));
+  const bridge=page.slice(page.indexOf('function textbookQuestionEntry('),page.indexOf('function textbookPage('));
+  const resume=page.slice(page.indexOf('function resumeTextbook('),page.indexOf('/* textbook-bridge:end */'));
+  seen.adopted=vm.runInContext(study+bridge+resume+'\nresumeTextbook()',r.ctx);
+  return seen;
+ }
+ const firstId='bcsc-s01-rq001',firstKey='textbook:question:'+firstId,studyKey='study:srs:book:'+firstId;
+ async function earlyAnswer(r,submit=true){
+  await r.action('mode','questions');
+  await r.action('answer',firstId+'|0');
+  if(submit)await r.action('reveal',firstId);
+ }
+ await test('early chapters use every canonical question key, answer and difficulty before either app script',async()=>{
+  const levels=JSON.parse(raw('content/bcsc-difficulty.json'));
+  for(const item of quizIndex.filter(p=>p.bankKind==='bcsc')){
+   const r=await earlyReader({hash:'#textbook-'+item.bookId+'-ch001'});
+   const b=r.window.OphTextbookBridge;
+   assert(b?.early,item.bookId);
+   assert.equal(JSON.stringify(b.quizIndex(item.bookId).rows),JSON.stringify(item.rows));
+   assert.equal(b.quizIndex(item.bookId).file,item.file);
+   for(const [id] of item.rows){
+    const level={basic:'基礎',moderate:'中等',advanced:'進階'}[levels[id]];
+    assert.equal(b.difficultyNote(id),'<p class="small">編輯難度：'+level+'（未經作答資料校正）</p>');
+   }
+  }
+ });
+ await test('the actual early reader preserves an answer, grade and one award on adoption and replay',async()=>{
+  const r=await earlyReader(),w=r.window;
+  assert.equal((r.root.innerHTML.match(/class="tb-unit"/g)||[]).length,JSON.parse(raw(part2)).chapter.units.length);
+  await earlyAnswer(r);
+  const token=w.OphStudyBridge.read(studyKey).attempt.id;
+  assert.equal(w.OphStudy.grade('book',firstId,token,'hard'),true);
+  assert(r.root.innerHTML.includes('tb-rationales'));
+  const html=r.root.innerHTML,key=w.OphEarlyReader.key,journal=r.store[key];
+  assert(journal);
+  const a=handoff(r);
+  assert(a.adopted);assert.equal(a.writes,1);assert.equal(a.awards.length,1);assert.equal(a.weekly.length,1);
+  assert.equal(a.entries[studyKey].plan.rating,'hard');assert.equal(a.entries[studyKey].answerCount,1);
+  assert.equal(r.root.innerHTML,html);assert(!r.store[key]);
+  r.store[key]=journal;
+  const b=handoff(r,{reload:true,entries:a.entries});
+  assert(!b.adopted);assert.equal(b.writes,0);assert.equal(b.weekly.length+b.awards.length,0);
+ });
+ await test('a refresh before handoff, a cleared device and a newer answer never duplicate the old attempt',async()=>{
+  const r=await earlyReader();
+  await earlyAnswer(r);
+  const key=r.window.OphEarlyReader.key;
+  assert.equal(handoff(r,{reload:true,generation:1}).writes,0);
+  assert(r.store[key]);
+  const newer={at:'2099-01-01T00:00:00.000Z',choice:3,revealed:true};
+  assert.equal(handoff(r,{reload:true,entries:{[firstKey]:newer}}).awards.length,0);
+  const fresh=await earlyReader();
+  await earlyAnswer(fresh);
+  const pending=fresh.window.OphEarlyReader.key;
+  const b=handoff(fresh,{reload:true,durable:false});
+  assert(fresh.store[pending]);assert(!b.adopted);assert.equal(b.entries[studyKey].answerCount,1);
+  assert.equal(b.awards.length,1);assert.equal(b.weekly.length,1);
+ });
+ await test('a selection stays ungraded, including with disabled or inaccessible storage',async()=>{
+  for(const options of [{autosave:false},{denied:true}]){
+   const r=await earlyReader(options);
+   await earlyAnswer(r,false);
+   assert(!r.store[r.window.OphEarlyReader.key]);
+   const a=handoff(r,{durable:false});
+   assert(a.adopted);assert.equal(a.entries[firstKey].revealed,false);assert(!a.entries[studyKey]);
+   assert.equal(a.awards.length+a.weekly.length,0);
+  }
+ });
+ await test('a stale chapter, changed route or different question bank cannot take over this early volume',async()=>{
+  for(const options of [{away:true},{alter:d=>({...d,version:'old'})},
+    {alter:d=>{d.starter.book.sourceQuestions[1].sourceQuestionKey=firstId;return d;}}]){
+   const r=await earlyReader(options);
+   assert(!r.window.OphEarlyReader);assert.equal(r.root.innerHTML,'');
+  }
+  const r=await earlyReader();
+  await r.action('library');
+  await r.window.OphTextbook.mount(r.root);
+  assert(r.window.OphEarlyReader.waiting);
+  assert(!handoff(r).adopted);
+ });
  await test('the inline course can start before the written script tag exists and follow the current route',()=>{
   const startup=raw('scripts/practice-ui.js').toString().match(/let practiceStarted=false;[\s\S]*?\n}\nwindow.addEventListener\('hashchange'/)[0].split('\nwindow.addEventListener')[0];
   for(const written of [false,true]){

@@ -484,7 +484,7 @@
     if(!job||typeof setTimeout!=='function')return job;
     // Cap this short head start at eight seconds from the warm request.
     // Body progress and retries are handled separately by the network layer.
-    const wait=part?.warm?Math.max(0,Math.min(850,8000-(clock()-part.started))):850;
+    const wait=part?.warm&&bridge()?.early?0:part?.warm?Math.max(0,Math.min(850,8000-(clock()-part.started))):850;
     let timer;
     try{return await Promise.race([job,new Promise(done=>{timer=setTimeout(()=>done(null),wait);})]);}
     finally{if(typeof clearTimeout==='function')clearTimeout(timer);}
@@ -658,13 +658,14 @@
     actions.outerHTML=answerFeedback(b,q,rec,new Set());
     return true;
   }
-  function questions(b){
+  function questions(b,articleOnly=false){
     const {progressKind,available,q}=selection(b);
     view.questionId=q?.id||null;
     questionHash(view.questionId);
     if(q&&b.practice)nextGroup(b,q,available);
     window.OphStudy?.context(q?(view.extra?'extra':'book'):null,q?.id);const rec=q?record(progressKind,q.id):null;const selected=rec?.choice;const verified=q?.readiness==='ready';const revealed=!verified||rec?.revealed===true;const seenUpdates=new Set();
-    return (!verified&&q?'<p class="tb-draft-notice">本題已編寫，仍待來源與醫學核對；目前只供檢閱推理，不記錄答題成績。</p>':'')+'<div class="tb-question-toolbar"><label>練習範圍 <select data-tb-filter><option value="all" '+(view.filter==='all'?'selected':'')+'>全部已補入概念</option><option value="review" '+(view.filter==='review'?'selected':'')+'>未答與待複習</option></select></label><span>'+available.length+' 題可練習</span></div>'+(q?withFigures(q,view.extra?q.bookId:view.bookId,'<article class="tb-question"><div class="tb-question-meta"><span>'+(available.indexOf(q)+1)+' / '+available.length+'</span><span>'+(view.extra?'自編原創練習 · '+esc(manifest.books.find(x=>x.bookId===q.bookId)?.title||''):esc(q.questionScope==='chapter-inline'?'章內練習':'卷末練習')+' · 原書題號 '+esc(q.sourceNumber))+'</span><span>'+esc(imageLabels[q.imageStatus]||imageLabels['not-reviewed'])+'</span></div>'+updates({},scopedUpdates(b,'questionIds',q.id),seenUpdates)+'<h2>'+esc(q.stem)+'</h2><div class="tb-options" role="group" aria-label="答案選項">'+optionOrder(q).map((i,position)=>{const o=q.options[i];return button('<span class="tb-option-letter">'+String.fromCharCode(65+position)+'</span><span>'+esc(o.text)+'</span>','answer',q.id+'|'+i,'aria-pressed="'+(selected===i)+'" '+(revealed?'disabled':'')+' class="'+(revealed?answerClass(q,selected,i):'')+'"');}).join('')+'</div>'+answerFeedback(b,q,rec,seenUpdates)+'<div class="tb-question-nav">'+button('上一題','question',available[(available.indexOf(q)-1+available.length)%available.length].id)+button('下一題','question',available[(available.indexOf(q)+1)%available.length].id)+'</div></article>'):'<p class="tb-empty">這個範圍沒有待複習題。可切回全部概念，或回章節練習解釋。</p>');}
+    const toolbar=articleOnly?'':(!verified&&q?'<p class="tb-draft-notice">本題已編寫，仍待來源與醫學核對；目前只供檢閱推理，不記錄答題成績。</p>':'')+'<div class="tb-question-toolbar"><label>練習範圍 <select data-tb-filter><option value="all" '+(view.filter==='all'?'selected':'')+'>全部已補入概念</option><option value="review" '+(view.filter==='review'?'selected':'')+'>未答與待複習</option></select></label><span>'+available.length+' 題可練習</span></div>';
+    return toolbar+(q?withFigures(q,view.extra?q.bookId:view.bookId,'<article class="tb-question"><div class="tb-question-meta"><span>'+(available.indexOf(q)+1)+' / '+available.length+'</span><span>'+(view.extra?'自編原創練習 · '+esc(manifest.books.find(x=>x.bookId===q.bookId)?.title||''):esc(q.questionScope==='chapter-inline'?'章內練習':'卷末練習')+' · 原書題號 '+esc(q.sourceNumber))+'</span><span>'+esc(imageLabels[q.imageStatus]||imageLabels['not-reviewed'])+'</span></div>'+updates({},scopedUpdates(b,'questionIds',q.id),seenUpdates)+'<h2>'+esc(q.stem)+'</h2><div class="tb-options" role="group" aria-label="答案選項">'+optionOrder(q).map((i,position)=>{const o=q.options[i];return button('<span class="tb-option-letter">'+String.fromCharCode(65+position)+'</span><span>'+esc(o.text)+'</span>','answer',q.id+'|'+i,'aria-pressed="'+(selected===i)+'" '+(revealed?'disabled':'')+' class="'+(revealed?answerClass(q,selected,i):'')+'"');}).join('')+'</div>'+answerFeedback(b,q,rec,seenUpdates)+'<div class="tb-question-nav">'+button('上一題','question',available[(available.indexOf(q)-1+available.length)%available.length].id)+button('下一題','question',available[(available.indexOf(q)+1)%available.length].id)+'</div></article>'):'<p class="tb-empty">這個範圍沒有待複習題。可切回全部概念，或回章節練習解釋。</p>');}
   function coverage(b){const c=b.coverage;return '<section class="tb-coverage"><h2>來源對照與仍待補的部分</h2><p>原書題目概念使用重新編寫的題幹與選項。原圖核對、來源答案核對與學習自評各自記錄。</p><p class="tb-source">'+esc(b.source.title)+' · '+esc(b.source.edition)+' · PDF '+b.source.pdfPageCount+' 頁</p><div class="tb-table-wrap"><table><thead><tr><th>章節</th><th>教材</th><th>原圖</th><th>仍待補</th></tr></thead><tbody>'+c.chapterRows.map(r=>{const ch=b.chapters.find(c=>c.id===r.chapterId);return '<tr><th>'+esc(ch?.title||r.chapterId)+'</th><td>'+label(r.teachingStatus)+'</td><td>'+esc(imageLabels[r.originalImageStatus])+'</td><td>'+esc(r.gaps.join('；')||'目前未另列')+'</td></tr>';}).join('')+'</tbody></table></div><h3>題目概念對照</h3><div class="tb-table-wrap"><table><thead><tr><th>原題號</th><th>概念重述</th><th>來源答案</th><th>原圖與缺口</th></tr></thead><tbody>'+c.questionRows.map(r=>'<tr><th>'+esc(r.questionScope==='chapter-inline'?'章內 ':'卷末 ')+esc(r.sourceNumber)+'</th><td>'+(r.questionId?button(label(r.conceptStatus),'question',r.questionId):label(r.conceptStatus))+'</td><td>'+esc({matched:'已對照',missing:'來源缺答案',unverified:'尚未核對'}[r.sourceAnswerStatus]||'尚未核對')+'</td><td>'+esc(imageLabels[r.originalImageStatus])+(r.gaps.length?'<br>'+esc(r.gaps.join('；')):'')+'</td></tr>').join('')+'</tbody></table></div></section>';}
   function render(){if(!root?.isConnected||!manifest||opening?.token===request)return;
     if(view.mode==='questions'&&!view.extra&&data()?.practice&&selection(data()).q?.stub){
@@ -730,6 +731,17 @@
     }
   }
   function action(e){const a=e.target.closest('[data-tb-action]');if(!a||a.disabled)return;const value=a.dataset.value,kind=a.dataset.tbAction;if(['library','book','mode','chapter','question','linked-unit','extra','retry','open-atlas-unit','jump-written'].includes(kind))window.OphStudy?.leave();const b=data();
+    if(bridge()?.early){
+      // Other tools need the full app. Preserve the requested URL for
+      // handoff instead of grading a different bank against this volume.
+      if(kind==='library'){window.location.hash='#textbook';return;}
+      if(kind==='jump-written'||kind==='mode'&&value==='written'){
+        window.location.hash='#textbook-written-'+view.bookId;return;
+      }
+      if(kind==='open-atlas-unit'||kind==='mode'&&value==='atlas'){
+        window.location.hash='#textbook-atlas-'+view.bookId+(kind==='open-atlas-unit'?'-'+value:'');return;
+      }
+    }
     if(kind==='reload'||kind==='retry-book'){
       const s=practice.get(kind==='reload'?route(window.location.hash)?.bookId:opening?.id);
       if(s?.expired&&!s.playable){s.paper=null;s.expired=false;}
@@ -789,7 +801,24 @@
       }
       view.chapterId=value;render();show();
     }
-    if(kind==='question'){view.feedbackId=null;view.questionId=value;view.mode='questions';questionHash(value);render();root.querySelector('.tb-question')?.scrollIntoView({block:'start'});}
+    if(kind==='question'){
+      // The all-questions list retains its header, filter and count. Replace
+      // the article and any figure together, using the same renderer as a reload.
+      const panel=root.lastElementChild;
+      const direct=view.mode==='questions'&&!view.extra&&view.filter==='all'&&b?.practice&&
+        view.bookId===b.bookId&&window.location?.hash==='#textbook-'+view.questionId&&
+        opening?.token!==request&&root.isConnected&&panel?.matches?.('.tb-question,.tb-question-layout')&&
+        panel.previousElementSibling?.matches('.tb-question-toolbar')&&panel.contains(a)&&
+        a.closest('.tb-question-nav')&&b.questions.some(q=>q.id===value&&q.readiness==='ready'&&!q.stub);
+      view.feedbackId=null;view.questionId=value;view.mode='questions';questionHash(value);
+      if(direct){
+        const keyboard=e.detail===0&&document.activeElement===a;
+        const position=keyboard&&a===a.parentElement.firstElementChild?'first':'last';
+        panel.outerHTML=questions(b,true);
+        if(keyboard)root.querySelector('.tb-question-nav button:'+position+'-child')?.focus({preventScroll:true});
+      }else render();
+      root.querySelector('.tb-question')?.scrollIntoView({block:'start'});
+    }
     if(kind==='figure'){view.figure=value;render();}
     if(kind==='unit-figure'){if(!/^bcsc-s\d{2}-ch\d{3}-u\d{2}\|\d+$/.test(value))return;if(openFigures.has(value))openFigures.delete(value);else openFigures.add(value);render();}
     if(kind==='rate'){const [id,rating]=value.split('|');if(view.mode!=='read'||!chapter()?.units?.some(u=>u.id===id))return;bridge()?.write('unit',id,{rating,edition:b.source.edition});render();root.querySelector('#'+id+' .tb-self button[aria-pressed="true"]')?.focus();}
@@ -801,6 +830,14 @@
         render();}});}const token=++request;
     try{
       const hash=window.location?.hash,hint=route(hash);
+      if(bridge()?.early){
+        const waiting=hint?.bookId!==seed.id||hint.atlas||hint.written;
+        window.OphEarlyReader.waiting=waiting;
+        if(waiting){
+          root.innerHTML='<p role="status">正在載入其他教材…</p><a href="'+esc(seed.hash)+'">回到原章節</a>';
+          return;
+        }
+      }
       const id=hint?.bookId&&!hint.atlas&&!hint.written?hint.bookId:null;
       const part=id&&!hint.review?startChapter(id,hint.target):null;
       const sheet=id&&paper(id);
@@ -847,4 +884,114 @@
   window.addEventListener('pageshow',e=>{if(e.persisted)render();});
   window.OphTextbook={mount};window.OphTextbook.refresh=render;
   const initial=document.getElementById('textbook-root');if(initial)mount(initial);
+  // The actual reader and inline study scheduler may both be available
+  // before the full course. Use the same mount, grading and controls.
+  function openEarly(seed,packet){
+    const spec=window.OphSpecialty,main=document.getElementById('main');
+    if(!main||!document.getElementById('app-status')||bridge()||!window.OphStudy||
+       spec?.id!=='oph'||window.location.hash!==seed.hash||document.visibilityState==='hidden')return;
+    const {id,volume,manifestVersion}=seed;
+    // Generated by apply-textbook.py. Keep this index off the homepage's critical path.
+    const info=(/* chapter-index:start */{"bcsc-s01":["10101100001011011011012000000110001001","32c3ae04af34786f",28,"e0756085b1e8d82b"],"bcsc-s02":["1100011010111110110011111000010111010100","ed0c38ec885f768a",12,"98663607ed7ef02c"],"bcsc-s03":["011011121000211111111121111111001210101001110011110100111111111011111110121111011112210","e0f6f2751852683c",10,"af8f0ea537299fb4",{"35":"bcsc-s03-ch002-iq001","36":"bcsc-s03-ch002-iq002","37":"bcsc-s03-ch002-iq003","38":"bcsc-s03-ch002-iq004","39":"bcsc-s03-ch002-iq005","40":"bcsc-s03-ch002-iq006","41":"bcsc-s03-ch003-iq001","42":"bcsc-s03-ch003-iq002","43":"bcsc-s03-ch003-iq003","44":"bcsc-s03-ch003-iq004","45":"bcsc-s03-ch003-iq005","46":"bcsc-s03-ch003-iq006","47":"bcsc-s03-ch004-iq001","48":"bcsc-s03-ch004-iq002","49":"bcsc-s03-ch004-iq003","50":"bcsc-s03-ch005-iq001","51":"bcsc-s03-ch005-iq002","52":"bcsc-s03-ch005-iq003","53":"bcsc-s03-ch005-iq004","54":"bcsc-s03-ch005-iq005","55":"bcsc-s03-ch005-iq006","56":"bcsc-s03-ch005-iq007","57":"bcsc-s03-ch005-iq008","58":"bcsc-s03-ch005-iq009","59":"bcsc-s03-ch005-iq010","60":"bcsc-s03-ch005-iq011","61":"bcsc-s03-ch005-iq012","62":"bcsc-s03-ch006-iq001","63":"bcsc-s03-ch006-iq002","64":"bcsc-s03-ch006-iq003","65":"bcsc-s03-ch006-iq004","66":"bcsc-s03-ch006-iq005","67":"bcsc-s03-ch006-iq006","68":"bcsc-s03-ch007-iq001","69":"bcsc-s03-ch007-iq002","70":"bcsc-s03-ch007-iq003","71":"bcsc-s03-ch007-iq004","72":"bcsc-s03-ch007-iq005","73":"bcsc-s03-ch008-iq001","74":"bcsc-s03-ch008-iq002","75":"bcsc-s03-ch008-iq003","76":"bcsc-s03-ch008-iq004","77":"bcsc-s03-ch008-iq005","78":"bcsc-s03-ch009-iq001","79":"bcsc-s03-ch009-iq002","80":"bcsc-s03-ch009-iq003","81":"bcsc-s03-ch009-iq004","82":"bcsc-s03-ch009-iq005","83":"bcsc-s03-ch009-iq006","84":"bcsc-s03-ch010-iq001","85":"bcsc-s03-ch010-iq002","86":"bcsc-s03-ch010-iq003"}],"bcsc-s04":["010000112010111001111110111101111101","ab94a561240de08c",10,"96bcdd5d0174ae3e"],"bcsc-s05":["1010100110111111011121211120101100111111","d5276851780f51cd",10,"62f886a5f2d6cb3e"],"bcsc-s06":["a7319741a741a841a741a741a630a741a74197409641","2ff3a7ec1f71f9d3",10,"94f4cdff88f07d94"],"bcsc-s07":["a64197319641a641a641a741a73197","13c1b6f6b0a79234",10,"a24dee0e34acda3c"],"bcsc-s08":["a7419730a641a740a731a64096319631a741b641a","104fd4004bb6adec",10,"d166c8b72b4b8274"],"bcsc-s09":["96319730a741a6519741a7409741a741a740","a36d5301b620b6fe",10,"2ff014d62cef75e0"],"bcsc-s10":["9740a741a731a7419741a741a750a752","5de770588b06a130",10,"ff9b7303bc03b148"],"bcsc-s11":["96309640a641a740a731a741a642a7","e7785eca5b7890a1",10,"dc86a13237741585"],"bcsc-s12":["0110101101012110011110101111111101111110100111","6b22e689c943e562",14,"4beb5369431b9552"],"bcsc-s13":["1111110120101111100000101101100011111101","c2616b8d8281fe0f",11,"bddeee23a9ad4e74"]}/* chapter-index:end */)[id];
+    const d=packet?.starter,m=d?.book;
+    if(!info||packet?.version!==volume||d?.version!==volume+'-'+manifestVersion+'-p2'||
+       !validDirectory(m,id,info[0].length)||!m.sourceQuestions.every((x,i)=>
+         x?.sourceQuestionKey===(info[4]?.[i]||id+'-rq'+String(i+1).padStart(3,'0'))))return;
+    const [codes,quiz,units,atlas]=info;
+    const rows=m.sourceQuestions.map((q,i)=>[q.sourceQuestionKey,Math.floor(parseInt(codes[i],16)/3)]);
+    const prefix=spec.storePrefix,queue=prefix+'reader-journal-v1:';
+    const pending={generation:0,events:[]},values=new Map();
+    const key=queue+Date.now()+'-'+Math.random().toString(36).slice(2);
+    let store;
+    const settings=()=>JSON.parse(store?.getItem(prefix+'settings')||'{}');
+    function remember(k,v){
+      if(typeof v?.at!=='string'||!Number.isFinite(Date.parse(v.at))||
+         Date.parse(values.get(k)?.at)>Date.parse(v.at))return;
+      if(k.startsWith('textbook:question:')&&(!Number.isInteger(v.choice)||v.choice<0||v.choice>3))return;
+      if(k.startsWith('study:srs:')&&(typeof v.attempt?.id!=='string'||
+         !Number.isSafeInteger(v.answerCount)||v.answerCount<1||
+         v.plan&&!window.OphStudy.planValid(v.plan)))return;
+      if(k.startsWith('textbook:')||k.startsWith('study:srs:'))values.set(k,v);
+    }
+    try{
+      store=window.localStorage;
+      const options=settings();
+      pending.generation=options.clearGeneration||0;
+      if(options.autosave===false)store=null;
+      else{
+        const local=name=>{try{return JSON.parse(store.getItem(name));}catch{return null;}};
+        const saved=local(spec.stateKey);
+        if(spec.formats.includes(saved?.format))
+          for(const [k,v] of Object.entries(saved.entries||{}))remember(k,v);
+        for(const name of Object.keys(store).filter(k=>k.startsWith(queue))){
+          const draft=local(name);
+          if(draft?.generation===pending.generation&&Array.isArray(draft.events))
+            for(const e of draft.events)if(Array.isArray(e)&&typeof e[0]==='string')remember(e[0],e[1]);
+        }
+      }
+    }catch(_){store=null;}
+    function save(k,v){
+      const old=values.get(k);
+      values.set(k,v);
+      pending.events.push([k,v]);
+      // The scheduler commits synchronously just before the answer. Persist
+      // both together so another tab never receives half a submission.
+      if(k.startsWith('study:srs:book:')&&v.attempt.id!==old?.attempt?.id)return;
+      let saved=false;
+      try{
+        const options=settings();
+        if(store&&options.autosave!==false&&(options.clearGeneration||0)===pending.generation){
+          store.setItem(key,JSON.stringify(pending));saved=true;
+        }
+      }catch(_){}
+      const status=document.getElementById('save-status');
+      if(status)status.textContent=saved?'作答已暫存，等待主程式載入':'進度暫存於本頁，請保持開啟';
+    }
+    window.OphStudyBridge={read:k=>values.get(k)||null,save,refresh(){}};
+    window.OphTextbookBridge={
+      early:true,manifestVersion,
+      bookVersion:path=>path==='content/textbook-depth/'+id+'.json'?volume:null,
+      quizIndex:bid=>bid===id?{rows,file:'content/quiz/'+id+'.json?v='+quiz}:null,
+      practiceVersion:bid=>bid===id?volume+'-'+manifestVersion+'-p1':null,
+      atlasVolume:bid=>bid===id?{units,file:'assets/atlas/'+id+'.json?v='+atlas}:null,
+      difficultyNote(qid){
+        const i=rows.findIndex(r=>r[0]===qid);
+        const level=['基礎','中等','進階'][parseInt(codes[i],16)%3];
+        return level?'<p class="small">編輯難度：'+level+'（未經作答資料校正）</p>':'';
+      },
+      read:(kind,item)=>values.get('textbook:'+kind+':'+item)||null,
+      write(kind,item,v){
+        const k='textbook:'+kind+':'+item,old=values.get(k);
+        const at=new Date(Math.max(Date.now(),(Date.parse(old?.at)||0)+1)).toISOString();
+        const last=old?.revealed?old.choice:old?.lastSubmittedChoice;
+        save(k,{...v,at,...(v.revealed===false&&Number.isInteger(last)?{lastSubmittedChoice:last}:{})});
+      },
+      rememberLocation(){}
+    };
+    main.setAttribute('data-view','textbook');
+    document.querySelector('.shell')?.setAttribute('data-tab','textbook');
+    document.getElementById('section-label').textContent='原文書進階';
+    main.innerHTML='<section id="textbook-root" aria-label="原文書進階"></section>';
+    const target=document.getElementById('textbook-root');
+    const input=e=>{if(e.isTrusted&&window.OphEarlyReader)window.OphEarlyReader.lastInput=Date.now();};
+    target.addEventListener('click',input,true);
+    window.OphEarlyReader={pending,key,target,values,adopt(){
+      target.removeEventListener('click',input,true);
+      watchAtlasScript();
+      if(atlasApi())requestChapterAtlas();
+    }};
+    void mount(target);
+  }
+  const seed=window.OphChapterSeed;
+  if(seed&&!bridge()){
+    const launch=()=>seed.request.result.then(({data})=>{
+      if(data&&!bridge())openEarly(seed,data);
+    });
+    const ready=()=>{
+      if(!bridge())setTimeout(launch,Math.max(0,6000-(clock()-seed.request.started)));
+    };
+    if(document.readyState==='loading')document.addEventListener('readystatechange',ready,{once:true});
+    else ready();
+  }
+
 })();
