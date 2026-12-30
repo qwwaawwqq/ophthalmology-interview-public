@@ -70,13 +70,16 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
    const fast=practiceReader(hash,file=>file===group(8)?new Promise(resolve=>{complete=resolve;}):null);
    const full=moduleBoot(new Map(),hash,book);
    await Promise.all([fast.mount(),full.mount()]);
-   assert.deepEqual(fast.files().sort(),[directory,starter,group(8),'assets/textbook/'+book.chapters[1].id+'.json'].sort());
+   assert.deepEqual(fast.files().sort(),[directory,starter,group(8),group(16),'assets/textbook/'+book.chapters[1].id+'.json'].sort());
    assert.equal(fast.requests.find(r=>r.file===starter).query,'?v='+tag);
    assert.equal(fast.requests.find(r=>r.file===group(8)).query,'?v='+tag);
-   assert.equal(fast.requests.find(r=>r.file===group(8)).options.priority,'high');
+   assert.equal(fast.requests.find(r=>r.file===group(8)).options.priority,'low');
+   assert.equal(fast.requests.at(-1).file,group(16));
+   assert.equal(fast.requests.at(-1).query,'?v='+tag);
+   assert.equal(fast.requests.at(-1).options.priority,'low');
    const both=async(kind,value)=>Promise.all([fast.action(kind,value),full.action(kind,value)]);
    await both('mode','questions');
-   assert.equal(fast.requests.at(-1).file,group(16));
+   assert.equal(fast.requests.at(-1).file,group(24));
    assert.equal(fast.requests.at(-1).query,'?v='+tag);
    assert.equal(fast.requests.at(-1).options.priority,'high');
    for(const [i,q] of book.questions.slice(0,8).entries()){
@@ -89,7 +92,7 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
     assert.equal(fast.root.innerHTML,full.root.innerHTML,q.id);
    }
    const shown=fast.root.innerHTML;complete(response(JSON.parse(raw(group(8)))));await new Promise(setImmediate);
-   assert(!fast.files().includes(group(24)),'no speculative chain without navigation');
+   assert(!fast.files().includes(group(32)),'no speculative chain without navigation');
    assert.equal(fast.root.innerHTML,shown,'late data must not redraw the answer');
    for(const q of book.questions){
     await both('question',q.id);
@@ -116,7 +119,7 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   assert.equal(r.requests.find(x=>x.file===start1).options.priority,'high');
   directoryReady(response(manifest));await mounted;
   assert(r.root.innerHTML.includes(second.stem));
-  assert.deepEqual(r.files().sort(),[directory,start1,group9,start1.replace('.json','-q017.json')].sort());
+  assert.deepEqual(r.files().sort(),[directory,start1,group9,start1.replace('.json','-q017.json'),start1.replace('.json','-q025.json')].sort());
   await r.action('mode','read');
   assert(r.root.innerHTML.includes('id="bcsc-s01-ch001-u01"'));
   await r.action('mode','questions');assert(r.root.innerHTML.includes(second.stem));
@@ -220,7 +223,7 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
    }
   }
  });
- await test('direct and filtered jumps request only the selected group and the next relevant group',async()=>{
+ await test('direct and filtered jumps follow only the available groups after the requested question',async()=>{
   const qs=JSON.parse(raw(book1)).questions,q=qs[22];
   const file=offset=>'assets/textbook-quiz/bcsc-s01-q'+String(offset+1).padStart(3,'0')+'.json';
   const reader=practiceReader('#textbook-'+q.id);await reader.mount();
@@ -315,20 +318,72 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   assert(r.root.innerHTML.includes(q.stem));assert(r.root.innerHTML.includes('value="review" selected'));
   assert.equal(r.progress.size,8);
  });
- await test('only a real chapter starts both opening groups and a question advances a bounded two-group window',async()=>{
+ await test('the directory releases two low-priority groups without blocking the chapter or starting a stale atlas',async()=>{
+  const later=start1.replace('.json','-q017.json'),tick=()=>new Promise(setImmediate);
+  for(const leave of [false,true]){
+   const holds=new Map();
+   const r=practiceReader(unitHash,file=>{
+    if([directory,part2,group9,later].includes(file))
+     return new Promise(done=>holds.set(file,()=>done(response(JSON.parse(raw(file))))));
+   });
+   let atlas=0;
+   r.window.OphTextbookBridge.atlasVolume=()=>({file:'assets/atlas/bcsc-s01.json'});
+   r.window.OphTextbookAtlas={loadVolume:async()=>{atlas++;}};
+   const opened=r.mount();await tick();
+   assert.deepEqual(r.files().sort(),[directory,part2,start1].sort());
+   assert.equal(r.requests.find(x=>x.file===part2).options.priority,'high');
+   holds.get(directory)();await tick();
+   assert.deepEqual(r.files().sort(),[directory,part2,start1,group9,later].sort());
+   assert.equal(atlas,0);
+   for(const file of [group9,later])assert.equal(r.requests.find(x=>x.file===file).options.priority,'low');
+   if(leave)await r.action('library');
+   holds.get(part2)();await tick();
+   if(leave){
+    assert.equal(r.window.location.hash,'#textbook');
+    assert.equal(atlas,0);
+   }else{
+    assert.equal(atlas,1);
+    assert.equal(r.window.location.hash,unitHash);
+    assert(r.root.innerHTML.includes('id="bcsc-s01-ch002-u03"'));
+    assert.deepEqual(r.files().sort(),[directory,part2,start1,group9,later].sort());
+   }
+   const shown=r.root.innerHTML;
+   holds.get(later)();
+   holds.get(group9)();await opened;await tick();
+   assert.equal(r.root.innerHTML,shown);
+   assert.equal(r.progress.size,0);
+  }
+ });
+ await test('a timeout warming the third group leaves reading intact and retries only at the requested question',async()=>{
+  const q=JSON.parse(raw(book1)).questions[16],later=start1.replace('.json','-q017.json');
+  let calls=0;
+  const r=practiceReader(unitHash,file=>{
+   if(file===later&&++calls===1)return Promise.reject(Object.assign(Error('stalled'),{name:'TimeoutError'}));
+  });
+  await r.mount();assert(r.root.innerHTML.includes('id="bcsc-s01-ch002-u03"'));
+  await r.action('mode','questions');assert.equal(calls,1);
+  await r.action('question',q.id);
+  assert.equal(r.window.location.hash,'#textbook-'+q.id);
+  assert(r.root.innerHTML.includes('data-tb-action="retry-book"'));assert.equal(calls,1);
+  await r.action('retry-book');assert.equal(calls,2);
+  assert.equal(r.requests.filter(x=>x.file===later).at(-1).options.cache,'reload');
+  assert(r.root.innerHTML.includes('data-value="'+q.id+'|0"'));
+  assert.equal(r.progress.size,0);assert(!r.files().includes(quiz1)&&!r.files().includes(book1));
+ });
+ await test('only a real chapter starts the opening groups and a question advances a bounded three-group window',async()=>{
   const reader=practiceReader('#textbook'),book=JSON.parse(raw(book1)),q=book.questions;
   const parts=()=>reader.files().filter(f=>f.startsWith('assets/textbook-quiz/'));
   await reader.mount();
   assert.deepEqual(parts(),[]);
   await reader.action('book',book.bookId);
-  assert.deepEqual(parts(),[start1,group9]);
+  assert.deepEqual(parts(),[start1,group9,start1.replace('.json','-q017.json')]);
   await reader.action('chapter',book.chapters[1].id);
-  assert.deepEqual(parts(),[start1,group9]);
+  assert.deepEqual(parts(),[start1,group9,start1.replace('.json','-q017.json')]);
   await reader.action('mode','questions');
   for(let i=0;i<24;i++){
    if(i)await reader.action('question',q[i].id);
    assert(reader.root.innerHTML.includes('data-value="'+q[i].id+'|0"'));
-   assert.equal(parts().length,Math.floor(i/8)+3);
+   assert.equal(parts().length,Math.min(5,Math.floor(i/8)+4));
    assert(!reader.files().includes(quiz1)&&!reader.files().includes(book1));
   }
   assert.equal(new Set(parts()).size,5,'never repeat a group on navigation');
@@ -560,6 +615,35 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
    assert.equal(r.files().filter(x=>x===book1).length,1);
    assert.equal(r.progress.size,0);
   }
+ });
+ await test('a chapter timeout before or after the figure grace period is handled once and retries in place',async()=>{
+  const unhandled=[],collect=e=>unhandled.push(e),tick=()=>new Promise(setImmediate);
+  process.on('unhandledRejection',collect);
+  try{
+   for(const late of [false,true]){
+    let expire,stall,figures=0;
+    const r=practiceReader(unitHash,file=>{
+     if(file===part2&&!stall)return new Promise((_,reject)=>{
+      stall=()=>reject(Object.assign(Error('stalled'),{name:'TimeoutError'}));
+     });
+    },false,{setTimeout(fn,ms){assert.equal(ms,250);expire=fn;return fn;},clearTimeout(){}});
+    r.window.OphTextbookBridge.atlasVolume=()=>({file:'assets/atlas/bcsc-s01.json'});
+    r.window.OphTextbookAtlas={loadVolume:async()=>{figures++;}};
+    const opened=r.mount();await tick();
+    if(late){expire();await tick();}
+    stall();await opened;await tick();
+    assert.equal(figures,0);
+    assert.equal(r.window.location.hash,unitHash);
+    assert(r.root.innerHTML.includes('data-tb-action="retry-book"'));
+    await r.action('retry-book');await tick();
+    assert.equal(r.requests.filter(x=>x.file===part2).at(-1).options.cache,'reload');
+    assert.equal(r.scrolled.at(-1).sel,'#bcsc-s01-ch002-u03');
+    assert.equal(figures,1);
+    assert(!r.files().includes(book1));
+    assert.equal(r.progress.size,0);
+   }
+   assert.deepEqual(unhandled,[]);
+  }finally{process.off('unhandledRejection',collect);}
  });
  await test('a stalled chapter retries its exact URL without starting a full download or overwriting a later answer',async()=>{
   let complete,tries=0;

@@ -299,6 +299,10 @@
   }
   async function loadReading(id,target,current,part){
     if(!part||books.has(id))return loadBook(id);
+    // Only after the directory arrives, warm two more groups behind the
+    // chapter. Neither request is on the path to rendering the text.
+    requestQuiz(id,null,groupSize);
+    requestQuiz(id,null,groupSize*2);
     const {cid,version,task}=part,packet=await task,ch=packet?.chapter;
     const item=manifest.books.find(x=>x.bookId===id),row=item?.chapters.find(x=>x.id===cid);
     if(!current())return null;
@@ -346,11 +350,11 @@
     practice.set(id,state);
     return state;
   }
-  function groupRequest(s,offset){
+  function groupRequest(s,offset,priority='high'){
     if(!s.parts.has(offset)){
       const suffix=offset?'-q'+String(offset+1).padStart(3,'0'):'';
       const file='assets/textbook-quiz/'+s.id+suffix+'.json';
-      const part=json(file,s.version,'high').then(d=>{
+      const part=json(file,s.version,priority).then(d=>{
         const n=Math.min(groupSize,s.rows.length-offset);
         if(d.version!==s.version||d.offset!==offset||!s.valid(d,n,offset)||!s.validPages(d.pages))
           throw Error('分組題目與索引不符');
@@ -363,22 +367,19 @@
     }
     return s.parts.get(offset);
   }
-  function requestQuiz(id,target){
+  function requestQuiz(id,target,start=0){
     const s=startPractice(id);
     if(!s||s.complete)return;
-    const offset=target?s.offset(target):0;
-    if(offset>=0)groupRequest(s,offset);
-    // A chapter can switch immediately to question one. Direct question
-    // links instead start at their own group, even far into a volume.
-    if(!target&&s.rows.length>groupSize)groupRequest(s,groupSize);
+    const offset=target?s.offset(target):start;
+    if(offset>=0&&offset<s.rows.length)groupRequest(s,offset,start?'low':'high');
   }
   function nextGroup(b,q,available){
     const state=practice.get(b.bookId);
     if(state.complete)return;
-    // Follow only the next two distinct groups in the filtered order.
+    // Follow only the next three distinct groups in the filtered order.
     // Receiving a response does not advance this window or redraw an answer.
     let offset=state.offset(q.id),ahead=0;
-    for(let i=available.indexOf(q)+1;i<available.length&&ahead<2;i++){
+    for(let i=available.indexOf(q)+1;i<available.length&&ahead<3;i++){
       const next=state.offset(available[i].id);
       if(next!==offset){groupRequest(state,next);offset=next;ahead++;}
     }
@@ -466,7 +467,9 @@
       const needsFigures=!questionLink&&initialMode==='read';
       const book=needsFigures?loadReading(id,target,current,prefetched||startChapter(id,target)):
         questionLink||initialMode==='questions'?loadPractice(id,questionLink?target:null,current):loadBook(id);
-      const figures=needsFigures&&atlasApi()?ensureAtlas(id):null;
+      // At slow speeds the much larger figures should not compete with the
+      // last part of the chapter. Keep the original grace deadline.
+      const figures=needsFigures&&atlasApi()?book.then(()=>current()?ensureAtlas(id):null):null;
       // Start the short grace period alongside the book, so a long download
       // never incurs an extra wait. Late figures remain opt-in while reading.
       const early=figures&&atlasVolume(id)&&typeof setTimeout==='function'?
