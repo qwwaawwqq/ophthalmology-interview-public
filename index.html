@@ -245,8 +245,14 @@
     // A stylesheet can delay the parser even after preload has succeeded.
     const downloaded=name=>w.performance?.getEntriesByName?.(new URL(assets[name][0],location.href).href)
       .some(entry=>entry.decodedBodySize>0&&(!entry.responseStatus||entry.responseStatus===200));
+    // If another script from this page actually crossed the wire, the
+    // connection is making progress. Leave missing files to the 8 s check.
+    const transferring=()=>Array.from(document.querySelectorAll?.('link[data-order][rel="preload"][as="script"]')||[])
+      .some(link=>new URL(link.href).origin===location.origin&&
+        w.performance?.getEntriesByName?.(link.href,'resource').some(entry=>
+          entry.responseStatus===200&&entry.transferSize>300&&entry.decodedBodySize>0&&entry.deliveryType!=='cache'));
     setTimeout(()=>{
-      if(!current()||ready.size||w.OphTextbook||critical.some(downloaded))return;
+      if(!current()||ready.size||w.OphTextbook||critical.some(downloaded)||transferring())return;
       critical.forEach(recover);
     },5100);
     // One file can stall by itself. The second check shares the same retry
