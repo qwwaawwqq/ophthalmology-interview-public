@@ -163,6 +163,63 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
    if(mode==='progress')assert(requests[0].src.startsWith('assets/app/course.js?'));
   }
  });
+ await test('two stalled reading streams can recover two missing scripts despite one early script',()=>{
+  const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const boot=page.split('<script id="page-start">')[1].split('</script>')[0];
+  const names=['reader','course','start'];
+  for(const first of names)for(const mode of ['blocked','chapter','workbook','leave']){
+   const location=new URL('https://test.invalid/app/index.html#textbook-bcsc-s01-ch001-u01');
+   const timers=new Map(),requests=[];
+   const window={OphTextbookWarm:new Map(['chapter','workbook'].map(k=>[k,{waitingForBody:k!==mode}]))};
+   const document={createElement:()=>({dataset:{}}),head:{append:s=>requests.push(s.src)}};
+   vm.runInNewContext(boot,{window,document,location,URL,setTimeout:(fn,ms)=>timers.set(ms,fn)});
+   if(first==='reader')window.OphTextbook={};else window.OphPageBoot.register(first,()=>{});
+   if(mode==='leave')location.hash='#tab-today';
+   timers.get(5100)();
+   assert.equal(requests.length,mode==='blocked'?2:0);
+   timers.get(8000)();
+   if(mode==='leave'){assert.equal(requests.length,0);continue;}
+   assert.equal(requests.length,2);
+   for(const key of names.filter(k=>k!==first)){
+    const file=key==='reader'?'scripts/textbook-depth.js':'assets/app/'+key+'.js';
+    assert(requests.some(src=>src.startsWith(file+'?')&&src.endsWith('&retry=1')));
+   }
+  }
+ });
+ await test('a stalled textbook reader gets one version-pinned mirror with the same bytes, SRI and book base',()=>{
+  const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const source=fs.readFileSync(path.join(root,'scripts/textbook-depth.js'));
+  const hash=require('node:crypto').createHash('sha256').update(source).digest();
+  const mirror='assets/reader-'+hash.toString('hex')+'.js';
+  assert.deepEqual(fs.readFileSync(path.join(root,mirror)),source);
+  assert.equal(page.split(mirror).length,2,'the fallback must not be preloaded');
+  for(const failed of [false,true]){
+   const location=new URL('https://test.invalid/app/#textbook-bcsc-s01-ch001-u01');
+   const window={OphSpecialty:{id:'oph'},OphFetch:()=>new Promise(()=>{})};
+   const requests=[],timers=new Map();
+   const document={createElement:()=>({dataset:{}}),head:{append:s=>requests.push(s)}};
+   const context={window,document,location,URL,performance:{now:()=>0},setTimeout:(fn,ms)=>timers.set(ms,fn)};
+   for(const id of ['textbook-warm','page-start']){
+    vm.runInNewContext(page.split('<script id="'+id+'">')[1].split('</script>')[0],context);
+   }
+   const api=window.OphPageBoot;
+   api.register('start',()=>{});api.register('course',()=>{});
+   assert.equal(requests.length,1);
+   const original=requests[0];
+   assert.equal(original.src,'scripts/textbook-depth.js?v='+hash.toString('hex').slice(0,12));
+   if(failed)original.onerror();
+   timers.get(5100)();timers.get(8000)();
+   assert.equal(requests.length,2);
+   const retry=requests[1];
+   assert.equal(retry.src,mirror);
+   assert.equal(retry.integrity,'sha256-'+hash.toString('base64'));
+   assert.equal(retry.integrity,original.integrity);
+   const base=s=>new URL('../',new URL(s.src,location.href)).href;
+   assert.equal(base(original),base(retry));
+   original.onerror();retry.onerror();api.recoverReader();
+   assert.equal(requests.length,2);
+  }
+ });
  await test('installation metadata and entry are present exactly once without replacing the course payload',()=>{
   const html=require('./page-assets.cjs').readPage(path.join(root,'index.html'));assert.equal((html.match(/rel="manifest"/g)||[]).length,1);assert.equal((html.match(/data-app-install-open/g)||[]).length,1);assert(html.includes('src="scripts/app-install.js" defer'));assert(html.includes('id="course-data"'));assert(html.includes('src="scripts/exam-schedule.js"'));
   const version=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname,'learning-project.js'))).digest('hex').slice(0,12);

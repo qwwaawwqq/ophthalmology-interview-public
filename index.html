@@ -28,7 +28,7 @@
 
   // Lazy content must fail visibly instead of waiting forever. The limit is the time without any
   // new data, so a slow connection that still makes progress is never cut off.
-  w.OphFetch=function(url,options,idleMs){
+  w.OphFetch=function(url,options,idleMs,onBody){
     if(typeof AbortController!=='function'||typeof setTimeout!=='function')return fetch(url,options);
     const control=new AbortController();
     let timer,stalled=false;
@@ -44,7 +44,8 @@
     wait();
     return fetch(url,{...options,signal:control.signal}).then(response=>{
       if(!response.ok){done();return response;}
-      wait();
+      // For readers that track body progress, headers alone do not renew the timer.
+      if(!onBody)wait();
       return {ok:true,status:response.status,headers:response.headers,async json(){
         try{
           const reader=response.body?.getReader?.();
@@ -53,8 +54,10 @@
           for(;;){
             const {done:end,value}=await reader.read();
             if(end)break;
+            if(onBody&&!value?.byteLength)continue;
             parts.push(value);
             wait();
+            onBody?.();
           }
           return JSON.parse(await new Blob(parts).text());
         }catch(error){return fail(error);}
@@ -115,17 +118,18 @@
 })(typeof window!=='undefined'?window:globalThis);
 /* specialty-registry:end */
 </script>
-<link rel="preload" as="script" fetchpriority="high" href="assets/app/start.js?v=cab08e3c960ab3b2">
+<link rel="preload" as="script" fetchpriority="high" href="assets/app/start.js?v=9e2c4c606d4bc14b">
 <link rel="preload" as="script" fetchpriority="high" href="assets/app/course.js?v=22f4b538180e1da4">
 <script id="textbook-warm">
 // Only a textbook deep link knows its volume before the main app loads.
 // Share these requests with the reader, including responses still in flight.
 (function(w){
   if(location.protocol==='file:')return;
-  w.OphReaderIntegrity='sha256-z/JypUNcXGhMnSpyMx7/fQqJMkGBQlXc3YwI86/wwH0=';
+  w.OphReaderIntegrity='sha256-gI0XGRCOL/VgsPGA2qt7Xe6BSKOrJyZYqVWKc3Vtu0Y=';
+  w.OphReaderMirror='assets/reader-808d1719108e2ff560b0f180daab7b5dee8148a3ab272658a9558a73756dbb46.js';
   const textbook=w.OphSpecialty?.id==='oph'&&w.OphFetch;
-  const read=async(url,options)=>{
-    const r=await w.OphFetch(url,options,8000);
+  const read=async(url,options,onBody=()=>{})=>{
+    const r=await w.OphFetch(url,options,8000,onBody);
     if(!r.ok)throw Error('無法讀取教材');
     return r.json();
   };
@@ -133,16 +137,19 @@
     w.OphTextbookWarm=new Map();
     // A chapter can stall before the reader mounts or midway through the body.
     // Share one retry budget across both phases, including ordinary chapter changes.
-    w.OphReadTextbookPart=(url,options)=>{
+    w.OphReadTextbookPart=(url,options,onBody)=>{
       const hash=location.hash;
       const chapter=url.pathname.split('/').pop().slice(0,-5);
       const sameTarget=()=>location.hash===hash||
         (/^bcsc-s\d{2}$/.test(chapter)&&location.hash.startsWith('#textbook-'+chapter+'-'))||
         location.hash.replace(/-u\d{2}$/,'')==='#textbook-'+chapter||
         chapter.endsWith('-ch001')&&location.hash==='#textbook-'+chapter.slice(0,-6);
-      return read(url,options).catch(error=>{
+      return read(url,options,onBody).catch(error=>{
         if(error?.name!=='TimeoutError'||!sameTarget())throw error;
-        return read(url,{...options,cache:'reload'});
+        // Use a fresh stream without changing the pinned content version.
+        const retry=new URL(url.href);
+        retry.searchParams.set('retry','1');
+        return read(retry,{...options,cache:'reload'},onBody);
       });
     };
   }
@@ -165,7 +172,7 @@
   const volume=versions[id];
   const reader=document.createElement('script');
   reader.async=true;
-  reader.src='scripts/textbook-depth.js?v=cff272a5435c';
+  reader.src='scripts/textbook-depth.js?v=808d1719108e';
   reader.fetchPriority='high';
   reader.integrity=w.OphReaderIntegrity;
   reader.onerror=()=>w.OphPageBoot?.error('reader');
@@ -174,8 +181,11 @@
   const start=(path,version)=>{
     const url=new URL(path,location.href);
     url.searchParams.set('v',version);
-    const result=w.OphReadTextbookPart(url,{priority:'high'}).then(data=>({data}),error=>({error}));
-    requests.set(url.href,{started:performance.now(),result});
+    const entry={started:performance.now(),waitingForBody:true};
+    const progress=()=>{entry.waitingForBody=false;};
+    entry.result=w.OphReadTextbookPart(url,{priority:'high'},progress)
+      .then(data=>{progress();return {data};},error=>{progress();return {error};});
+    requests.set(url.href,entry);
   };
   const chapter=route[2]||(location.hash==='#textbook-'+id?'ch001':null);
   if(chapter)start('assets/textbook/'+id+'-'+chapter+'.json',volume);
@@ -185,7 +195,7 @@
 <script id="page-start">
 // The page, the two app scripts and the BCSC reader can finish in any order.
 (function(w){
-  const assets={"start": ["assets/app/start.js?v=cab08e3c960ab3b2", "32958b551791ad87"], "course": ["assets/app/course.js?v=22f4b538180e1da4", "0bb6196882d0c010"], "reader": ["scripts/textbook-depth.js?v=cff272a5435c"]};
+  const assets={"start": ["assets/app/start.js?v=9e2c4c606d4bc14b", "0c54cc93075b1e61"], "course": ["assets/app/course.js?v=22f4b538180e1da4", "0bb6196882d0c010"], "reader": ["scripts/textbook-depth.js?v=808d1719108e"]};
   const ready=new Map(), retried=new Set();
   const deep=w.OphTextbookWarm?.size>0, hash=location.hash;
   let onFirstReady,mountTools,started=false,failed=false;
@@ -199,7 +209,9 @@
     if(!current()||available(name)||retried.has(name))return false;
     retried.add(name);
     const [src,version]=assets[name], script=document.createElement('script');
-    script.src=src+'&retry=1';
+    // The reader can recover on an independent, immutable path with
+    // exactly the original integrity requirement and relative asset base.
+    script.src=name==='reader'&&w.OphReaderMirror||src+'&retry=1';
     script.fetchPriority='high';
     if(name==='reader')script.integrity=w.OphReaderIntegrity;
     else script.dataset.version=version;
@@ -252,8 +264,14 @@
         w.performance?.getEntriesByName?.(link.href,'resource').some(entry=>
           entry.responseStatus===200&&entry.transferSize>300&&entry.decodedBodySize>0&&entry.deliveryType!=='cache'));
     setTimeout(()=>{
-      if(!current()||ready.size||w.OphTextbook||critical.some(downloaded)||transferring())return;
-      critical.forEach(recover);
+      if(!current())return;
+      const missing=critical.filter(name=>!available(name)&&!downloaded(name));
+      // One script may finish while both other scripts and both reading
+      // streams are stuck. A single byte from either JSON prevents this path.
+      const parts=w.OphTextbookWarm;
+      if(missing.length===2&&parts?.size===2&&[...parts.values()].every(part=>part.waitingForBody===true)){
+        missing.forEach(recover);
+      }else if(missing.length===3&&!transferring())missing.forEach(recover);
     },5100);
     // One file can stall by itself. The second check shares the same retry
     // budget with explicit errors and the in-app reader timeout.
@@ -301,7 +319,7 @@ if (/^#(?:tab-)?textbook(?:-|$)/.test(location.hash) && location.protocol !== 'f
 </script>
 <link rel="stylesheet" href="scripts/advanced-training.css">
 <link rel="preload" as="script" data-order="last" href="scripts/advanced-practice.js">
-<link data-order="last" href="scripts/textbook-depth.js?v=cff272a5435c">
+<link data-order="last" href="scripts/textbook-depth.js?v=808d1719108e">
 <link rel="preload" as="script" data-order="last" href="scripts/advanced-training.js?v=dca57b738b5c">
 <link rel="stylesheet" href="scripts/learning-project.css">
 <link rel="preload" as="script" data-order="last" href="scripts/learning-project.js?v=23e6819df634">
@@ -341,7 +359,9 @@ if (/^#(?:tab-)?textbook(?:-|$)/.test(location.hash) && location.protocol !== 'f
     if(!clock(now+delay))throw Error('Study due date outside date range');
     return {step,dueAt:new Date(now+delay).toISOString(),rating,reviewCount:(previous?.reviewCount||0)+1,lapses:(previous?.lapses||0)+(rating==='again'?1:0)};
   }
-  const dateParts=n=>Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(n)).filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));
+  // Reuse only formatters. Resolve each instant against Taipei's time zone.
+  let taipeiParts;
+  const dateParts=n=>Object.fromEntries((taipeiParts||=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})).formatToParts(new Date(n)).filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));
   function nextTaipeiMidnight(now){if(!clock(now))throw Error('Invalid study clock');const p=dateParts(now),target=Date.UTC(p.year,p.month-1,p.day+1);let guess=target;for(let i=0;i<3;i++){const x=dateParts(guess);guess+=target-Date.UTC(x.year,x.month-1,x.day,x.hour,x.minute,x.second);}return guess;}
   const isDueNow=(p,now)=>planValid(p)&&clock(now)&&Date.parse(p.dueAt)<=now;
   const isToday=(p,now)=>planValid(p)&&clock(now)&&Date.parse(p.dueAt)<nextTaipeiMidnight(now);
@@ -360,7 +380,8 @@ if (/^#(?:tab-)?textbook(?:-|$)/.test(location.hash) && location.protocol !== 'f
   let getNow=()=>Date.now(),current=null,active=null,root,registry=null,loading=null,ownExtra=false,filter='today',poolFilter='all',volumeFilter='all',page=0,loadToken=0;
   const cardTokens=new Map();
   const bridge=()=>g.OphStudyBridge,key=(pool,id)=>'study:srs:'+pool+':'+id;
-  const fmt=t=>new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(t));
+  let taipeiDisplay;
+  const fmt=t=>(taipeiDisplay||=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})).format(new Date(t));
   function atlasItems(unit){const list=Array.isArray(unit?.retrieval)?unit.retrieval:[];const counts=Object.create(null);return list.map(r=>{const kind=r?.type==='case'?'case':r?.type==='recall'?'recall':'item';counts[kind]=(counts[kind]||0)+1;const totalOfKind=list.filter(x=>(x?.type==='case'?'case':x?.type==='recall'?'recall':'item')===kind).length;return {itemId:unit.id+'-'+kind+(totalOfKind>1?'-'+counts[kind]:''),kind,item:r};});}
   function tagShared(q){return {...q,subBank:q.subBank||(q.pastExam?'shared-kaogu':'shared-notes')};}
   function parseWritten(wData,specId){const raw=(wData&&wData.schemaVersion===1&&wData.specialty===specId&&Array.isArray(wData.items))?wData.items:(g.OphWritten?.getItems?.(specId)||[]);return raw.filter(it=>it&&typeof it.id==='string'&&it.specialty===specId).map(it=>({pool:'written',subBank:'written',bookId:it.bookId||null,id:it.id,title:it.title||it.prompt}));}
@@ -397,7 +418,7 @@ if (/^#(?:tab-)?textbook(?:-|$)/.test(location.hash) && location.protocol !== 'f
   /* browser:end */
 })(typeof window!=='undefined'?window:globalThis);
 </script>
-<script src="assets/app/start.js?v=cab08e3c960ab3b2" data-version="32958b551791ad87" fetchpriority="high" async onerror="window.OphPageBoot.error('start')"></script>
+<script src="assets/app/start.js?v=9e2c4c606d4bc14b" data-version="0c54cc93075b1e61" fetchpriority="high" async onerror="window.OphPageBoot.error('start')"></script>
 <template id="practice-tools"><script src="scripts/written-qa.js" defer></script>
 <script src="scripts/tutor.js?v=20261115" defer></script>
 <script src="scripts/textbook-atlas.js?v=9ecdfe68daae" defer></script>

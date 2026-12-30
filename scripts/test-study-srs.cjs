@@ -52,6 +52,28 @@ async function textbook(a,q,pool='book',pack=extra){
 }
 async function test(name,fn){try{await fn();results.push({name,pass:true});}catch(e){results.push({name,pass:false,error:e.stack});}}
 (async()=>{
+ await test('rating labels reuse the Taipei formatters but follow the clock across midnight',()=>{
+  const a=fresh(),id=volumes['bcsc-s01'].questions[0].id;
+  let time=Date.parse('2028-02-29T15:55:00Z');
+  a.study.setClock(()=>time);
+  a.study.context('book',id);
+  assert(a.study.commit('book',id,false));
+  const created=[];
+  a.context.Intl={DateTimeFormat:class extends Intl.DateTimeFormat {
+   constructor(locale,options){super(locale,options);created.push([locale,options.timeZone]);}
+  }};
+  const due=record(a,'book',id).plan.dueAt;
+  assert.equal(due,'2028-02-29T16:05:00.000Z');
+  const formatted=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',
+   day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(due));
+  for(const [minutes,label] of [[0,'尚未到期'],[5,'今日稍後'],[5,'現在到期']]){
+   time+=minutes*60000;
+   const html=a.study.ratingHtml('book',id);
+   assert(html.includes(label)&&html.includes(formatted));
+   assert.equal(record(a,'book',id).plan.dueAt,due);
+  }
+  assert.deepEqual(created.sort(),[['en-GB','Asia/Taipei'],['zh-TW','Asia/Taipei']]);
+ });
  await test('native shared submit needs an answer and correct feedback waits for one manual rating',async()=>{
   const a=fresh();a.action('all');a.action('submit');assert(!Object.keys(a.qa.entries).some(k=>k.startsWith('study:srs:')));
   const q=shared(a);assert.equal(record(a,'shared',q.id),null);a.action('submit');const r=record(a,'shared',q.id);assert(r&&r.plan===null&&!r.attempt.rated);assert(a.main().includes('選一次熟悉度'));

@@ -3,9 +3,10 @@
 (function(w){
   if(location.protocol==='file:')return;
   w.OphReaderIntegrity='READER_INTEGRITY';
+  w.OphReaderMirror='READER_MIRROR';
   const textbook=w.OphSpecialty?.id==='oph'&&w.OphFetch;
-  const read=async(url,options)=>{
-    const r=await w.OphFetch(url,options,8000);
+  const read=async(url,options,onBody=()=>{})=>{
+    const r=await w.OphFetch(url,options,8000,onBody);
     if(!r.ok)throw Error('無法讀取教材');
     return r.json();
   };
@@ -13,16 +14,19 @@
     w.OphTextbookWarm=new Map();
     // A chapter can stall before the reader mounts or midway through the body.
     // Share one retry budget across both phases, including ordinary chapter changes.
-    w.OphReadTextbookPart=(url,options)=>{
+    w.OphReadTextbookPart=(url,options,onBody)=>{
       const hash=location.hash;
       const chapter=url.pathname.split('/').pop().slice(0,-5);
       const sameTarget=()=>location.hash===hash||
         (/^bcsc-s\d{2}$/.test(chapter)&&location.hash.startsWith('#textbook-'+chapter+'-'))||
         location.hash.replace(/-u\d{2}$/,'')==='#textbook-'+chapter||
         chapter.endsWith('-ch001')&&location.hash==='#textbook-'+chapter.slice(0,-6);
-      return read(url,options).catch(error=>{
+      return read(url,options,onBody).catch(error=>{
         if(error?.name!=='TimeoutError'||!sameTarget())throw error;
-        return read(url,{...options,cache:'reload'});
+        // Use a fresh stream without changing the pinned content version.
+        const retry=new URL(url.href);
+        retry.searchParams.set('retry','1');
+        return read(retry,{...options,cache:'reload'},onBody);
       });
     };
   }
@@ -54,8 +58,11 @@
   const start=(path,version)=>{
     const url=new URL(path,location.href);
     url.searchParams.set('v',version);
-    const result=w.OphReadTextbookPart(url,{priority:'high'}).then(data=>({data}),error=>({error}));
-    requests.set(url.href,{started:performance.now(),result});
+    const entry={started:performance.now(),waitingForBody:true};
+    const progress=()=>{entry.waitingForBody=false;};
+    entry.result=w.OphReadTextbookPart(url,{priority:'high'},progress)
+      .then(data=>{progress();return {data};},error=>{progress();return {error};});
+    requests.set(url.href,entry);
   };
   const chapter=route[2]||(location.hash==='#textbook-'+id?'ch001':null);
   if(chapter)start('assets/textbook/'+id+'-'+chapter+'.json',volume);

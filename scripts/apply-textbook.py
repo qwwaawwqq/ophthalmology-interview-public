@@ -62,6 +62,12 @@ PRACTICE_SIZE = 8
 MANIFEST = ROOT / 'content/textbook-manifest.json'
 
 
+def reader_mirror():
+    """Pin the reader fallback to its bytes. Keep the same depth for relative book URLs."""
+    source = (ROOT / 'scripts/textbook-depth.js').read_bytes()
+    return ROOT / 'assets' / f'reader-{hashlib.sha256(source).hexdigest()}.js', source
+
+
 def chapter_assets():
     """Derive chapter and initial practice files, retaining the canonical order and chapter-scoped updates."""
     files = {}
@@ -201,7 +207,9 @@ def build(html):
     warm = (ROOT / 'scripts/textbook-warm.js').read_text().strip()
     warm = warm.replace('/* secondary-scripts */[]', json.dumps(secondary))
     warm = warm.replace('/* textbook-versions */{}', json.dumps(versions, separators=(',', ':')))
-    reader_hash = hashlib.sha256((ROOT / 'scripts/textbook-depth.js').read_bytes()).digest()
+    mirror, reader_source = reader_mirror()
+    reader_hash = hashlib.sha256(reader_source).digest()
+    warm = warm.replace('READER_MIRROR', mirror.relative_to(ROOT).as_posix())
     warm = warm.replace('READER_INTEGRITY', 'sha256-' + base64.b64encode(reader_hash).decode())
     warm = warm.replace('MANIFEST_VERSION', fingerprint(manifest_bytes)).replace('READER_VERSION', version)
     result = re.sub(r'<script id="textbook-warm">.*?</script>\n', '', result, count=1, flags=re.S)
@@ -271,6 +279,8 @@ def main():
     result = build(original)
     files = atlas_assets()[1]
     files.update(chapter_assets())
+    mirror, reader_source = reader_mirror()
+    files[mirror] = reader_source
     stale = [p for p, data in files.items() if not p.is_file() or p.read_bytes() != data]
     if args.check:
         if stale: raise SystemExit('Textbook assets are not current: ' + ', '.join(p.name for p in stale))

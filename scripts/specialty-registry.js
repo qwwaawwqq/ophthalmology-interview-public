@@ -23,7 +23,7 @@
 
   // Lazy content must fail visibly instead of waiting forever. The limit is the time without any
   // new data, so a slow connection that still makes progress is never cut off.
-  w.OphFetch=function(url,options,idleMs){
+  w.OphFetch=function(url,options,idleMs,onBody){
     if(typeof AbortController!=='function'||typeof setTimeout!=='function')return fetch(url,options);
     const control=new AbortController();
     let timer,stalled=false;
@@ -39,7 +39,8 @@
     wait();
     return fetch(url,{...options,signal:control.signal}).then(response=>{
       if(!response.ok){done();return response;}
-      wait();
+      // For readers that track body progress, headers alone do not renew the timer.
+      if(!onBody)wait();
       return {ok:true,status:response.status,headers:response.headers,async json(){
         try{
           const reader=response.body?.getReader?.();
@@ -48,8 +49,10 @@
           for(;;){
             const {done:end,value}=await reader.read();
             if(end)break;
+            if(onBody&&!value?.byteLength)continue;
             parts.push(value);
             wait();
+            onBody?.();
           }
           return JSON.parse(await new Blob(parts).text());
         }catch(error){return fail(error);}
