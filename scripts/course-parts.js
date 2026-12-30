@@ -2,6 +2,7 @@
 // Keep quizzes and navigation independent of the long reading and interview texts.
 const courseParts=SPEC.id==='oph'&&!D.enrichment
   ? JSON.parse(document.getElementById('oph-parts')?.textContent||'null') : null;
+if(courseParts?.clinical)Object.assign(D,courseParts.clinical);
 const courseLoads=new Map(),courseAttempts=new Map();
 let courseView=0;
 
@@ -27,10 +28,17 @@ function loadCoursePart(name){
         const [id,digest,raw]=script.ophPart||[];
         if(!ok||id!==name||digest!==meta.assetSha256)throw Error('Unexpected course asset');
         const data=JSON.parse(raw);
-        const keys=name==='oph-lessons'?['enrichment','coverage']:['interviewSamples','interviewDetailed'];
+        const clinical=name==='oph-clinical';
+        const keys=clinical?['pbl','workflows']:name==='oph-lessons'?['enrichment','coverage']:['interviewSamples','interviewDetailed'];
         const values=keys.map(key=>JSON.parse(data[key]));
         const expected=name==='oph-lessons'?'chapters':'answers';
-        if(values.some(value=>!value?.[expected]))throw Error('Incomplete course data');
+        if(clinical){
+          for(const [index,key,list,steps] of [[0,'pbl','cases','stages'],[1,'workflows','workflows','steps']]){
+            const full=values[index]?.[list],summary=courseParts.clinical[key][list];
+            if(!Array.isArray(full)||full.length!==summary.length||summary.some((item,i)=>
+              item.id!==full[i]?.id||item[steps].length!==full[i]?.[steps]?.length))throw Error('Incomplete clinical content');
+          }
+        }else if(values.some(value=>!value?.[expected]))throw Error('Incomplete course data');
         keys.forEach((key,n)=>{D[key]=values[n];});
         resolve();
       }catch(error){reject(error);}
@@ -61,11 +69,13 @@ function waitForCoursePart(){
   const searching=S.tab==='notebook'&&(S.search.trim()||S.searchChapter!=='all');
   if(!D.enrichment&&['learn','notebook','map'].includes(S.tab))wanted.push('oph-lessons');
   if(!D.interviewDetailed&&(S.tab==='interview'||searching))wanted.push('oph-interview');
+  const clinical=S.tab==='pbl'||S.tab==='workflow';
+  if(courseParts.clinical&&D.pbl===courseParts.clinical.pbl&&(clinical||searching||S.tab==='map'))wanted.push('oph-clinical');
   if(!wanted.length)return false;
   const main=$('#main');
   main.setAttribute('data-view',S.tab);
   layoutChrome();
-  paintCourseNotice(main,'<section class="card card-pad"><p role="status">正在載入'+(searching?'搜尋資料':S.tab==='interview'?'口試詳解':'章節教材')+'…</p></section>');
+  paintCourseNotice(main,'<section class="card card-pad"><p role="status">正在載入'+(searching?'搜尋資料':clinical?'臨床情境與流程':S.tab==='interview'?'口試詳解':'章節教材')+'…</p></section>');
   syncPracticeHash();
   Promise.all(wanted.map(loadCoursePart)).then(()=>{
     if(view!==courseView)return;

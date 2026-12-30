@@ -10,6 +10,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from page_assets import read_page, write_page
+
 ROOT = Path(__file__).resolve().parents[1]
 INDEX = ROOT / 'index.html'
 PRACTICE_JS = ROOT / 'scripts/practice-ui.js'
@@ -185,7 +187,7 @@ def main() -> None:
     parser.add_argument('--backup-dir', type=Path, default=None, help='Optional directory outside git tree to store a backup before writing')
     args = parser.parse_args()
 
-    original = INDEX.read_text(encoding='utf-8')
+    original = read_page(INDEX)
     updated = build(original)
     if args.check:
         if updated != original:
@@ -201,7 +203,7 @@ def main() -> None:
             backup_target = args.backup_dir / INDEX.name
             if not backup_target.exists():
                 shutil.copy2(INDEX, backup_target)
-        write_atomic(INDEX, updated)
+        write_page(INDEX, updated, write=write_atomic)
     print('Knowledge Map hooks built.')
 
 

@@ -7,6 +7,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from page_assets import read_page
 
 ROOT = Path(__file__).resolve().parents[1]
 SPECIALTIES = ('oph', 'ent', 'rad', 'nm', 'neuro')
@@ -42,7 +43,7 @@ RAW_LATEX_PATTERNS = (
 
 
 def load_repo_targets(root: Path) -> dict:
-    html = (root / 'index.html').read_text(encoding='utf-8')
+    html = read_page(root / 'index.html')
     m = re.search(r'<script[^>]*\bid="course-data"[^>]*>(.*?)</script>', html, re.S)
     if not m:
         raise RuntimeError('Unable to locate <script id="course-data"> in index.html')

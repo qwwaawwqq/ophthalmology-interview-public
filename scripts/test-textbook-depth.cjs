@@ -25,13 +25,14 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
 (async()=>{
  // Use the same file versions as the build. Keep legacy fixture tests below
  // on the original whole-book path to exercise both delivery modes.
+ const page=require('./page-assets.cjs').readPage(path.join(__dirname,'../index.html'));
  const raw=file=>fs.readFileSync(path.join(__dirname,'..',file));
  const version=file=>require('node:crypto').createHash('sha256').update(raw(file)).digest('hex').slice(0,16);
  const directory='content/textbook-manifest.json',book1='content/textbook-depth/bcsc-s01.json';
  const part2='assets/textbook/bcsc-s01-ch002.json',unitHash='#textbook-bcsc-s01-ch002-u03';
  const response=data=>({ok:true,json:async()=>data});
  await test('Only direct textbook visits preload the versioned atlas while the reader stays early',()=>{
-  const html=raw('index.html').toString();
+  const html=page;
   const head=html.slice(0,html.indexOf('</head>'));
   const hints=[...head.matchAll(/<script id="textbook-atlas-preload">([\s\S]*?)<\/script>/g)];
   assert.equal(hints.length,1);
@@ -67,7 +68,7 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   };
   return {...reader,requests,files:()=>requests.map(x=>x.file)};
  }
- const quizIndex=JSON.parse(raw('index.html').toString().match(/const QUIZ_INDEX=(\[.*\]);/)[1]);
+ const quizIndex=JSON.parse(page.match(/const QUIZ_INDEX=(\[.*\]);/)[1]);
  const start1='assets/textbook-quiz/bcsc-s01.json',group9='assets/textbook-quiz/bcsc-s01-q009.json',quiz1='content/quiz/bcsc-s01.json';
  function practiceReader(hash,intercept,offline=false,clock){
   const reader=chapterReader(hash,intercept,offline,clock);
@@ -96,7 +97,7 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
  }
  const workPath=id=>'assets/textbook-workbook/'+id+'.json';
  const work1=workPath('bcsc-s01');
- const boot=raw('index.html').toString().match(/<script id="textbook-warm">([\s\S]*?)<\/script>/)[1];
+ const boot=page.match(/<script id="textbook-warm">([\s\S]*?)<\/script>/)[1];
  function workbookReader(hash,intercept=null,options={}){
   const r=paperReader(hash,intercept,options.local,options.clock),links=[];
   const location=new URL((options.local?'file:///':'https://example.test/')+'index.html'+hash);
@@ -126,7 +127,7 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   }
  });
  await test('only direct BCSC links fetch the requested chapter and workbook before the deferred reader',async()=>{
-  const html=raw('index.html').toString(),footer=html.slice(html.indexOf('<script>(function startCourse'));
+  const html=page,footer=html.slice(html.indexOf('<script>(function startCourse'));
   const secondary=[...footer.matchAll(/<script src="(scripts\/(?:written-qa|tutor)\.js[^"]*)" defer><\/script>/g)].map(m=>m[1]);
   assert.equal(secondary.length,2);
   for(const hash of ['','#tab-today']){
@@ -1222,7 +1223,7 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
  await test('a chapter fetches only its own volume of figures, opens without late ones and lets the reader retry',async()=>{
   const read=f=>JSON.parse(fs.readFileSync(path.join(__dirname,'..',f),'utf8'));
   const book=read('content/textbook-depth/bcsc-s01.json'),atlas=read('content/textbook-depth/visual-atlas.json');
-  const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+  const html=require('./page-assets.cjs').readPage(path.join(__dirname,'../index.html'));
   const index=JSON.parse(html.match(/const atlasIndex = Object\.freeze\((\{.*?\})\);/)[1]);
   assert.deepEqual(Object.keys(index),atlas.volumes.map(v=>v.bookId));
   for(const v of atlas.volumes){

@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 
 const ROOT = path.join(__dirname, '..');
 const input = process.argv[2] || path.join(ROOT, 'index.html');
-const html = fs.readFileSync(input, 'utf8');
+const html = require('./page-assets.cjs').readPage(input);
 const bootMatch = html.match(/<script id="specialty-boot">([\s\S]*?)<\/script>/);
 assert(bootMatch, 'index.html must inline the registry as <script id="specialty-boot">');
 const bootSource = bootMatch[1];
@@ -287,7 +287,7 @@ async function practise(app) {
       const app = boot({blocks:rawBlocks, protocol});
       app.windowHandlers.get('load')();
       for (const name of ['enrichment','coverage','interviewSamples','interviewDetailed']) assert.equal(app.qa.D[name], null);
-      for (const tab of ['quiz','pbl','workflow','progress','today']) app.qa.switchTab(tab);
+      for (const tab of ['quiz','progress','today']) app.qa.switchTab(tab);
       assert.equal(app.scripts.length, 0);
       for (const [topic, links] of Object.entries(manifest.anchors)) {
         for (const target of Object.keys(links)) assert(app.qa.parseRoute('#'+topic+'-'+target));
@@ -310,26 +310,65 @@ async function practise(app) {
       app.deliverPart(app.scripts[1], 'oph-interview');
       await app.settle();
       assert(app.main().includes('iv-detailed'));
+      app.qa.switchTab('pbl');
+      app.qa.switchTab('workflow');
+      assert.equal(app.scripts.length, 3, 'one clinical script for both views');
+      assert.equal(app.scripts[2].integrity, protocol === 'file:' ? undefined : manifest.assets['oph-clinical'].integrity);
+      app.deliverPart(app.scripts[2], 'oph-clinical');
+      await app.settle();
+      assert(app.main().includes(complete.workflows.workflows[0].title));
+      app.qa.switchTab('pbl');
+      assert(app.main().includes(complete.pbl.cases[0].title));
+      assert.equal(app.scripts.length, 3);
       assert.deepEqual(plain(app.qa.D), complete);
     }
   });
 
-  await test('full search waits for both texts, recovers from failure and ignores late responses after navigation', async () => {
+  await test('saved clinical links and imports survive a missing, late or cached clinical asset', async () => {
+    const course = JSON.parse(jsonBlocks['course-data']);
+    for (const [tab, item] of [['pbl', course.pbl.cases.at(-1)], ['workflow', course.workflows.workflows.at(-1)]]) {
+      const hash = '#' + item.id;
+      const app = boot({blocks:rawBlocks, hash});
+      app.windowHandlers.get('load')();
+      assert.equal(app.qa.S.tab, tab);
+      assert.equal(app.location.hash, hash);
+      assert.equal(app.scripts.length, 1);
+      assert.match(app.scripts[0].src, /oph-clinical\.js\?v=[a-f0-9]{12}$/);
+      app.scripts[0].onerror();
+      await app.settle();
+      assert.match(app.main(), /retry-course-part/);
+      app.retryPart();
+      assert.match(app.scripts[1].src, /oph-clinical\.js\?.*&retry=2$/);
+      app.qa.switchTab('quiz');
+      const quiz = app.main();
+      app.deliverPart(app.scripts[0], 'oph-clinical');
+      app.deliverPart(app.scripts[1], 'oph-clinical');
+      await app.settle();
+      assert.equal(app.main(), quiz);
+      app.qa.openRoute(hash);
+      assert.equal(app.location.hash, hash);
+      assert(app.main().includes(item.title));
+      assert.equal(app.scripts.length, 2);
+    }
+  });
+
+  await test('full search waits for all three texts, recovers from failure and ignores late responses after navigation', async () => {
     const app = boot({blocks:rawBlocks});
     app.windowHandlers.get('load')();
     app.qa.S.search = 'RAPD';
     app.qa.switchTab('notebook');
-    assert.equal(app.scripts.length, 2);
+    assert.equal(app.scripts.length, 3);
     app.deliverPart(app.scripts[1], 'oph-interview');
+    app.deliverPart(app.scripts[2], 'oph-clinical');
     await app.settle();
     assert(!app.main().includes('搜尋結果'));
     app.scripts[0].onerror();
     await app.settle();
     assert.match(app.main(), /retry-course-part/);
     app.retryPart();
-    assert.equal(app.scripts.length, 3);
-    assert.match(app.scripts[2].src, /oph-lessons\.js\?.*&retry=2$/);
-    app.deliverPart(app.scripts[2], 'oph-lessons');
+    assert.equal(app.scripts.length, 4);
+    assert.match(app.scripts[3].src, /oph-lessons\.js\?.*&retry=2$/);
+    app.deliverPart(app.scripts[3], 'oph-lessons');
     await app.settle();
     assert.match(app.main(), /搜尋結果/);
     const full = boot();
@@ -793,6 +832,7 @@ async function practise(app) {
       const nmDir = path.join(contentRoot, 'nm');
       fs.mkdirSync(nmDir, {recursive: true});
       fs.copyFileSync(input, tmpIndex);
+      fs.cpSync(path.join(path.dirname(input), 'assets/app'), path.join(tmp, 'assets/app'), {recursive: true});
       fs.cpSync(path.join(path.dirname(input), 'assets/specialty'), path.join(tmp, 'assets/specialty'), {recursive: true});
 
       const writeJson = (name, obj) => fs.writeFileSync(path.join(nmDir, name), JSON.stringify(obj, null, 2), 'utf8');
@@ -1133,7 +1173,7 @@ async function practise(app) {
       assert.deepEqual(fs.readFileSync(nmAsset), pristine);
 
       // Verify course-data and sibling non-oph blocks in tmpIndex are byte-identical to original.
-      const builtHtml = fs.readFileSync(tmpIndex, 'utf8');
+      const builtHtml = require('./page-assets.cjs').readPage(tmpIndex);
       const builtBlocks = Object.fromEntries([...builtHtml.matchAll(/<script type="application\/json" id="([^"]+)">([\s\S]*?)<\/script>/g)].map(m => [m[1], m[2]]));
       for (const id of Object.keys(OTHERS).filter(id => id !== 'nm')) {
         assert.equal(builtBlocks['course-data-' + id], rawBlocks['course-data-' + id], id + ' manifest untouched');
@@ -1449,6 +1489,7 @@ async function practise(app) {
     try {
       const tmpIndex = path.join(tmp, 'index.html');
       fs.copyFileSync(input, tmpIndex);
+      fs.cpSync(path.join(path.dirname(input), 'assets/app'), path.join(tmp, 'assets/app'), {recursive: true});
       for (const [label, files, pattern] of badCases) {
         const cRoot = path.join(tmp, 'case');
         fs.rmSync(cRoot, {recursive: true, force: true});

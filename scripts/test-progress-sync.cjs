@@ -7,8 +7,9 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
 const input = process.argv[2] || path.join(__dirname, '..', 'index.html');
-const html = fs.readFileSync(input, 'utf8');
-const payload = html.match(/<script type="application\/json" id="course-data">([\s\S]*?)<\/script>/)[1];
+const html = require('./page-assets.cjs').readPage(input);
+// The synchronous workspace fixture needs the checked PBL and workflow text as well.
+const payload = require('./specialty-assets.cjs').resolveCourse(html, input);
 const source = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 const end = /render\(\);\s*\}\)\(\);\s*$/;
 assert(end.test(source), 'The test hook must match the app bootstrap.');

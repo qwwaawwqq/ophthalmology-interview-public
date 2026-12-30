@@ -2,7 +2,7 @@
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
 const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
-const html = read('index.html'), tutorJs = read('scripts/tutor.js');
+const html = require('./page-assets.cjs').readPage(path.join(__dirname, '../index.html')), tutorJs = read('scripts/tutor.js');
 const results = [];
 async function test(name, fn) { try { await fn(); results.push({name, pass: true}); } catch (e) { results.push({name, pass: false, error: e.stack}); } }
 const count = (s, needle) => s.split(needle).length - 1;

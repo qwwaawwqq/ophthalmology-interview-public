@@ -15,6 +15,8 @@ import sys
 
 from oph_course import restore_course
 
+from page_assets import read_page, write_page
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DEFAULT_INDEX = ROOT / 'index.html'
 DEFAULT_CONTENT_ROOT = ROOT / 'content'
@@ -1451,7 +1453,7 @@ def main(argv=None):
     args, targets = parse_args(argv)
     index_path = args.index.resolve()
     content_root = args.content_root.resolve()
-    html = index_path.read_text(encoding='utf-8')
+    html = read_page(index_path)
     new_html, summaries, oph_sha, assets = apply_specialties(html, specialties=targets, content_root=content_root)
     asset_dir = index_path.parent / 'assets' / 'specialty'
     raw = extract_block(new_html, 'course-data').group(2)
@@ -1473,7 +1475,7 @@ def main(argv=None):
             for path, asset in pending.items():
                 path.write_bytes(asset)
         if new_html != html:
-            index_path.write_bytes(new_html.encode('utf-8'))
+            write_page(index_path, new_html)
     print(json.dumps({
         'mode': 'check' if args.check else 'write',
         'index': str(index_path),

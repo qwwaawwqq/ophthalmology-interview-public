@@ -7,7 +7,8 @@ from pathlib import Path
 
 
 PARTS = {'oph-lessons': ('enrichment', 'coverage'),
-         'oph-interview': ('interviewSamples', 'interviewDetailed')}
+         'oph-interview': ('interviewSamples', 'interviewDetailed'),
+         'oph-clinical': ('pbl', 'workflows')}
 
 
 def restore_course(page, course, asset_dir):

@@ -6,6 +6,7 @@ Run from any directory after content/study-enrichment.json and all 14 SVGs exist
 --check validates and generates in memory without changing index.html.
 """
 import argparse
+from page_assets import read_page, write_page
 import base64
 import hashlib
 import json
@@ -1200,7 +1201,8 @@ def layout_styles(styles):
 
 
 PARTS = {'oph-lessons': ('enrichment', 'coverage'),
-         'oph-interview': ('interviewSamples', 'interviewDetailed')}
+         'oph-interview': ('interviewSamples', 'interviewDetailed'),
+         'oph-clinical': ('pbl', 'workflows')}
 
 
 def serialize(data):
@@ -1232,6 +1234,13 @@ def course_parts(data, files):
 
     manifest = {'complete': hashlib.sha256(serialize(data).encode()).hexdigest(),
                 'anchors': anchors, 'resources': list(resources.values()), 'assets': {}}
+    # Preserve saved links, counters and progress validation before the full clinical text arrives.
+    manifest['clinical'] = {
+        'pbl': {'cases': [{'id': c['id'], 'title': c['title'], 'stages': [None] * len(c['stages'])}
+                          for c in data['pbl']['cases']]},
+        'workflows': {'workflows': [{'id': w['id'], 'title': w['title'], 'steps': [None] * len(w['steps'])}
+                                    for w in data['workflows']['workflows']]},
+    }
     shell = data.copy()
     for name, keys in PARTS.items():
         # Field strings preserve the original JSON spacing, key order and escapes byte for byte.
@@ -1247,7 +1256,7 @@ def course_parts(data, files):
 
 
 def build(*, files=None, offline=False):
-    html = INDEX.read_text(encoding='utf-8')
+    html = read_page(INDEX)
     html = re.sub(r'<script type="application/json" id="oph-parts">.*?</script>\n?', '', html, flags=re.S)
     match = re.search(r'(<script type="application/json" id="course-data">)(.*?)(</script>)', html, re.S)
     if not match:
@@ -1435,7 +1444,7 @@ def build(*, files=None, offline=False):
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--check', action='store_true', help='Check scripts, styles and both deferred assets')
+    mode.add_argument('--check', action='store_true', help='Check scripts, styles and deferred assets')
     mode.add_argument('--offline', type=Path, help='Write a new HTML with the full ophthalmology course embedded')
     args=parser.parse_args()
     files = {}
@@ -1462,10 +1471,10 @@ if __name__ == '__main__':
             raise SystemExit('Missing or stale asset: '+path.name)
         path.write_bytes(content)
     if args.check:
-        if INDEX.read_bytes() != encoded:
+        if read_page(INDEX).encode() != encoded:
             raise SystemExit('Run scripts/apply-enrichment.py to refresh index.html')
     else:
-        INDEX.write_bytes(encoded)
+        write_page(INDEX, result)
     chapters=data['enrichment']['chapters']
     coverage_chapters = data.get('coverage', {}).get('chapters', {})
     print(json.dumps({'mode':'check' if args.check else 'write','index':str(INDEX),'bytes':len(encoded),'sha256':hashlib.sha256(encoded).hexdigest(),'chapters':len(chapters),'deep_dive_sections':sum(len(c['deepDive']) for c in chapters.values()),'integrated_units':sum(len(c.get('integrated',{}).get('units',[])) for c in chapters.values()),'integrated_cases':sum('integrated' in c for c in chapters.values()),'learning_paths':len(data['enrichment'].get('learningPaths',[])),'resources':sum(len(c['resources']) for c in chapters.values()),'coverage_topics':sum(len(c['entries']) for c in coverage_chapters.values()),'reviewed_pdf_pages':sum(c['pageCount'] for c in coverage_chapters.values()),'pbl_cases':len(data['pbl']['cases']),'workflows':len(data['workflows']['workflows']),'detailed_interview_answers':len(data['interviewDetailed']['answers']),'existing_content_preserved':True,'updated_metadata':['notebook.imageScope']},ensure_ascii=False))

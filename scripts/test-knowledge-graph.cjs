@@ -6,7 +6,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const html = require('./page-assets.cjs').readPage(path.join(root, 'index.html'));
 const source = fs.readFileSync(path.join(root, 'scripts/knowledge-graph.js'), 'utf8');
 const data = JSON.parse(require('./specialty-assets.cjs').resolveCourse(html, path.join(root, 'index.html')));
 const results = [];

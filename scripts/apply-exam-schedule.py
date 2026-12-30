@@ -2,6 +2,8 @@
 """Add a read-only exam schedule while preserving the existing training payload."""
 import argparse, shutil
 from pathlib import Path
+from page_assets import read_page, write_page
+
 ROOT = Path(__file__).resolve().parents[1]
 def once(text, old, new):
     if new in text:
@@ -18,12 +20,12 @@ def build(text):
     return text
 if __name__ == '__main__':
     p = argparse.ArgumentParser(); p.add_argument('--check', action='store_true'); args = p.parse_args()
-    f = ROOT/'index.html'; old = f.read_text(); new = build(old)
+    f = ROOT/'index.html'; old = read_page(f); new = build(old)
     if args.check:
         if old != new: raise SystemExit('Exam schedule hooks are not current')
         print('Exam schedule hooks current; no training payload edits.'); raise SystemExit(0)
     if old != new:
         backup = f.with_name(f.name+'.bak-20261025')
         if not backup.exists(): shutil.copy2(f, backup)
-        f.write_text(new)
+        write_page(f, new)
     print('Exam schedule hooks built.')

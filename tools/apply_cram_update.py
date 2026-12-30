@@ -64,6 +64,16 @@ def main():
     args = parser.parse_args()
     index = args.root / "index.html"
     data = index.read_bytes()
+    if b'assets/app/' in data:
+        # Packed builds already contain the hooks. Verify the actual JS, but
+        # never apply the historical single-file patch to a multi-file build.
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+        from page_assets import read_page
+        if not hooks_present(read_page(index).encode('utf-8')):
+            raise ValueError("Missing reviewed cram hooks in the published page.")
+        print("Reviewed cram hooks present; no changes to the published page.")
+        return
     result, changed = patched(data)
     if not changed:
         print(f"Already applied; unchanged index.html {RESULT_BLOB}")

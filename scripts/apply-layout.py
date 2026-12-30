@@ -13,6 +13,8 @@ import re
 import shutil
 from pathlib import Path
 
+from page_assets import read_page, write_page
+
 ROOT = Path(__file__).resolve().parents[1]
 INDEX = ROOT / 'index.html'
 SHELL_JS = ROOT / 'scripts/layout-shell.js'
@@ -284,7 +286,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
-    old = INDEX.read_text(encoding='utf-8')
+    old = read_page(INDEX)
     quiz_index, files = quiz_assets()
     new = build(old, quiz_index)
     stale = [path for path in files if not path.is_file() or path.read_bytes() != files[path]]
@@ -301,7 +303,7 @@ def main():
     if old != new:
         stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d-%H%M%S')
         shutil.copy2(INDEX, INDEX.with_name(INDEX.name + '.bak-layout-' + stamp))
-        INDEX.write_text(new, encoding='utf-8')
+        write_page(INDEX, new)
     print('Layout hooks built.')
 
 

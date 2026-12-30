@@ -13,7 +13,7 @@ const { execFileSync, spawnSync } = require('node:child_process');
 
 const root = path.join(__dirname, '..');
 const input = process.argv[2] || path.join(root, 'index.html');
-const html = fs.readFileSync(input, 'utf8');
+const html = require('./page-assets.cjs').readPage(input);
 
 const blocks = Object.fromEntries(
   [...html.matchAll(/<script type="application\/json" id="([^"]+)">([\s\S]*?)<\/script>/g)]

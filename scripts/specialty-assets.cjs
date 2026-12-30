@@ -11,7 +11,7 @@ function fullCourse(blocks, indexPath) {
   assert(raw, 'missing ophthalmology course');
   if (!blocks['oph-parts']) return raw; // The offline build already embeds the full course.
   const manifest = JSON.parse(blocks['oph-parts']);
-  const parts = {'oph-lessons': ['enrichment', 'coverage'], 'oph-interview': ['interviewSamples', 'interviewDetailed']};
+  const parts = {'oph-lessons': ['enrichment', 'coverage'], 'oph-interview': ['interviewSamples', 'interviewDetailed'], 'oph-clinical': ['pbl', 'workflows']};
   for (const [name, keys] of Object.entries(parts)) {
     const meta = manifest.assets[name];
     const script = fs.readFileSync(path.join(path.dirname(indexPath), 'assets/specialty', name + '.js'), 'utf8');

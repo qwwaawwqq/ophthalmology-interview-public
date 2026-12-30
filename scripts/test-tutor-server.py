@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 import stat
+import shutil
 import sys
 import tempfile
 import threading
@@ -135,6 +136,7 @@ class CourseRetrieval(unittest.TestCase):
             os.makedirs(directory)
             with open(os.path.join(ROOT, "index.html"), "rb") as src, open(os.path.join(root, "index.html"), "wb") as dst:
                 dst.write(src.read())
+            shutil.copytree(os.path.join(ROOT, "assets", "app"), os.path.join(root, "assets", "app"))
             course = TS.CourseIndex(root)
             self.assertEqual(course.data("ent"), {})
             asset = os.path.join(directory, "ent.js")
