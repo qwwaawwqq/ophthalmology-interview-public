@@ -136,6 +136,33 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
    assert.equal(message.textContent,'','late failures cannot replace a healthy app');
   }
  });
+ await test('a completed same-page tool transfer postpones bulk recovery but keeps the missing-file check',()=>{
+  const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const boot=page.split('<script id="page-start">')[1].split('</script>')[0];
+  const pathName=page.match(/<link rel="preload" as="script" data-order="[^"]+" href="([^"]+)"/)[1];
+  const success={responseStatus:200,transferSize:3842,decodedBodySize:10380};
+  for(const mode of ['progress','leave','cache','revalidated','empty','missing','unknown','foreign']){
+   const location=new URL('https://test.invalid/app/index.html#textbook-bcsc-s01-ch002');
+   const href=new URL(pathName,mode==='foreign'?'https://other.invalid/':location.href).href;
+   const entry={...success,...({cache:{deliveryType:'cache'},revalidated:{transferSize:300},
+    empty:{decodedBodySize:0},missing:{responseStatus:404},unknown:{responseStatus:undefined}})[mode]};
+   const timers=new Map(),requests=[];
+   const document={createElement:()=>({dataset:{}}),head:{append:s=>requests.push(s)},
+    querySelectorAll:sel=>{assert.equal(sel,'link[data-order][rel="preload"][as="script"]');return [{href}];}};
+   const window={OphTextbookWarm:new Map([['chapter',1]]),performance:{
+    getEntriesByName:(url,type)=>url===href&&type==='resource'?[entry]:[]}};
+   vm.runInNewContext(boot,{window,document,location,URL,setTimeout:(fn,ms)=>timers.set(ms,fn)});
+   timers.get(5100)();
+   const progress=mode==='progress'||mode==='leave';
+   assert.equal(requests.length,progress?0:3,mode);
+   if(mode==='leave')location.hash='#tab-today';
+   window.OphTextbook={};
+   window.OphPageBoot.register('start',()=>{});
+   timers.get(8000)();
+   assert.equal(requests.length,progress?(mode==='leave'?0:1):3,mode);
+   if(mode==='progress')assert(requests[0].src.startsWith('assets/app/course.js?'));
+  }
+ });
  await test('installation metadata and entry are present exactly once without replacing the course payload',()=>{
   const html=require('./page-assets.cjs').readPage(path.join(root,'index.html'));assert.equal((html.match(/rel="manifest"/g)||[]).length,1);assert.equal((html.match(/data-app-install-open/g)||[]).length,1);assert(html.includes('src="scripts/app-install.js" defer'));assert(html.includes('id="course-data"'));assert(html.includes('src="scripts/exam-schedule.js"'));
   const version=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname,'learning-project.js'))).digest('hex').slice(0,12);
