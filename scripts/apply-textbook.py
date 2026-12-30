@@ -64,7 +64,29 @@ MANIFEST = ROOT / 'content/textbook-manifest.json'
 
 def reader_mirror():
     """Pin the reader fallback to its bytes. Keep the same depth for relative book URLs."""
-    source = (ROOT / 'scripts/textbook-depth.js').read_bytes()
+    manifest = json.loads(MANIFEST.read_bytes())
+    # A chapter may be ready before either app asset. Encode the answer key
+    # and editorial level in one digit per question in canonical book order.
+    early = {}
+    atlas = atlas_assets()[0]
+    levels = json.loads((ROOT / 'content/bcsc-difficulty.json').read_text())
+    for item in manifest['books']:
+        key = item['bookId']
+        questions = json.loads((ROOT / item['file']).read_text())['questions']
+        digits = ''.join(format(q['correctIndex'] * 3 + ('basic', 'moderate', 'advanced').index(levels[q['id']]), 'x')
+                         for q in questions)
+        quiz = ROOT / 'content/quiz' / (key + '.json')
+        early[key] = [digits, hashlib.sha256(quiz.read_bytes()).hexdigest()[:16], atlas[key]['units'], atlas[key]['file'].split('?v=')[1]]
+        # Most IDs are sequential review questions. Pin the inline questions too.
+        inline = {i: q['id'] for i, q in enumerate(questions) if q['id'] != f'{key}-rq{i+1:03}'}
+        if inline:
+            early[key].append(inline)
+    template = (ROOT / 'scripts/textbook-depth.js').read_text()
+    left, right = '/* chapter-index:start */', '/* chapter-index:end */'
+    if template.count(left) != 1 or template.count(right) != 1:
+        raise ValueError('Missing reader startup index')
+    data = json.dumps(early, separators=(',', ':'))
+    source = (template.split(left)[0] + left + data + right + template.split(right)[1]).encode()
     return ROOT / 'assets' / f'reader-{hashlib.sha256(source).hexdigest()}.js', source
 
 
@@ -154,7 +176,8 @@ def build(html):
     atlas_version = hashlib.sha256((ROOT / 'scripts/textbook-atlas.js').read_bytes()).hexdigest()[:12]
     html = re.sub(r'<script src="scripts/textbook-atlas\.js\?v=[\w-]+" defer></script>\n', '', html)
     # Normalize our versioned URLs before the existing idempotent hook pass.
-    version = hashlib.sha256((ROOT / 'scripts/textbook-depth.js').read_bytes()).hexdigest()[:12]
+    mirror, reader_source = reader_mirror()
+    version = hashlib.sha256(reader_source).hexdigest()[:12]
     html = re.sub(r'scripts/textbook-depth\.js\?v=[\w-]+', 'scripts/textbook-depth.js', html)
     html = html.replace('scripts/textbook-depth.css?v=volume-atlas-20261028', 'scripts/textbook-depth.css')
     result = html if '<script src="scripts/textbook-depth.js"' in html else once(html, '</head>', '<link rel="stylesheet" href="scripts/textbook-depth.css">\n<script src="scripts/textbook-depth.js" defer></script>\n</head>')
@@ -191,6 +214,8 @@ def build(html):
     else:
         result = once(result, 'function render(){', bridge + '\nfunction render(){')
     result = study_hooks(result)
+    end = '\nrender();\n})();\n</script>'
+    result = once(result, end, '\nif(resumeTextbook())return;' + end)
     if 'scripts/textbook-atlas.css?v=volume-atlas-20261028' not in result:
         result = once(result, '<link rel="stylesheet" href="scripts/textbook-depth.css">', '<link rel="stylesheet" href="scripts/textbook-depth.css">\n<link rel="stylesheet" href="scripts/textbook-atlas.css?v=volume-atlas-20261028">')
     # Start real, versioned requests only when the URL specifies a BCSC book.
@@ -211,7 +236,6 @@ def build(html):
     warm = (ROOT / 'scripts/textbook-warm.js').read_text().strip()
     warm = warm.replace('/* secondary-scripts */[]', json.dumps(secondary))
     warm = warm.replace('/* textbook-versions */{}', json.dumps(versions, separators=(',', ':')))
-    mirror, reader_source = reader_mirror()
     reader_hash = hashlib.sha256(reader_source).digest()
     warm = warm.replace('READER_MIRROR', mirror.relative_to(ROOT).as_posix())
     warm = warm.replace('READER_INTEGRITY', 'sha256-' + base64.b64encode(reader_hash).decode())
@@ -284,6 +308,7 @@ def main():
     files = atlas_assets()[1]
     files.update(chapter_assets())
     mirror, reader_source = reader_mirror()
+    files[ROOT / 'scripts/textbook-depth.js'] = reader_source
     files[mirror] = reader_source
     stale = [p for p, data in files.items() if not p.is_file() or p.read_bytes() != data]
     if args.check:

@@ -159,10 +159,18 @@ function progressChanged(){
   if(cloudConfig()){syncState.pending=true;if(deviceSettings().autoSync)scheduleSync(SYNC_DELAY);}
   syncStatus();
 }
+function clearReaderDrafts(){
+  if(SPEC.id!=='oph')return;
+  try{
+    const s=window.localStorage;
+    for(const key of Object.keys(s))if(key.startsWith(SPEC.storePrefix+'reader-journal-v1:'))s.removeItem(key);
+  }catch{}
+}
 function clearDevice(){
   if(SPEC.id==='oph'){
     studyTimerReset();
     setDeviceSetting('clearGeneration',Number(deviceGeneration)+1);
+    clearReaderDrafts();
     deviceGeneration=rawSettings().clearGeneration||0;
     if(deviceSettings().studyPaused)setDeviceSetting('studyPaused',false);
   }
@@ -450,7 +458,7 @@ function syncChange(el){
   const id=el?.id;
   if(id?.startsWith('sync-')&&deviceDetached()){detachDevice();return true;}
   if(id==='sync-remember'){S.syncDraft.remember=el.checked;return true;}
-  if(id==='sync-autosave'){setDeviceSetting('autosave',el.checked);if(!el.checked&&deviceSettings().studyPaused)setDeviceSetting('studyPaused',false);if(el.checked)saveLocal();else{clearTimeout(localTimer);localTimer=null;clearTimeout(workspaceTimer);workspaceTimer=null;removeKey(STORE.study);removeKey(STORE.state);removeKey(WORKSPACE_KEY);syncState.lastLocal=null;dirty=true;}render();syncStatus();return true;}
+  if(id==='sync-autosave'){setDeviceSetting('autosave',el.checked);if(!el.checked&&deviceSettings().studyPaused)setDeviceSetting('studyPaused',false);if(el.checked)saveLocal();else{clearReaderDrafts();clearTimeout(localTimer);localTimer=null;clearTimeout(workspaceTimer);workspaceTimer=null;removeKey(STORE.study);removeKey(STORE.state);removeKey(WORKSPACE_KEY);syncState.lastLocal=null;dirty=true;}render();syncStatus();return true;}
   if(id==='sync-auto'){setDeviceSetting('autoSync',el.checked);if(!el.checked)cancelAutoSync();else if(syncState.pending)scheduleSync(2000);syncStatus();return true;}
   return false;
 }
