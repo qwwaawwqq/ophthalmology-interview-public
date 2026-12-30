@@ -272,6 +272,14 @@
   async function json(path,version=bridge()?.bookVersion?.(path),priority){
     const url=new URL(path,base);
     if(version&&url.protocol!=='file:')url.searchParams.set('v',version);
+    const warm=window.OphTextbookWarm?.get(url.href);
+    if(warm){
+      window.OphTextbookWarm.delete(url.href);
+      requested.add(url.href);
+      const {data,error}=await warm.result;
+      if(error)throw error;
+      return data;
+    }
     const options=url.protocol!=='file:'&&requested.has(url.href)?{cache:'reload'}:undefined;
     requested.add(url.href);
     // Each received chunk resets the idle deadline, including in the JSON body.
@@ -305,16 +313,18 @@
     if(!/^bcsc-s(?:0[1-9]|1[0-3])-ch\d{3}$/.test(cid)||!cid.startsWith(id+'-'))return null;
     const version=bridge()?.bookVersion?.('content/textbook-depth/'+id+'.json');
     if(!version)return null;
-    const started=clock();
+    const path='assets/textbook/'+cid+'.json';
+    const warm=window.OphTextbookWarm?.get(new URL(path+'?v='+version,base).href);
+    const started=warm?.started??clock();
     if(!paper(id))requestQuiz(id);
     if(!chapterParts.has(cid)){
-      const task=json('assets/textbook/'+cid+'.json',version,'high').catch(error=>{
+      const task=json(path,version,'high').catch(error=>{
         chapterParts.delete(cid);
         return {error};
       });
       chapterParts.set(cid,task);
     }
-    return {cid,version,started,task:chapterParts.get(cid)};
+    return {cid,version,started,warm:!!warm,task:chapterParts.get(cid)};
   }
   async function loadReading(id,target,current,part){
     if(!part||books.has(id))return loadBook(id);
@@ -379,29 +389,50 @@
     const version=bridge()?.practiceVersion?.(id);
     if(!version||books.has(id))return;
     const s=startPractice(id);
-    if(!s||s.complete)return;
-    return s.paper||=json('assets/textbook-practice/'+id+'.json',version,'high').then(d=>{
+    if(!s)return;
+    if(s.paper||s.complete)return s.paper;
+    const load=(full)=>json(full?'assets/textbook-workbook/'+id+'.json':'assets/textbook-practice/'+id+'.json',
+      full?workbookVersion:version,'high').then(d=>{
       const m=d.book,n=s.rows.length;
-      if(d.version!==version||m?.bookId!==id||m.file!=='content/textbook-depth/'+id+'.json'||
+      if(d.version!==(full?workbookVersion:version)||m?.bookId!==id||m.file!=='content/textbook-depth/'+id+'.json'||
          !m.source?.edition||!m.coverage||m.expected?.questions!==n||m.sourceQuestions?.length!==n||
          !m.chapters?.length||m.chapters.length!==m.expected.chapters||
          !m.chapters.every(c=>c?.id?.startsWith(id+'-ch')&&c.title)||
-         !s.valid(d,n,0,true)||!s.validPages(d.pages)||d.questions.some((q,i)=>
+         !s.valid(d,n,0,!full)||!s.validPages(d.pages)||d.questions.some((q,i)=>
            q.id!==m.sourceQuestions[i]?.sourceQuestionKey||typeof q.requiresImage!=='boolean'||
            !/^\d+(?:\.\d+)?$/.test(m.sourceQuestions[i].sourceNumber)||!m.sourceQuestions[i].questionScope||
+           full&&(q.sourceNumber!==m.sourceQuestions[i].sourceNumber||q.questionScope!==m.sourceQuestions[i].questionScope)||
            !imageLabels[q.imageStatus]||!q.chapterIds.length||!q.unitIds.length))return null;
       if(!s.complete){
         s.pages=d.pages;
         d.questions.forEach((q,i)=>{
-          if(!s.slots[i].stub)return;
+          if(!full&&!s.slots[i].stub)return;
           const {questionScope,sourceNumber}=m.sourceQuestions[i];
-          s.slots[i]={...q,questionScope,sourceNumber,brief:true,options:q.options.map(text=>({text}))};
+          s.slots[i]=full?q:{...q,questionScope,sourceNumber,brief:true,options:q.options.map(text=>({text}))};
           s.scoped.set(q.id,d.clinicalUpdates);
         });
         s.playable=true;
+        if(full)s.complete=true;
       }
       return m;
     }).catch(()=>null);
+    const workbookVersion=version.replace(/-p1$/,'-p2');
+    if(!window.OphTextbookWarm)return s.paper=load(false);
+    const path='assets/textbook-workbook/'+id+'.json?v='+workbookVersion;
+    const started=window.OphTextbookWarm.get(new URL(path,base).href)?.started??clock();
+    s.warm=load(true);
+    // A slow workbook cannot hold a playable paper hostage. On a deep
+    // link the clock starts in head, not when the deferred reader arrives.
+    return s.paper=(async()=>{
+      let timer,item;
+      try{
+        item=typeof setTimeout!=='function'?await s.warm:await Promise.race([s.warm,
+          new Promise(done=>{timer=setTimeout(()=>done(null),Math.max(0,350-(clock()-started)));})]);
+      }finally{if(timer!==undefined&&typeof clearTimeout==='function')clearTimeout(timer);}
+      if(item)return item;
+      try{return await Promise.any([validPaper(s.warm),validPaper(load(false))]);}
+      catch(_){return null;}
+    })();
   }
   // A slow valid sheet can still win while either legacy route is in flight.
   // A failed request must never outrun a successful one.
@@ -527,7 +558,11 @@
       if(!current())return;
       const state=practice.get(b.bookId),offset=state.offset(q.id);
       try{
-        const error=await groupRequest(state,offset);
+        const part=state.complete?null:groupRequest(state,offset);
+        // Return the first *valid* answer. A failed group must not start
+        // a second transfer while the same volume is already in flight.
+        const error=await (state.warm?Promise.race([part,state.warm.then(()=>state.complete?null:part)]):part);
+        if(error&&state.warm)await state.warm;
         if(error&&!state.complete){
           state.parts.delete(offset);
           if(!current())return;
@@ -582,12 +617,12 @@
         questionLink||initialMode==='questions'?loadPractice(id,questionLink?target:null,current):loadBook(id);
       // At slow speeds the much larger figures should not compete with the
       // last part of the chapter. Keep the original grace deadline.
-      const figures=needsFigures&&atlasApi()?book.then(()=>current()?ensureAtlas(id):null):null;
+      const figures=needsFigures&&atlasApi()?book.then(()=>current()?ensureAtlas(id):null,()=>null):null;
       // Count the parallel chapter request toward the same 250 ms window.
       // Late figures remain opt-in, without moving text already being read.
       const elapsed=prefetched?clock()-prefetched.started:0;
       const early=figures&&atlasVolume(id)&&typeof setTimeout==='function'?
-        Promise.race([figures,new Promise(done=>{grace=setTimeout(done,Math.max(0,250-elapsed));})]):figures;
+        prefetched?.warm&&elapsed>=250?null:Promise.race([figures,new Promise(done=>{grace=setTimeout(done,Math.max(0,250-elapsed));})]):figures;
       const [b]=await Promise.all([book,early]);
       if(!current())return false;
       // The module may also have arrived during the book download.

@@ -492,7 +492,9 @@ function startPractice(){
     },{once:true});
   }
   if(!window.OphWritten){
-    document.querySelector('script[src$="/written-qa.js"]')?.addEventListener?.('load',()=>{
+    // This tag can be after the inline course. Observe it as soon as the
+    // parser finishes, before the browser runs deferred scripts.
+    const bindWritten=()=>document.querySelector('script[src$="/written-qa.js"]')?.addEventListener?.('load',()=>{
       if(S.tab==='quiz'&&window.OphQuizBank?.getMode()==='written'){
         const route=parseRoute(window.location.hash);
         if(route?.kind==='written'){openRoute(route.hash,false);return;}
@@ -501,6 +503,8 @@ function startPractice(){
       // Let the module fill the slots that are still visible.
       window.OphWritten?.hydrateSlots?.();
     },{once:true});
+    if(document.readyState==='loading')document.addEventListener('readystatechange',bindWritten,{once:true});
+    else bindWritten();
   }
   appRestoreHash();
 }

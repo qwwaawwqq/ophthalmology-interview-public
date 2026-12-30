@@ -54,6 +54,7 @@ ATLAS_DIR = ROOT / 'assets/atlas'
 CHAPTER_DIR = ROOT / 'assets/textbook'
 PRACTICE_DIR = ROOT / 'assets/textbook-quiz'
 PAPER_DIR = ROOT / 'assets/textbook-practice'
+WORKBOOK_DIR = ROOT / 'assets/textbook-workbook'
 PRACTICE_SIZE = 8
 MANIFEST = ROOT / 'content/textbook-manifest.json'
 
@@ -92,6 +93,10 @@ def chapter_assets():
                                 for q in questions],
                      clinicalUpdates=[x for x in book.get('clinicalUpdates', []) if x.get('questionIds')])
         files[PAPER_DIR / f'{key}.json'] = (json.dumps(paper, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8')
+        # The full workbook reuses the page map and all authored question
+        # fields. Keep the lighter paper and individual groups for recovery.
+        workbook = dict(paper, version=f'{version}-{catalog_version}-p2', questions=questions)
+        files[WORKBOOK_DIR / f'{key}.json'] = (json.dumps(workbook, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8')
         for offset in range(0, len(questions), PRACTICE_SIZE):
             group = questions[offset:offset + PRACTICE_SIZE]
             suffix = f'-q{offset+1:03d}' if offset else ''
@@ -175,6 +180,27 @@ def build(html):
     result = study_hooks(result)
     if 'scripts/textbook-atlas.css?v=volume-atlas-20261028' not in result:
         result = once(result, '<link rel="stylesheet" href="scripts/textbook-depth.css">', '<link rel="stylesheet" href="scripts/textbook-depth.css">\n<link rel="stylesheet" href="scripts/textbook-atlas.css?v=volume-atlas-20261028">')
+    # Start real, versioned requests only when the URL specifies a BCSC book.
+    def fingerprint(data):
+        return hashlib.sha256(data).hexdigest()[:16]
+    versions = {b['bookId']: fingerprint((ROOT / b['file']).read_bytes()) for b in manifest['books']}
+    # Preserve the original URLs and let the parser discover both optional
+    # tools after the course. Other direct links still preload the same URLs in head.
+    secondary = []
+    for name in ('written-qa', 'tutor'):
+        tags = re.findall(r'<script src="scripts/(' + name + r'\.js(?:\?v=[\w-]+)?)" defer></script>\n', result)
+        if len(tags) != 1:
+            raise ValueError(f'Expected one deferred {name} script')
+        secondary.append(tags[0])
+        result = result.replace(f'<script src="scripts/{tags[0]}" defer></script>\n', '')
+    footer = ''.join(f'<script src="scripts/{file}" defer></script>\n' for file in secondary)
+    result = once(result, '</body>', footer + '</body>')
+    warm = (ROOT / 'scripts/textbook-warm.js').read_text().strip()
+    warm = warm.replace('/* secondary-scripts */[]', json.dumps(secondary))
+    warm = warm.replace('/* textbook-versions */{}', json.dumps(versions, separators=(',', ':')))
+    warm = warm.replace('MANIFEST_VERSION', fingerprint(manifest_bytes)).replace('READER_VERSION', version)
+    result = re.sub(r'<script id="textbook-warm">.*?</script>\n', '', result, count=1, flags=re.S)
+    result = once(result, '<title>', '<script id="textbook-warm">\n' + warm + '\n</script>\n<title>')
     # The reader can open books before the optional atlas script. Keep it
     # out of the homepage's initial transfer, but prioritize textbook links.
     atlas_url = f'scripts/textbook-atlas.js?v={atlas_version}'
@@ -250,6 +276,7 @@ def main():
     CHAPTER_DIR.mkdir(parents=True, exist_ok=True)
     PRACTICE_DIR.mkdir(parents=True, exist_ok=True)
     PAPER_DIR.mkdir(parents=True, exist_ok=True)
+    WORKBOOK_DIR.mkdir(parents=True, exist_ok=True)
     for asset in stale: asset.write_bytes(files[asset])
     if result != original:
         stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d-%H%M%S-%f')

@@ -115,6 +115,50 @@
 })(typeof window!=='undefined'?window:globalThis);
 /* specialty-registry:end */
 </script>
+<script id="textbook-warm">
+// Only a textbook deep link knows its volume before the main app loads.
+// Share these requests with the reader, including responses still in flight.
+(function(w){
+  if(location.protocol==='file:')return;
+  const textbook=w.OphSpecialty?.id==='oph'&&w.OphFetch;
+  if(textbook)w.OphTextbookWarm=new Map();
+  const route=textbook&&/^#textbook-(bcsc-s(?:0[1-9]|1[0-3]))(?:-(ch\d{3})(?:-u\d{2})?|-(?:ch\d{3}-iq|rq)\d{3}(?:-review)?|-review)?$/.exec(location.hash);
+  if(!route){
+    // On the homepage the footer tags are early enough for these tools.
+    // Keep the existing early requests when opening other views directly.
+    if(textbook&&(!location.hash||location.hash==='#tab-today'))return;
+    for(const file of ["written-qa.js", "tutor.js?v=20261115"]){
+      const link=document.createElement('link');
+      link.rel='preload';
+      link.as='script';
+      link.href='scripts/'+file;
+      document.head.append(link);
+    }
+    return;
+  }
+  const requests=w.OphTextbookWarm;
+  const id=route[1],versions={"bcsc-s01":"11e3c6ceb8641eca","bcsc-s02":"8378934e4a7fe1ca","bcsc-s03":"ac09ec4e32d7eec1","bcsc-s04":"9810e0805831b042","bcsc-s05":"8cc154f2d8aefda7","bcsc-s06":"c36e2f7d7d0c5607","bcsc-s07":"62559f8a4b755f87","bcsc-s08":"746288969b14e889","bcsc-s09":"b038bfebdbcb1bf0","bcsc-s10":"371a3daed7c7ee52","bcsc-s11":"6d40bb61fd884e81","bcsc-s12":"1ded42ebe73ed994","bcsc-s13":"523090a95e6bb679"};
+  const volume=versions[id];
+  const reader=document.createElement('link');
+  reader.rel='preload';
+  reader.as='script';
+  reader.href='scripts/textbook-depth.js?v=36c8c9ca437d';
+  reader.fetchPriority='high';
+  document.head.append(reader);
+  const start=(path,version,priority)=>{
+    const url=new URL(path,location.href);
+    url.searchParams.set('v',version);
+    const result=w.OphFetch(url,{priority},8000).then(r=>{
+      if(!r.ok)throw Error('無法讀取教材');
+      return r.json();
+    }).then(data=>({data}),error=>({error}));
+    requests.set(url.href,{started:performance.now(),result});
+  };
+  const chapter=route[2]||(location.hash==='#textbook-'+id?'ch001':null);
+  if(chapter)start('assets/textbook/'+id+'-'+chapter+'.json',volume,'high');
+  start('assets/textbook-workbook/'+id+'.json',volume+'-9792de0246dc2e94-p2','high');
+})(window);
+</script>
 <title>眼科甄選練習室 · 公開練習版</title>
 <link rel="stylesheet" href="scripts/exam-schedule.css">
 <script src="scripts/exam-schedule.js" defer></script>
@@ -177,7 +221,6 @@ footer{padding:21px 40px;background:transparent;font-size:.67rem;color:#8b9da7;b
 <link rel="stylesheet" href="scripts/cram-review.css?v=20261016">
 <script defer src="scripts/cram-review.js?v=20261103"></script>
 <link rel="stylesheet" href="scripts/written-qa.css">
-<script src="scripts/written-qa.js" defer></script>
 <template id="knowledge-map-assets">
 <link rel="stylesheet" href="scripts/knowledge-map.css">
 <link rel="stylesheet" href="scripts/knowledge-graph.css">
@@ -186,7 +229,6 @@ footer{padding:21px 40px;background:transparent;font-size:.67rem;color:#8b9da7;b
 <script src="scripts/knowledge-graph.js" defer></script>
 </template>
 <link rel="stylesheet" href="scripts/tutor.css?v=20261115">
-<script src="scripts/tutor.js?v=20261115" defer></script>
 <link rel="stylesheet" href="scripts/textbook-depth.css?v=volume-atlas-20261028">
 <link rel="stylesheet" href="scripts/textbook-atlas.css?v=volume-atlas-20261028">
 <script id="textbook-atlas-preload">
@@ -200,7 +242,7 @@ if (/^#(?:tab-)?textbook(?:-|$)/.test(location.hash) && location.protocol !== 'f
 </script>
 <link rel="stylesheet" href="scripts/advanced-training.css">
 <script src="scripts/advanced-practice.js" defer></script>
-<script src="scripts/textbook-depth.js?v=46c425fac31b" defer></script>
+<script src="scripts/textbook-depth.js?v=36c8c9ca437d" defer></script>
 <script src="scripts/advanced-training.js?v=dca57b738b5c" defer></script>
 <link rel="stylesheet" href="scripts/learning-project.css">
 <script src="scripts/learning-project.js?v=23e6819df634" defer></script>
@@ -5932,7 +5974,9 @@ function startPractice(){
     },{once:true});
   }
   if(!window.OphWritten){
-    document.querySelector('script[src$="/written-qa.js"]')?.addEventListener?.('load',()=>{
+    // This tag can be after the inline course. Observe it as soon as the
+    // parser finishes, before the browser runs deferred scripts.
+    const bindWritten=()=>document.querySelector('script[src$="/written-qa.js"]')?.addEventListener?.('load',()=>{
       if(S.tab==='quiz'&&window.OphQuizBank?.getMode()==='written'){
         const route=parseRoute(window.location.hash);
         if(route?.kind==='written'){openRoute(route.hash,false);return;}
@@ -5941,6 +5985,8 @@ function startPractice(){
       // Let the module fill the slots that are still visible.
       window.OphWritten?.hydrateSlots?.();
     },{once:true});
+    if(document.readyState==='loading')document.addEventListener('readystatechange',bindWritten,{once:true});
+    else bindWritten();
   }
   appRestoreHash();
 }
@@ -6706,5 +6752,7 @@ $('#import-file').addEventListener('change',async e=>{const file=e.target.files[
 render();
 })();
 </script>
+<script src="scripts/written-qa.js" defer></script>
+<script src="scripts/tutor.js?v=20261115" defer></script>
 <script src="scripts/textbook-atlas.js?v=9ecdfe68daae" defer></script>
 </body></html>
