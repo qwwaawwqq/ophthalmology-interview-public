@@ -53,6 +53,7 @@ def editorial_difficulty(bank, sources, expected, pattern):
 ATLAS_DIR = ROOT / 'assets/atlas'
 CHAPTER_DIR = ROOT / 'assets/textbook'
 PRACTICE_DIR = ROOT / 'assets/textbook-quiz'
+PAPER_DIR = ROOT / 'assets/textbook-practice'
 PRACTICE_SIZE = 8
 MANIFEST = ROOT / 'content/textbook-manifest.json'
 
@@ -60,7 +61,9 @@ MANIFEST = ROOT / 'content/textbook-manifest.json'
 def chapter_assets():
     """Derive chapter and initial practice files, retaining the canonical order and chapter-scoped updates."""
     files = {}
-    for item in json.loads(MANIFEST.read_bytes())['books']:
+    directory = MANIFEST.read_bytes()
+    catalog_version = hashlib.sha256(directory).hexdigest()[:16]
+    for item in json.loads(directory)['books']:
         key = item['bookId']
         raw = (ROOT / item['file']).read_bytes()
         book = json.loads(raw)
@@ -78,6 +81,17 @@ def chapter_assets():
         pages = {q['id']: list(dict.fromkeys(
             clue['pdfPage'] for uid in q['unitIds'] for clue in units[uid].get('imageClues', [])
         )) for q in questions}
+        # The learner can turn pages and submit every question without its
+        # explanations. Keep answer keys tied to the canonical option order.
+        if any(q['readiness'] != 'ready' or len(q['options']) != 4 for q in questions):
+            raise ValueError(f'Unready practice question: {key}')
+        fields = ('id', 'correctIndex', 'readiness', 'chapterIds', 'unitIds',
+                  'sourceRefs', 'imageStatus', 'requiresImage', 'stem')
+        paper = dict(version=f'{version}-{catalog_version}-p1', book=item, pages=pages,
+                     questions=[dict({k: q[k] for k in fields}, options=[o['text'] for o in q['options']])
+                                for q in questions],
+                     clinicalUpdates=[x for x in book.get('clinicalUpdates', []) if x.get('questionIds')])
+        files[PAPER_DIR / f'{key}.json'] = (json.dumps(paper, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8')
         for offset in range(0, len(questions), PRACTICE_SIZE):
             group = questions[offset:offset + PRACTICE_SIZE]
             suffix = f'-q{offset+1:03d}' if offset else ''
@@ -161,9 +175,22 @@ def build(html):
     result = study_hooks(result)
     if 'scripts/textbook-atlas.css?v=volume-atlas-20261028' not in result:
         result = once(result, '<link rel="stylesheet" href="scripts/textbook-depth.css">', '<link rel="stylesheet" href="scripts/textbook-depth.css">\n<link rel="stylesheet" href="scripts/textbook-atlas.css?v=volume-atlas-20261028">')
-    if f'scripts/textbook-atlas.js?v={atlas_version}' not in result:
-        anchor = '<link rel="stylesheet" href="scripts/advanced-training.css">' if '<link rel="stylesheet" href="scripts/advanced-training.css">' in result else '<script src="scripts/textbook-depth.js" defer></script>'
-        result = once(result, anchor, f'<script src="scripts/textbook-atlas.js?v={atlas_version}" defer></script>\n' + anchor)
+    # The reader can open books before the optional atlas script. Keep it
+    # out of the homepage's initial transfer, but prioritize textbook links.
+    atlas_url = f'scripts/textbook-atlas.js?v={atlas_version}'
+    hint = """<script id="textbook-atlas-preload">
+if (/^#(?:tab-)?textbook(?:-|$)/.test(location.hash) && location.protocol !== 'file:') {
+  const link = document.createElement('link');
+  link.rel = 'preload';
+  link.as = 'script';
+  link.href = '%s';
+  document.head.append(link);
+}
+</script>""" % atlas_url
+    result = re.sub(r'<script id="textbook-atlas-preload">.*?</script>\n', '', result, count=1, flags=re.S)
+    anchor = '<link rel="stylesheet" href="scripts/textbook-atlas.css?v=volume-atlas-20261028">'
+    result = once(result, anchor, anchor + '\n' + hint)
+    result = once(result, '</body>', f'<script src="{atlas_url}" defer></script>\n</body>')
     return result.replace('href="scripts/textbook-depth.css"', 'href="scripts/textbook-depth.css?v=volume-atlas-20261028"').replace('src="scripts/textbook-depth.js"', f'src="scripts/textbook-depth.js?v={version}"')
 
 
@@ -222,6 +249,7 @@ def main():
     ATLAS_DIR.mkdir(parents=True, exist_ok=True)
     CHAPTER_DIR.mkdir(parents=True, exist_ok=True)
     PRACTICE_DIR.mkdir(parents=True, exist_ok=True)
+    PAPER_DIR.mkdir(parents=True, exist_ok=True)
     for asset in stale: asset.write_bytes(files[asset])
     if result != original:
         stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d-%H%M%S-%f')
