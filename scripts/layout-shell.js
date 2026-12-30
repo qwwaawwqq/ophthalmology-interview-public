@@ -126,9 +126,9 @@ function checkTextbookScript(){
     readerTimer=null;
     return;
   }
-  if(readerTimer===null)readerTimer=setTimeout(retryTextbookScript,3000);
+  if(readerTimer===null)readerTimer=setTimeout(()=>retryTextbookScript(true),3000);
 }
-function retryTextbookScript(){
+function retryTextbookScript(automatic=false){
   const root=document.getElementById('textbook-root');
   const source=document.querySelector('script[src^="scripts/textbook-depth.js"]');
   if(!root||S.tab!=='textbook'||window.OphTextbook||!source?.src)return;
@@ -147,6 +147,8 @@ function retryTextbookScript(){
   };
   readerTimer=setTimeout(failed,5000);
   script.onerror=failed;
+  if(automatic&&window.OphPageBoot?.recoverReader())return;
+  if(window.OphReaderIntegrity)script.integrity=window.OphReaderIntegrity;
   document.head.append(script);
 }
 // Only the active view decides what is being timed. Card focus stays in

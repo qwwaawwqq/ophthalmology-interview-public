@@ -102,9 +102,12 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   const r=paperReader(hash,intercept,options.local,options.clock),links=[];
   const location=new URL((options.local?'file:///':'https://example.test/')+'index.html'+hash);
   r.window.OphSpecialty={id:options.specialty||'oph'};
-  const document={createElement(tag){assert.equal(tag,'link');return {};},head:{append:link=>links.push(link)}};
+  const document={createElement:tag=>({tag}),head:{append(link){
+   assert.equal(link.tag,link.src?.startsWith('scripts/textbook-depth.js?')?'script':'link');
+   links.push(link);
+  }}};
   vm.runInNewContext(boot,{window:r.window,location,document,URL,performance:{now:()=>0}});
-  return {...r,links};
+  return {...r,links,location};
  }
  await test('the inline course can start before the written script tag exists and follow the current route',()=>{
   const startup=raw('scripts/practice-ui.js').toString().match(/let practiceStarted=false;[\s\S]*?\n}\nwindow.addEventListener\('hashchange'/)[0].split('\nwindow.addEventListener')[0];
@@ -148,7 +151,9 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   const r=workbookReader(unitHash);
   assert.deepEqual(r.files(),[part2,work1]);
   assert.equal(r.links.length,1);
-  assert.equal(r.links[0].href,'scripts/textbook-depth.js?v='+version('scripts/textbook-depth.js').slice(0,12));
+  assert.equal(r.links[0].tag,'script');assert.equal(r.links[0].async,true);
+  assert.equal(r.links[0].integrity,'sha256-'+require('node:crypto').createHash('sha256').update(raw('scripts/textbook-depth.js')).digest('base64'));
+  assert.equal(r.links[0].src,'scripts/textbook-depth.js?v='+version('scripts/textbook-depth.js').slice(0,12));
   assert.equal(r.requests[0].query,'?v='+version(book1));
   assert.equal(r.requests[1].query,'?v='+paperVersion('bcsc-s01').replace(/-p1$/,'-p2'));
   assert(r.requests.every(x=>x.idle===8000));
@@ -158,6 +163,115 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   await library.mount();await library.action('book','bcsc-s01');
   await library.action('mode','questions');
   assert.deepEqual(library.files().sort(),[directory,work1,'assets/textbook/bcsc-s01-ch001.json'].sort());
+ });
+ await test('eight seconds without progress retries a chapter once, then offers manual recovery',async()=>{
+  for(const twice of [false,true]){
+   let count=0;
+   const r=workbookReader(unitHash,file=>{
+    if(file===part2&&++count<=(twice?2:1))throw Object.assign(Error('idle'),{name:'TimeoutError'});
+   });
+   await r.mount();
+   const attempts=r.requests.filter(x=>x.file===part2);
+   assert.equal(attempts.length,2);
+   assert(attempts.every(x=>x.idle===8000));
+   assert.equal(attempts[1].options.cache,'reload');
+   assert.equal(attempts[0].query,attempts[1].query);
+   assert.equal(r.files().filter(f=>f===work1).length,1);
+   if(twice){
+    assert(r.root.innerHTML.includes('data-tb-action="retry-book"'));
+    await r.action('retry-book');
+    assert.equal(count,3);
+   }
+   assert(r.root.innerHTML.includes('id="bcsc-s01-ch002-u03"'));
+   assert(!r.files().includes(book1));
+  }
+ });
+ await test('same-chapter anchors keep the pending retry, but leaving the chapter cancels it',async()=>{
+  for(const [hash,next,retry] of [
+   ['#textbook-bcsc-s01','#textbook-bcsc-s01-ch001-u01',true],
+   ['#textbook-bcsc-s01-ch002',unitHash,true],
+   [unitHash,'#textbook-bcsc-s01-ch002-u01',true],
+   [unitHash,'#textbook-bcsc-s01-ch003-u01',false],
+   [unitHash,'#tab-today',false]
+  ]){
+   let expire,n=0;
+   const r=workbookReader(hash,file=>{
+    if(file.startsWith('assets/textbook/')&&++n===1)return new Promise((_,reject)=>{
+     expire=()=>reject(Object.assign(Error('stall'),{name:'TimeoutError'}));
+    });
+   });
+   const warm=[...r.window.OphTextbookWarm.values()][0];
+   r.location.hash=next;
+   expire();
+   const result=await warm.result;
+   assert.equal(n,retry?2:1);
+   if(retry)assert(result.data.chapter);
+   else assert.equal(result.error.name,'TimeoutError');
+  }
+ });
+ await test('a late chapter retry cannot replace the library or move the current URL',async()=>{
+  let finish,n=0;
+  const r=workbookReader('#textbook',file=>{
+   if(file!==part2)return;
+   if(++n===1)throw Object.assign(Error('stall'),{name:'TimeoutError'});
+   return new Promise(done=>{finish=()=>done(response(JSON.parse(raw(part2))));});
+  });
+  await r.mount();await r.action('book','bcsc-s01');
+  await r.action('chapter','bcsc-s01-ch002');
+  assert.equal(n,2);
+  await r.action('library');
+  const shown=r.root.innerHTML;
+  assert.equal(r.window.location.hash,'#textbook');
+  finish();await new Promise(setImmediate);
+  assert.equal(r.root.innerHTML,shown);
+  assert.equal(r.window.location.hash,'#textbook');
+  assert.equal(n,2);
+ });
+ await test('in-app chapter changes reset the idle deadline on each chunk and recover a partial body',async()=>{
+  const timers=new Map(),hits=[];
+  let send;
+  const r=workbookReader('#textbook');
+  await r.mount();await r.action('book','bcsc-s01');
+  vm.runInNewContext(raw('scripts/specialty-registry.js').toString(),{
+   window:r.window,URLSearchParams,AbortController,Blob,
+   setTimeout(fn,ms){timers.set(fn,ms);return fn;},clearTimeout(fn){timers.delete(fn);},
+   fetch:async(url,options)=>{
+    assert.equal(url.pathname.slice(1),part2);
+    hits.push(options);
+    if(hits.length>1)return response(JSON.parse(raw(part2)));
+    return {ok:true,body:{getReader:()=>({read:()=>new Promise((resolve,reject)=>{
+     send=resolve;
+     options.signal.addEventListener('abort',()=>reject(options.signal.reason),{once:true});
+    })})}};
+   }
+  });
+  await r.action('chapter','bcsc-s01-ch002');
+  for(const value of [Buffer.from('{'),Buffer.from('"version":')]){
+   assert.deepEqual([...timers.values()],[8000]);
+   const timer=[...timers.keys()][0];
+   send({value});await new Promise(setImmediate);
+   assert(!timers.has(timer));
+   assert.equal(hits.length,1);
+  }
+  assert.deepEqual([...timers.values()],[8000]);
+  [...timers.keys()][0]();
+  for(let i=0;i<6;i++)await new Promise(setImmediate);
+  assert.equal(hits.length,2);assert(hits[0].signal.aborted);
+  assert.equal(hits[1].cache,'reload');
+  assert.equal(timers.size,0);
+  assert(r.root.innerHTML.includes('id="bcsc-s01-ch002-u03"'));
+ });
+ await test('recover a linked explanation in parallel with the paper only during startup recovery',async()=>{
+  const q=JSON.parse(raw(book1)).questions[16];
+  for(const recovering of [false,true]){
+   const r=workbookReader('#textbook-'+q.id+'-review',file=>file===work1?{ok:false}:undefined);
+   r.window.OphPageBoot={recovering:()=>recovering};
+   await r.mount();
+   assert.deepEqual(r.files(),recovering?[work1,group17,paper1]:[work1,paper1]);
+   await r.action('answer',q.id+'|'+q.correctIndex);await r.action('reveal',q.id);
+   assert.equal(r.files().filter(x=>x===group17).length,1);
+   assert(r.root.innerHTML.includes('tb-rationales')&&r.root.innerHTML.includes('答對了'));
+  }
  });
  await test('all 540 answers show the full explanation, every rationale and original pages without another request',async()=>{
   let count=0;
@@ -202,9 +316,11 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
     if(fault==='rationale')delete d.questions[0].options[0].rationale;
     return response(d);
    });
-   await r.mount();assert.deepEqual(r.files(),[work1,paper1]);
+   const expected=fault==='timeout'?[work1,work1,paper1]:[work1,paper1];
+   await r.mount();assert.deepEqual(r.files(),expected);
+   if(fault==='timeout')assert.equal(r.requests[1].options.cache,'reload');
    await r.action('answer',q.id+'|'+q.correctIndex);await r.action('reveal',q.id);
-   assert.deepEqual(r.files(),[work1,paper1,group17]);
+   assert.deepEqual(r.files(),[...expected,group17]);
    assert(r.root.innerHTML.includes('tb-rationales')&&r.root.innerHTML.includes('答對了'));
    assert.equal(r.window.location.hash,'#textbook-'+q.id+'-review');
   }

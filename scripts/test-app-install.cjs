@@ -60,27 +60,80 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
   assert(tags[0].index<page.indexOf('id="study-srs"')&&tags[1].index>page.indexOf('id="study-srs"'));
   assert(tags.every(tag=>tag[0].includes('onerror=')&&page.indexOf('href="assets/app/'+tag[1]+'?v='+tag[2]+'"')<page.indexOf('</head>')));
   assert(page.includes('onclick="location.reload()"'));
+  const boot=page.match(/<script id="page-start">([\s\S]*?)<\/script>/);
+  assert(boot && boot.index<tags[0].index);
   for(const tag of tags){
    const source=read(tag[1]);
-   let errors=0;
-   for(const version of ['old',...(tag[1]==='start.js'?[tag[3]]:[])]){
-    const document={currentScript:{dataset:{version},onerror(){errors++;}},getElementById(){return {textContent:''};}};
-    vm.runInNewContext(source,{document});
-   }
-   assert.equal(errors,tag[1]==='start.js'?2:1);
+   let errors=0, mounted=0;
+   const document={currentScript:{dataset:{version:'old'},onerror(){errors++;}},getElementById(){return {textContent:''};}};
+   const window={};
+   vm.runInNewContext(boot[1],{window,document,location:{hash:''}});
+   vm.runInNewContext(source,{window,document});
+   assert.equal(errors,1,'stale script rejected');
+   // A matching start script must remain inert until this release's course arrives.
+   document.currentScript.dataset.version=tag[3];
+   window.OphPageBoot.mount(()=>mounted++);
+   vm.runInNewContext(source,{window,document});
+   assert.equal(errors,1);
+   assert.equal(mounted,0,'a single correct script cannot start the app');
   }
   const template=page.match(/<template id="practice-tools">([\s\S]*?)<\/template>/);
   const loader=page.match(/<script id="load-practice-tools">([\s\S]*?)<\/script>/);
   assert(tags[1].index<template.index&&template.index<loader.index);
   const sources=[...template[1].matchAll(/<script src="([^"]+)" defer><\/script>/g)].map(m=>m[1]);
   assert.deepEqual(sources.map(src=>src.split('?')[0]),['scripts/written-qa.js','scripts/tutor.js','scripts/textbook-atlas.js']);
+  const tools=[...page.matchAll(/<link (?:rel="preload" as="script" )?data-order="(?:first|last)" href="([^"]+)"/g)].map(tag=>tag[1]);
+  assert.equal(tools.length,7);
+  assert.equal(tools.filter(src=>src.startsWith('scripts/textbook-depth.js')).length,1);
+  assert(!page.includes('as="script" data-order="last" href="scripts/textbook-depth.js'),'reader preload needs the same integrity as the request');
+  const links=urls=>urls.map(src=>({getAttribute:key=>key==='href'||key==='src'?src:null}));
   for(const readyState of ['loading','interactive','complete']){
-   const inserted=[];
-   const content={querySelectorAll:()=>sources.map(src=>({getAttribute:key=>key==='src'?src:null}))};
-   const document={readyState,getElementById:()=>({content}),createElement:()=>({}),body:{append:s=>inserted.push(s)}};
-   vm.runInNewContext(loader[1],{document});
-   assert.deepEqual(inserted.map(s=>s.src),sources);
-   assert(inserted.every(s=>s.async===false));
+   for(const order of [['start','course'],['course','start']]){
+    const inserted=[],issued=[],started=[];
+    const content={querySelectorAll:()=>links(sources)};
+    const document={readyState,getElementById:()=>({content}),createElement:()=>({dataset:{}}),
+     querySelectorAll:()=>links(tools),head:{append:s=>issued.push(s)},body:{append:s=>inserted.push(s)}};
+    const window={};
+    const ctx={window,document,location:{hash:''}};
+    vm.runInNewContext(boot[1],ctx);
+    const api=window.OphPageBoot;
+    const register=name=>api.register(name,()=>started.push(name));
+    if(readyState==='loading')order.forEach(register);
+    vm.runInNewContext(loader[1],ctx);
+    assert.deepEqual(issued.map(s=>s.src),tools);
+    if(readyState!=='loading'){
+     assert.equal(inserted.length,0);
+     register(order[0]);assert.equal(started.length,0);register(order[1]);
+    }
+    order.forEach(register);
+    assert.deepEqual(started,['course','start']);
+    assert.deepEqual(inserted.map(s=>s.src),sources);
+    assert(inserted.every(s=>s.async===false));
+   }
+  }
+  for(const leave of [false,true]){
+   const queue=[],requests=[],started=[],message={textContent:''};
+   const location={hash:'#textbook-bcsc-s01-ch002',href:'https://test.invalid/index.html'};
+   const window={OphTextbookWarm:new Map([['chapter',1]]),OphReaderIntegrity:'sha256-expected'};
+   const document={createElement:()=>({dataset:{}}),head:{append:s=>requests.push(s)},getElementById:()=>message};
+   vm.runInNewContext(boot[1],{window,document,location,URL,setTimeout:(fn,ms)=>queue.push([ms,fn])});
+   const api=window.OphPageBoot;
+   api.mount(()=>started.push('mount'));
+   if(leave)location.hash='#tab-today';
+   queue.sort(([a],[b])=>a-b).forEach(([,fn])=>fn());
+   if(leave){assert.equal(requests.length,0);continue;}
+   assert.equal(requests.length,3);
+   assert(requests.every(s=>s.src.endsWith('&retry=1')));
+   assert.equal(requests.find(s=>s.src.includes('textbook-depth.js')).integrity,window.OphReaderIntegrity);
+   for(const tag of tags){
+    const next=requests.find(s=>s.src==='assets/app/'+tag[1]+'?v='+tag[2]+'&retry=1');
+    assert.equal(next.dataset.version,tag[3]);
+   }
+   for(const name of ['start','course','start','course'])api.register(name,()=>started.push(name));
+   api.error('reader');requests.forEach(s=>s.onerror());
+   assert.equal(requests.length,3,'one retry per resource');
+   assert.deepEqual(started,['course','mount','start']);
+   assert.equal(message.textContent,'','late failures cannot replace a healthy app');
   }
  });
  await test('installation metadata and entry are present exactly once without replacing the course payload',()=>{

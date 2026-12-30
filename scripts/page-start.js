@@ -1,0 +1,74 @@
+// The page, the two app scripts and the BCSC reader can finish in any order.
+(function(w){
+  const assets=/* startup-assets */{};
+  const ready=new Map(), retried=new Set();
+  const deep=w.OphTextbookWarm?.size>0, hash=location.hash;
+  let onFirstReady,mountTools,started=false,failed=false;
+  const available=name=>name==='reader'?!!w.OphTextbook:ready.has(name);
+  const current=()=>deep&&location.hash===hash;
+  function showFailure(){
+    const message=document.getElementById('app-status');
+    if(message&&!started&&failed)message.textContent='啟動資料載入失敗。請確認網路或本機檔案後重試。';
+  }
+  function recover(name){
+    if(!current()||available(name)||retried.has(name))return false;
+    retried.add(name);
+    const [src,version]=assets[name], script=document.createElement('script');
+    script.src=src+'&retry=1';
+    script.fetchPriority='high';
+    if(name==='reader')script.integrity=w.OphReaderIntegrity;
+    else script.dataset.version=version;
+    script.onerror=()=>error(name,true);
+    document.head.append(script);
+    return true;
+  }
+  function error(name,backup=false){
+    if(available(name)||started&&name!=='reader')return;
+    if(!backup&&recover(name))return;
+    // A late failure must not erase a healthy page or restart the app.
+    if(name!=='reader'){failed=true;showFailure();}
+  }
+  function run(){
+    if(!mountTools||started||!ready.has('course')||!ready.has('start'))return;
+    started=true;
+    ready.get('course')();
+    // Bind the script elements before the first render can request an atlas or a written prompt.
+    mountTools();
+    ready.get('start')();
+  }
+  w.OphPageBoot={
+    whenFirstReady(fn){
+      if(ready.size)fn();else onFirstReady=fn;
+    },
+    register(name,fn){
+      if(ready.has(name))return;
+      ready.set(name,fn);
+      if(ready.size===1)onFirstReady?.();
+      run();
+    },
+    error,
+    recovering:()=>current()&&retried.size>0,
+    recoverReader(){
+      return retried.has('reader')||recover('reader');
+    },
+    mount(fn){mountTools=fn;showFailure();run();}
+  };
+  if(deep){
+    // On a stalled connection allow one fresh stream per critical script.
+    // If the small reader or either app script arrived, the page is making progress.
+    const critical=['reader','start','course'];
+    // A stylesheet can delay the parser even after preload has succeeded.
+    const downloaded=name=>w.performance?.getEntriesByName?.(new URL(assets[name][0],location.href).href)
+      .some(entry=>entry.decodedBodySize>0&&(!entry.responseStatus||entry.responseStatus===200));
+    setTimeout(()=>{
+      if(!current()||ready.size||w.OphTextbook||critical.some(downloaded))return;
+      critical.forEach(recover);
+    },5100);
+    // One file can stall by itself. The second check shares the same retry
+    // budget with explicit errors and the in-app reader timeout.
+    setTimeout(()=>{
+      if(!current())return;
+      for(const name of critical)if(!available(name)&&!downloaded(name))recover(name);
+    },8000);
+  }
+})(window);

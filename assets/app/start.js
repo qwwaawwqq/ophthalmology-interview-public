@@ -1,4 +1,5 @@
-if (document.currentScript.dataset.version === '0e835c63719c5991' && document.getElementById('course-data').textContent) {
+if (document.currentScript.dataset.version === '32958b551791ad87') {
+window.OphPageBoot.register('start',()=>{
 (function startCourse(loadedCourse){
 'use strict';
 // Active specialty from scripts/specialty-registry.js (inlined as the specialty-boot script); without it the app is oph.
@@ -146,9 +147,9 @@ function checkTextbookScript(){
     readerTimer=null;
     return;
   }
-  if(readerTimer===null)readerTimer=setTimeout(retryTextbookScript,3000);
+  if(readerTimer===null)readerTimer=setTimeout(()=>retryTextbookScript(true),3000);
 }
-function retryTextbookScript(){
+function retryTextbookScript(automatic=false){
   const root=document.getElementById('textbook-root');
   const source=document.querySelector('script[src^="scripts/textbook-depth.js"]');
   if(!root||S.tab!=='textbook'||window.OphTextbook||!source?.src)return;
@@ -167,6 +168,8 @@ function retryTextbookScript(){
   };
   readerTimer=setTimeout(failed,5000);
   script.onerror=failed;
+  if(automatic&&window.OphPageBoot?.recoverReader())return;
+  if(window.OphReaderIntegrity)script.integrity=window.OphReaderIntegrity;
   document.head.append(script);
 }
 // Only the active view decides what is being timed. Card focus stays in
@@ -6425,4 +6428,5 @@ function mergeProgress(payload){window.OphStudy?.leave();if(!payload||!SPEC.form
 $('#import-file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const payload=JSON.parse(await file.text());if((Object.keys(entries).length||Object.keys(meta).length)&&!window.confirm('將合併進度；同一項目保留時間較新的版本。繼續？'))return;const result=mergeProgress(payload);toast(`已合併 ${result.count} 筆記錄${result.skipped?'，略過 '+result.skipped+' 筆無效資料':''}。`);}catch(e){toast(e instanceof SyntaxError?'無法讀取 JSON，請確認選擇的是進度檔。':e.message);}finally{e.target.value='';}});
 render();
 })();
+});
 } else { document.currentScript.onerror(); }
