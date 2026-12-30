@@ -5,23 +5,24 @@
   w.OphReaderIntegrity='READER_INTEGRITY';
   w.OphReaderMirror='READER_MIRROR';
   const textbook=w.OphSpecialty?.id==='oph'&&w.OphFetch;
-  const read=async(url,options,onBody=()=>{})=>{
+  const read=async(url,options,onBody=()=>{},onHeaders)=>{
     const r=await w.OphFetch(url,options,8000,onBody);
     if(!r.ok)throw Error('無法讀取教材');
+    onHeaders?.();
     return r.json();
   };
   if(textbook){
     w.OphTextbookWarm=new Map();
     // A chapter can stall before the reader mounts or midway through the body.
     // Share one retry budget across both phases, including ordinary chapter changes.
-    w.OphReadTextbookPart=(url,options,onBody)=>{
+    w.OphReadTextbookPart=(url,options,onBody,onHeaders)=>{
       const hash=location.hash;
       const chapter=url.pathname.split('/').pop().slice(0,-5);
       const sameTarget=()=>location.hash===hash||
         (/^bcsc-s\d{2}$/.test(chapter)&&location.hash.startsWith('#textbook-'+chapter+'-'))||
         location.hash.replace(/-u\d{2}$/,'')==='#textbook-'+chapter||
         chapter.endsWith('-ch001')&&location.hash==='#textbook-'+chapter.slice(0,-6);
-      return read(url,options,onBody).catch(error=>{
+      return read(url,options,onBody,onHeaders).catch(error=>{
         if(error?.name!=='TimeoutError'||!sameTarget())throw error;
         // Use a fresh stream without changing the pinned content version.
         const retry=new URL(url.href);
@@ -60,11 +61,11 @@
     url.searchParams.set('v',version);
     const entry={started:performance.now(),waitingForBody:true};
     const progress=()=>{entry.waitingForBody=false;};
-    entry.result=w.OphReadTextbookPart(url,{priority:'high'},progress)
+    entry.result=w.OphReadTextbookPart(url,{priority:'high'},progress,()=>{entry.receivedHeaders=true;})
       .then(data=>{progress();return {data};},error=>{progress();return {error};});
     requests.set(url.href,entry);
   };
   const chapter=route[2]||(location.hash==='#textbook-'+id?'ch001':null);
-  if(chapter)start('assets/textbook/'+id+'-'+chapter+'.json',volume);
+  if(chapter)start('assets/textbook/'+id+'-'+chapter+'.json',volume+'-MANIFEST_VERSION-r1');
   start('assets/textbook-workbook/'+id+'.json',volume+'-MANIFEST_VERSION-p2');
 })(window);

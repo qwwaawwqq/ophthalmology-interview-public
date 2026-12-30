@@ -57,6 +57,8 @@ function readPage(input) {
   const boot = html.match(/<script id="page-start">[\s\S]*?<\/script>\n/g);
   assert.equal(boot?.length,1,'unique startup coordinator');
   html = html.replace(boot[0],'');
+  html = html.replace(/<script id="view-style-gate">[\s\S]*?<\/script>\n/,'')
+             .replace(/<link data-view-style href="([^"]+)"><noscript>(<link rel="stylesheet" href="\1">)<\/noscript>/g,'$2');
   let tools=0;
   html = html.replace(/<link (?:rel="preload" as="script" )?data-order="(first|last)" href="([^"]+)"[^>]*>/g,(_,order,url)=>{
     tools++;

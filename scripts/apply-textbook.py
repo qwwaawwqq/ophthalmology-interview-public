@@ -114,6 +114,10 @@ def chapter_assets():
             part = dict(version=f'{version}-g{PRACTICE_SIZE}', offset=offset, questions=group,
                         clinicalUpdates=updates, pages=pages)
             files[PRACTICE_DIR / f'{key}{suffix}.json'] = (json.dumps(part, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8')
+        # A direct chapter can start reading and grading even when neither
+        # volume download nor the catalog responds. Keep the same source order.
+        starter = dict(workbook, questions=questions[:1], clinicalUpdates=[
+            x for x in paper['clinicalUpdates'] if questions[0]['id'] in x['questionIds']])
         for row, chapter in zip(item['chapters'], book['chapters']):
             cid = chapter['id']
             if (not re.fullmatch(r'bcsc-s(?:0[1-9]|1[0-3])-ch\d{3}', cid)
@@ -123,7 +127,7 @@ def chapter_assets():
             if path in files:
                 raise ValueError(f'Duplicate chapter id: {cid}')
             updates = [x for x in book.get('clinicalUpdates', []) if cid in x.get('chapterIds', [])]
-            data = dict(version=version, chapter=chapter, clinicalUpdates=updates)
+            data = dict(version=version, chapter=chapter, clinicalUpdates=updates, starter=starter)
             files[path] = (json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8')
     return files
 

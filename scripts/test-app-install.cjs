@@ -15,6 +15,33 @@ function fixture({ua='',platform='',touch=0,standalone=false,iosStandalone=false
 const settle=async()=>{for(let i=0;i<6;i++)await Promise.resolve();};
 async function test(name,fn){try{await fn();results.push({name,pass:true});}catch(e){results.push({name,pass:false,error:e.stack});}}
 (async()=>{
+ await test('view styles keep their order and only wait on the online ophthalmology home screen',()=>{
+  const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const section=id=>page.split('<script id="'+id+'">')[1].split('</script>')[0];
+  const urls=[...page.matchAll(/<link data-view-style href="([^"]+)"><noscript><link rel="stylesheet" href="\1"><\/noscript>/g)].map(m=>m[1]);
+  assert.deepEqual(urls.map(s=>path.basename(s.split('?')[0])),['written-qa.css','tutor.css','textbook-depth.css','textbook-atlas.css']);
+  for(const [id,protocol,hash,saved,wait] of [
+    ['oph','https:','#tab-today',false,true],['oph','https:','',false,true],
+    ['oph','https:','',true,false],['oph','https:','#textbook-bcsc-s01-ch002-u03',false,false],
+    ['oph','https:','','denied',false],['ent','https:','#tab-today',false,false],['oph','file:','#tab-today',false,false]
+  ]){
+   const styles=urls.map(href=>({href})),early=[],issued=[];
+   let first=null,mount=null;
+   const window={OphSpecialty:{id},OphPageBoot:{whenFirstReady(fn){first=fn;},mount(fn){mount=fn;}}};
+   const ctx={window,location:{hash,protocol},localStorage:{getItem(){if(saved==='denied')throw Error('storage denied');return saved?'{}':null;}},document:{
+    createElement:()=>({}),head:{append(link){if(link.rel==='preload')early.push(link.href);else issued.push(link.src);}},
+    getElementById:()=>({content:{querySelectorAll:()=>[]}}),
+    querySelectorAll(sel){if(sel==='link[data-order]')return [{getAttribute:()=> 'scripts/textbook-depth.js'}];return styles.filter(x=>!x.rel);}
+   }};
+   vm.runInNewContext(section('view-style-gate'),ctx);
+   vm.runInNewContext(section('load-practice-tools'),ctx);
+   assert.deepEqual(early,wait?[]:urls);
+   assert.equal(styles.filter(x=>x.rel==='stylesheet').length,wait?0:4);
+   first?.();mount();
+   assert.equal(styles.filter(x=>x.rel==='stylesheet').length,4);
+   assert.deepEqual(issued,['scripts/textbook-depth.js']);
+  }
+ });
  await test('Pages manifest identity, start URL, scope and PNG sizes stay under the repo path',()=>{
   const m=JSON.parse(fs.readFileSync(path.join(root,'manifest.webmanifest'),'utf8')),url=new URL('https://qwwaawwqq.github.io/ophthalmology-interview-public/manifest.webmanifest');
   assert.equal(new URL(m.id,url.origin).pathname,'/ophthalmology-interview-public/');assert.equal(new URL(m.start_url,url).pathname,'/ophthalmology-interview-public/');assert.equal(new URL(m.scope,url).pathname,'/ophthalmology-interview-public/');assert.equal(m.display,'standalone');assert.equal(m.prefer_related_applications,false);
@@ -184,6 +211,47 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
     const file=key==='reader'?'scripts/textbook-depth.js':'assets/app/'+key+'.js';
     assert(requests.some(src=>src.startsWith(file+'?')&&src.endsWith('&retry=1')));
    }
+  }
+ });
+ await test('both warm headers and a recent app transfer permit one bounded progress check',async()=>{
+  const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  for(const mode of ['arrive','late','one','body','leave','cache','old','noheaders','reader','all']){
+   const location=new URL('https://test.invalid/app/#textbook-bcsc-s01-ch002-u03');
+   const scripts=[],timers=new Map(),window={OphSpecialty:{id:'oph'}};
+   const document={createElement:()=>({dataset:{}}),head:{append:s=>scripts.push(s)}};
+   const performance=window.performance={now:()=>6394,getEntriesByName:url=>
+    url.includes('/start.js?')&&!['reader','all'].includes(mode)?
+    [{responseStatus:200,responseEnd:mode==='old'?3000:5064,transferSize:mode==='cache'?0:179922,decodedBodySize:585500}]:[]};
+   let chapterProgress;
+   window.OphFetch=async(url,options,limit,progress)=>{
+    if(url.pathname.includes('/textbook/')){
+     if(mode==='noheaders')return new Promise(()=>{});
+     chapterProgress=progress;
+    }
+    return {ok:true,json:()=>new Promise(()=>{})};
+   };
+   const context={window,document,location,URL,performance,setTimeout:(fn,ms)=>timers.set(ms,fn)};
+   for(const id of ['textbook-warm','page-start']){
+    vm.runInNewContext(page.split('<script id="'+id+'">')[1].split('</script>')[0],context);
+   }
+   await settle();
+   const api=window.OphPageBoot;
+   if(mode==='reader')window.OphTextbook={};else if(mode!=='all')api.register('start',()=>{});
+   assert.equal(scripts.length,1);
+   timers.get(5100)();
+   if(['cache','old','noheaders','reader','all'].includes(mode)){
+    assert.equal(scripts.length,mode==='all'?4:3,mode);
+    assert(!timers.has(1500));continue;
+   }
+   assert.equal(scripts.length,1,mode);
+   if(mode==='arrive'||mode==='one')api.register('course',()=>{});
+   if(mode==='arrive')window.OphTextbook={};
+   if(mode==='leave')location.hash='#tab-today';
+   if(mode==='body')chapterProgress();
+   timers.get(1500)();
+   assert.equal(scripts.length,mode==='late'?3:1,mode);
+   timers.get(8000)();
+   assert.equal(scripts.length,['arrive','leave'].includes(mode)?1:mode==='one'?2:3,mode);
   }
  });
  await test('a stalled textbook reader gets one version-pinned mirror with the same bytes, SRI and book base',()=>{

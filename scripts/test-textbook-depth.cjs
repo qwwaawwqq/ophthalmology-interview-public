@@ -154,7 +154,7 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   assert.equal(r.links[0].tag,'script');assert.equal(r.links[0].async,true);
   assert.equal(r.links[0].integrity,'sha256-'+require('node:crypto').createHash('sha256').update(raw('scripts/textbook-depth.js')).digest('base64'));
   assert.equal(r.links[0].src,'scripts/textbook-depth.js?v='+version('scripts/textbook-depth.js').slice(0,12));
-  assert.equal(r.requests[0].query,'?v='+version(book1));
+  assert.equal(r.requests[0].query,'?v='+version(book1)+'-'+version(directory)+'-r1');
   assert.equal(r.requests[1].query,'?v='+paperVersion('bcsc-s01').replace(/-p1$/,'-p2'));
   assert(r.requests.every(x=>x.idle===8000));
   await r.mount();assert(r.root.innerHTML.includes('id="bcsc-s01-ch002-u03"'));
@@ -362,6 +362,224 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
    await r.action('question',item.id);assert(r.root.innerHTML.includes(shown));
    await r.action('retry',item.id);assert(!r.root.innerHTML.includes('tb-rationales'));
    assert.equal(events.length,1);
+  }
+ });
+ await test('a chapter can render and grade the first question before any directory, group or paper arrives',async()=>{
+  const tick=()=>new Promise(setImmediate);
+  for(const order of ['group','paper','workbook','catalog']){
+   const pending=new Map(),timers=new Map(),commits=[];
+   const clock={performance:{now:()=>7700},setTimeout(fn,ms){timers.set(ms,fn);return fn;},clearTimeout(){}};
+   const r=workbookReader(unitHash,file=>new Promise(done=>{
+    pending.set(file,()=>done(response(JSON.parse(raw(file)))));
+   }),{clock});
+   r.window.OphStudy={context(){},leave(){},commit:(...args)=>commits.push(args),ratingHtml(){return '';}};
+   const loading=r.mount();await tick();
+   timers.get(0)();await tick();timers.get(300)();await tick();
+   assert.deepEqual(r.files().sort(),[part2,work1,paper1,directory,start1].sort());
+   pending.get(part2)();await tick();
+   assert(r.root.innerHTML.includes('id="bcsc-s01-ch002-u03"'));
+   await loading;
+   assert.equal(r.scrolled.at(-1).sel,unitHash.replace('textbook-',''));
+   assert.equal(r.progress.size,0);
+   const book=JSON.parse(raw(book1)),q=book.questions[0],second=book.questions[1];
+   await r.action('mode','questions');
+   assert.equal(r.window.location.hash,'#textbook-'+q.id);
+   assert(r.root.innerHTML.includes(q.stem)&&!r.root.innerHTML.includes('tb-rationales'));
+   await r.action('answer',q.id+'|'+q.correctIndex);await r.action('reveal',q.id);
+   assert(r.root.innerHTML.includes('答對了')&&r.root.innerHTML.includes('tb-rationales'));
+   const shown=r.root.innerHTML;
+   const file={group:start1,paper:paper1,workbook:work1,catalog:directory}[order];
+   pending.get(file)();await tick();
+   assert.equal(r.root.innerHTML,shown);
+   if(order==='catalog'){pending.get(start1)();await tick();}
+   await r.action('question',second.id);
+   assert.equal(r.window.location.hash,'#textbook-'+second.id);
+   assert(r.root.innerHTML.includes(second.stem)&&!r.root.innerHTML.includes('tb-rationales'));
+   for(const finish of pending.values())finish();
+   await tick();
+   assert.equal(r.window.location.hash,'#textbook-'+second.id);
+   await r.action('question',q.id);
+   assert.equal(r.root.innerHTML,shown,'late packages preserve the original explanation');
+   assert.deepEqual(commits,[['book',q.id,true]]);
+   assert.equal(r.files().filter(f=>f===start1).length,1);
+  }
+ });
+ await test('a malformed or old starter cannot supply a directory or score a different question',async()=>{
+  for(const fault of ['absent','version','book','question','key','rationale','pages','title']){
+   const packet=JSON.parse(raw(part2)),d=packet.starter;
+   if(fault==='absent')delete packet.starter;
+   if(fault==='version')d.version='old';
+   if(fault==='book')d.book.bookId='bcsc-s02';
+   if(fault==='question')d.questions[0].id=d.book.sourceQuestions[1].sourceQuestionKey;
+   if(fault==='key')d.questions[0].correctIndex=(d.questions[0].correctIndex+1)%4;
+   if(fault==='rationale')delete d.questions[0].options[0].rationale;
+   if(fault==='pages')d.pages={};
+   if(fault==='title')d.book.chapters[1].title='stale';
+   const r=workbookReader(unitHash,file=>file===part2?response(packet):{ok:false});
+   await r.mount();
+   assert(r.root.innerHTML.includes('data-tb-action="reload"'),fault);
+   assert(!r.root.innerHTML.includes('tb-rationales'));
+   assert.equal(r.progress.size,0);
+  }
+ });
+ await test('all volumes can grade the first full chapter question when every quiz and catalog stream fails',async()=>{
+  for(const m of manifest.books){
+   const id=m.bookId,cid=m.chapters[0].id,q=JSON.parse(raw(m.file)).questions[0];
+   const r=workbookReader('#textbook-'+cid,file=>file.startsWith('assets/textbook/')?undefined:{ok:false});
+   await r.mount();assert(r.root.innerHTML.includes('tb-reading'),id);
+   await r.action('mode','questions');
+   assert.equal(r.window.location.hash,'#textbook-'+q.id);
+   assert(!r.root.innerHTML.includes('tb-rationales'));
+   await r.action('answer',q.id+'|'+q.correctIndex);
+   await r.action('reveal',q.id);
+   assert.equal(r.progress.size,1);
+   assert(r.root.innerHTML.includes('答對了')&&r.root.innerHTML.includes('tb-rationales'),id);
+   assert.equal(r.files().filter(f=>f==='assets/textbook-quiz/'+id+'.json').length,1);
+   assert(!r.files().includes(m.file));
+  }
+ });
+ await test('a chapter starter keeps the selected filter and the same volume hash while full papers are pending',async()=>{
+  const book=JSON.parse(raw(book1)),[q,next]=book.questions,tick=()=>new Promise(setImmediate);
+  const pending=new Map(),url='#textbook-'+next.id+'-review',clock={performance:{now:()=>8500},
+    setTimeout(fn,ms){if(ms===0)setImmediate(fn);return fn;},clearTimeout(){}};
+  const r=workbookReader(unitHash,file=>{
+   if([paper1,work1,start1,directory].includes(file))return new Promise(done=>pending.set(file,()=>done(response(JSON.parse(raw(file))))));
+  },{clock});
+  await r.mount();await r.action('mode','questions');
+  await r.action('answer',q.id+'|'+q.correctIndex);await r.action('reveal',q.id);
+  await r.filter('review');assert.equal(r.window.location.hash,url);
+  pending.get(start1)();await tick();
+  assert(r.root.innerHTML.includes(next.stem)&&!r.root.innerHTML.includes('tb-rationales'));
+  const same=r.mount();await tick();
+  assert(r.root.innerHTML.includes(next.stem));
+  await same;assert.equal(r.window.location.hash,url);
+  assert.equal(r.files().filter(f=>f===start1).length,1);
+  const shown=r.root.innerHTML;
+  for(const finish of pending.values())finish();
+  await tick();assert.equal(r.root.innerHTML,shown);assert.equal(r.window.location.hash,url);
+  await r.filter('all');assert.equal(r.window.location.hash,'#textbook-'+q.id);
+  assert(r.root.innerHTML.includes('答對了'));
+  const direct=workbookReader(url);await direct.mount();
+  assert.equal(direct.window.location.hash,url);assert(direct.root.innerHTML.includes(next.stem));
+  assert.deepEqual(direct.files(),[work1]);
+ });
+ await test('healthy workbook, navigation away and an early catalog do not create duplicate groups or stale renders',async()=>{
+  const q=JSON.parse(raw(book1)).questions[0],tick=()=>new Promise(setImmediate);
+  for(const stage of ['healthy','away','catalog','late']){
+   const pending=new Map(),timers=new Map();
+   const clock={performance:{now:()=>5000},setTimeout(fn,ms){timers.set(ms,fn);return fn;},clearTimeout(){}};
+   const r=workbookReader(unitHash,file=>new Promise(done=>pending.set(file,()=>done(response(JSON.parse(raw(file)))))),{clock});
+   const opening=r.mount();await tick();
+   assert(timers.has(850),'a healthy page keeps the normal grace period');
+   if(stage==='healthy'){
+    pending.get(work1)();pending.get(part2)();await opening;
+    assert.deepEqual(r.files(),[part2,work1]);continue;
+   }
+   if(stage==='away')r.window.location.hash='#tab-today';
+   timers.get(0)();await tick();timers.get(850)();await tick();
+   if(stage==='away'){
+    assert(!r.files().includes(start1));assert(!r.files().includes(directory));
+   }else if(stage==='late'){
+    r.window.location.hash='#tab-today';r.root.isConnected=false;
+   }else{
+    pending.get(directory)();await tick();pending.get(part2)();await opening;
+    await r.action('mode','questions');assert(r.root.innerHTML.includes(q.stem));
+    assert.equal(r.files().filter(f=>f===start1).length,1);continue;
+   }
+   const shown=r.root.innerHTML;
+   for(const finish of pending.values())finish();
+   await opening;await tick();
+   assert.equal(r.root.innerHTML,shown);assert.equal(r.window.location.hash,'#tab-today');
+   assert.equal(r.progress.size,0);
+  }
+ });
+ await test('file launches keep the full offline book and first answer without warm scripts or HTTP versions',async()=>{
+  const r=workbookReader(unitHash,null,{local:true}),q=JSON.parse(raw(book1)).questions[0];
+  assert.equal(r.window.OphReaderIntegrity,undefined);
+  assert.equal(r.window.OphReaderMirror,undefined);
+  assert.equal(r.window.OphTextbookWarm,undefined);
+  assert.deepEqual(r.links,[]);
+  await r.mount();
+  assert.equal(r.scrolled.at(-1).sel,'#bcsc-s01-ch002-u03');
+  await r.action('mode','questions');
+  assert(r.root.innerHTML.includes(q.stem)&&!r.root.innerHTML.includes('tb-rationales'));
+  await r.action('answer',q.id+'|'+q.correctIndex);await r.action('reveal',q.id);
+  assert.equal(r.progress.size,1);
+  assert(r.root.innerHTML.includes('答對了')&&r.root.innerHTML.includes('tb-rationales'));
+  assert.deepEqual(r.files(),[directory,book1]);
+  assert(r.requests.every(x=>x.query===''));
+ });
+ await test('the chapter starter never substitutes question one for a failed member of the same group',async()=>{
+  const book=JSON.parse(raw(book1)),first=book.questions[0];
+  for(const q of book.questions.slice(1,8)){
+   let online=false;
+   const r=workbookReader(unitHash,file=>{
+    if(file===part2||online&&file===start1)return;
+    return {ok:false,status:503};
+   });
+   await r.mount();await r.action('mode','questions');
+   await r.action('answer',first.id+'|'+first.correctIndex);await r.action('reveal',first.id);
+   assert(r.root.innerHTML.includes('tb-rationales'));
+   if(q===book.questions[1])await r.filter('review');else await r.action('question',q.id);
+   const url='#textbook-'+q.id+(q===book.questions[1]?'-review':'');
+   assert.equal(r.window.location.hash,url);
+   assert(r.root.innerHTML.includes('data-tb-action="retry-book"'),q.id);
+   assert.equal(r.files().filter(f=>f===start1).length,1);
+   assert.equal(r.files().filter(f=>f===quiz1).length,1);
+   assert.equal(r.files().filter(f=>f===book1).length,1);
+   assert.equal(r.progress.size,1);
+   online=true;await r.action('retry-book');
+   assert.equal(r.window.location.hash,url);
+   assert(r.root.innerHTML.includes(q.stem)&&!r.root.innerHTML.includes('tb-rationales'));
+   const requests=r.requests.filter(x=>x.file===start1);
+   assert.equal(requests.length,2);assert.equal(requests[1].options.cache,'reload');
+   await r.action('answer',q.id+'|'+q.correctIndex);await r.action('reveal',q.id);
+   assert(r.root.innerHTML.includes('tb-rationales'));
+   assert.equal(r.progress.size,2);
+  }
+ });
+ await test('a late workbook can still restore the requested member after both group routes fail',async()=>{
+  const [first,next]=JSON.parse(raw(book1)).questions;
+  let release;
+  const clock={performance:{now:()=>9200},setTimeout(fn){return setImmediate(fn);},clearTimeout:clearImmediate};
+  const r=workbookReader(unitHash,file=>{
+   if(file===part2)return;
+   if(file===work1)return new Promise(done=>{release=()=>done(response(JSON.parse(raw(work1))));});
+   return {ok:false,status:503};
+  },{clock});
+  await r.mount();await r.action('mode','questions');
+  assert(r.root.innerHTML.includes(first.stem));
+  await r.action('question',next.id);
+  assert.equal(r.window.location.hash,'#textbook-'+next.id);
+  assert(r.files().includes(start1)&&r.files().includes(quiz1)&&r.files().includes(book1));
+  release();await new Promise(setImmediate);
+  assert(r.root.innerHTML.includes(next.stem)&&!r.root.innerHTML.includes('tb-rationales'));
+  assert.equal(r.window.location.hash,'#textbook-'+next.id);
+  assert.equal(r.progress.size,0);
+ });
+ await test('only a visible chapter using its bundled directory brings the next groups ahead of attachments',async()=>{
+  const ahead=[group9,group17,start1.replace('.json','-q025.json')],tick=()=>new Promise(setImmediate);
+  for(const mode of ['starter','save','hidden','paper','workbook','catalog','home']){
+   const document={currentScript:{src:'https://example.test/scripts/textbook-depth.js'},
+    visibilityState:mode==='hidden'?'hidden':'visible',getElementById(){return null;}};
+   let finish;
+   const r=workbookReader(mode==='home'?'':unitHash,file=>{
+    if(file===part2&&mode==='catalog')return new Promise(done=>{finish=()=>done(response(JSON.parse(raw(file))));});
+    if(file===work1&&mode!=='workbook'||file===paper1&&mode!=='paper'||file===directory&&mode!=='catalog')return {ok:false};
+    if(file.startsWith('assets/textbook-quiz/'))return new Promise(()=>{});
+   },{clock:{document}});
+   r.window.navigator={connection:{saveData:mode==='save'}};
+   if(mode==='home'){assert.deepEqual(r.files(),[]);continue;}
+   const opened=r.mount();await tick();finish?.();await opened;
+   assert(r.root.innerHTML.includes('tb-reading'));
+   const low=r.requests.filter(x=>x.options?.priority==='low').map(x=>x.file);
+   assert.deepEqual(low,mode==='starter'?ahead:[],mode);
+   if(mode==='starter'){
+    await r.action('mode','questions');
+    const q=JSON.parse(raw(book1)).questions[0];
+    assert(r.root.innerHTML.includes(q.stem));
+    assert.deepEqual(r.files().filter(f=>f.startsWith('assets/textbook-quiz/')),[start1,...ahead]);
+   }
   }
  });
  await test('all 540 answers show the full explanation, every rationale and original pages without another request',async()=>{
@@ -1090,10 +1308,13 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
    for(const [i,ch] of book.chapters.entries()){
     const file='assets/textbook/'+ch.id+'.json';
     expected.push(ch.id+'.json');
-    assert.deepEqual(JSON.parse(raw(file)),{version:sha,chapter:ch,clinicalUpdates:(book.clinicalUpdates||[]).filter(x=>x.chapterIds?.includes(ch.id))});
+    const starter=JSON.parse(raw(workPath(item.bookId)));
+    starter.questions=book.questions.slice(0,1);
+    starter.clinicalUpdates=(book.clinicalUpdates||[]).filter(x=>x.questionIds?.includes(book.questions[0].id));
+    assert.deepEqual(JSON.parse(raw(file)),{version:sha,chapter:ch,clinicalUpdates:(book.clinicalUpdates||[]).filter(x=>x.chapterIds?.includes(ch.id)),starter});
     if(i)await Promise.all([split.action('chapter',ch.id),full.action('chapter',ch.id)]);
     assert.equal(split.requests.at(-1).file,file);
-    assert.equal(split.requests.at(-1).query,'?v='+sha);
+    assert.equal(split.requests.at(-1).query,'?v='+sha+'-'+version(directory)+'-r1');
     assert(split.root.innerHTML.includes('id="'+ch.units[0].id+'"'));
     assert.equal(split.root.innerHTML,full.root.innerHTML,ch.id);
    }
@@ -1111,7 +1332,7 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   assert.deepEqual(reader.files().sort(),[part2,directory]);
   const part=reader.requests.find(x=>x.file===part2);
   assert.equal(part.options.priority,'high');
-  assert.equal(part.query,'?v='+version(book1));
+  assert.equal(part.query,'?v='+version(book1)+'-'+version(directory)+'-r1');
   assert.equal(part.idle,8000);
   assert.equal(reader.requests.find(x=>x.file===directory).query,'?v='+version(directory));
   release(response(manifest));await mount;
