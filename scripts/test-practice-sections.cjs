@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
 const input = process.argv[2] || path.join(__dirname, '..', 'index.html');
-const html = fs.readFileSync(input, 'utf8');
+const html = require('./page-assets.cjs').readPage(input);
 const payload = require('./specialty-assets.cjs').resolveCourse(html, input);
 assert(payload, 'The app must include its course-data payload.');
 let script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)?.[1];

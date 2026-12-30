@@ -8,6 +8,8 @@ from pathlib import Path
 import re
 import shutil
 
+from page_assets import read_page, write_page
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -262,7 +264,7 @@ def main():
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
     path = ROOT / 'index.html'
-    original = path.read_text()
+    original = read_page(path)
     result = build(original)
     files = atlas_assets()[1]
     files.update(chapter_assets())
@@ -281,7 +283,7 @@ def main():
     if result != original:
         stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d-%H%M%S-%f')
         shutil.copy2(path, path.with_name(path.name + '.bak-' + stamp))
-        path.write_text(result)
+        write_page(path, result)
     print('Textbook hooks built. Chapter, quiz and atlas files match the original books and figure pack.')
 
 

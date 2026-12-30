@@ -18,9 +18,9 @@
 
 ### 切換科別
 
-眼科首頁內嵌核心題目、答案、進度與導覽所需的教材資料。開啟共筆、章節或知識地圖時才下載章節詳解，進入口試時才下載參考答案與示範回答。全站搜尋會等兩份教材都就緒再列出完整結果。等候期間可以切換頁面，遲到的教材不會蓋掉目前的答案解析或表單。
+首頁會平行下載主程式和核心教材，載入後就能作答、查看解析和讀取進度。開啟共筆、章節或知識地圖時才下載章節詳解，進入口試時才下載參考答案與示範回答。開啟 PBL、臨床流程或知識地圖時才下載臨床情境全文。全站搜尋會等三份教材都就緒再列出完整結果。等候期間可以切換頁面，遲到的教材不會蓋掉目前的答案解析或表單。
 
-從「科別 · 切換」選擇其他科別，或開啟 `?s=ent#kaogu` 等連結時，才會下載該科的教材。若載入失敗，按「重新載入」會重試原本的頁面，也可以選「回眼科」。在本機直接開啟 `index.html` 時，請保留 `assets/specialty/` 及其他網站檔案的相對位置。
+從「科別 · 切換」選擇其他科別，或開啟 `?s=ent#kaogu` 等連結時，才會下載該科的教材。若載入失敗，按「重新載入」會重試原本的頁面，也可以選「回眼科」。在本機直接開啟 `index.html` 時，請保留 `assets/app/`、`assets/specialty/` 及其他網站檔案的相對位置。
 
 如需單檔帶走眼科共筆和面試教材，可在專案根目錄執行 `python3 -B scripts/apply-enrichment.py --offline ../oph-offline.html`，用瀏覽器開啟輸出的新檔。指令僅將眼科課程資料與 `scripts/layout.css` 內嵌，不覆寫舊檔。BCSC、圖檔、進階題庫、其他科別與延伸功能仍需要完整網站目錄，使用這些功能時請開啟網站或本機伺服器。
 
@@ -308,7 +308,9 @@ PBL 與流程內容於 2026-10-13 由獨立審稿依 AAO／EyeWiki、AAP、ACR�
 
 ## 維護與發布
 
-- 修改眼科共筆或口試資料及 `scripts/course-parts.js` 後，執行 `python3 -B scripts/apply-enrichment.py`。一併提交 `index.html` 和 `assets/specialty/oph-lessons.js`、`oph-interview.js`。用 `--check` 驗證輸出，再以 `python3 -B scripts/apply-specialty.py --check` 和 `node scripts/test-specialty.cjs` 還原完整教材、比對 SHA-256 並測試載入失敗、重試及跨頁。
+每次重建首頁後，請將 `index.html` 與 `assets/app/` 中有變動的 `base.css`、`course.js`、`start.js` 一起提交。首頁以檔案內容的 SHA-256 前 16 碼更新快取版本。若主程式或資料與首頁版本不同，畫面會提示重新載入。發布前執行 `python3 -B scripts/apply-enrichment.py --check` 和 `node scripts/test-app-install.cjs` 核對版本及啟動順序。可用 `python3 -B scripts/page_assets.py index.html` 從實際發布檔還原原本的內嵌格式到標準輸出，供檢查或比對。
+
+- 修改眼科共筆、口試、PBL、臨床流程資料或 `scripts/course-parts.js` 後，執行 `python3 -B scripts/apply-enrichment.py`。一併提交 `index.html` 和 `assets/specialty/` 中有變動的 `oph-lessons.js`、`oph-interview.js`、`oph-clinical.js`。用 `--check` 驗證輸出，再以 `python3 -B scripts/apply-specialty.py --check` 和 `node scripts/test-specialty.cjs` 還原完整教材、比對 SHA-256 並測試載入失敗、重試及跨頁。
 - 修改 BCSC 原冊或目錄後，執行 `python3 -B scripts/apply-textbook.py`，一併提交 `index.html` 及 `assets/textbook/` 下產生的分章檔。使用 `python3 -B scripts/apply-textbook.py --check` 和 `node scripts/test-textbook-depth.cjs` 核對原冊內容與讀取路徑。
 - `content/study-enrichment.json`：整合單元、病例、跨章路線、深入解析、圖說、外部資源及來源對應。
 - `content/source-coverage.json`：14 份共筆的頁面核對紀錄、563 個主題詳解、原檔限制與單元對應。
@@ -323,7 +325,7 @@ PBL 與流程內容於 2026-10-13 由獨立審稿依 AAO／EyeWiki、AAP、ACR�
 - `scripts/vendor/qrcode.js`：[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4（MIT，授權見 `scripts/vendor/qrcode-generator.LICENSE`），僅在顯示設定 QR code 時載入。
 - 建置會把產生的程式區塊放回原位，不移動其他工具（例如共筆考前衝刺）加入的程式。
 - `scripts/practice-ui.js`、`scripts/practice-ui.css`：PBL、流程、我的連結與網址路由的介面，由建置腳本嵌入。
-- `scripts/apply-enrichment.py` 驗證並將深入教材嵌入 `index.html`，同步更新 `scripts/layout.css` 的教材與練習樣式，保留題庫與進度資料格式。
+- `scripts/apply-enrichment.py` 驗證深入教材並更新首頁及教材檔案，同步更新 `scripts/layout.css` 的教材與練習樣式，保留題庫與進度資料格式。
 - `scripts/apply-specialty.py`：驗證各科 `content/<科別代碼>/` 教材與題庫（強制檢查每題正解與每個項目的 `source` 來源依據），產生 `assets/specialty/<科>.js` 並更新首頁的索引，逐位元組確認眼科 `course-data` 不變。請將生成的腳本與 `index.html` 一同提交。詳見 [分科教材規格](docs/specialty-content-schema.md)。
 
 更新內容後執行：

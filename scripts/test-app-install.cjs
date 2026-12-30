@@ -50,8 +50,41 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
   const items=[{opts:{ua:'Mozilla Macintosh Version/26.0 Safari/605.1.15',platform:'MacIntel',touch:5},text:'加入主畫面'},{opts:{ua:'Mozilla Macintosh Version/26.0 Safari/605.1.15'},text:'加入Dock'},{opts:{ua:'Chrome/141 Safari/537.36 Edg/141'},text:'Apps／應用程式'},{opts:{ua:'Firefox/143'},text:'書籤或捷徑'},{opts:{ua:'Android Chrome/141'},text:'安裝及建立捷徑'}];
   for(const x of items){const f=fixture(x.opts);f.click();assert(f.dialog().innerHTML.includes(x.text));assert(f.dialog().innerHTML.includes('首次開啟請確認學習進度'));f.click('close');assert.equal(f.dialog().open,false);assert(f.entry.focused);}
  });
+ await test('the published page pins both startup scripts, rejects mixed releases and delays secondary tools',()=>{
+  const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const read=name=>fs.readFileSync(path.join(root,'assets/app',name),'utf8');
+  const gzip=require('node:zlib').gzipSync;
+  assert(gzip(page).length<32000,'HTML must fit the slowest observed transfer budget');
+  const tags=[...page.matchAll(/<script src="assets\/app\/(\w+\.js)\?v=([a-f0-9]{16})" data-version="([a-f0-9]{16})"[^>]*><\/script>/g)];
+  assert.deepEqual(tags.map(tag=>tag[1]),['course.js','start.js']);
+  assert(tags[0].index<page.indexOf('id="study-srs"')&&tags[1].index>page.indexOf('id="study-srs"'));
+  assert(tags.every(tag=>tag[0].includes('onerror=')&&page.indexOf('href="assets/app/'+tag[1]+'?v='+tag[2]+'"')<page.indexOf('</head>')));
+  assert(page.includes('onclick="location.reload()"'));
+  for(const tag of tags){
+   const source=read(tag[1]);
+   let errors=0;
+   for(const version of ['old',...(tag[1]==='start.js'?[tag[3]]:[])]){
+    const document={currentScript:{dataset:{version},onerror(){errors++;}},getElementById(){return {textContent:''};}};
+    vm.runInNewContext(source,{document});
+   }
+   assert.equal(errors,tag[1]==='start.js'?2:1);
+  }
+  const template=page.match(/<template id="practice-tools">([\s\S]*?)<\/template>/);
+  const loader=page.match(/<script id="load-practice-tools">([\s\S]*?)<\/script>/);
+  assert(tags[1].index<template.index&&template.index<loader.index);
+  const sources=[...template[1].matchAll(/<script src="([^"]+)" defer><\/script>/g)].map(m=>m[1]);
+  assert.deepEqual(sources.map(src=>src.split('?')[0]),['scripts/written-qa.js','scripts/tutor.js','scripts/textbook-atlas.js']);
+  for(const readyState of ['loading','interactive','complete']){
+   const inserted=[];
+   const content={querySelectorAll:()=>sources.map(src=>({getAttribute:key=>key==='src'?src:null}))};
+   const document={readyState,getElementById:()=>({content}),createElement:()=>({}),body:{append:s=>inserted.push(s)}};
+   vm.runInNewContext(loader[1],{document});
+   assert.deepEqual(inserted.map(s=>s.src),sources);
+   assert(inserted.every(s=>s.async===false));
+  }
+ });
  await test('installation metadata and entry are present exactly once without replacing the course payload',()=>{
-  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');assert.equal((html.match(/rel="manifest"/g)||[]).length,1);assert.equal((html.match(/data-app-install-open/g)||[]).length,1);assert(html.includes('src="scripts/app-install.js" defer'));assert(html.includes('id="course-data"'));assert(html.includes('src="scripts/exam-schedule.js"'));
+  const html=require('./page-assets.cjs').readPage(path.join(root,'index.html'));assert.equal((html.match(/rel="manifest"/g)||[]).length,1);assert.equal((html.match(/data-app-install-open/g)||[]).length,1);assert(html.includes('src="scripts/app-install.js" defer'));assert(html.includes('id="course-data"'));assert(html.includes('src="scripts/exam-schedule.js"'));
   const version=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname,'learning-project.js'))).digest('hex').slice(0,12);
   assert(html.includes('src="scripts/learning-project.js?v='+version+'"'));
  });

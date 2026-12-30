@@ -47,6 +47,7 @@ from collections import Counter
 from typing import Any
 
 from oph_course import PARTS, restore_course
+from page_assets import read_page
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_PORT = 8002
@@ -402,14 +403,19 @@ class CourseIndex:
             except OSError:
                 return None
 
-        mtime = (stamp(path), *(stamp(os.path.join(self.root, "assets", "specialty", spec + ".js"))
+        mtime = (stamp(path), *(stamp(os.path.join(self.root, "assets", "app", name))
+                                for name in ("base.css", "course.js", "start.js")),
+                 *(stamp(os.path.join(self.root, "assets", "specialty", spec + ".js"))
                                 for spec in (*SPECIALTIES, *PARTS) if spec != "oph"))
         if mtime == self._mtime:
             return
         data: dict[str, dict[str, Any]] = {}
         if mtime[0] is not None:
-            with open(path, "r", encoding="utf-8") as fh:
-                page = fh.read()
+            try:
+                page = read_page(path)
+            except (OSError, ValueError, IndexError):
+                # Never index stale texts while the static files are being replaced.
+                page = ""
             for spec in SPECIALTIES:
                 sid = "course-data" if spec == "oph" else "course-data-" + spec
                 m = re.search(r'<script type="application/json" id="%s">(.*?)</script>' % re.escape(sid), page, flags=re.S)

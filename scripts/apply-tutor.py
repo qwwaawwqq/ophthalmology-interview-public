@@ -14,6 +14,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from page_assets import read_page, write_page
+
 ROOT = Path(__file__).resolve().parents[1]
 INDEX = ROOT / 'index.html'
 VERSION = '20261115'
@@ -62,7 +64,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--check', action='store_true', help='verify only; exit 1 if index.html is not current')
     args = ap.parse_args()
-    old = INDEX.read_text(encoding='utf-8')
+    old = read_page(INDEX)
     new = build(old)
     if RAIL_HOME not in new:
         raise SystemExit('The tutor is not placed under 今日: update NAV_LAYOUT in scripts/layout-shell.js, then run scripts/apply-layout.py')
@@ -72,7 +74,7 @@ def main() -> int:
         print('Tutor hooks current.')
         return 0
     if old != new:
-        INDEX.write_text(new, encoding='utf-8')
+        write_page(INDEX, new)
         print('Tutor hooks written.')
     else:
         print('Tutor hooks already current.')

@@ -10,7 +10,7 @@ const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
 const htmlPath = process.argv[2] || path.join(ROOT, 'index.html');
-const html = fs.readFileSync(htmlPath, 'utf8');
+const html = require('./page-assets.cjs').readPage(htmlPath);
 const kmMotionJs = fs.readFileSync(path.join(ROOT, 'scripts/knowledge-map-motion.js'), 'utf8');
 const kmJs = fs.readFileSync(path.join(ROOT, 'scripts/knowledge-map.js'), 'utf8');
 const kmCss = fs.readFileSync(path.join(ROOT, 'scripts/knowledge-map.css'), 'utf8');

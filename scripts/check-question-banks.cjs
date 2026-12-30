@@ -55,7 +55,7 @@ function banks(root, core) {
 
 if (require.main === module) {
   const root = path.join(__dirname, '..');
-  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const html = require('./page-assets.cjs').readPage(path.join(root, 'index.html'));
   const core = JSON.parse(html.match(/<script type="application\/json" id="course-data">([\s\S]*?)<\/script>/)[1]).questions;
   const questions = banks(root, core);
   assert.deepEqual(collisions(questions), []);

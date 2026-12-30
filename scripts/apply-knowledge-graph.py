@@ -7,6 +7,8 @@ import argparse
 import sys
 from pathlib import Path
 
+from page_assets import read_page, write_page
+
 ROOT = Path(__file__).resolve().parents[1]
 INDEX = ROOT / 'index.html'
 
@@ -33,7 +35,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
-    current = INDEX.read_text(encoding='utf-8')
+    current = read_page(INDEX)
     built = build(current)
     if args.check:
         if built != current:
@@ -42,7 +44,7 @@ def main():
         print('knowledge graph hooks present')
         return 0
     if built != current:
-        INDEX.write_text(built, encoding='utf-8')
+        write_page(INDEX, built)
     print('knowledge graph hooks applied')
     return 0
 

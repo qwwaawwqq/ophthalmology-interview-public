@@ -2,6 +2,8 @@
 """Add advanced training hooks, preserving legacy exam timer and all content payloads."""
 import argparse,datetime as dt,hashlib,re,shutil
 from pathlib import Path
+from page_assets import read_page, write_page
+
 ROOT=Path(__file__).resolve().parents[1]
 def once(s,old,new):
  if new in s:return s
@@ -60,9 +62,12 @@ def build(s):
  else:s=once(s,'/* progress-sync:start */',block+'\n/* progress-sync:start */')
  return s
 def write(path,value):
- old=path.read_text()
+ page=path==ROOT/'index.html'
+ old=read_page(path) if page else path.read_text()
  if old!=value:
-  stamp=dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d-%H%M%S-%f');shutil.copy2(path,path.with_name(path.name+'.bak-'+stamp));path.write_text(value)
+  stamp=dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d-%H%M%S-%f');shutil.copy2(path,path.with_name(path.name+'.bak-'+stamp))
+  if page:write_page(path,value)
+  else:path.write_text(value)
 def main():
  p=argparse.ArgumentParser();p.add_argument('--check',action='store_true');a=p.parse_args();changed=[]
  names=['scripts/study-srs.js','scripts/learning-project.js','scripts/learning-project-core.js','scripts/learning-project-bridge.js','scripts/textbook-depth.js','scripts/practice-ui.js']
@@ -73,9 +78,9 @@ def main():
  # Rebuild the original inline project block after its small bridge/core changes.
  if not a.check:
   import importlib.util
-  spec=importlib.util.spec_from_file_location('learning_builder',ROOT/'scripts/apply-learning-project.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);write(ROOT/'index.html',module.build((ROOT/'index.html').read_text()))
- path=ROOT/'index.html';new=build(path.read_text())
- if new!=path.read_text():changed.append('index.html')
+  spec=importlib.util.spec_from_file_location('learning_builder',ROOT/'scripts/apply-learning-project.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);write(ROOT/'index.html',module.build(read_page(ROOT/'index.html')))
+ path=ROOT/'index.html';old=read_page(path);new=build(old)
+ if new!=old:changed.append('index.html')
  if a.check:
   if changed:raise SystemExit('Advanced hooks not current: '+', '.join(changed))
   print('Advanced hooks current; legacy timer and content payloads preserved.')

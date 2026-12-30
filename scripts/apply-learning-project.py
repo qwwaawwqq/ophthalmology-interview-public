@@ -2,6 +2,8 @@
 """Apply the learning-project adapter without altering course or question payloads."""
 import argparse, hashlib, re, shutil, datetime as dt
 from pathlib import Path
+from page_assets import read_page, write_page
+
 ROOT=Path(__file__).resolve().parents[1]
 def once(s,old,new):
  if new in s:return s
@@ -37,10 +39,10 @@ def build(s):
  s=once(s,needle,replacement)
  return s.replace('src="scripts/learning-project.js"',f'src="scripts/learning-project.js?v={version}"')
 def main():
- p=argparse.ArgumentParser();p.add_argument('--check',action='store_true');a=p.parse_args();f=ROOT/'index.html';old=f.read_text();new=build(old)
+ p=argparse.ArgumentParser();p.add_argument('--check',action='store_true');a=p.parse_args();f=ROOT/'index.html';old=read_page(f);new=build(old)
  if a.check:
   if old!=new:raise SystemExit('Learning project hooks are not current')
   print('Learning project hooks current; course payload preserved.');return
- if old!=new:shutil.copy2(f,f.with_name(f.name+'.bak-'+dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d-%H%M%S-%f')));f.write_text(new)
+ if old!=new:shutil.copy2(f,f.with_name(f.name+'.bak-'+dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d-%H%M%S-%f')));write_page(f, new)
  print('Learning project hooks built.')
 if __name__=='__main__':main()

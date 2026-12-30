@@ -20,7 +20,7 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
   const ticks=[],ctx={window:{},document:{getElementById:()=>null},setInterval(fn){ticks.push(fn);}};
   const source=fs.readFileSync(path.join(here,'advanced-training.js'),'utf8');
   const version=require('node:crypto').createHash('sha256').update(source).digest('hex').slice(0,12);
-  const html=fs.readFileSync(path.join(here,'..','index.html'),'utf8');
+  const html=require('./page-assets.cjs').readPage(path.join(here,'..','index.html'));
   assert.equal(html.split('src="scripts/advanced-training.js').length,2);
   assert(html.includes('src="scripts/advanced-training.js?v='+version+'"'));
   vm.runInNewContext(source,ctx);
@@ -141,7 +141,7 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
  });
  await test('large 26-session exported history survives validated roundtrip without pruning',async()=>{
   const a=await fresh(new MemoryStorage(),read('content/textbook-depth/advanced-practice.json')),entries={};for(let i=0;i<26;i++){const day='2026-09-'+String(i+1).padStart(2,'0');entries['project:challenge:'+day+':advanced']=C.create(a.pack.questions,{},day,day+'T07:55:00.000Z');}
-  a.qa.mergeProgress({format:'ophthalmology-prep-progress-v3',entries,meta:{}});a.action('export');const text=await a.blobs.at(-1).text();assert(Buffer.byteLength(text)>2000000);const b=await fresh();await b.handlers.get('#import-file:change')({target:{files:[{size:Buffer.byteLength(text),text:async()=>text}],value:'backup.json'}});assert.equal(Object.keys(b.qa.entries).filter(k=>k.startsWith('project:challenge:')).length,26);assert.deepEqual(plain(b.qa.progressPayload().entries),plain(a.qa.progressPayload().entries));assert(!fs.readFileSync(path.join(here,'../index.html'),'utf8').includes('if(file.size>2000000)'));
+  a.qa.mergeProgress({format:'ophthalmology-prep-progress-v3',entries,meta:{}});a.action('export');const text=await a.blobs.at(-1).text();assert(Buffer.byteLength(text)>2000000);const b=await fresh();await b.handlers.get('#import-file:change')({target:{files:[{size:Buffer.byteLength(text),text:async()=>text}],value:'backup.json'}});assert.equal(Object.keys(b.qa.entries).filter(k=>k.startsWith('project:challenge:')).length,26);assert.deepEqual(plain(b.qa.progressPayload().entries),plain(a.qa.progressPayload().entries));assert(!require('./page-assets.cjs').readPage(path.join(here,'../index.html')).includes('if(file.size>2000000)'));
  });
  await test('finished Hard 12Q/18m supports inline per-question SRS rating chips and idempotent 1-click Good batch scheduling',async()=>{
   const a=await fresh();

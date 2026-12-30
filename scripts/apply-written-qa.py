@@ -6,6 +6,8 @@ import argparse
 import shutil
 from pathlib import Path
 
+from page_assets import read_page, write_page
+
 ROOT = Path(__file__).resolve().parents[1]
 INDEX = ROOT / 'index.html'
 CSS_TAG = '<link rel="stylesheet" href="scripts/written-qa.css">'
@@ -75,7 +77,7 @@ def main() -> None:
     parser.add_argument('--check', action='store_true', help='Verify hooks without modifying files')
     args = parser.parse_args()
 
-    original = INDEX.read_text(encoding='utf-8')
+    original = read_page(INDEX)
     updated = build(original)
     if args.check:
         if updated != original:
@@ -89,7 +91,7 @@ def main() -> None:
         backup = INDEX.with_name(INDEX.name + '.bak-20261107')
         if not backup.exists():
             shutil.copy2(INDEX, backup)
-        INDEX.write_text(updated, encoding='utf-8')
+        write_page(INDEX, updated)
     print('Written Q&A hooks built.')
 
 
