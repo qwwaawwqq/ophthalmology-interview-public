@@ -60,22 +60,32 @@
     // If the small reader or either app script arrived, the page is making progress.
     const critical=['reader','start','course'];
     // A stylesheet can delay the parser even after preload has succeeded.
-    const downloaded=name=>w.performance?.getEntriesByName?.(new URL(assets[name][0],location.href).href)
-      .some(entry=>entry.decodedBodySize>0&&(!entry.responseStatus||entry.responseStatus===200));
+    const timings=name=>w.performance?.getEntriesByName?.(new URL(assets[name][0],location.href).href,'resource')||[];
+    const downloaded=name=>timings(name).some(entry=>entry.decodedBodySize>0&&(!entry.responseStatus||entry.responseStatus===200));
+    const fromNetwork=entry=>entry.responseStatus===200&&entry.transferSize>300&&
+      entry.decodedBodySize>0&&entry.deliveryType!=='cache';
     // If another script from this page actually crossed the wire, the
     // connection is making progress. Leave missing files to the 8 s check.
     const transferring=()=>Array.from(document.querySelectorAll?.('link[data-order][rel="preload"][as="script"]')||[])
       .some(link=>new URL(link.href).origin===location.origin&&
-        w.performance?.getEntriesByName?.(link.href,'resource').some(entry=>
-          entry.responseStatus===200&&entry.transferSize>300&&entry.decodedBodySize>0&&entry.deliveryType!=='cache'));
+        w.performance?.getEntriesByName?.(link.href,'resource').some(fromNetwork));
     setTimeout(()=>{
       if(!current())return;
       const missing=critical.filter(name=>!available(name)&&!downloaded(name));
       // One script may finish while both other scripts and both reading
       // streams are stuck. A single byte from either JSON prevents this path.
       const parts=w.OphTextbookWarm;
-      if(missing.length===2&&parts?.size===2&&[...parts.values()].every(part=>part.waitingForBody===true)){
-        missing.forEach(recover);
+      const stalled=()=>parts?.size===2&&[...parts.values()].every(part=>part.waitingForBody===true);
+      if(missing.length===2&&stalled()){
+        // Only wait if both JSON streams have responded AND a large
+        // script has just finished. Headers never reset the body timeout.
+        const first=critical.find(name=>!missing.includes(name));
+        const responding=[...parts.values()].every(part=>part.receivedHeaders);
+        if(responding&&first!=='reader'&&timings(first).some(e=>fromNetwork(e)&&w.performance.now?.()-e.responseEnd<2000)){
+          setTimeout(()=>{
+            if(current()&&stalled()&&missing.every(name=>!available(name)&&!downloaded(name)))missing.forEach(recover);
+          },1500);
+        }else missing.forEach(recover);
       }else if(missing.length===3&&!transferring())missing.forEach(recover);
     },5100);
     // One file can stall by itself. The second check shares the same retry

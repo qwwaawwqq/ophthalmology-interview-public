@@ -24,9 +24,45 @@ START = '<script>(function startCourse('
 CLOSE = '</script>'
 # Avoid speculative requests for the footer while the parser waits for start.js.
 # Deep links still request their relevant tools early through the head preloads.
+# The home screen uses none of these four styles. Keep the cascade order by
+# activating their links in place. Other views preload them at the head.
+VIEW_STYLES = re.compile(r'<link rel="stylesheet" href="(scripts/(?:written-qa|tutor|textbook-depth|textbook-atlas)\.css(?:\?v=[a-z0-9-]+)?)">')
+VIEW_GATE = """<script id="view-style-gate">
+(function () {
+  const oph = window.OphSpecialty?.id === 'oph' && location.protocol !== 'file:';
+  let home = oph && (!location.hash || location.hash === '#tab-today');
+  if (home && !location.hash) {
+    try { if (localStorage.getItem('oph-prep:workspace-v1')) home = false; }
+    catch (_) { home = false; }
+  }
+  window.OphHomeStyles = home;
+  if (home) return;
+  for (const url of VIEW_ASSETS) {
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'style';
+    link.href = url;
+    document.head.append(link);
+  }
+})();
+</script>
+"""
+def defer_view_styles(html):
+    urls = VIEW_STYLES.findall(html)
+    if len(urls) != 4 or len(set(urls)) != 4:
+        raise ValueError('Unexpected view styles')
+    gate = VIEW_GATE.replace('VIEW_ASSETS', json.dumps(urls))
+    html = VIEW_STYLES.sub(lambda m: '<link data-view-style href="' + m[1] + '"><noscript>' + m[0] + '</noscript>', html)
+    return replace(html, '<title>', gate + '<title>')
+
+
 TOOLS = '<template id="practice-tools">'
 ACTIVATE = """</template>
 <script id="load-practice-tools">
+const activateViewStyles = () => {
+  for (const link of document.querySelectorAll('link[data-view-style]:not([rel])')) link.rel = 'stylesheet';
+};
+if (!window.OphHomeStyles) activateViewStyles();
 for (const link of document.querySelectorAll('link[data-order]')) {
   const script = document.createElement('script');
   const reader = link.getAttribute('href').startsWith('scripts/textbook-depth.js');
@@ -41,10 +77,15 @@ for (const link of document.querySelectorAll('link[data-order]')) {
   if (reader && window.OphSpecialty?.id === 'oph' && location.protocol !== 'file:' &&
       (!location.hash || location.hash === '#tab-today')) {
     script.fetchPriority = 'high';
-    window.OphPageBoot.whenFirstReady(() => document.head.append(script));
+    window.OphPageBoot.whenFirstReady(() => {
+      document.head.append(script);
+      if (window.OphHomeStyles) activateViewStyles();
+    });
   } else document.head.append(script);
 }
 window.OphPageBoot.mount(() => {
+  // A route may have changed before the reader callback was installed.
+  if (window.OphHomeStyles) activateViewStyles();
   for (const source of document.getElementById('practice-tools').content.querySelectorAll('script[src]')) {
     const script = document.createElement('script');
     script.async = false;
@@ -132,7 +173,7 @@ window.OphPageBoot.register('start',()=>{{
     page = replace(page, '<title>', loader(files, data, js, reader) + '<title>')
     page = TOOLS_RE.sub(lambda m: TOOL_LINK.format('first' if m[1] else 'last', m[2]), page)
     page = replace(page, TOOL_LINK.format('last', reader), '<link data-order="last" href="' + reader + '">')
-    return page, files
+    return defer_view_styles(page), files
 
 
 def read_page(path):
@@ -158,6 +199,8 @@ def read_page(path):
     html = replace(html, SCRIPT.format(start, release(js), 'start'), '<script>' + js + CLOSE)
     html = replace(replace(html, TOOLS, ''), ACTIVATE, '')
     html = replace(html, block(html, HEAD, CLOSE + '\n'), '')
+    html = replace(html, block(html, '<script id="view-style-gate">', CLOSE + '\n'), '')
+    html = re.sub(r'<link data-view-style href="([^"]+)"><noscript>(<link rel="stylesheet" href="\1">)</noscript>', r'\2', html)
     html = re.sub(r'<link (?:rel="preload" as="script" )?data-order="(first|last)" href="([^"]+)">',
                   lambda m: ('<script defer src="{}"></script>' if m[1] == 'first' else '<script src="{}" defer></script>').format(m[2]), html)
     if pack(html) != (page, files):

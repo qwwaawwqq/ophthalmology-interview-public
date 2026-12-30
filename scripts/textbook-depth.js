@@ -322,11 +322,12 @@
     const version=bridge()?.bookVersion?.('content/textbook-depth/'+id+'.json');
     if(!version)return null;
     const path='assets/textbook/'+cid+'.json';
-    const warm=window.OphTextbookWarm?.get(new URL(path+'?v='+version,base).href);
+    const revision=version+'-'+bridge().manifestVersion+'-r1';
+    const warm=window.OphTextbookWarm?.get(new URL(path+'?v='+revision,base).href);
     const started=warm?.started??clock();
     if(!paper(id))requestQuiz(id);
     if(!chapterParts.has(cid)){
-      const task=json(path,version,'high').catch(error=>{
+      const task=json(path,revision,'high').catch(error=>{
         chapterParts.delete(cid);
         return {error};
       });
@@ -360,6 +361,10 @@
       if(chapterParts.get(cid)===task)chapterParts.delete(cid);
       return loadBook(id); // old deployment, invalid response or missing part
     }
+    // The catalog can win the directory race before the chapter. Its first
+    // question still works even if the group and both papers are stalled.
+    const state=practice.get(id);
+    if(part.warm&&state?.expired&&state.slots[0].stub)chapterStarter(packet,part,state);
     return {bookId:id,source:item.source,coverage:{summary:item.coverage},
       chapters:item.chapters.map(c=>c.id===cid?ch:c),clinicalUpdates:packet.clinicalUpdates};
   }
@@ -391,6 +396,30 @@
     practice.set(id,state);
     return state;
   }
+  function validDirectory(m,id,n){
+    return m?.bookId===id&&m.file==='content/textbook-depth/'+id+'.json'&&
+      m.source?.edition&&m.coverage&&m.expected?.questions===n&&Array.isArray(m.sourceQuestions)&&m.sourceQuestions.length===n&&
+      Array.isArray(m.chapters)&&m.chapters.length&&m.chapters.length===m.expected.chapters&&
+      m.chapters.every(c=>c?.id?.startsWith(id+'-ch')&&c.title);
+  }
+  // Fall back to the directory and first full question bundled with this
+  // chapter. The ordinary group, paper and workbook still share the slots.
+  function chapterStarter(packet,part,s){
+    if(packet?.version!==part.version||packet.chapter?.id!==part.cid)return null;
+    const d=packet.starter,m=d?.book,q=d?.questions?.[0],source=m?.sourceQuestions?.[0];
+    if(!d||d.version!==bridge().practiceVersion(s.id).replace(/-p1$/,'-p2')||
+       !validDirectory(m,s.id,s.rows.length)||!s.valid(d,1)||!s.validPages(d.pages)||
+       !m.sourceQuestions.every((row,i)=>row?.sourceQuestionKey===s.rows[i][0])||
+       !source.sourceNumber||!source.questionScope||q.sourceNumber!==source.sourceNumber||q.questionScope!==source.questionScope||
+       typeof q.requiresImage!=='boolean'||!imageLabels[q.imageStatus]||!q.chapterIds.length||!q.unitIds.length||
+       !m.chapters.some(c=>c.id===part.cid&&c.number===packet.chapter.number&&c.title===packet.chapter.title))return null;
+    if(s.slots[0].stub){
+      s.pages=d.pages;
+      s.slots[0]=q;
+      s.scoped.set(q.id,d.clinicalUpdates);
+    }
+    return m;
+  }
   // One volume directory and all of its playable questions. A malformed or
   // old file falls back to the original directory and complete groups.
   function paper(id){
@@ -402,10 +431,7 @@
     const load=(full)=>json(full?'assets/textbook-workbook/'+id+'.json':'assets/textbook-practice/'+id+'.json',
       full?workbookVersion:version,'high').then(d=>{
       const m=d.book,n=s.rows.length;
-      if(d.version!==(full?workbookVersion:version)||m?.bookId!==id||m.file!=='content/textbook-depth/'+id+'.json'||
-         !m.source?.edition||!m.coverage||m.expected?.questions!==n||m.sourceQuestions?.length!==n||
-         !m.chapters?.length||m.chapters.length!==m.expected.chapters||
-         !m.chapters.every(c=>c?.id?.startsWith(id+'-ch')&&c.title)||
+      if(d.version!==(full?workbookVersion:version)||!validDirectory(m,id,n)||
          !s.valid(d,n,0,!full)||!s.validPages(d.pages)||d.questions.some((q,i)=>
            q.id!==m.sourceQuestions[i]?.sourceQuestionKey||typeof q.requiresImage!=='boolean'||
            !/^\d+(?:\.\d+)?$/.test(m.sourceQuestions[i].sourceNumber)||!m.sourceQuestions[i].questionScope||
@@ -454,10 +480,13 @@
   function validPaper(job){
     return job.then(item=>{if(!item)throw Error('無法讀取練習題');return item;});
   }
-  async function earlyPaper(job){
+  async function earlyPaper(job,part){
     if(!job||typeof setTimeout!=='function')return job;
+    // Cap this short head start at eight seconds from the warm request.
+    // Body progress and retries are handled separately by the network layer.
+    const wait=part?.warm?Math.max(0,Math.min(850,8000-(clock()-part.started))):850;
     let timer;
-    try{return await Promise.race([job,new Promise(done=>{timer=setTimeout(()=>done(null),850);})]);}
+    try{return await Promise.race([job,new Promise(done=>{timer=setTimeout(()=>done(null),wait);})]);}
     finally{if(typeof clearTimeout==='function')clearTimeout(timer);}
   }
   function groupRequest(s,offset,priority='high'){
@@ -535,7 +564,9 @@
     // still return valid questions. Only two failed requests need recovery.
     if(error==='slow'&&!await Promise.race([part,backup]))return s.book;
     const [primary,failed]=await Promise.all([part,backup]);
-    if(!current()||!failed||!s.slots[offset].stub)return s.book;
+    // A chapter may supply just the first question. Only the requested
+    // question proves this group has recovered.
+    if(!current()||!failed||s.slots.some(row=>row.id===q.id&&!row.stub))return s.book;
     s.parts.delete(offset);
     s.backup=null;
     if(primary?.name==='TimeoutError')throw primary;
@@ -775,16 +806,32 @@
       const sheet=id&&paper(id);
       if(!sheet&&!manifest&&id&&/-(?:rq|iq)\d{3}$/.test(hint.target))requestQuiz(id,hint.target);
       const current=()=>token===request&&root?.isConnected&&hash===window.location?.hash;
-      if(!manifest||manifest.partial){
+      if(!manifest||manifest.partial&&!manifest.books.some(book=>book.bookId===id)){
         // Refreshes from the written exercises must not restore the previous
         // question or a one-volume library during this navigation.
         opening={token};
         root.innerHTML='<p role="status">正在開啟原文書…</p>';
-        let item=sheet&&await earlyPaper(sheet);
+        let item=sheet&&await earlyPaper(sheet,part);
         if(!current())return;
         if(!item&&sheet){
-          practice.get(id).expired=true;
-          item=await Promise.any([validPaper(sheet),catalog().then(()=>null)]);
+          const state=practice.get(id);
+          state.expired=true;
+          const choices=[validPaper(sheet),catalog().then(()=>null)];
+          if(part?.warm){
+            // Prepare the next questions while the chapter finishes, never
+            // holding the reader or the first answer on another transfer.
+            requestQuiz(id);
+            choices.push(validPaper(part.task.then(packet=>current()&&chapterStarter(packet,part,state))));
+          }
+          item=await Promise.any(choices);
+          // Only a bundled starter can win without a playable paper.
+          // Move the usual three groups ahead of the much larger attachments.
+          if(item&&part?.warm&&current()&&!state.playable&&!state.complete&&
+             !window.navigator?.connection?.saveData&&document.visibilityState!=='hidden'){
+            for(let offset=groupSize;offset<=3*groupSize;offset+=groupSize){
+              if(state.slots[offset]?.stub)requestQuiz(id,null,offset);
+            }
+          }
         }else if(!sheet)await catalog();
         if(!current())return;
         if(item&&(!manifest||manifest.partial))manifest={partial:true,books:[item]};

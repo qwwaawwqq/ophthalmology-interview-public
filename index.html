@@ -125,26 +125,27 @@
 // Share these requests with the reader, including responses still in flight.
 (function(w){
   if(location.protocol==='file:')return;
-  w.OphReaderIntegrity='sha256-gI0XGRCOL/VgsPGA2qt7Xe6BSKOrJyZYqVWKc3Vtu0Y=';
-  w.OphReaderMirror='assets/reader-808d1719108e2ff560b0f180daab7b5dee8148a3ab272658a9558a73756dbb46.js';
+  w.OphReaderIntegrity='sha256-6rnrpTk5EP8N/ZVomcUXAgBtBcthdaEneTM/mm7rZfA=';
+  w.OphReaderMirror='assets/reader-eab9eba5393910ff0dfd956899c51702006d05cb6175a12779333f9a6eeb65f0.js';
   const textbook=w.OphSpecialty?.id==='oph'&&w.OphFetch;
-  const read=async(url,options,onBody=()=>{})=>{
+  const read=async(url,options,onBody=()=>{},onHeaders)=>{
     const r=await w.OphFetch(url,options,8000,onBody);
     if(!r.ok)throw Error('無法讀取教材');
+    onHeaders?.();
     return r.json();
   };
   if(textbook){
     w.OphTextbookWarm=new Map();
     // A chapter can stall before the reader mounts or midway through the body.
     // Share one retry budget across both phases, including ordinary chapter changes.
-    w.OphReadTextbookPart=(url,options,onBody)=>{
+    w.OphReadTextbookPart=(url,options,onBody,onHeaders)=>{
       const hash=location.hash;
       const chapter=url.pathname.split('/').pop().slice(0,-5);
       const sameTarget=()=>location.hash===hash||
         (/^bcsc-s\d{2}$/.test(chapter)&&location.hash.startsWith('#textbook-'+chapter+'-'))||
         location.hash.replace(/-u\d{2}$/,'')==='#textbook-'+chapter||
         chapter.endsWith('-ch001')&&location.hash==='#textbook-'+chapter.slice(0,-6);
-      return read(url,options,onBody).catch(error=>{
+      return read(url,options,onBody,onHeaders).catch(error=>{
         if(error?.name!=='TimeoutError'||!sameTarget())throw error;
         // Use a fresh stream without changing the pinned content version.
         const retry=new URL(url.href);
@@ -172,7 +173,7 @@
   const volume=versions[id];
   const reader=document.createElement('script');
   reader.async=true;
-  reader.src='scripts/textbook-depth.js?v=808d1719108e';
+  reader.src='scripts/textbook-depth.js?v=eab9eba53939';
   reader.fetchPriority='high';
   reader.integrity=w.OphReaderIntegrity;
   reader.onerror=()=>w.OphPageBoot?.error('reader');
@@ -183,19 +184,19 @@
     url.searchParams.set('v',version);
     const entry={started:performance.now(),waitingForBody:true};
     const progress=()=>{entry.waitingForBody=false;};
-    entry.result=w.OphReadTextbookPart(url,{priority:'high'},progress)
+    entry.result=w.OphReadTextbookPart(url,{priority:'high'},progress,()=>{entry.receivedHeaders=true;})
       .then(data=>{progress();return {data};},error=>{progress();return {error};});
     requests.set(url.href,entry);
   };
   const chapter=route[2]||(location.hash==='#textbook-'+id?'ch001':null);
-  if(chapter)start('assets/textbook/'+id+'-'+chapter+'.json',volume);
+  if(chapter)start('assets/textbook/'+id+'-'+chapter+'.json',volume+'-9792de0246dc2e94-r1');
   start('assets/textbook-workbook/'+id+'.json',volume+'-9792de0246dc2e94-p2');
 })(window);
 </script>
 <script id="page-start">
 // The page, the two app scripts and the BCSC reader can finish in any order.
 (function(w){
-  const assets={"start": ["assets/app/start.js?v=9e2c4c606d4bc14b", "0c54cc93075b1e61"], "course": ["assets/app/course.js?v=22f4b538180e1da4", "0bb6196882d0c010"], "reader": ["scripts/textbook-depth.js?v=808d1719108e"]};
+  const assets={"start": ["assets/app/start.js?v=9e2c4c606d4bc14b", "0c54cc93075b1e61"], "course": ["assets/app/course.js?v=22f4b538180e1da4", "0bb6196882d0c010"], "reader": ["scripts/textbook-depth.js?v=eab9eba53939"]};
   const ready=new Map(), retried=new Set();
   const deep=w.OphTextbookWarm?.size>0, hash=location.hash;
   let onFirstReady,mountTools,started=false,failed=false;
@@ -255,22 +256,32 @@
     // If the small reader or either app script arrived, the page is making progress.
     const critical=['reader','start','course'];
     // A stylesheet can delay the parser even after preload has succeeded.
-    const downloaded=name=>w.performance?.getEntriesByName?.(new URL(assets[name][0],location.href).href)
-      .some(entry=>entry.decodedBodySize>0&&(!entry.responseStatus||entry.responseStatus===200));
+    const timings=name=>w.performance?.getEntriesByName?.(new URL(assets[name][0],location.href).href,'resource')||[];
+    const downloaded=name=>timings(name).some(entry=>entry.decodedBodySize>0&&(!entry.responseStatus||entry.responseStatus===200));
+    const fromNetwork=entry=>entry.responseStatus===200&&entry.transferSize>300&&
+      entry.decodedBodySize>0&&entry.deliveryType!=='cache';
     // If another script from this page actually crossed the wire, the
     // connection is making progress. Leave missing files to the 8 s check.
     const transferring=()=>Array.from(document.querySelectorAll?.('link[data-order][rel="preload"][as="script"]')||[])
       .some(link=>new URL(link.href).origin===location.origin&&
-        w.performance?.getEntriesByName?.(link.href,'resource').some(entry=>
-          entry.responseStatus===200&&entry.transferSize>300&&entry.decodedBodySize>0&&entry.deliveryType!=='cache'));
+        w.performance?.getEntriesByName?.(link.href,'resource').some(fromNetwork));
     setTimeout(()=>{
       if(!current())return;
       const missing=critical.filter(name=>!available(name)&&!downloaded(name));
       // One script may finish while both other scripts and both reading
       // streams are stuck. A single byte from either JSON prevents this path.
       const parts=w.OphTextbookWarm;
-      if(missing.length===2&&parts?.size===2&&[...parts.values()].every(part=>part.waitingForBody===true)){
-        missing.forEach(recover);
+      const stalled=()=>parts?.size===2&&[...parts.values()].every(part=>part.waitingForBody===true);
+      if(missing.length===2&&stalled()){
+        // Only wait if both JSON streams have responded AND a large
+        // script has just finished. Headers never reset the body timeout.
+        const first=critical.find(name=>!missing.includes(name));
+        const responding=[...parts.values()].every(part=>part.receivedHeaders);
+        if(responding&&first!=='reader'&&timings(first).some(e=>fromNetwork(e)&&w.performance.now?.()-e.responseEnd<2000)){
+          setTimeout(()=>{
+            if(current()&&stalled()&&missing.every(name=>!available(name)&&!downloaded(name)))missing.forEach(recover);
+          },1500);
+        }else missing.forEach(recover);
       }else if(missing.length===3&&!transferring())missing.forEach(recover);
     },5100);
     // One file can stall by itself. The second check shares the same retry
@@ -281,6 +292,25 @@
     },8000);
   }
 })(window);
+</script>
+<script id="view-style-gate">
+(function () {
+  const oph = window.OphSpecialty?.id === 'oph' && location.protocol !== 'file:';
+  let home = oph && (!location.hash || location.hash === '#tab-today');
+  if (home && !location.hash) {
+    try { if (localStorage.getItem('oph-prep:workspace-v1')) home = false; }
+    catch (_) { home = false; }
+  }
+  window.OphHomeStyles = home;
+  if (home) return;
+  for (const url of ["scripts/written-qa.css", "scripts/tutor.css?v=20261115", "scripts/textbook-depth.css?v=volume-atlas-20261028", "scripts/textbook-atlas.css?v=volume-atlas-20261028"]) {
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'style';
+    link.href = url;
+    document.head.append(link);
+  }
+})();
 </script>
 <title>眼科甄選練習室 · 公開練習版</title>
 <link rel="stylesheet" href="scripts/exam-schedule.css">
@@ -297,7 +327,7 @@
 <link rel="stylesheet" href="scripts/layout.css?v=383299330c71">
 <link rel="stylesheet" href="scripts/cram-review.css?v=20261016">
 <link rel="preload" as="script" data-order="first" href="scripts/cram-review.js?v=20261103">
-<link rel="stylesheet" href="scripts/written-qa.css">
+<link data-view-style href="scripts/written-qa.css"><noscript><link rel="stylesheet" href="scripts/written-qa.css"></noscript>
 <template id="knowledge-map-assets">
 <link rel="stylesheet" href="scripts/knowledge-map.css">
 <link rel="stylesheet" href="scripts/knowledge-graph.css">
@@ -305,9 +335,9 @@
 <script src="scripts/knowledge-map.js" defer></script>
 <script src="scripts/knowledge-graph.js" defer></script>
 </template>
-<link rel="stylesheet" href="scripts/tutor.css?v=20261115">
-<link rel="stylesheet" href="scripts/textbook-depth.css?v=volume-atlas-20261028">
-<link rel="stylesheet" href="scripts/textbook-atlas.css?v=volume-atlas-20261028">
+<link data-view-style href="scripts/tutor.css?v=20261115"><noscript><link rel="stylesheet" href="scripts/tutor.css?v=20261115"></noscript>
+<link data-view-style href="scripts/textbook-depth.css?v=volume-atlas-20261028"><noscript><link rel="stylesheet" href="scripts/textbook-depth.css?v=volume-atlas-20261028"></noscript>
+<link data-view-style href="scripts/textbook-atlas.css?v=volume-atlas-20261028"><noscript><link rel="stylesheet" href="scripts/textbook-atlas.css?v=volume-atlas-20261028"></noscript>
 <script id="textbook-atlas-preload">
 if (/^#(?:tab-)?textbook(?:-|$)/.test(location.hash) && location.protocol !== 'file:') {
   const link = document.createElement('link');
@@ -319,7 +349,7 @@ if (/^#(?:tab-)?textbook(?:-|$)/.test(location.hash) && location.protocol !== 'f
 </script>
 <link rel="stylesheet" href="scripts/advanced-training.css">
 <link rel="preload" as="script" data-order="last" href="scripts/advanced-practice.js">
-<link data-order="last" href="scripts/textbook-depth.js?v=808d1719108e">
+<link data-order="last" href="scripts/textbook-depth.js?v=eab9eba53939">
 <link rel="preload" as="script" data-order="last" href="scripts/advanced-training.js?v=dca57b738b5c">
 <link rel="stylesheet" href="scripts/learning-project.css">
 <link rel="preload" as="script" data-order="last" href="scripts/learning-project.js?v=23e6819df634">
@@ -424,6 +454,10 @@ if (/^#(?:tab-)?textbook(?:-|$)/.test(location.hash) && location.protocol !== 'f
 <script src="scripts/textbook-atlas.js?v=9ecdfe68daae" defer></script>
 </template>
 <script id="load-practice-tools">
+const activateViewStyles = () => {
+  for (const link of document.querySelectorAll('link[data-view-style]:not([rel])')) link.rel = 'stylesheet';
+};
+if (!window.OphHomeStyles) activateViewStyles();
 for (const link of document.querySelectorAll('link[data-order]')) {
   const script = document.createElement('script');
   const reader = link.getAttribute('href').startsWith('scripts/textbook-depth.js');
@@ -438,10 +472,15 @@ for (const link of document.querySelectorAll('link[data-order]')) {
   if (reader && window.OphSpecialty?.id === 'oph' && location.protocol !== 'file:' &&
       (!location.hash || location.hash === '#tab-today')) {
     script.fetchPriority = 'high';
-    window.OphPageBoot.whenFirstReady(() => document.head.append(script));
+    window.OphPageBoot.whenFirstReady(() => {
+      document.head.append(script);
+      if (window.OphHomeStyles) activateViewStyles();
+    });
   } else document.head.append(script);
 }
 window.OphPageBoot.mount(() => {
+  // A route may have changed before the reader callback was installed.
+  if (window.OphHomeStyles) activateViewStyles();
   for (const source of document.getElementById('practice-tools').content.querySelectorAll('script[src]')) {
     const script = document.createElement('script');
     script.async = false;
