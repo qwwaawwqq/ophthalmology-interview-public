@@ -210,9 +210,13 @@
   }
   // The atlas script may finish after the library or a direct atlas link.
   // Only resume an explicit atlas request if that exact view is still open.
-  const atlasScript=!atlasApi()&&document.querySelector?.('script[src^="scripts/textbook-atlas.js"]');
-  let atlasLoading=Boolean(atlasScript),waitingForAtlas=null;
-  if(atlasScript){
+  let atlasScript=null,atlasLoading=false,waitingForAtlas=null;
+  function watchAtlasScript(){
+    if(atlasApi()||atlasScript)return;
+    // A deep-link reader may execute in the head, before the tools are added.
+    atlasScript=document.querySelector?.('script[src^="scripts/textbook-atlas.js"]');
+    if(!atlasScript)return;
+    atlasLoading=true;
     const settled=()=>{
       atlasLoading=false;
       const pending=waitingForAtlas;
@@ -224,6 +228,7 @@
     atlasScript.addEventListener('load',settled,{once:true});
     atlasScript.addEventListener('error',settled,{once:true});
   }
+  watchAtlasScript();
   function atlasCount(bid){const item=atlasVolume(bid);if(item)return item.units;const v=atlasPack?.volumes?.find(x=>x.bookId===bid);return v?v.units.length:null;}
   function route(hash){
     // Keep the original id parser and never pass a filter suffix to the ledger.
@@ -282,6 +287,9 @@
     }
     const options=url.protocol!=='file:'&&requested.has(url.href)?{cache:'reload'}:undefined;
     requested.add(url.href);
+    if(window.OphReadTextbookPart&&(path.startsWith('assets/textbook/')||path.startsWith('assets/textbook-workbook/'))){
+      return window.OphReadTextbookPart(url,{...options,priority});
+    }
     // Each received chunk resets the idle deadline, including in the JSON body.
     const r=await (window.OphFetch||fetch)(url,priority?{...options,priority}:options,8000);
     if(!r.ok)throw Error('無法讀取教材');
@@ -430,6 +438,13 @@
           new Promise(done=>{timer=setTimeout(()=>done(null),Math.max(0,350-(clock()-started)));})]);
       }finally{if(timer!==undefined&&typeof clearTimeout==='function')clearTimeout(timer);}
       if(item)return item;
+      // If both startup scripts and the workbook have stalled, recover the
+      // linked question's explanation alongside the playable paper. The
+      // validated group is shared with grading and never blocks navigation.
+      if(window.OphPageBoot?.recovering?.()){
+        const link=route(window.location.hash);
+        if(link?.bookId===id&&link.target)requestQuiz(id,link.target);
+      }
       try{return await Promise.any([validPaper(s.warm),validPaper(load(false))]);}
       catch(_){return null;}
     })();
@@ -724,7 +739,7 @@
     if(kind==='answer'){const [id,n]=value.split('|');if(view.mode!=='questions'||!b?.questions?.some(q=>q.id===id&&q.readiness==='ready'))return;bridge()?.write(view.extra?'extra-question':'question',id,{choice:Number(n),revealed:false,edition:b.source.edition});render();}
     if(kind==='reveal'||kind==='retry'){const q=b?.questions?.find(q=>q.id===value&&q.readiness==='ready');if(view.mode!=='questions'||!q)return;const progressKind=view.extra?'extra-question':'question',old=record(progressKind,value);if(!old)return;if(kind==='reveal'){if(old.revealed)return;window.OphStudy?.commit(view.extra?'extra':'book',value,old.choice===q.correctIndex);}view.feedbackId=kind==='reveal'?value:null;bridge()?.write(progressKind,value,{...old,revealed:kind==='reveal',edition:b.source.edition});render();}
   }
-  async function mount(target){root=target;if(!root)return;if(!root.dataset.tbBound){root.dataset.tbBound='true';root.addEventListener('click',action);root.addEventListener('change',e=>{if(e.target.matches('[data-tb-pdf]')){void choosePdf(e.target);return;}if(e.target.matches('[data-tb-filter]')){if(view.mode!=='questions'||!data()?.questions)return;window.OphStudy?.leave();view.feedbackId=null;view.filter=e.target.value;view.questionId=null;
+  async function mount(target){watchAtlasScript();root=target;if(!root)return;if(!root.dataset.tbBound){root.dataset.tbBound='true';root.addEventListener('click',action);root.addEventListener('change',e=>{if(e.target.matches('[data-tb-pdf]')){void choosePdf(e.target);return;}if(e.target.matches('[data-tb-filter]')){if(view.mode!=='questions'||!data()?.questions)return;window.OphStudy?.leave();view.feedbackId=null;view.filter=e.target.value;view.questionId=null;
         questionHash(selection(data()).q?.id);
         render();}});}const token=++request;
     try{

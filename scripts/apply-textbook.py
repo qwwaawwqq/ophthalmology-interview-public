@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Apply small, idempotent hooks to the current app without replacing its payload."""
 import argparse
+import base64
 import hashlib
 import json
 import datetime as dt
@@ -200,6 +201,8 @@ def build(html):
     warm = (ROOT / 'scripts/textbook-warm.js').read_text().strip()
     warm = warm.replace('/* secondary-scripts */[]', json.dumps(secondary))
     warm = warm.replace('/* textbook-versions */{}', json.dumps(versions, separators=(',', ':')))
+    reader_hash = hashlib.sha256((ROOT / 'scripts/textbook-depth.js').read_bytes()).digest()
+    warm = warm.replace('READER_INTEGRITY', 'sha256-' + base64.b64encode(reader_hash).decode())
     warm = warm.replace('MANIFEST_VERSION', fingerprint(manifest_bytes)).replace('READER_VERSION', version)
     result = re.sub(r'<script id="textbook-warm">.*?</script>\n', '', result, count=1, flags=re.S)
     result = once(result, '<title>', '<script id="textbook-warm">\n' + warm + '\n</script>\n<title>')

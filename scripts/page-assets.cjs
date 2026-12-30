@@ -17,6 +17,11 @@ function readPage(input) {
   html = html.replace(style,()=>'<style>'+css+'</style>');
   const blocks = {'course-data': {textContent:''}, 'oph-parts': {textContent:''}};
   const document = {getElementById:id=>blocks[id]};
+  const registrations = new Map();
+  const window = {OphPageBoot:{register(key,callback){
+    assert(!registrations.has(key), key+' registered twice');
+    registrations.set(key,callback);
+  }}};
   for (const name of ['course.js','start.js']) {
     const source = read(name), src = 'assets/app/'+name+'?v='+digest(source);
     const priority = '<link rel="preload" as="script" fetchpriority="high" href="'+src+'">\n';
@@ -26,8 +31,13 @@ function readPage(input) {
       .filter(match=>match[1]===src);
     assert.equal(tag.length,1,src+' unique script');
     document.currentScript = {dataset:{version:tag[0][2]},onerror(){throw Error('unexpected '+src+' mismatch');}};
+    vm.runInNewContext(source,{document,window});
+    const callback = registrations.get(name.slice(0,-3));
+    assert.equal(typeof callback,'function',src+' startup registration');
     if (name==='course.js') {
-      vm.runInNewContext(source,{document});
+      const payload = source.match(/  const raw = (.*);\n/)[1];
+      assert.equal(digest('registered:'+payload),tag[0][2]);
+      callback();
       html = html.replace(tag[0][0],'');
       for (const [id,{textContent}] of Object.entries(blocks)) {
         const open = '<script type="application/json" id="'+id+'">';
@@ -35,12 +45,24 @@ function readPage(input) {
         html = html.replace(open+'</script>',()=>open+textContent+'</script>');
       }
     } else {
-      const body = source.slice(source.indexOf('\n')+1,source.lastIndexOf('} else { document.currentScript.onerror(); }'));
-      assert.equal(digest(body),tag[0][2]);
+      const fn = callback.toString();
+      assert(fn.startsWith('()=>{\n') && fn.endsWith('}'));
+      const body = fn.slice('()=>{\n'.length,-1);
+      assert.equal(digest('registered:'+body),tag[0][2]);
       assert(body.startsWith('(function startCourse('));
       html = html.replace(tag[0][0],()=>'<script>'+body+'</script>');
     }
   }
+  assert.equal(registrations.size,2);
+  const boot = html.match(/<script id="page-start">[\s\S]*?<\/script>\n/g);
+  assert.equal(boot?.length,1,'unique startup coordinator');
+  html = html.replace(boot[0],'');
+  let tools=0;
+  html = html.replace(/<link (?:rel="preload" as="script" )?data-order="(first|last)" href="([^"]+)"[^>]*>/g,(_,order,url)=>{
+    tools++;
+    return order==='first' ? '<script defer src="'+url+'"></script>' : '<script src="'+url+'" defer></script>';
+  });
+  assert.equal(tools,7,'all deferred tools');
   html = html.replace('<template id="practice-tools">','')
              .replace(/<\/template>\n<script id="load-practice-tools">[\s\S]*?<\/script>\n/,'');
   return html.replace(/(<main id="main" tabindex="-1">)<div class="card card-pad" role="status"><span id="app-status">[\s\S]*?<\/div><\/main>/,'$1</main>');
