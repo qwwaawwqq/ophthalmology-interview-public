@@ -25,11 +25,20 @@ function record(a,p,id){return a.bridge.read(key(p,id));}
 function shared(a,correct=true){a.action('all');const q=a.qa.D.questions.find(q=>q.id===a.qa.S.ids[a.qa.S.qi]);a.change('answer',{name:'answer',value:String(correct?q.correctIndex:(q.correctIndex+1)%4)});return q;}
 async function textbook(a,q,pool='book',pack=extra){
  const ctx=a.context,handlers=new Map(),root={isConnected:true,dataset:{},innerHTML:'',querySelector(){return null;},addEventListener(n,fn){handlers.set(n,fn);}};
+ // Model the one asynchronous slot without replacing the entire answer page.
+ root.querySelector=selector=>{
+  const attr='data-tb-explanation="'+q.id+'"';
+  if(selector!=='['+attr+']'||!root.innerHTML.includes(attr))return null;
+  return {isConnected:true,
+   set innerHTML(html){root.innerHTML=root.innerHTML.replace(/(data-tb-explanation="[^"]+">).*?<\/div>/,(_,start)=>start+html+'</div>');},
+   closest(){return {set className(name){root.innerHTML=root.innerHTML.replace('class="tb-grade"','class="'+name+'"');}};}
+  };
+ };
  ctx.fetch=async url=>{
   const file=new URL(url).pathname.slice(1);
   const data=file==='content/textbook-manifest.json'?manifest:
    file==='content/textbook-depth/additional-practice.json'?pack:
-   /^(?:assets\/textbook\/bcsc-s\d{2}-ch\d{3}|assets\/textbook-quiz\/bcsc-s\d{2}(?:-q\d{3})?|content\/quiz\/bcsc-s\d{2})\.json$/.test(file)?read(file):
+   /^(?:assets\/textbook\/bcsc-s\d{2}-ch\d{3}|assets\/textbook-quiz\/bcsc-s\d{2}(?:-q\d{3})?|assets\/textbook-practice\/bcsc-s\d{2}|content\/quiz\/bcsc-s\d{2})\.json$/.test(file)?read(file):
    volumes[manifest.books.find(b=>b.file===file)?.bookId];
   return {ok:!!data,json:async()=>structuredClone(data)};
  };

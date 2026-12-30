@@ -208,10 +208,21 @@
     note.textContent=atlasNotes.loading;
     watchAtlas(bid,ensureAtlas(bid));
   }
-  // The recovery script can start this reader ahead of the deferred atlas.
-  // Fill only the current chapter's status. Never replay the old route.
-  if(!atlasApi()){
-    document.querySelector?.('script[src^="scripts/textbook-atlas.js"]')?.addEventListener?.('load',requestChapterAtlas,{once:true});
+  // The atlas script may finish after the library or a direct atlas link.
+  // Only resume an explicit atlas request if that exact view is still open.
+  const atlasScript=!atlasApi()&&document.querySelector?.('script[src^="scripts/textbook-atlas.js"]');
+  let atlasLoading=Boolean(atlasScript),waitingForAtlas=null;
+  if(atlasScript){
+    const settled=()=>{
+      atlasLoading=false;
+      const pending=waitingForAtlas;
+      waitingForAtlas=null;
+      if(pending?.token===request&&view.mode==='atlas'&&root?.isConnected){
+        void openAtlas(view.bookId,view.atlasId,pending.focus);
+      }else requestChapterAtlas();
+    };
+    atlasScript.addEventListener('load',settled,{once:true});
+    atlasScript.addEventListener('error',settled,{once:true});
   }
   function atlasCount(bid){const item=atlasVolume(bid);if(item)return item.units;const v=atlasPack?.volumes?.find(x=>x.bookId===bid);return v?v.units.length:null;}
   function route(hash){
@@ -244,7 +255,13 @@
     window.history?.replaceState(null,'','#textbook-atlas'+(bookId?'-'+bookId:'')+(unitId?'-'+unitId:''));bridge()?.rememberLocation();
     root.innerHTML='<p role="status">正在開啟圖解與進階內容…</p>';
     // The atlas links back by chapter id and title, both already in the manifest.
-    try{const book=manifest.books.find(b=>b.bookId===bookId);if(token!==request||!root?.isConnected)return;if(!window.OphTextbookAtlas)throw Error('圖解元件尚未載入');
+    try{if(manifest.partial)await catalog();const book=manifest.books.find(b=>b.bookId===bookId);if(token!==request||!root?.isConnected)return;
+      if(!window.OphTextbookAtlas&&atlasLoading){
+        waitingForAtlas={token,focus};
+        root.innerHTML+=button('重試圖解（重新載入此頁）','retry-open-atlas')+button('全部卷別','library');
+        return;
+      }
+      if(!window.OphTextbookAtlas)throw Error('圖解元件尚未載入');
       const loaded=await window.OphTextbookAtlas.mount(root,{manifest,book,bookId,unitId,focus,isCurrent:()=>token===request&&view.mode==='atlas',onSelect:(bid,uid)=>{void openAtlas(bid,uid);},onBack:()=>{request++;view.mode='read';view.extra=false;view.bookId=null;view.atlasId=null;setHash();render();root.querySelector('.tb-heading')?.scrollIntoView({block:'start'});},onChapter:async id=>{const bid=id.match(/^bcsc-s\d{2}/)?.[0];if(!bid)return;view.bookId=bid;view.extra=false;view.mode='read';setHash(id===bid?'':id);if(!await openBook(bid,id===bid?null:id))return;const heading=root?.querySelector('.tb-chapter-heading');heading?.setAttribute('tabindex','-1');heading?.focus({preventScroll:true});heading?.scrollIntoView({block:'start',behavior:'auto'});}});
       if(loaded)atlasPack=loaded;
     }catch(_){
@@ -262,7 +279,7 @@
     if(!r.ok)throw Error('無法讀取教材');
     return r.json();
   }
-  async function catalog(){if(manifest)return manifest;manifestPending||=json('content/textbook-manifest.json',bridge()?.manifestVersion).then(d=>{if(d.schemaVersion!==1||!Array.isArray(d.books)||!d.books.length||d.books.some(b=>!b?.expected||!Array.isArray(b.chapters)))throw Error('教材清單格式不符');manifest=d;return d;}).catch(e=>{manifestPending=null;throw e;});return manifestPending;}
+  async function catalog(){if(manifest&&!manifest.partial)return manifest;manifestPending||=json('content/textbook-manifest.json',bridge()?.manifestVersion).then(d=>{if(d.schemaVersion!==1||!Array.isArray(d.books)||!d.books.length||d.books.some(b=>!b?.expected||!Array.isArray(b.chapters)))throw Error('教材清單格式不符');manifest=d;return d;}).catch(e=>{manifestPending=null;throw e;});return manifestPending;}
   async function loadBook(id){
     if(books.has(id))return books.get(id);
     const item=manifest.books.find(x=>x.bookId===id);
@@ -281,13 +298,15 @@
   }
   // Fetch just the selected chapter in parallel with the directory. The route
   // is parsed first, so a question deep link never requests a chapter file.
+  const clock=()=>globalThis.performance?.now?.()??0;
   function startChapter(id,target){
     if(base.protocol==='file:'||books.has(id))return null;
     const cid=target?target.replace(/-u\d{2}$/,''):id+'-ch001';
     if(!/^bcsc-s(?:0[1-9]|1[0-3])-ch\d{3}$/.test(cid)||!cid.startsWith(id+'-'))return null;
     const version=bridge()?.bookVersion?.('content/textbook-depth/'+id+'.json');
     if(!version)return null;
-    requestQuiz(id);
+    const started=clock();
+    if(!paper(id))requestQuiz(id);
     if(!chapterParts.has(cid)){
       const task=json('assets/textbook/'+cid+'.json',version,'high').catch(error=>{
         chapterParts.delete(cid);
@@ -295,14 +314,16 @@
       });
       chapterParts.set(cid,task);
     }
-    return {cid,version,task:chapterParts.get(cid)};
+    return {cid,version,started,task:chapterParts.get(cid)};
   }
   async function loadReading(id,target,current,part){
     if(!part||books.has(id))return loadBook(id);
     // Only after the directory arrives, warm two more groups behind the
     // chapter. Neither request is on the path to rendering the text.
-    requestQuiz(id,null,groupSize);
-    requestQuiz(id,null,groupSize*2);
+    if(!practice.get(id)?.paper){
+      requestQuiz(id,null,groupSize);
+      requestQuiz(id,null,groupSize*2);
+    }
     const {cid,version,task}=part,packet=await task,ch=packet?.chapter;
     const item=manifest.books.find(x=>x.bookId===id),row=item?.chapters.find(x=>x.id===cid);
     if(!current())return null;
@@ -338,10 +359,12 @@
       text(u.source.url)&&u.source.url.startsWith('https://')&&(u.questionIds===undefined||ids(u.questionIds))&&
       (u.chapterIds===undefined||ids(u.chapterIds)));
     // Missing readiness would otherwise expose the rationale as a draft.
-    const valid=(d,n,offset=0)=>Array.isArray(d?.questions)&&d.questions.length===n&&updates(d.clinicalUpdates)&&d.questions.every((q,i)=>
-      q?.id===rows[offset+i][0]&&q.correctIndex===rows[offset+i][1]&&q.readiness==='ready'&&text(q.stem)&&text(q.explanation)&&
-      Array.isArray(q.options)&&q.options.length===4&&q.options.every(o=>text(o?.text)&&text(o.rationale))&&
-      ids(q.chapterIds)&&ids(q.unitIds)&&(q.clinicalUpdates===undefined||updates(q.clinicalUpdates))&&
+    const matches=(q,previous)=>previous.stub||q.stem===previous.stem&&
+      previous.options.every((opt,k)=>opt.text===q.options[k].text);
+    const valid=(d,n,offset=0,brief=false)=>Array.isArray(d?.questions)&&d.questions.length===n&&updates(d.clinicalUpdates)&&d.questions.every((q,i)=>
+      q?.id===rows[offset+i][0]&&q.correctIndex===rows[offset+i][1]&&q.readiness==='ready'&&text(q.stem)&&(brief||text(q.explanation))&&
+      Array.isArray(q.options)&&q.options.length===4&&q.options.every(o=>brief?text(o):text(o?.text)&&text(o.rationale))&&
+      (brief||matches(q,slots[offset+i]))&&ids(q.chapterIds)&&ids(q.unitIds)&&(q.clinicalUpdates===undefined||updates(q.clinicalUpdates))&&
       Array.isArray(q.sourceRefs)&&q.sourceRefs.length&&q.sourceRefs.every(r=>pages(r?.pdfPages)&&Array.isArray(r.printedPages)));
     const slots=rows.map(([key,correctIndex])=>({id:key,correctIndex,stub:true}));
     const offset=key=>Math.floor(rows.findIndex(([qid])=>qid===key)/groupSize)*groupSize;
@@ -349,6 +372,47 @@
       validPages:map=>rows.every(([key])=>pages(map?.[key]))};
     practice.set(id,state);
     return state;
+  }
+  // One volume directory and all of its playable questions. A malformed or
+  // old file falls back to the original directory and complete groups.
+  function paper(id){
+    const version=bridge()?.practiceVersion?.(id);
+    if(!version||books.has(id))return;
+    const s=startPractice(id);
+    if(!s||s.complete)return;
+    return s.paper||=json('assets/textbook-practice/'+id+'.json',version,'high').then(d=>{
+      const m=d.book,n=s.rows.length;
+      if(d.version!==version||m?.bookId!==id||m.file!=='content/textbook-depth/'+id+'.json'||
+         !m.source?.edition||!m.coverage||m.expected?.questions!==n||m.sourceQuestions?.length!==n||
+         !m.chapters?.length||m.chapters.length!==m.expected.chapters||
+         !m.chapters.every(c=>c?.id?.startsWith(id+'-ch')&&c.title)||
+         !s.valid(d,n,0,true)||!s.validPages(d.pages)||d.questions.some((q,i)=>
+           q.id!==m.sourceQuestions[i]?.sourceQuestionKey||typeof q.requiresImage!=='boolean'||
+           !/^\d+(?:\.\d+)?$/.test(m.sourceQuestions[i].sourceNumber)||!m.sourceQuestions[i].questionScope||
+           !imageLabels[q.imageStatus]||!q.chapterIds.length||!q.unitIds.length))return null;
+      if(!s.complete){
+        s.pages=d.pages;
+        d.questions.forEach((q,i)=>{
+          if(!s.slots[i].stub)return;
+          const {questionScope,sourceNumber}=m.sourceQuestions[i];
+          s.slots[i]={...q,questionScope,sourceNumber,brief:true,options:q.options.map(text=>({text}))};
+          s.scoped.set(q.id,d.clinicalUpdates);
+        });
+        s.playable=true;
+      }
+      return m;
+    }).catch(()=>null);
+  }
+  // A slow valid sheet can still win while either legacy route is in flight.
+  // A failed request must never outrun a successful one.
+  function validPaper(job){
+    return job.then(item=>{if(!item)throw Error('無法讀取練習題');return item;});
+  }
+  async function earlyPaper(job){
+    if(!job||typeof setTimeout!=='function')return job;
+    let timer;
+    try{return await Promise.race([job,new Promise(done=>{timer=setTimeout(()=>done(null),850);})]);}
+    finally{if(typeof clearTimeout==='function')clearTimeout(timer);}
   }
   function groupRequest(s,offset,priority='high'){
     if(!s.parts.has(offset)){
@@ -375,7 +439,7 @@
   }
   function nextGroup(b,q,available){
     const state=practice.get(b.bookId);
-    if(state.complete)return;
+    if(state.complete||state.playable)return;
     // Follow only the next three distinct groups in the filtered order.
     // Receiving a response does not advance this window or redraw an answer.
     let offset=state.offset(q.id),ahead=0;
@@ -384,25 +448,34 @@
       if(next!==offset){groupRequest(state,next);offset=next;ahead++;}
     }
   }
+  function completePractice(s,d){
+    if(d?.bookId!==s.id||!s.valid(d,s.rows.length))throw Error('分冊題目與索引不符');
+    s.slots.splice(0,s.rows.length,...d.questions);
+    s.scoped.clear();
+    s.book.clinicalUpdates=d.clinicalUpdates;
+    s.complete=true;
+  }
   function compactFallback(s){
-    return s.backup||=json(s.file,undefined,'high').then(d=>{
-      if(d?.bookId!==s.id||!s.valid(d,s.rows.length))throw Error('分冊題目與索引不符');
-      s.slots.splice(0,s.rows.length,...d.questions);
-      s.scoped.clear();
-      s.book.clinicalUpdates=d.clinicalUpdates;
-      s.complete=true;
-    }).catch(error=>error);
+    return s.backup||=json(s.file,undefined,'high').then(d=>completePractice(s,d)).catch(error=>error);
   }
   async function loadPractice(id,target,current){
     if(books.has(id))return books.get(id);
     const s=startPractice(id);
     if(!s)return loadBook(id);
+    const sheet=paper(id);
+    if(sheet&&!s.playable&&!s.expired){
+      if(!await earlyPaper(sheet))s.expired=true;
+    }
     const item=manifest.books.find(b=>b.bookId===id);
     s.book||={bookId:id,source:item.source,chapters:item.chapters,coverage:{summary:item.coverage},
       questions:s.slots,scoped:s.scoped,practice:true};
     const q=target?s.slots.find(row=>row.id===target):selection(s.book).q;
     if(!q?.stub)return s.book;
-    const offset=s.offset(q.id),part=groupRequest(s,offset);
+    const group=loadGroup(s,q,()=>current()&&!s.playable);
+    return sheet?Promise.any([validPaper(sheet).then(()=>s.book),group]):group;
+  }
+  async function loadGroup(s,q,current){
+    const id=s.id,offset=s.offset(q.id),part=groupRequest(s,offset);
     // Only a requested question may start a fallback, never a speculative
     // download. The normal idle timeout and in-place retry remain in force.
     let timer;
@@ -438,13 +511,53 @@
     return '<article class="tb-unit" id="'+esc(u.id)+'"><header><h2>'+esc(u.title)+'</h2><span class="tb-status">'+label(u.status)+'</span></header>'+sourceRefs(u.sourceRefs)+memoryAidHtml(u)+unitVisuals+section('機轉與因果','mechanism',list(u.mechanism||[])+renderCalcChecks(u.calculationChecks))+section('看到什麼，代表什麼','clinicalClues','<dl class="tb-clues tb-clinical-clues">'+(u.clinicalClues||[]).map(c=>'<div><dt>'+formatRich(c.finding)+'</dt><dd>'+formatRich(c.meaning)+'</dd></div>').join('')+'</dl>')+section('鑑別與分辨線索','differential','<div class="tb-table-wrap"><table><thead><tr><th>鑑別</th><th>支持／反對</th><th>下一個分辨點</th></tr></thead><tbody>'+(u.differential||[]).map(d=>'<tr><th>'+formatRich(d.diagnosis)+'</th><td><b>支持：</b>'+formatRich(d.for)+'<br><b>反對：</b>'+formatRich(d.against)+'</td><td>'+formatRich(d.discriminator)+'</td></tr>').join('')+'</tbody></table></div>')+section('檢查要回答的問題','investigations','<div class="tb-investigations">'+(u.investigations||[]).map(i=>'<section><h4>'+formatRich(i.test)+'</h4><p><b>目的：</b>'+formatBullet(i.purpose)+'</p><p><b>解讀：</b>'+formatBullet(i.interpretation)+'</p><p class="tb-small"><b>限制：</b>'+formatBullet(i.limitation)+'</p></section>').join('')+'</div>')+section('分層處置與理由','management','<ol class="tb-management">'+(u.management||[]).map(m=>'<li><strong>'+formatRich(m.stage)+'</strong><p class="tb-condition">'+formatRich(m.condition)+'</p><p>'+formatBullet(m.action)+'</p><p><b>理由：</b>'+formatBullet(m.rationale)+'</p><p class="tb-small"><b>留意：</b>'+formatBullet(m.caution)+'</p></li>').join('')+'</ol>')+section('圖像判讀線索','imageClues',(u.imageClues||[]).map((i,n)=>'<div class="tb-image-clue"><span class="tb-image-status">'+esc(imageLabels[i.status]||imageLabels['not-reviewed'])+'</span><h4>'+esc(i.modality)+'</h4><p><b>找：</b>'+formatRich(i.clue)+'</p><p><b>解讀：</b>'+formatRich(i.interpretation)+'</p>'+(i.figureId||i.pdfPage?'<p class="tb-source">'+esc(i.figureId||'')+(i.pdfPage?' · PDF p. '+esc(i.pdfPage):'')+'</p>':'')+(Number.isInteger(i.pdfPage)&&i.pdfPage>0?(openFigures.has(u.id+'|'+n)?button('收起原書圖頁','unit-figure',u.id+'|'+n,'aria-expanded="true"')+figureFrame(view.bookId,i.pdfPage):button('在這裡顯示原書圖頁 p. '+i.pdfPage,'unit-figure',u.id+'|'+n,'aria-expanded="false"')):'')+'</div>').join(''))+section('易錯之處','pitfalls','<dl class="tb-clues tb-pitfalls">'+(u.pitfalls||[]).map(p=>'<div class="tb-pitfall-card"><dt><span class="tb-pf-tag tb-pf-mistake">✗ 常見誤區</span>'+formatRich(p.mistake)+'</dt><dd><span class="tb-pf-tag tb-pf-correct">✓ 臨床正解</span>'+formatRich(p.correction)+'</dd></div>').join('')+'</dl>')+updates(u,[],seenUpdates)+renderRecall(u.recall)+'<div class="tb-self"><span>這一單元的自評</span>'+button('待複習','rate',u.id+'|review','aria-pressed="'+(mark?.rating==='review')+'"')+button('能解釋','rate',u.id+'|known','aria-pressed="'+(mark?.rating==='known')+'"')+'</div></article>';}
   function reading(b){const ch=chapter();if(!ch)return '<p>這卷章節尚未補入。</p>';const seenAtlas=new Set(),seenUpdates=new Set(),zhTitle=CHAPTER_ZH_TITLES[ch.id]||'',chapterUnitIds=ch.units.map(u=>u.id),atlas=window.TextbookAtlas||window.OphTextbookAtlas,visuals=atlas?.renderInlineChapterCards?atlas.renderInlineChapterCards(b.bookId,ch.id,chapterUnitIds,zoomedInlineAtlas):(atlas?.inlineChapterHtml?.(b.bookId,ch.id,zoomedInlineAtlas)||''),writtenInline=window.OphWritten?.bcscChapterHtml?.(b.bookId,ch.id)??'<div data-written-slot="bcsc-chapter" data-book-id="'+esc(b.bookId)+'" data-chapter-id="'+esc(ch.id)+'"></div>';return '<div class="tb-reading"><aside class="tb-chapter-nav" aria-label="本卷章節">'+b.chapters.map(c=>{const czh=CHAPTER_ZH_TITLES[c.id];return button('<span>'+c.number+'</span><span class="tb-nav-label">'+esc(c.title)+(czh?'<small class="tb-nav-zh">'+esc(czh.split('：')[0])+'</small>':'')+'</span>','chapter',c.id,(c.id===ch.id?'aria-current="page"':''));}).join('')+'</aside><div class="tb-chapter"><header class="tb-chapter-heading"><p>第 '+ch.number+' 章</p><h2>'+esc(ch.title)+'</h2>'+(zhTitle?'<p class="tb-chapter-zh">'+esc(zhTitle)+'</p>':'')+sourceRefs(ch.sourceRefs)+'</header>'+chapterToolbar(b,ch)+lateAtlas(b.bookId)+studyGuideHtml(ch)+visuals+updates({},scopedUpdates(b,'chapterIds',ch.id),seenUpdates)+(ch.units.length?ch.units.map(u=>unit(u,b,seenAtlas,seenUpdates)).join(''):'<p class="tb-empty">這一章只有來源對照，教材尚待補入；不列為已完成。</p>')+(writtenInline?'<div id="tb-written-'+esc(ch.id)+'">'+writtenInline+'</div>':'')+'</div></div>';}
   function selection(b){const progressKind=view.extra?'extra-question':'question',all=b.questions;const available=view.filter==='review'?all.filter(q=>{const r=record(progressKind,q.id);return q.id===view.feedbackId||!r?.revealed||r.choice!==q.correctIndex;}):all;const q=available.find(q=>q.id===view.questionId)||available[0];return {progressKind,available,q};}
+  function explanation(q){
+    const adv=window.OphAdvanced?.reasoningHtml(q,true)||'';
+    const text=adv?coreExplanation(q):String(q.explanation||'');
+    return (text?'<p>'+esc(text)+'</p>':'')+adv+'<ol class="tb-rationales">'+optionOrder(q).map((i,position)=>{const o=q.options[i];return '<li><strong>'+String.fromCharCode(65+position)+' · '+(i===q.correctIndex?'本題正確':'本題不選')+'</strong><p>'+esc(o.rationale)+'</p>'+(o.whenTrue?'<p class="tb-small"><b>在哪種設定可能成立：</b>'+esc(o.whenTrue)+'</p>':'')+'</li>';}).join('')+'</ol>';
+  }
+  // Only the explanation slot changes after a submission. A stale response
+  // must never grade again, move focus or replace another question.
+  function pendingExplanation(b,q,seen){
+    const token=request;
+    Promise.resolve().then(async()=>{
+      const slot=root?.querySelector('[data-tb-explanation="'+q.id+'"]');
+      const current=()=>slot?.isConnected&&token===request&&view.mode==='questions'&&
+        view.questionId===q.id&&view.bookId===b.bookId&&record('question',q.id)?.revealed;
+      if(!current())return;
+      const state=practice.get(b.bookId),offset=state.offset(q.id);
+      try{
+        const error=await groupRequest(state,offset);
+        if(error&&!state.complete){
+          state.parts.delete(offset);
+          if(!current())return;
+          if(error.name==='TimeoutError')throw error;
+          const failed=await compactFallback(state);
+          if(failed){
+            state.backup=null;
+            if(!current())return;
+            if(failed.name==='TimeoutError')throw failed;
+            try{completePractice(state,{clinicalUpdates:[],...await loadBook(state.id)});}
+            catch(e){books.delete(state.id);throw e;}
+          }
+        }
+        if(!current())return;
+        const full=state.slots.find(x=>x.id===q.id);
+        slot.innerHTML=explanation(full)+updates(full,[],seen);
+        slot.closest('.tb-grade').className='tb-feedback';
+      }catch(_){
+        if(current())slot.innerHTML='解析暫時無法載入。'+button('重試解析','retry-explanation',q.id);
+      }
+    });
+    return '<div role="status" data-tb-explanation="'+esc(q.id)+'">正在載入逐選項推理…</div>';
+  }
   function questions(b){
     const {progressKind,available,q}=selection(b);
     view.questionId=q?.id||null;
     questionHash(view.questionId);
     if(q&&b.practice)nextGroup(b,q,available);
-    window.OphStudy?.context(q?(view.extra?'extra':'book'):null,q?.id);const rec=q?record(progressKind,q.id):null;const selected=rec?.choice;const verified=q?.readiness==='ready';const revealed=!verified||rec?.revealed===true;const seenUpdates=new Set(),advHtml=q&&revealed?(window.OphAdvanced?.reasoningHtml(q,revealed)||''):'',expText=q?(advHtml?coreExplanation(q):String(q.explanation||'')):'';
-    return (!verified&&q?'<p class="tb-draft-notice">本題已編寫，仍待來源與醫學核對；目前只供檢閱推理，不記錄答題成績。</p>':'')+'<div class="tb-question-toolbar"><label>練習範圍 <select data-tb-filter><option value="all" '+(view.filter==='all'?'selected':'')+'>全部已補入概念</option><option value="review" '+(view.filter==='review'?'selected':'')+'>未答與待複習</option></select></label><span>'+available.length+' 題可練習</span></div>'+(q?withFigures(q,view.extra?q.bookId:view.bookId,'<article class="tb-question"><div class="tb-question-meta"><span>'+(available.indexOf(q)+1)+' / '+available.length+'</span><span>'+(view.extra?'自編原創練習 · '+esc(manifest.books.find(x=>x.bookId===q.bookId)?.title||''):esc(q.questionScope==='chapter-inline'?'章內練習':'卷末練習')+' · 原書題號 '+esc(q.sourceNumber))+'</span><span>'+esc(imageLabels[q.imageStatus]||imageLabels['not-reviewed'])+'</span></div>'+updates({},scopedUpdates(b,'questionIds',q.id),seenUpdates)+'<h2>'+esc(q.stem)+'</h2><div class="tb-options" role="group" aria-label="答案選項">'+optionOrder(q).map((i,position)=>{const o=q.options[i];return button('<span class="tb-option-letter">'+String.fromCharCode(65+position)+'</span><span>'+esc(o.text)+'</span>','answer',q.id+'|'+i,'aria-pressed="'+(selected===i)+'" '+(revealed?'disabled':'')+' class="'+(revealed?(i===q.correctIndex?'correct':i===selected?'wrong':''):'')+'"');}).join('')+'</div><div class="tb-question-actions">'+(verified?button(revealed?'重新作答':'看逐選項推理',revealed?'retry':'reveal',q.id,selected===undefined?'disabled':''):'')+'</div>'+(revealed?'<section class="tb-feedback"><h3>'+(!verified?'待核對的原創題解':selected===q.correctIndex?'答對了，確認理由是否相同':'先找出改變答案的線索')+'</h3>'+(verified&&rec?.revealed&&Number.isInteger(selected)?bridge()?.difficultyNote?.(q.id,view.extra?'extra':'book')||'':'')+(expText?'<p>'+esc(expText)+'</p>':'')+advHtml+'<ol class="tb-rationales">'+optionOrder(q).map((i,position)=>{const o=q.options[i];return '<li><strong>'+String.fromCharCode(65+position)+' · '+(i===q.correctIndex?'本題正確':'本題不選')+'</strong><p>'+esc(o.rationale)+'</p>'+(o.whenTrue?'<p class="tb-small"><b>在哪種設定可能成立：</b>'+esc(o.whenTrue)+'</p>':'')+'</li>';}).join('')+'</ol>'+(window.OphStudy?.ratingHtml(view.extra?'extra':'book',q.id)||'')+updates(q,[],seenUpdates)+sourceRefs(q.sourceRefs,view.extra?q.bookId:view.bookId)+'<div class="tb-related">'+(view.extra?q.unitIds.map((id,i)=>button('回讀相關單元 '+(i+1),'linked-unit',id.match(/^bcsc-s\d{2}/)[0]+'|'+id)):q.chapterIds.map(id=>{const c=b.chapters.find(c=>c.id===id);return c?button('回讀：'+esc(c.title),'chapter',id):'';})).join('')+'</div></section>':'')+'<div class="tb-question-nav">'+button('上一題','question',available[(available.indexOf(q)-1+available.length)%available.length].id)+button('下一題','question',available[(available.indexOf(q)+1)%available.length].id)+'</div></article>'):'<p class="tb-empty">這個範圍沒有待複習題。可切回全部概念，或回章節練習解釋。</p>');}
+    window.OphStudy?.context(q?(view.extra?'extra':'book'):null,q?.id);const rec=q?record(progressKind,q.id):null;const selected=rec?.choice;const verified=q?.readiness==='ready';const revealed=!verified||rec?.revealed===true;const seenUpdates=new Set();
+    return (!verified&&q?'<p class="tb-draft-notice">本題已編寫，仍待來源與醫學核對；目前只供檢閱推理，不記錄答題成績。</p>':'')+'<div class="tb-question-toolbar"><label>練習範圍 <select data-tb-filter><option value="all" '+(view.filter==='all'?'selected':'')+'>全部已補入概念</option><option value="review" '+(view.filter==='review'?'selected':'')+'>未答與待複習</option></select></label><span>'+available.length+' 題可練習</span></div>'+(q?withFigures(q,view.extra?q.bookId:view.bookId,'<article class="tb-question"><div class="tb-question-meta"><span>'+(available.indexOf(q)+1)+' / '+available.length+'</span><span>'+(view.extra?'自編原創練習 · '+esc(manifest.books.find(x=>x.bookId===q.bookId)?.title||''):esc(q.questionScope==='chapter-inline'?'章內練習':'卷末練習')+' · 原書題號 '+esc(q.sourceNumber))+'</span><span>'+esc(imageLabels[q.imageStatus]||imageLabels['not-reviewed'])+'</span></div>'+updates({},scopedUpdates(b,'questionIds',q.id),seenUpdates)+'<h2>'+esc(q.stem)+'</h2><div class="tb-options" role="group" aria-label="答案選項">'+optionOrder(q).map((i,position)=>{const o=q.options[i];return button('<span class="tb-option-letter">'+String.fromCharCode(65+position)+'</span><span>'+esc(o.text)+'</span>','answer',q.id+'|'+i,'aria-pressed="'+(selected===i)+'" '+(revealed?'disabled':'')+' class="'+(revealed?(i===q.correctIndex?'correct':i===selected?'wrong':''):'')+'"');}).join('')+'</div><div class="tb-question-actions">'+(verified?button(revealed?'重新作答':'看逐選項推理',revealed?'retry':'reveal',q.id,selected===undefined?'disabled':''):'')+'</div>'+(revealed?'<section class="'+(q.brief?'tb-grade':'tb-feedback')+'"><h3>'+(!verified?'待核對的原創題解':selected===q.correctIndex?'答對了，確認理由是否相同':'先找出改變答案的線索')+'</h3>'+(verified&&rec?.revealed&&Number.isInteger(selected)?bridge()?.difficultyNote?.(q.id,view.extra?'extra':'book')||'':'')+(q.brief?pendingExplanation(b,q,seenUpdates):explanation(q))+(window.OphStudy?.ratingHtml(view.extra?'extra':'book',q.id)||'')+updates(q,[],seenUpdates)+sourceRefs(q.sourceRefs,view.extra?q.bookId:view.bookId)+'<div class="tb-related">'+(view.extra?q.unitIds.map((id,i)=>button('回讀相關單元 '+(i+1),'linked-unit',id.match(/^bcsc-s\d{2}/)[0]+'|'+id)):q.chapterIds.map(id=>{const c=b.chapters.find(c=>c.id===id);return c?button('回讀：'+esc(c.title),'chapter',id):'';})).join('')+'</div></section>':'')+'<div class="tb-question-nav">'+button('上一題','question',available[(available.indexOf(q)-1+available.length)%available.length].id)+button('下一題','question',available[(available.indexOf(q)+1)%available.length].id)+'</div></article>'):'<p class="tb-empty">這個範圍沒有待複習題。可切回全部概念，或回章節練習解釋。</p>');}
   function coverage(b){const c=b.coverage;return '<section class="tb-coverage"><h2>來源對照與仍待補的部分</h2><p>原書題目概念使用重新編寫的題幹與選項。原圖核對、來源答案核對與學習自評各自記錄。</p><p class="tb-source">'+esc(b.source.title)+' · '+esc(b.source.edition)+' · PDF '+b.source.pdfPageCount+' 頁</p><div class="tb-table-wrap"><table><thead><tr><th>章節</th><th>教材</th><th>原圖</th><th>仍待補</th></tr></thead><tbody>'+c.chapterRows.map(r=>{const ch=b.chapters.find(c=>c.id===r.chapterId);return '<tr><th>'+esc(ch?.title||r.chapterId)+'</th><td>'+label(r.teachingStatus)+'</td><td>'+esc(imageLabels[r.originalImageStatus])+'</td><td>'+esc(r.gaps.join('；')||'目前未另列')+'</td></tr>';}).join('')+'</tbody></table></div><h3>題目概念對照</h3><div class="tb-table-wrap"><table><thead><tr><th>原題號</th><th>概念重述</th><th>來源答案</th><th>原圖與缺口</th></tr></thead><tbody>'+c.questionRows.map(r=>'<tr><th>'+esc(r.questionScope==='chapter-inline'?'章內 ':'卷末 ')+esc(r.sourceNumber)+'</th><td>'+(r.questionId?button(label(r.conceptStatus),'question',r.questionId):label(r.conceptStatus))+'</td><td>'+esc({matched:'已對照',missing:'來源缺答案',unverified:'尚未核對'}[r.sourceAnswerStatus]||'尚未核對')+'</td><td>'+esc(imageLabels[r.originalImageStatus])+(r.gaps.length?'<br>'+esc(r.gaps.join('；')):'')+'</td></tr>').join('')+'</tbody></table></div></section>';}
   function render(){if(!root?.isConnected||!manifest||opening?.token===request)return;
     if(view.mode==='questions'&&!view.extra&&data()?.practice&&selection(data()).q?.stub){
@@ -470,10 +583,11 @@
       // At slow speeds the much larger figures should not compete with the
       // last part of the chapter. Keep the original grace deadline.
       const figures=needsFigures&&atlasApi()?book.then(()=>current()?ensureAtlas(id):null):null;
-      // Start the short grace period alongside the book, so a long download
-      // never incurs an extra wait. Late figures remain opt-in while reading.
+      // Count the parallel chapter request toward the same 250 ms window.
+      // Late figures remain opt-in, without moving text already being read.
+      const elapsed=prefetched?clock()-prefetched.started:0;
       const early=figures&&atlasVolume(id)&&typeof setTimeout==='function'?
-        Promise.race([figures,new Promise(done=>{grace=setTimeout(done,250);})]):figures;
+        Promise.race([figures,new Promise(done=>{grace=setTimeout(done,Math.max(0,250-elapsed));})]):figures;
       const [b]=await Promise.all([book,early]);
       if(!current())return false;
       // The module may also have arrived during the book download.
@@ -509,7 +623,12 @@
     }
   }
   function action(e){const a=e.target.closest('[data-tb-action]');if(!a||a.disabled)return;const value=a.dataset.value,kind=a.dataset.tbAction;if(['library','book','mode','chapter','question','linked-unit','extra','retry','open-atlas-unit','jump-written'].includes(kind))window.OphStudy?.leave();const b=data();
+    if(kind==='reload'||kind==='retry-book'){
+      const s=practice.get(kind==='reload'?route(window.location.hash)?.bookId:opening?.id);
+      if(s?.expired&&!s.playable){s.paper=null;s.expired=false;}
+    }
     if(kind==='reload'){void mount(root);return;}
+    if(kind==='retry-explanation'&&view.questionId===value){render();return;}
     if(kind==='retry-book'&&opening?.token===request){
       void openBook(opening.id,opening.target,opening.initialMode,null,opening.review);return;
     }
@@ -531,7 +650,7 @@
     if(kind==='open-atlas-unit'){if(!view.bookId||!/^atlas-s(?:0[1-9]|1[0-3])-(?:0[1-9]|[1-9]\d)$/.test(value)||!value.startsWith('atlas-'+view.bookId.slice(5)+'-'))return;void openAtlas(view.bookId,value);return;}
     if(kind==='jump-unit'){if(!/^bcsc-s(?:0[1-9]|1[0-3])-ch\d{3}-u\d{2}$/.test(value))return;setHash(value);const id=typeof CSS!=='undefined'&&CSS.escape?CSS.escape(value):value;root.querySelector('#'+id)?.scrollIntoView?.({block:'start'});return;}
     if(kind==='jump-written'){const el=value?root.querySelector('#tb-written-'+value):null;if(el){el.scrollIntoView?.({block:'start'});}else{view.mode='written';setHash();render();}return;}
-    if(kind==='library'){request++;view.filter='all';view.mode='read';view.atlasId=null;view.feedbackId=null;view.extra=false;view.bookId=null;setHash();if(!atlasPack&&!atlasVolume('bcsc-s01'))void mount(root);else render();}
+    if(kind==='library'){request++;view.filter='all';view.mode='read';view.atlasId=null;view.feedbackId=null;view.extra=false;view.bookId=null;setHash();if(manifest?.partial||!atlasPack&&!atlasVolume('bcsc-s01'))void mount(root);else render();}
     if(kind==='extra'){
       view.questionId=null;view.extra=true;view.bookId=null;view.mode='questions';
       setHash(value);
@@ -570,16 +689,33 @@
     if(kind==='answer'){const [id,n]=value.split('|');if(view.mode!=='questions'||!b?.questions?.some(q=>q.id===id&&q.readiness==='ready'))return;bridge()?.write(view.extra?'extra-question':'question',id,{choice:Number(n),revealed:false,edition:b.source.edition});render();}
     if(kind==='reveal'||kind==='retry'){const q=b?.questions?.find(q=>q.id===value&&q.readiness==='ready');if(view.mode!=='questions'||!q)return;const progressKind=view.extra?'extra-question':'question',old=record(progressKind,value);if(!old)return;if(kind==='reveal'){if(old.revealed)return;window.OphStudy?.commit(view.extra?'extra':'book',value,old.choice===q.correctIndex);}view.feedbackId=kind==='reveal'?value:null;bridge()?.write(progressKind,value,{...old,revealed:kind==='reveal',edition:b.source.edition});render();}
   }
-  async function mount(target){root=target;if(!root)return;if(!root.dataset.tbBound){root.dataset.tbBound='true';root.addEventListener('click',action);root.addEventListener('change',e=>{if(e.target.matches('[data-tb-pdf]')){void choosePdf(e.target);return;}if(e.target.matches('[data-tb-filter]')){window.OphStudy?.leave();view.feedbackId=null;view.filter=e.target.value;view.questionId=null;
+  async function mount(target){root=target;if(!root)return;if(!root.dataset.tbBound){root.dataset.tbBound='true';root.addEventListener('click',action);root.addEventListener('change',e=>{if(e.target.matches('[data-tb-pdf]')){void choosePdf(e.target);return;}if(e.target.matches('[data-tb-filter]')){if(view.mode!=='questions'||!data()?.questions)return;window.OphStudy?.leave();view.feedbackId=null;view.filter=e.target.value;view.questionId=null;
         questionHash(selection(data()).q?.id);
         render();}});}const token=++request;
     try{
       const hash=window.location?.hash,hint=route(hash);
-      const part=!manifest&&hint?.bookId&&!hint.atlas&&!hint.written&&!hint.review?startChapter(hint.bookId,hint.target):null;
-      if(!manifest&&hint?.bookId&&/-(?:rq|iq)\d{3}$/.test(hint.target))requestQuiz(hint.bookId,hint.target);
-      await catalog();
-      if(token!==request||!root?.isConnected)return;
-      const r=route(window.location?.hash);
+      const id=hint?.bookId&&!hint.atlas&&!hint.written?hint.bookId:null;
+      const part=id&&!hint.review?startChapter(id,hint.target):null;
+      const sheet=id&&paper(id);
+      if(!sheet&&!manifest&&id&&/-(?:rq|iq)\d{3}$/.test(hint.target))requestQuiz(id,hint.target);
+      const current=()=>token===request&&root?.isConnected&&hash===window.location?.hash;
+      if(!manifest||manifest.partial){
+        // Refreshes from the written exercises must not restore the previous
+        // question or a one-volume library during this navigation.
+        opening={token};
+        root.innerHTML='<p role="status">正在開啟原文書…</p>';
+        let item=sheet&&await earlyPaper(sheet);
+        if(!current())return;
+        if(!item&&sheet){
+          practice.get(id).expired=true;
+          item=await Promise.any([validPaper(sheet),catalog().then(()=>null)]);
+        }else if(!sheet)await catalog();
+        if(!current())return;
+        if(item&&(!manifest||manifest.partial))manifest={partial:true,books:[item]};
+        opening=null;
+      }
+      if(!current())return;
+      const r=hint;
       if(r?.review&&!r.target){view.filter='review';view.questionId=null;await openBook(r.bookId,null,'questions');}
       else if(r?.atlas){await openAtlas(r.bookId,r.unitId,false);}else if(r?.written){if(r.bookId){await openBook(r.bookId,null,'written');}else{view.extra=false;view.bookId=null;view.atlasId=null;view.mode='written';render();}}else if(r?.extra){await openExtra(r.target,r.review);}else if(r?.bookId){await openBook(r.bookId,r.target,'read',hash===window.location?.hash?part:null,r.review);}else{view.extra=false;view.mode='read';view.bookId=null;view.atlasId=null;render();if(!atlasVolume('bcsc-s01'))void ensureAtlas().then(d=>{if(d&&token===request&&root?.isConnected&&!view.bookId&&!view.extra&&view.mode!=='atlas')render();});}}catch(_){if(token===request&&root?.isConnected)root.innerHTML='<div class="tb-empty"><h1>原文書書架暫時無法載入</h1><p>請重新開啟本頁。原來的共筆與練習功能仍可使用。</p>'+button('重試','reload')+'</div>';}}
   window.addEventListener('hashchange',()=>{if(root?.isConnected&&route(window.location?.hash))mount(root);});

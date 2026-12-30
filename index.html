@@ -189,10 +189,18 @@ footer{padding:21px 40px;background:transparent;font-size:.67rem;color:#8b9da7;b
 <script src="scripts/tutor.js?v=20261115" defer></script>
 <link rel="stylesheet" href="scripts/textbook-depth.css?v=volume-atlas-20261028">
 <link rel="stylesheet" href="scripts/textbook-atlas.css?v=volume-atlas-20261028">
-<script src="scripts/textbook-atlas.js?v=9ecdfe68daae" defer></script>
+<script id="textbook-atlas-preload">
+if (/^#(?:tab-)?textbook(?:-|$)/.test(location.hash) && location.protocol !== 'file:') {
+  const link = document.createElement('link');
+  link.rel = 'preload';
+  link.as = 'script';
+  link.href = 'scripts/textbook-atlas.js?v=9ecdfe68daae';
+  document.head.append(link);
+}
+</script>
 <link rel="stylesheet" href="scripts/advanced-training.css">
 <script src="scripts/advanced-practice.js" defer></script>
-<script src="scripts/textbook-depth.js?v=f1fcd5507abe" defer></script>
+<script src="scripts/textbook-depth.js?v=46c425fac31b" defer></script>
 <script src="scripts/advanced-training.js?v=dca57b738b5c" defer></script>
 <link rel="stylesheet" href="scripts/learning-project.css">
 <script src="scripts/learning-project.js?v=23e6819df634" defer></script>
@@ -6583,6 +6591,10 @@ window.OphTextbookBridge={
   manifestVersion:"9792de0246dc2e94",
   atlasVolume(id){return Object.hasOwn(atlasIndex,id)?atlasIndex[id]:null;},
   // Reuse the full-volume version that apply-layout.py generated for quiz fallback.
+  practiceVersion(id){
+    const version=this.bookVersion('content/textbook-depth/'+id+'.json');
+    return version&&version+'-'+this.manifestVersion+'-p1';
+  },
   quizIndex(id){return QUIZ_INDEX.find(p=>p.bookId===id);},
   bookVersion(path){return QUIZ_INDEX.find(p=>p.fallback?.startsWith(path+'?v='))?.fallback.split('?v=')[1];},
   difficultyNote(id,pool='book'){
@@ -6694,4 +6706,5 @@ $('#import-file').addEventListener('change',async e=>{const file=e.target.files[
 render();
 })();
 </script>
+<script src="scripts/textbook-atlas.js?v=9ecdfe68daae" defer></script>
 </body></html>
