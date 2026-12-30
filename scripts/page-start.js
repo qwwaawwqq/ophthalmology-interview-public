@@ -14,7 +14,9 @@
     if(!current()||available(name)||retried.has(name))return false;
     retried.add(name);
     const [src,version]=assets[name], script=document.createElement('script');
-    script.src=src+'&retry=1';
+    // The reader can recover on an independent, immutable path with
+    // exactly the original integrity requirement and relative asset base.
+    script.src=name==='reader'&&w.OphReaderMirror||src+'&retry=1';
     script.fetchPriority='high';
     if(name==='reader')script.integrity=w.OphReaderIntegrity;
     else script.dataset.version=version;
@@ -67,8 +69,14 @@
         w.performance?.getEntriesByName?.(link.href,'resource').some(entry=>
           entry.responseStatus===200&&entry.transferSize>300&&entry.decodedBodySize>0&&entry.deliveryType!=='cache'));
     setTimeout(()=>{
-      if(!current()||ready.size||w.OphTextbook||critical.some(downloaded)||transferring())return;
-      critical.forEach(recover);
+      if(!current())return;
+      const missing=critical.filter(name=>!available(name)&&!downloaded(name));
+      // One script may finish while both other scripts and both reading
+      // streams are stuck. A single byte from either JSON prevents this path.
+      const parts=w.OphTextbookWarm;
+      if(missing.length===2&&parts?.size===2&&[...parts.values()].every(part=>part.waitingForBody===true)){
+        missing.forEach(recover);
+      }else if(missing.length===3&&!transferring())missing.forEach(recover);
     },5100);
     // One file can stall by itself. The second check shares the same retry
     // budget with explicit errors and the in-app reader timeout.

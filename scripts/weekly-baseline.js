@@ -67,9 +67,14 @@ function weeklyCaptureBaseline(date,at,activityDay=date){
   }
   // Use the actual adaptive scheduler with the last known corrections before
   // the first attempt or second is recorded. Preserve the full seven days.
-  const report={...weeklyReport(),today:first,current:week},targets=[];
-  const adjustment=weeklyTransition(report,week,null,targets);
-  const daily=weeklyDaily(report,week,null,adjustment);
+  // In week one the guards above exclude every in-plan event. The empty
+  // opening ledger computes the same seven-day split without building a
+  // 26-week report or ranking questions that the baseline never stores.
+  const opening=week===1?{}:null;
+  const report=opening?{start,hours:plan.hours,today:first,current:week,weeks:[{start,end:weeklyShift(start,6)}]}:
+    {...weeklyReport(),today:first,current:week};
+  const targets=[],adjustment=weeklyTransition(report,week,null,targets);
+  const daily=weeklyDaily(report,week,opening,adjustment);
   const seconds={};
   for(const d of daily.days){
     for(const kind in d.focus)seconds[kind]=(seconds[kind]||0)+d.focus[kind];

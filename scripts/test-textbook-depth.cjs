@@ -20,7 +20,7 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
  if(env.deferAtlas)env.deferAtlas(loadAtlas);else if(env.atlas!==undefined)loadAtlas();
  if(env.advanced!==undefined){for(const name of ['advanced-training-core.js','advanced-practice.js','advanced-training.js']){context.document.currentScript={src:'https://example.test/scripts/'+name};vm.runInContext(fs.readFileSync(path.join(__dirname,name),'utf8'),context);}context.document.currentScript={src:'https://example.test/scripts/textbook-depth.js'};}
  vm.runInContext(source.replace('window.OphTextbook={mount};','window.OphTextbook={mount,__test:{optionOrder,route,choosePdf,localPdfs,formatRich,formatBullet,prettyExpr,renderCalcChecks,CHAPTER_ZH_TITLES,coreExplanation}};'),context);
- return {api:window.OphTextbook,root,calls,scrolled,progress,window,windowHandlers,async mount(){await window.OphTextbook.mount(root);},async filter(value){for(const fn of handlers.get('change')||[])fn({target:{matches:selector=>selector==='[data-tb-filter]',value}});for(let i=0;i<6;i++)await new Promise(r=>setImmediate(r));},async action(kind,value=''){for(const fn of handlers.get('click')||[])fn({target:{closest:sel=>!sel||sel==='[data-tb-action]'?({dataset:{tbAction:kind,value},disabled:false}):null}});for(let i=0;i<6;i++)await new Promise(r=>setImmediate(r));}};
+ return {api:window.OphTextbook,root,calls,scrolled,progress,window,windowHandlers,async mount(){await window.OphTextbook.mount(root);},async filter(value){for(const fn of handlers.get('change')||[])fn({target:{matches:selector=>selector==='[data-tb-filter]',value}});for(let i=0;i<6;i++)await new Promise(r=>setImmediate(r));},async action(kind,value='',element){for(const fn of handlers.get('click')||[])fn({target:{closest:sel=>!sel||sel==='[data-tb-action]'?(element||{dataset:{tbAction:kind,value},disabled:false}):null}});for(let i=0;i<6;i++)await new Promise(r=>setImmediate(r));}};
 }
 (async()=>{
  // Use the same file versions as the build. Keep legacy fixture tests below
@@ -175,7 +175,7 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
    assert.equal(attempts.length,2);
    assert(attempts.every(x=>x.idle===8000));
    assert.equal(attempts[1].options.cache,'reload');
-   assert.equal(attempts[0].query,attempts[1].query);
+   assert.equal(attempts[1].query,attempts[0].query+'&retry=1');
    assert.equal(r.files().filter(f=>f===work1).length,1);
    if(twice){
     assert(r.root.innerHTML.includes('data-tb-action="retry-book"'));
@@ -227,6 +227,46 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   assert.equal(r.window.location.hash,'#textbook');
   assert.equal(n,2);
  });
+ await test('headers and empty chunks do not postpone the first real chapter or workbook byte',async()=>{
+  const timers=new Map(),calls=[],streams=new Map();
+  const location=new URL('https://example.test/index.html'+unitHash);
+  const context={window:{location},location,URL,URLSearchParams,AbortController,Blob,performance:{now:()=>0},
+   document:{createElement:()=>({}),head:{append(){}}},
+   setTimeout(fn,ms){timers.set(fn,ms);return fn;},clearTimeout(fn){timers.delete(fn);},
+   fetch:async(url,options)=>{
+    calls.push(url.href);
+    if(url.searchParams.has('retry')){
+     assert.equal(options.cache,'reload');
+     return response(JSON.parse(raw(url.pathname.slice(1))));
+    }
+    return {ok:true,body:{getReader:()=>({read:()=>new Promise((resolve,reject)=>{
+     streams.set(url.pathname.slice(1),resolve);
+     options.signal.addEventListener('abort',()=>reject(options.signal.reason),{once:true});
+    })})}};
+   }
+  };
+  vm.runInNewContext(raw('scripts/specialty-registry.js').toString(),context);
+  vm.runInNewContext(boot,context);
+  const original=[...timers.keys()],parts=[...context.window.OphTextbookWarm.values()];
+  assert.deepEqual([...timers.values()],[8000,8000]);
+  await new Promise(setImmediate);
+  assert.deepEqual([...timers.keys()],original,'headers keep the original deadline');
+  streams.get(part2)({value:Buffer.alloc(0)});
+  await new Promise(setImmediate);
+  assert.deepEqual([...timers.keys()],original);
+  assert(parts.every(p=>p.waitingForBody));
+  streams.get(work1)({value:Buffer.from('{')});
+  await new Promise(setImmediate);
+  assert(timers.has(original[0])&&!timers.has(original[1]));
+  assert.deepEqual(parts.map(x=>x.waitingForBody),[true,false]);
+  for(const fire of [...timers.keys()])fire();
+  const results=await Promise.all(parts.map(p=>p.result));
+  assert.equal(calls.length,4);
+  for(let i=0;i<2;i++)assert.equal(calls[i+2],calls[i]+'&retry=1');
+  assert(results[0].data.chapter&&results[1].data.questions.length>0);
+  assert(parts.every(p=>!p.waitingForBody));
+  assert.equal(timers.size,0);
+ });
  await test('in-app chapter changes reset the idle deadline on each chunk and recover a partial body',async()=>{
   const timers=new Map(),hits=[];
   let send;
@@ -271,6 +311,57 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
    await r.action('answer',q.id+'|'+q.correctIndex);await r.action('reveal',q.id);
    assert.equal(r.files().filter(x=>x===group17).length,1);
    assert(r.root.innerHTML.includes('tb-rationales')&&r.root.innerHTML.includes('答對了'));
+  }
+ });
+ await test('saved BCSC answers use the same feedback as a full render and preserve navigation',async()=>{
+  const book=JSON.parse(raw(book1)),q=book.questions[37],other=book.questions[24];
+  for(const mode of ['right','wrong','changed','stale','review','updates']){
+   const item=mode==='updates'?book.questions[36]:q;
+   const hash='#textbook-'+item.id+(mode==='review'?'-review':'');
+   const r=workbookReader(hash);
+   const events=[];
+   r.window.OphStudy={context(){},leave(){},commit:(...args)=>events.push(args),
+    ratingHtml:(_pool,id)=>'<span data-test-rating="'+id+'"></span>'};
+   r.window.OphTextbookBridge.difficultyNote=id=>'<span data-test-difficulty="'+id+'"></span>';
+   await r.mount();
+   const pick=mode==='wrong'?(item.correctIndex+1)%4:item.correctIndex;
+   if(mode==='changed')await r.action('answer',item.id+'|'+(pick+1)%4);
+   await r.action('answer',item.id+'|'+pick);
+   const old=r.root.innerHTML;
+   assert(!old.includes('tb-rationales')&&!old.includes('data-test-rating='));
+   const controls=[...old.matchAll(/data-tb-action="answer" data-value="([^"]+)" aria-pressed="(true|false)"/g)]
+    .map(([,value,pressed])=>({dataset:{value},getAttribute:k=>k==='aria-pressed'?pressed:null}));
+   assert.equal(controls.length,4);
+   if(mode==='stale')controls[0].dataset.value=other.id+'|0';
+   let shown;
+   const actions={previousElementSibling:{children:controls,matches:s=>s==='.tb-options'},
+    nextElementSibling:{matches:s=>s==='.tb-question-nav'},set outerHTML(html){shown=html;}};
+   const reveal={dataset:{tbAction:'reveal',value:item.id},closest:s=>s==='.tb-question-actions'?actions:null};
+   r.root.contains=element=>element===reveal;
+   await r.action('reveal',item.id,reveal);
+   assert.deepEqual(events,[['book',item.id,pick===item.correctIndex]]);
+   assert.equal(r.window.location.hash,hash);
+   if(['stale','review','updates'].includes(mode)){
+    assert.equal(shown,undefined);assert(r.root.innerHTML.includes('tb-rationales'));
+    continue;
+   }
+   assert.equal(r.root.innerHTML,old,'surrounding controls were not replaced');
+   assert(shown.includes('tb-rationales')&&shown.includes('data-test-rating="'+item.id+'"'));
+   assert(shown.includes('data-test-difficulty="'+item.id+'"'));
+   for(const b of controls){
+    const i=Number(b.dataset.value.split('|')[1]);
+    assert.equal(b.disabled,true);
+    assert.equal(b.className,i===item.correctIndex?'correct':i===pick?'wrong':'');
+    assert.equal(b.getAttribute('aria-pressed'),String(i===pick));
+   }
+   await r.mount();
+   const rendered=r.root.innerHTML;
+   assert.equal(shown,rendered.slice(rendered.indexOf('<div class="tb-question-actions">'),rendered.indexOf('<div class="tb-question-nav">')));
+   await r.action('question',other.id);
+   assert(!r.root.innerHTML.includes('tb-rationales'));
+   await r.action('question',item.id);assert(r.root.innerHTML.includes(shown));
+   await r.action('retry',item.id);assert(!r.root.innerHTML.includes('tb-rationales'));
+   assert.equal(events.length,1);
   }
  });
  await test('all 540 answers show the full explanation, every rationale and original pages without another request',async()=>{
@@ -318,7 +409,10 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
    });
    const expected=fault==='timeout'?[work1,work1,paper1]:[work1,paper1];
    await r.mount();assert.deepEqual(r.files(),expected);
-   if(fault==='timeout')assert.equal(r.requests[1].options.cache,'reload');
+   if(fault==='timeout'){
+    assert.equal(r.requests[1].options.cache,'reload');
+    assert.equal(r.requests[1].query,r.requests[0].query+'&retry=1');
+   }
    await r.action('answer',q.id+'|'+q.correctIndex);await r.action('reveal',q.id);
    assert.deepEqual(r.files(),[...expected,group17]);
    assert(r.root.innerHTML.includes('tb-rationales')&&r.root.innerHTML.includes('答對了'));

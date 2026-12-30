@@ -14,7 +14,9 @@
     if(!clock(now+delay))throw Error('Study due date outside date range');
     return {step,dueAt:new Date(now+delay).toISOString(),rating,reviewCount:(previous?.reviewCount||0)+1,lapses:(previous?.lapses||0)+(rating==='again'?1:0)};
   }
-  const dateParts=n=>Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(n)).filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));
+  // Reuse only formatters. Resolve each instant against Taipei's time zone.
+  let taipeiParts;
+  const dateParts=n=>Object.fromEntries((taipeiParts||=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})).formatToParts(new Date(n)).filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));
   function nextTaipeiMidnight(now){if(!clock(now))throw Error('Invalid study clock');const p=dateParts(now),target=Date.UTC(p.year,p.month-1,p.day+1);let guess=target;for(let i=0;i<3;i++){const x=dateParts(guess);guess+=target-Date.UTC(x.year,x.month-1,x.day,x.hour,x.minute,x.second);}return guess;}
   const isDueNow=(p,now)=>planValid(p)&&clock(now)&&Date.parse(p.dueAt)<=now;
   const isToday=(p,now)=>planValid(p)&&clock(now)&&Date.parse(p.dueAt)<nextTaipeiMidnight(now);
@@ -33,7 +35,8 @@
   let getNow=()=>Date.now(),current=null,active=null,root,registry=null,loading=null,ownExtra=false,filter='today',poolFilter='all',volumeFilter='all',page=0,loadToken=0;
   const cardTokens=new Map();
   const bridge=()=>g.OphStudyBridge,key=(pool,id)=>'study:srs:'+pool+':'+id;
-  const fmt=t=>new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(t));
+  let taipeiDisplay;
+  const fmt=t=>(taipeiDisplay||=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})).format(new Date(t));
   function atlasItems(unit){const list=Array.isArray(unit?.retrieval)?unit.retrieval:[];const counts=Object.create(null);return list.map(r=>{const kind=r?.type==='case'?'case':r?.type==='recall'?'recall':'item';counts[kind]=(counts[kind]||0)+1;const totalOfKind=list.filter(x=>(x?.type==='case'?'case':x?.type==='recall'?'recall':'item')===kind).length;return {itemId:unit.id+'-'+kind+(totalOfKind>1?'-'+counts[kind]:''),kind,item:r};});}
   function tagShared(q){return {...q,subBank:q.subBank||(q.pastExam?'shared-kaogu':'shared-notes')};}
   function parseWritten(wData,specId){const raw=(wData&&wData.schemaVersion===1&&wData.specialty===specId&&Array.isArray(wData.items))?wData.items:(g.OphWritten?.getItems?.(specId)||[]);return raw.filter(it=>it&&typeof it.id==='string'&&it.specialty===specId).map(it=>({pool:'written',subBank:'written',bookId:it.bookId||null,id:it.id,title:it.title||it.prompt}));}
