@@ -45,8 +45,13 @@ def _is_int(value):
 
 
 def _is_number(value):
-    return (isinstance(value, (int, float)) and not isinstance(value, bool)
-            and math.isfinite(value))
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        # 超大整數（例如 401 位數）無法轉成浮點數，視為不合格。
+        return False
 
 
 def validate_row(row):

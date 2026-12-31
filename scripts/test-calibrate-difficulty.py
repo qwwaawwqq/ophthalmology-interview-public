@@ -90,6 +90,18 @@ class CalibrateDifficultyTest(unittest.TestCase):
         self.assertEqual(proc.stderr.count("略過"), len(bad))
         self.assertIn("# 難度校準報告", proc.stdout)
 
+    def test_oversized_seconds_skips_file_not_batch(self):
+        qid = first_id(CORE, "basic")
+        good = self.write(export([row(qid)]))
+        huge = "1" * 401
+        text = json.dumps(export([row(qid)])).replace(
+            '"firstDay"', '"firstSeconds": ' + huge + ', "firstDay"', 1)
+        bad = self.write(text)
+        report, proc = self.run_script([good, bad], "--min-learners", "1")
+        self.assertEqual(report["learners"], 1)
+        self.assertEqual(proc.stderr.count("略過"), 1)
+        self.assertIn("firstSeconds", proc.stderr)
+
     def test_duplicate_ids_in_one_file_count_once(self):
         qid = first_id(CORE, "basic")
         path = self.write(export([row(qid, first="wrong"), row(qid, first="correct"),
