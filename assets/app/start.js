@@ -1,4 +1,4 @@
-if (document.currentScript.dataset.version === '1a8c79096ea50b22') {
+if (document.currentScript.dataset.version === 'bb30e0c56cd2d7ba') {
 window.OphPageBoot.register('start',()=>{
 (function startCourse(loadedCourse){
 'use strict';
@@ -1341,7 +1341,11 @@ function weeklyMerge(key,a,b){
   const merged=weeklyDates({days,firstAt:first.firstAt,choice:first.choice,legacy:a.legacy||b.legacy,at,lastChoice:last.lastChoice},
     weeklyFirstDay(first),pa>pb?pa:pb);
   if(last.lastAt>at)merged.lastAt=last.lastAt;
-  const seconds=[first,first===a?b:a].map(r=>r.firstSeconds).find(weeklySeconds);
+  const other=first===a?b:a;
+  // A full tie on the first answer has no first record: take the shorter duration.
+  const tied=other.firstAt===first.firstAt&&other.choice===first.choice&&weeklyFirstDay(other)===weeklyFirstDay(first);
+  const valid=[first,other].map(r=>r.firstSeconds).filter(weeklySeconds);
+  const seconds=tied&&valid.length?Math.min(...valid):valid[0];
   if(seconds)merged.firstSeconds=seconds;
   if(a.follow||b.follow||(a.lastAt||a.at)!==(b.lastAt||b.at)&&first.choice!==weeklyIndex().get(key.slice(WEEKLY_KEY.length)).correctIndex)
     weeklyImpactMerge(merged,a,b);

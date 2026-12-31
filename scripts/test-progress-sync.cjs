@@ -293,6 +293,10 @@ const Q = JSON.parse(payload).questions;
     assert.equal(merged(first, {...second, firstSeconds: 40}).firstSeconds, 40, 'only one side has a value');
     assert.equal(merged({...second, firstSeconds: 40}, first).firstSeconds, 40, 'only one side has a value');
     assert(!('firstSeconds' in merged(first, second)));
+    // Identical first answers with different durations converge on the shorter one in either order.
+    assert.equal(merged({...first, firstSeconds: 12}, {...first, firstSeconds: 40}).firstSeconds, 12, 'tie a,b');
+    assert.equal(merged({...first, firstSeconds: 40}, {...first, firstSeconds: 12}).firstSeconds, 12, 'tie b,a');
+    assert.equal(merged({...first, firstSeconds: 40}, first).firstSeconds, 40, 'tie, one side only');
     // Private sync round trip keeps the field.
     const d = open(), e = open();
     d.qa.mergeProgress({...saved, entries: {...saved.entries, [wk]: {...sample, firstSeconds: 25}}});

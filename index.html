@@ -118,7 +118,7 @@
 })(typeof window!=='undefined'?window:globalThis);
 /* specialty-registry:end */
 </script>
-<link rel="preload" as="script" fetchpriority="high" href="assets/app/start.js?v=5950dce404de5755">
+<link rel="preload" as="script" fetchpriority="high" href="assets/app/start.js?v=870db54ab099849d">
 <link rel="preload" as="script" fetchpriority="high" href="assets/app/course.js?v=22f4b538180e1da4">
 <script id="textbook-warm">
 // Only a textbook deep link knows its volume before the main app loads.
@@ -199,7 +199,7 @@
 <script id="page-start">
 // The page, the two app scripts and the BCSC reader can finish in any order.
 (function(w){
-  const assets={"start": ["assets/app/start.js?v=5950dce404de5755", "1a8c79096ea50b22"], "course": ["assets/app/course.js?v=22f4b538180e1da4", "0bb6196882d0c010"], "reader": ["scripts/textbook-depth.js?v=3f62d3248d3d"]};
+  const assets={"start": ["assets/app/start.js?v=870db54ab099849d", "bb30e0c56cd2d7ba"], "course": ["assets/app/course.js?v=22f4b538180e1da4", "0bb6196882d0c010"], "reader": ["scripts/textbook-depth.js?v=3f62d3248d3d"]};
   const ready=new Map(), retried=new Set();
   const deep=w.OphTextbookWarm?.size>0, hash=location.hash;
   let onFirstReady,mountTools,started=false,failed=false;
@@ -451,7 +451,7 @@ if (/^#(?:tab-)?textbook(?:-|$)/.test(location.hash) && location.protocol !== 'f
   /* browser:end */
 })(typeof window!=='undefined'?window:globalThis);
 </script>
-<script src="assets/app/start.js?v=5950dce404de5755" data-version="1a8c79096ea50b22" fetchpriority="high" async onerror="window.OphPageBoot.error('start')"></script>
+<script src="assets/app/start.js?v=870db54ab099849d" data-version="bb30e0c56cd2d7ba" fetchpriority="high" async onerror="window.OphPageBoot.error('start')"></script>
 <template id="practice-tools"><script src="scripts/written-qa.js" defer></script>
 <script src="scripts/tutor.js?v=20261115" defer></script>
 <script src="scripts/textbook-atlas.js?v=9ecdfe68daae" defer></script>
