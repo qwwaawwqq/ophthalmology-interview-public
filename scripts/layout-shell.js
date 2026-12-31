@@ -583,6 +583,7 @@ function setQuizBankMode(mode,week,session){
   if(SPEC.id!=='oph'||!QUIZ_BANK_MODES.includes(mode))return false;
   window.OphStudy?.leave?.();
   weeklyMock=mode==='all-banks'?(session||weeklyRetest(week)):null;
+  weeklyRoundStart(session);
   if(mode==='all-banks')quizAdvVolume=quizAdvDomain='all';
   quizBankMode=mode;quizAdvLimit=25;quizAdvFeedbackIds.clear();
   if(mode==='written')window.OphWritten?.ensureLoaded?.('oph');
@@ -681,19 +682,21 @@ function handleQuizAdvAnswer(val){
   ensureQuizAdvStudyHook();
   if(q.bankKind==='core'){
     const key=quizAdvKey(q);
-    put(key,{choice,correct:isCorrect});
+    weeklyTimedWrite(q.id,()=>put(key,{choice,correct:isCorrect}));
     if(meta[key]?.confidence)putMeta(key,{confidence:0});
     if(S.ids.includes(q.id))S.round[q.id]={...entries[key],confidence:0};
     if(S.ids[S.qi]===q.id){S.selected=choice;S.confidence=0;}
   }else{
     const kind=q.bankKind==='bcsc'?'question':'extra-question';
     const edition=q.edition||'2025-2026';
-    try{
-      if(window.OphTextbookBridge?.write)window.OphTextbookBridge.write(kind,q.id,{choice,revealed:true,edition});
-      else put(quizAdvKey(q),{version:1,choice,revealed:true,confidence:0,edition});
-    }catch(_){
-      put(quizAdvKey(q),{version:1,choice,revealed:true,confidence:0,edition});
-    }
+    weeklyTimedWrite(q.id,()=>{
+      try{
+        if(window.OphTextbookBridge?.write)window.OphTextbookBridge.write(kind,q.id,{choice,revealed:true,edition});
+        else put(quizAdvKey(q),{version:1,choice,revealed:true,confidence:0,edition});
+      }catch(_){
+        put(quizAdvKey(q),{version:1,choice,revealed:true,confidence:0,edition});
+      }
+    });
   }
   weeklyMock?.submitted.add(q.id);
   if(window.OphStudy?.commitCard)window.OphStudy.commitCard(studyPool,q.id,isCorrect);
@@ -855,6 +858,7 @@ function quizAdvCoreExplanation(item){
 function quizAdvCardMarkup(q,idx,total){
   const rec=quizAdvRecord(q),hasChoice=!!rec,isRevealed=quizAdvIsRevealed(q);
   const blind=weeklyMock&&!isRevealed;
+  if(!hasChoice&&!isRevealed&&SPEC.id==='oph')weeklyShow(q);
   const order=quizAdvOptionOrder(q);
   const corrPos=Math.max(0,order.indexOf(q.correctIndex));
   const isCore=q.bankKind==='core';

@@ -250,6 +250,67 @@ const Q = JSON.parse(payload).questions;
     assert.equal(github.calls.length, 0, 'no network needed');
   });
 
+  await test('optional firstSeconds: old files import unchanged, merge keeps the first record, bad values drop only the field, sync keeps it', async () => {
+    const github = fakeGitHub();
+    const open = () => boot({local: new MemoryStorage(), session: new MemoryStorage(), github});
+    const a = open(), book = require('../content/textbook-depth/bcsc-s13.json').questions[1];
+    const wk = 'weekly:question:' + book.id, wrong = (book.correctIndex + 1) % 4;
+    const plain = v => JSON.parse(JSON.stringify(v));
+    a.textbook.write('question', book.id, {choice: wrong, revealed: true});
+    a.action('export');
+    const saved = JSON.parse(await a.blobs.at(-1).text()), sample = saved.entries[wk];
+    assert(sample && !('firstSeconds' in sample), 'a writeback from outside a card records no duration');
+    // A file without the field imports exactly as before.
+    const old = open();
+    old.qa.mergeProgress(saved);
+    assert.equal(JSON.stringify(old.qa.entries[wk]), JSON.stringify(sample));
+    // Invalid values drop only the optional field; the record is kept. Unknown
+    // fields are ignored the same way, which is how an older page reads a new file.
+    for (const firstSeconds of [0, 3601, 1.5, '12', -3, null, true]) {
+      const c = open();
+      c.qa.mergeProgress({...saved, entries: {...saved.entries, [wk]: {...sample, firstSeconds, firstSecondz: 5}}});
+      assert.deepEqual(plain(c.qa.entries[wk]), sample, 'invalid firstSeconds ' + JSON.stringify(firstSeconds));
+    }
+    for (const firstSeconds of [1, 42, 3600]) {
+      const c = open();
+      c.qa.mergeProgress({...saved, entries: {...saved.entries, [wk]: {...sample, firstSeconds}}});
+      assert.deepEqual(plain(c.qa.entries[wk]), {...sample, firstSeconds});
+    }
+    // Same first instant: the lower choice is the first record, and its duration wins.
+    const low = Math.min(sample.choice, 3 - sample.choice), high = 3 - low;
+    const first = {...sample, choice: low}, second = {...sample, choice: high};
+    const merged = (x, y) => {
+      const c = open();
+      c.qa.mergeProgress({...saved, entries: {...saved.entries, [wk]: x}});
+      c.qa.mergeProgress({...saved, entries: {...saved.entries, [wk]: y}});
+      return c.qa.entries[wk];
+    };
+    for (const [x, y] of [[{...first, firstSeconds: 12}, {...second, firstSeconds: 40}], [{...second, firstSeconds: 40}, {...first, firstSeconds: 12}]]) {
+      const m = merged(x, y);
+      assert.equal(m.choice, low);
+      assert.equal(m.firstSeconds, 12);
+    }
+    assert.equal(merged(first, {...second, firstSeconds: 40}).firstSeconds, 40, 'only one side has a value');
+    assert.equal(merged({...second, firstSeconds: 40}, first).firstSeconds, 40, 'only one side has a value');
+    assert(!('firstSeconds' in merged(first, second)));
+    // Private sync round trip keeps the field.
+    const d = open(), e = open();
+    d.qa.mergeProgress({...saved, entries: {...saved.entries, [wk]: {...sample, firstSeconds: 25}}});
+    github.add('me/p', 'tok');
+    for (const app of [d, e]) {
+      app.action('tab', 'sync');
+      app.type('sync-owner', 'me');
+      app.type('sync-repo', 'p');
+      app.type('sync-token', 'tok');
+      app.action('sync-connect');
+      await app.settle();
+    }
+    assert(await d.qa.syncNow('manual'));
+    assert(await e.qa.syncNow('manual'));
+    assert.equal(e.qa.entries[wk].firstSeconds, 25);
+    assert.equal(JSON.parse(github.repos.get('me/p').file.text).entries[wk].firstSeconds, 25);
+  });
+
   await test('only a newer submitted legacy answer can resolve a weakness without rewriting tracked weeks', async () => {
     const local = new MemoryStorage(), github = fakeGitHub();
     const open = () => boot({local, session: new MemoryStorage(), github});

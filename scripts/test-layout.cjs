@@ -116,7 +116,7 @@ function boot({search = '', hash = '', holdLoad = false, fetchImpl, withStudySrs
     vm.runInContext(studySrsScript, context);
     window.OphStudy = context.window.OphStudy;
   }
-  const script = appScript.replace(end, 'globalThis.__qa={D,S,navs,get entries(){return entries;},render,parseRoute,normalizeLinkUrl,currentLocationHash,tabAllowed,mergeProgress,weeklyRetest,weeklyAdaptive,weeklyDaily,weeklyIndex,weeklyTopic,WEEKLY_PLAN,weeklyReport,studyTimerState};render();})();');
+  const script = appScript.replace(end, 'globalThis.__qa={D,S,navs,get entries(){return entries;},render,parseRoute,normalizeLinkUrl,currentLocationHash,tabAllowed,mergeProgress,weeklyRetest,weeklyAdaptive,weeklyDaily,weeklyIndex,weeklyTopic,WEEKLY_PLAN,weeklyReport,studyTimerState,setQuizBankMode};render();})();');
   vm.runInContext(script, context, {timeout: 10000});
   const qa = context.__qa;
   const start = () => { while (microtasks.length) microtasks.shift()(); };
@@ -1261,6 +1261,40 @@ async function test(name, run) {
       '" data-plan="' + total + '"><th scope="row">App 計時'));
     assert.equal(state().status, 'paused');
     assert.equal(state().weekSeconds, total);
+  });
+
+  await test('a card answered on screen records firstSeconds once; retries, writebacks and restored rounds record none', async () => {
+    const {app, tick} = timerPlan();
+    const {weeklyIndex} = app.qa, ledger = id => app.qa.entries['weekly:question:' + id];
+    app.action('tab', 'quiz');
+    app.action('quiz-bank', 'bcsc');
+    await settle();
+    const [first, second] = quizCards(app).filter(id => !ledger(id));
+    assert(second);
+    tick(17);
+    const right = weeklyIndex().get(first).correctIndex, wrong = (right + 1) % 4;
+    app.action('quiz-adv-answer', first + '|' + wrong);
+    assert.equal(ledger(first).firstSeconds, 17, 'seconds from first display to first submission');
+    assert.doesNotMatch(app.main(), /firstSeconds|17 ?秒/, 'the value is never shown');
+    tick(30);
+    app.action('quiz-adv-retry', first);
+    app.action('quiz-adv-answer', first + '|' + right);
+    assert.equal(ledger(first).lastChoice, right);
+    assert.equal(ledger(first).firstSeconds, 17, 'a retry never rewrites it');
+    // A writeback (timed session, reader journal) has no known display time even for a card on screen.
+    app.window.OphTextbookBridge.write('question', second, {choice: 0, revealed: true});
+    assert(ledger(second) && !('firstSeconds' in ledger(second)));
+    // A daily round that already has answers from today is a restored round.
+    app.action('quiz-bank', 'all-banks');
+    await settle();
+    const restored = new Set([first, ...quizCards(app).filter(id => !ledger(id)).slice(0, 2)]);
+    const third = [...restored].find(id => !ledger(id));
+    app.qa.setQuizBankMode('all-banks', 1, {week: 1, adaptive: true, daily: ledger(first).days[0], ids: restored, reviewIds: new Set(), submitted: new Set()});
+    await settle();
+    assert(quizCards(app).includes(third));
+    tick(9);
+    app.action('quiz-adv-answer', third + '|0');
+    assert(ledger(third) && !('firstSeconds' in ledger(third)));
   });
 
   await test('weekly reports compare first attempts without changing practice, previewing answers or starting the clock', () => {
