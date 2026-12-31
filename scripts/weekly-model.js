@@ -230,11 +230,13 @@ function weeklyMerge(key,a,b){
     weeklyFirstDay(first),pa>pb?pa:pb);
   if(last.lastAt>at)merged.lastAt=last.lastAt;
   const other=first===a?b:a;
-  // A full tie on the first answer has no first record: take the shorter duration.
+  // A duration belongs to the first answer it timed. Another record's duration
+  // timed a later answer, so it is never copied onto the first one. Copies of the
+  // same first answer (a full tie) keep the shorter valid duration; either rule
+  // gives the same result in any merge order.
   const tied=other.firstAt===first.firstAt&&other.choice===first.choice&&weeklyFirstDay(other)===weeklyFirstDay(first);
-  const valid=[first,other].map(r=>r.firstSeconds).filter(weeklySeconds);
-  const seconds=tied&&valid.length?Math.min(...valid):valid[0];
-  if(seconds)merged.firstSeconds=seconds;
+  const valid=(tied?[first,other]:[first]).map(r=>r.firstSeconds).filter(weeklySeconds);
+  if(valid.length)merged.firstSeconds=Math.min(...valid);
   if(a.follow||b.follow||(a.lastAt||a.at)!==(b.lastAt||b.at)&&first.choice!==weeklyIndex().get(key.slice(WEEKLY_KEY.length)).correctIndex)
     weeklyImpactMerge(merged,a,b);
   return canonical(merged)===canonical(a)?a:merged;

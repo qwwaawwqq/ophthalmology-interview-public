@@ -290,9 +290,32 @@ const Q = JSON.parse(payload).questions;
       assert.equal(m.choice, low);
       assert.equal(m.firstSeconds, 12);
     }
-    assert.equal(merged(first, {...second, firstSeconds: 40}).firstSeconds, 40, 'only one side has a value');
-    assert.equal(merged({...second, firstSeconds: 40}, first).firstSeconds, 40, 'only one side has a value');
+    // A later first answer's duration is never copied onto the first record.
+    assert(!('firstSeconds' in merged(first, {...second, firstSeconds: 40})), 'later record timed, first first');
+    assert(!('firstSeconds' in merged({...second, firstSeconds: 40}, first)), 'later record timed, later first');
+    assert.equal(merged({...first, firstSeconds: 12}, second).firstSeconds, 12, 'first record timed');
+    assert.equal(merged(second, {...first, firstSeconds: 12}).firstSeconds, 12, 'first record timed, reversed');
     assert(!('firstSeconds' in merged(first, second)));
+    // Successive imports converge in any order (A untimed at 01:00, B 40 s at 02:00, C 12 s at 03:00).
+    const shift = h => new Date(Date.parse(sample.firstAt) + h * 3600000).toISOString();
+    const rec = (h, firstSeconds) => {
+      const r = {...sample, firstAt: shift(h), at: shift(h)};
+      delete r.lastAt; delete r.practiceAt;
+      return firstSeconds ? {...r, firstSeconds} : r;
+    };
+    const chain = list => {
+      const c = open();
+      for (const r of list) c.qa.mergeProgress({...saved, entries: {...saved.entries, [wk]: r}});
+      return plain(c.qa.entries[wk]);
+    };
+    const [A, B, C] = [rec(0, 0), rec(1, 40), rec(2, 12)];
+    const orders = [[A, B, C], [A, C, B], [B, A, C], [B, C, A], [C, A, B], [C, B, A]].map(chain);
+    for (const o of orders) assert.deepEqual(o, orders[0], 'merge order independent');
+    assert.equal(orders[0].firstAt, A.firstAt);
+    assert(!('firstSeconds' in orders[0]), 'the untimed first answer stays untimed');
+    const timed = [[B, C], [C, B]].map(chain);
+    assert.deepEqual(timed[0], timed[1]);
+    assert.equal(timed[0].firstSeconds, 40, 'the earlier timed answer keeps its own duration');
     // Identical first answers with different durations converge on the shorter one in either order.
     assert.equal(merged({...first, firstSeconds: 12}, {...first, firstSeconds: 40}).firstSeconds, 12, 'tie a,b');
     assert.equal(merged({...first, firstSeconds: 40}, {...first, firstSeconds: 12}).firstSeconds, 12, 'tie b,a');
