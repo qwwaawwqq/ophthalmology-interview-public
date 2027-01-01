@@ -1,4 +1,4 @@
-if (document.currentScript.dataset.version === 'd8f59449b573bbcf') {
+if (document.currentScript.dataset.version === 'c67cdbf31937928e') {
 window.OphPageBoot.register('start',()=>{
 (function startCourse(loadedCourse){
 'use strict';
@@ -6015,8 +6015,9 @@ function flushLocal(){if(localTimer)saveLocal();}
 function progressChanged(){
   progressRevision++;
   clearTimeout(localTimer);localTimer=setTimeout(saveLocal,400);
-  if(cloudConfig()){syncState.pending=true;if(deviceSettings().autoSync)scheduleSync(SYNC_DELAY);}
-  syncStatus();
+  const connected=!!cloudConfig();
+  if(connected){syncState.pending=true;if(deviceSettings().autoSync)scheduleSync(SYNC_DELAY);}
+  syncStatus(connected);
 }
 function clearReaderDrafts(){
   if(SPEC.id!=='oph')return;
@@ -6049,7 +6050,19 @@ function clearDevice(){
 /* GitHub private repo */
 const OWNER_RE=/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/,REPO_RE=/^[A-Za-z0-9._-]{1,100}$/;
 function validRepo(owner,repo){return OWNER_RE.test(owner||'')&&REPO_RE.test(repo||'')&&repo!=='.'&&repo!=='..';}
-function cloudConfig(){if(deviceDetached())return null;const c=readJSON(storage(),STORE.cloud);let token='';try{token=storage()?.getItem(STORE.token)||storage('session')?.getItem(STORE.token)||'';}catch{}return c&&token&&validRepo(c.owner,c.repo)?{owner:c.owner,repo:c.repo,token,lastSync:c.lastSync||null}:null;}
+function cloudConfig(){
+  if(deviceDetached())return null;
+  // Read-only checks on a local-only device should not write a probe to
+  // either store. Never cache a connection across events or sync requests.
+  try{
+    const c=readJSON(window.localStorage,STORE.cloud);
+    if(!c||!validRepo(c.owner,c.repo))return null;
+    const local=storage();
+    if(!local)return null;
+    const token=local.getItem(STORE.token)||storage('session')?.getItem(STORE.token);
+    return token?{owner:c.owner,repo:c.repo,token,lastSync:c.lastSync||null}:null;
+  }catch{return null;}
+}
 function syncError(message,extra={}){return Object.assign(new Error(message),extra);}
 function gh(cfg,method,path,body,accept){
   return fetch('https://api.github.com/repos/'+encodeURIComponent(cfg.owner)+'/'+encodeURIComponent(cfg.repo)+path,{method,cache:'no-store',headers:{Authorization:'Bearer '+cfg.token,Accept:accept||'application/vnd.github+json',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
@@ -6209,8 +6222,7 @@ function saveWorkspace(){clearTimeout(workspaceTimer);workspaceTimer=null;const 
 // Called after every render; waits until the opening screen has been restored so it never overwrites it.
 function rememberWorkspace(){if(!practiceHashReady||!syncState.storage)return;clearTimeout(workspaceTimer);workspaceTimer=setTimeout(saveWorkspace,300);}
 function flushWorkspace(){if(workspaceTimer)saveWorkspace();}
-function restoreWorkspace(){
-  const s=storage();
+function restoreWorkspace(s=storage()){
   if(!s||!deviceSettings().autosave)return null;
   const w=readJSON(s,WORKSPACE_KEY);
   if(!w||w.v!==1||typeof w!=='object')return null;
@@ -6248,10 +6260,10 @@ function restoreWorkspace(){
 }
 
 /* Status line and settings page */
-function syncStatus(){
+function syncStatus(cfg=!!cloudConfig()){
   const el=$('#save-status'),bar=$('.topbar');
   if(!el||!bar)return;
-  const cfg=cloudConfig(),autosave=syncState.storage&&deviceSettings().autosave;
+  const autosave=syncState.storage&&deviceSettings().autosave;
   const locallySaved=autosave&&!dirty&&!syncState.localError&&syncState.lastLocal!==null;
   let text,state;
   if(deviceDetached()){text='其他分頁已清除此裝置，這頁暫停保存。請先匯出再重新整理。';state='error';}
@@ -6339,24 +6351,39 @@ function syncAction(a){
 }
 
 /* Boot: restore this device's copy before the first render, then pull from the cloud. */
-syncState.storage=!!storage();
-if(syncState.storage&&deviceSettings().autosave){const saved=readJSON(storage(),STORE.state);if(saved)try{absorbProgress(saved);syncState.restored=true;syncState.lastLocal=Date.parse(saved.exportedAt)||null;}catch{}}
-if(SPEC.id==='oph'&&syncState.storage&&deviceSettings().autosave){
-  const saved=readJSON(storage(),STORE.study);
-  if(studyMergeStored(saved,true)){
-    syncState.restored=true;
-    syncState.lastLocal=Math.max(syncState.lastLocal||0,Date.parse(saved.exportedAt)||0)||null;
+{
+  // These synchronous restores use the same writable store. Later real
+  // saves, account changes and other tabs still recheck access.
+  const local=storage();
+  syncState.storage=!!local;
+  if(local&&deviceSettings().autosave){
+    const saved=readJSON(local,STORE.state);
+    if(saved)try{absorbProgress(saved);syncState.restored=true;syncState.lastLocal=Date.parse(saved.exportedAt)||null;}catch{}
+    if(SPEC.id==='oph'){
+      const clock=readJSON(local,STORE.study);
+      if(studyMergeStored(clock,true)){
+        syncState.restored=true;
+        syncState.lastLocal=Math.max(syncState.lastLocal||0,Date.parse(clock.exportedAt)||0)||null;
+      }
+    }
   }
+  // If the first probe failed, preserve the independent retries for metadata and navigation.
+  const cfg=readJSON(local||storage(),STORE.cloud);
+  if(cfg?.lastSync)syncState.lastSync=cfg.lastSync;
+  readJoinLink();
+  // Reopen the last screen only when no explicit route was requested.
+  const resume=restoreWorkspace(local||storage());
+  if(resume&&!window.location?.hash&&resume!=='#tab-notebook')window.history?.replaceState?.(null,'',resume);
 }
-{const cfg=readJSON(storage(),STORE.cloud);if(cfg?.lastSync)syncState.lastSync=cfg.lastSync;}
-readJoinLink();
-// Reopening the app without a link in the address bar continues on the last screen used on this device.
-{const resume=restoreWorkspace();if(resume&&!window.location?.hash&&resume!=='#tab-notebook')window.history?.replaceState?.(null,'',resume);}
 window.addEventListener('beforeunload',()=>{flushLocal();flushWorkspace();});
 window.addEventListener('pagehide',()=>{flushLocal();flushWorkspace();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){flushLocal();flushWorkspace();if(syncState.pending&&deviceSettings().autoSync)syncNow('hidden');}else if(cloudConfig()&&deviceSettings().autoSync&&(!syncState.lastSync||Date.now()-syncState.lastSync>60000))syncNow('visible');});
 window.addEventListener('online',()=>{if(deviceSettings().autoSync&&cloudConfig()&&(syncState.pending||syncState.error))syncNow('online');});
-setTimeout(()=>{syncStatus();if(cloudConfig()&&deviceSettings().autoSync)syncNow('load');},0);
+setTimeout(()=>{
+  const connected=!!cloudConfig();
+  syncStatus(connected);
+  if(connected&&deviceSettings().autoSync)syncNow('load');
+},0);
 /* progress-sync:end */
 function cramPage(){return '<section id="cram-root" aria-label="共筆考前衝刺"><p role="status">正在載入共筆考前衝刺…</p></section>'; }
 /* textbook-bridge:start */
