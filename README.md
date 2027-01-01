@@ -233,6 +233,14 @@ Hard 144 題和陌生病例 120 題也使用同一套三級標準。四庫共 1,
 
 ## 難度校準
 
+「學習進度」頁的「難度進度」正下方有可收合的「難度校準」面板（預設收合），讓學習者用自己的首答對照編輯分級：
+
+- 範圍選單：四庫合計、共筆與歷屆、BCSC、Hard、自編陌生病例，以及「核心：考古題考點」與「核心：自編題」。
+- 表格列出基礎／中等／進階的首答題數、首答答對與首答正確率。每題只計第一次正式作答，重答不改首答。四庫合計每級需 10 題首答、其他範圍需 5 題；不足時正確率顯示「—」並註記「樣本不足（n/10）」或「（n/5）」。
+- 判讀：較難一級的首答正確率高出較易一級 10 個百分點以上時逐條列出（例如「中等題的首答正確率比基礎題高 12 個百分點」）；沒有反序且三級都有足夠樣本時寫「你的首答正確率與編輯分級順序一致」；否則寫「首答樣本不足，暫不判讀」。
+- 面板只讀本機紀錄；切換範圍不換題、不改篩選、不啟動計時，也不改選題規則或任何分級檔。這是個人首答資料，不能換算成甄審通過率。
+- 修改後執行 `python3 scripts/apply-layout.py`，以 `node scripts/test-layout.cjs` 驗證。
+
 ### 學習者匯出
 
 「保存與同步」頁的「手動備份」區有「匯出難度校準資料」按鈕，會下載 `oph-difficulty-calibration-YYYY-MM-DD.json`（台北日期）。檔案在瀏覽器內產生，不上傳、不連網，也不改變「匯出進度」的格式。
@@ -349,7 +357,7 @@ PBL 與流程內容於 2026-10-13 由獨立審稿依 AAO／EyeWiki、AAP、ACR�
 - `content/pbl-cases.json`、`content/clinical-workflows.json`：PBL 情境與臨床流程；來源 ID 必須是章節資源中已有的連結。
 - `scripts/progress-sync.js`：自動保存、回到上次畫面、GitHub 私人 repo 同步與裝置設定 QR，由建置腳本嵌入。
 - `scripts/weekly-model.js`、`scripts/weekly-baseline.js`、`scripts/weekly-impact-model.js`、`scripts/weekly-refinement.js`、`scripts/weekly-report.js` 與 `scripts/weekly-impact.js` 負責週計畫和報告資料、週初分配與訂正紀錄保存、歷史成效微調及報告畫面。修改後執行 `python3 scripts/apply-layout.py` 重新嵌入首頁，再以 `node scripts/test-progress-sync.cjs` 及 `node scripts/test-layout.cjs` 驗證。
-- `scripts/difficulty-calibration.js`：難度校準資料層，只讀本機首答紀錄（`weekly:question:`），依題庫（另分核心考古題 `core-past` 與自編題 `core-self`）與編輯難度計算首答正確率、等級反序與逐題個人訊號；不寫入進度、不改分級與畫面。由 `apply-layout.py` 接在 `weekly-model.js` 之後嵌入，以 `node scripts/test-difficulty-calibration.cjs` 驗證。
+- `scripts/difficulty-calibration.js`：難度校準資料層，只讀本機首答紀錄（`weekly:question:`），依題庫（另分核心考古題 `core-past` 與自編題 `core-self`）與編輯難度計算首答正確率、等級反序與逐題個人訊號；不寫入進度、不改分級；同檔的 `quizCalibrationMarkup` 在「學習進度」頁繪出「難度校準」面板。由 `apply-layout.py` 接在 `weekly-model.js` 之後嵌入，以 `node scripts/test-difficulty-calibration.cjs` 驗證。
 - `scripts/specialty-registry.js`：科別登錄表（共 5 個臨床科別，僅保留有甄選面試的科別），由 `apply-enrichment.py` 以 `<script id="specialty-boot">` 嵌入（必須帶屬性，建置會改寫所有無屬性的 `<script>`），每個非眼科科別（`ent`、`rad`、`nm`、`neuro`）都有獨立的 `course-data-<科>` 索引，記錄教材 SHA-256 和腳本完整性摘要。首頁與左側欄皆可切換科別（眼科 `./`、其他科 `./?s=<科別代碼>`；未登錄或已移除的代碼，例如舊的 `?s=pmr`，會回到眼科）；尚未匯入教材的段落會顯示「內容待補」，不混入眼科題目或章節。各科使用自己的本機保存前綴（`<科>-prep:`）、雲端檔案（`progress-<科>.json`）與進度格式（`<科>-prep-progress-v1`），彼此不能互相匯入。眼科維持原本的 `course-data`、`oph-prep:`、`progress.json` 與 v1／v2／v3 格式。
 - `scripts/vendor/qrcode.js`：[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4（MIT，授權見 `scripts/vendor/qrcode-generator.LICENSE`），僅在顯示設定 QR code 時載入。
 - 建置會把產生的程式區塊放回原位，不移動其他工具（例如共筆考前衝刺）加入的程式。

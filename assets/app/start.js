@@ -1,4 +1,4 @@
-if (document.currentScript.dataset.version === 'd88fa0a8c2917602') {
+if (document.currentScript.dataset.version === 'fc7d94b1b4360932') {
 window.OphPageBoot.register('start',()=>{
 (function startCourse(loadedCourse){
 'use strict';
@@ -307,6 +307,7 @@ function layoutAction(a,v,b){
 function layoutChange(el){
   if(!el)return false;
   if(SPEC.id==='oph'&&weeklyPlanChange(el))return true;
+  if(SPEC.id==='oph'&&quizCalibrationChange(el))return true;
   if(el.id==='quiz-progress-bank'&&SPEC.id==='oph'){
     if(!Object.hasOwn(QUIZ_PROGRESS_BANKS,el.value))return true;
     quizProgressBank=el.value;
@@ -386,6 +387,7 @@ function resetQuizFilters(){
   weeklyMock=weeklyCoreShown=null;
   quizDifficulty='all';quizCoreBaseIds=null;
   quizProgressBank='all-banks';quizProgressOpen=true;
+  quizCalibrationScope='all';quizCalibrationOpen=false;
   quizAdvFeedbackIds.clear();quizAdvRevealed.clear();
 }
 function quizQuestionLevel(q){
@@ -2269,6 +2271,51 @@ function calibrationSummary(today,ledger=entries){
     basic.correct*moderate.first>=moderate.correct*basic.first&&
     moderate.correct*advanced.first>=advanced.correct*moderate.first;
   return {scopes,inversions,ordered};
+}
+// 學習進度 panel (issue #298): the learner's own first answers next to the editorial levels.
+// Switching its scope only re-renders; it never touches the round, the filters or a timer.
+const CALIBRATION_SCOPES={all:'四庫合計',core:'共筆與歷屆',bcsc:'BCSC',hard:'Hard',extra:'自編陌生病例',
+  'core-past':'核心：考古題考點','core-self':'核心：自編題'};
+const CALIBRATION_LABELS={basic:'基礎',moderate:'中等',advanced:'進階'};
+let quizCalibrationScope='all',quizCalibrationOpen=false;
+document.addEventListener('toggle',e=>{
+  if(e.target.matches?.('[data-quiz-calibration]')&&e.target.isConnected)quizCalibrationOpen=e.target.open;
+},true);
+function quizCalibrationChange(el){
+  if(el?.id!=='quiz-calibration-scope')return false;
+  if(!Object.hasOwn(CALIBRATION_SCOPES,el.value))return true;
+  quizCalibrationScope=el.value;
+  render();document.getElementById('quiz-calibration-scope')?.focus?.({preventScroll:true});
+  return true;
+}
+function quizCalibrationMarkup(today=weeklyDate()){
+  if(SPEC.id!=='oph')return '';
+  const summary=calibrationSummary(today),name=quizCalibrationScope,cells=summary.scopes[name];
+  const min=name==='all'?CALIBRATION_MIN.all:CALIBRATION_MIN.scope,label=CALIBRATION_SCOPES[name];
+  const options=Object.entries(CALIBRATION_SCOPES).map(([id,text])=>
+    `<option value="${id}"${id===name?' selected':''}>${text}</option>`).join('');
+  const rows=CALIBRATION_LEVELS.map(level=>{
+    const {first,correct,rate}=cells[level];
+    const shown=rate===null?`—<span class="quiz-calibration-low">樣本不足（${first}/${min}）</span>`:
+      `<strong>${Math.round(rate*100)}%</strong>`;
+    return `<tr data-calibration-level="${level}" data-first="${first}" data-correct="${correct}" data-rate="${rate===null?'':rate}">
+      <th scope="row">${CALIBRATION_LABELS[level]}</th><td>${first}</td><td>${correct}</td><td>${shown}</td></tr>`;
+  }).join('');
+  const inversions=summary.inversions.filter(x=>x.scope===name);
+  const missing=CALIBRATION_LEVELS.some(level=>cells[level].rate===null);
+  const verdict=inversions.length?inversions.map(x=>
+      `<li>${CALIBRATION_LABELS[x.harder]}題的首答正確率比${CALIBRATION_LABELS[x.easier]}題高 ${Math.round(x.gap*100)} 個百分點</li>`).join(''):
+    `<li>${missing?'首答樣本不足，暫不判讀':'你的首答正確率與編輯分級順序一致'}</li>`;
+  return `<details class="quiz-calibration" data-quiz-calibration${quizCalibrationOpen?' open':''}>
+    <summary>難度校準<span>${label}</span></summary>
+    <select class="select" id="quiz-calibration-scope" aria-label="難度校準統計範圍">${options}</select>
+    <div class="quiz-calibration-scroll"><table aria-label="${label}各難度首答正確率">
+      <thead><tr><th scope="col">編輯分級</th><th scope="col">首答題數</th><th scope="col">首答答對</th><th scope="col">首答正確率</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <ul class="quiz-calibration-verdict" data-calibration-verdict="${inversions.length?'inverted':missing?'insufficient':'ordered'}">${verdict}</ul>
+    <p>這是你自己的首答資料，只用來對照編輯分級，不能換算成甄審通過率；題目分級本身不會因此改變。</p>
+  </details>`;
 }
 // One immutable set of seconds for each plan start, hours and week.
 // The first real activity captures it. Opening a report never writes progress.
@@ -4972,7 +5019,7 @@ function appendToInterview(id,text,label){if(!text.trim()){toast('請先填入�
 function validateWorkshop(key,v,at){const isStory=key.startsWith('story:')&&D.storySeeds.some(s=>key==='story:'+s.id),isEvidence=key.startsWith('evidence:')&&D.evidenceSeeds.some(s=>key==='evidence:'+s.id);if(!isStory&&!isEvidence)return null;const fields=isStory?storyFields:evidenceFields;const out={at};for(const [k,,hint,max] of fields){if(v[k]!==undefined&&(typeof v[k]!=='string'||v[k].length>max))return null;out[k]=v[k]||'';}if(isStory){if(v.quality!==undefined&&(!Array.isArray(v.quality)||v.quality.length!==4||!v.quality.every(n=>Number.isInteger(n)&&n>=0&&n<=5)))return null;out.quality=v.quality||[0,0,0,0];}else out.confirmed=v.confirmed===true;return out;}
 
 function plan(){const before=D.dayBeforeChecklist||[],exam=D.examDayChecklist||[];if(!D.plan.length&&!before.length&&!exam.length)return heading('05 / STUDY PLAN','每日計畫','練習安排 · 可依自己的班表與目標調整。')+pendingCard('每日計畫');return heading('05 / STUDY PLAN','每日計畫',(SPEC.id==='oph'?'八日練習安排':'練習安排')+' · 可依自己的班表與目標調整。',`<label class="check-label"><input type="checkbox" id="on-call" ${S.onCall?'checked':''}>今天值班</label>`)+`<div class="notice"><strong>${S.onCall?'值班日 · 20–30 分鐘':'一般日 · 90–120 分鐘'}</strong>${S.onCall?'先重練錯題，再做一題短版口述。剩餘項目留到有精神時補齊。':'依當天主題讀重點、閉卷練題，再安排一輪面試口述。'} 這是練習建議，並非官方要求。</div><div class="day-list">${D.plan.map((p,n)=>`<article class="card day-card ${p.date===day?'today':''} ${entries['day:'+p.date]?.done?'is-done':''}"><div class="day-date"><strong>第 ${n+1} 天</strong><span>建議練習</span>${p.date===day?'<span class="tag">今天</span>':''}</div><div class="day-content">${(p.topicIds||[]).length?`<div class="day-topics">${p.topicIds.filter(id=>D.topics.some(t=>t.id===id)).map(id=>`<button class="chip" data-action="learn-topic" data-value="${id}">${esc(shortTitle(id))}</button>`).join('')}</div>`:''}${list(S.onCall?p.goals.slice(0,1):p.goals)}${p.courseTask?`<div class="course-task"><strong>面試練習</strong><p>${esc(p.courseTask.text)}</p>${btn('開始這項練習','course-task',p.courseTask.target,'small subtle')}</div>`:''}${S.onCall?'<p class="small">最低量：先做上列重點，再挑一題面試口述。</p>':''}</div><label class="check-label day-done"><input type="checkbox" class="day-check" data-date="${p.date}" ${entries['day:'+p.date]?.done?'checked':''}>已完成</label></article>`).join('')}</div><div class="check-grid">${[['before','考前一天',before],['exam','考試當天',exam]].map(([key,title,items])=>`<section class="card card-pad"><h3>${title}</h3>${items.map((x,n)=>`<label class="check-label"><input type="checkbox" class="checklist" data-key="${key}:${n}" ${meta['checklist:'+key+':'+n]?.done?'checked':''}><span>${esc(x)}</span></label>`).join('')}</section>`).join('')}</div><div class="sources-card card"><h3>自行核對甄選通知</h3><p>報名期限、報到資訊與評分方式請以目標單位的正式公告為準。</p></div>`;}
-function progress(){const st=stats(),review=D.questions.filter(q=>entries['q:'+q.id]&&(!entries['q:'+q.id].correct||meta['q:'+q.id]?.confidence===1)),hasContent=!!(D.questions.length||D.topics.length||D.interview.length);return heading('06 / LEARNING REVIEW','學習進度',(SPEC.id==='oph'?'對照首次與最近作答，找出盲點。':'用最近一次作答找出盲點。')+'這些指標不代表考試成績或錄取機率。',D.questions.length?btn('錯題再練','wrong','','primary'):'')+(SPEC.id==='oph'?weeklyPlanMarkup():'')+quizProgressMarkup()+`<div class="metric-grid"><div class="card metric"><span>${SPEC.id==='oph'?'共筆與歷屆完成題數':'題庫完成'}</span><strong>${st.answered}<small> / ${D.questions.length}</small></strong><p>已作答題數</p><div class="bar"><span style="width:${D.questions.length?st.answered/D.questions.length*100:0}%"></span></div></div><div class="card metric"><span>${SPEC.id==='oph'?'共筆與歷屆正確率':'最近作答正確率'}</span><strong>${st.answered?Math.round(st.correct*100/st.answered)+'%':'—'}</strong><p>${st.answered?`${st.correct} 題答對 / ${st.answered} 題已答`:'完成第一題後開始計算'}</p></div><div class="card metric"><span>主題複習</span><strong>${st.topics}<small> / ${D.topics.length}</small></strong><p>由你標記完成</p><div class="bar"><span style="width:${D.topics.length?st.topics/D.topics.length*100:0}%"></span></div></div><div class="card metric"><span>面試演練</span><strong>${st.interviews}<small> / ${D.interview.length}</small></strong><p>已完成的題組</p><div class="bar"><span style="width:${D.interview.length?st.interviews/D.interview.length*100:0}%"></span></div></div></div>${hasContent?`<h2>下一輪，先練這些</h2><div class="review-list">${review.length?review.map(q=>{const m=meta['q:'+q.id]||{},r=entries['q:'+q.id];return `<article class="card review-item"><div><span class="tag">${esc(shortTitle(q.topicId))} · ${!r.correct?'待補強':'答對但不確定'}</span><p>${esc(q.stem)}</p><p class="note">${m.reason?'錯因：'+esc(m.reason)+'。 ':''}${m.note?esc(m.note):'先寫下一句提醒，再重新作答。'}</p></div>${btn('重練這題','practice-one',q.id,'small')}</article>`;}).join(''):`<div class="card empty"><h3>${st.answered?'目前沒有錯題或不確定題':'從第一輪練習開始'}</h3><p>${st.answered?'可以閉卷再做一輪，確認自己能說明理由。':'答錯或標記不確定的題目，會整理在這裡。'}</p>${D.questions.length?btn('開始筆試練習','all','','primary'):''}</div>`}</div><h2 class="space-top">主題練習分布</h2><div class="card" style="overflow:hidden;margin-top:18px"><table class="progress-table"><thead><tr><th>主題</th><th>最近答對 / 題數</th><th>複習狀態</th></tr></thead><tbody>${orderedTopics().map(t=>{const qs=topicQuestions(t);return `<tr><td><button class="text-button" data-action="learn-topic" data-value="${t.id}">${esc(shortTitle(t.id))}</button></td><td>${qs.length?qs.filter(q=>entries['q:'+q.id]?.correct).length+' / '+qs.length:'口述複習'}</td><td>${entries['topic:'+t.id]?.done?'✓ 已複習':'尚未標記'}</td></tr>`;}).join('')}</tbody></table></div>`:pendingCard('學習進度統計')}<section class="sources-card card"><h3>教材與使用範圍</h3>${btn(SPEC.id==='oph'?'查看共筆整合範圍與來源':'查看教材範圍與來源','tab','notebook','small')}<p>${esc(D.notes?.scope||'')}</p><p>${esc(D.notes?.questionDisclaimer||'')} ${esc(D.notes?.interviewDisclaimer||'')}</p><p>公開版面試與故事卡不預填個人經歷。</p>${refs(D.notes?.sources)}</section>`;}
+function progress(){const st=stats(),review=D.questions.filter(q=>entries['q:'+q.id]&&(!entries['q:'+q.id].correct||meta['q:'+q.id]?.confidence===1)),hasContent=!!(D.questions.length||D.topics.length||D.interview.length);return heading('06 / LEARNING REVIEW','學習進度',(SPEC.id==='oph'?'對照首次與最近作答，找出盲點。':'用最近一次作答找出盲點。')+'這些指標不代表考試成績或錄取機率。',D.questions.length?btn('錯題再練','wrong','','primary'):'')+(SPEC.id==='oph'?weeklyPlanMarkup():'')+quizProgressMarkup()+quizCalibrationMarkup()+`<div class="metric-grid"><div class="card metric"><span>${SPEC.id==='oph'?'共筆與歷屆完成題數':'題庫完成'}</span><strong>${st.answered}<small> / ${D.questions.length}</small></strong><p>已作答題數</p><div class="bar"><span style="width:${D.questions.length?st.answered/D.questions.length*100:0}%"></span></div></div><div class="card metric"><span>${SPEC.id==='oph'?'共筆與歷屆正確率':'最近作答正確率'}</span><strong>${st.answered?Math.round(st.correct*100/st.answered)+'%':'—'}</strong><p>${st.answered?`${st.correct} 題答對 / ${st.answered} 題已答`:'完成第一題後開始計算'}</p></div><div class="card metric"><span>主題複習</span><strong>${st.topics}<small> / ${D.topics.length}</small></strong><p>由你標記完成</p><div class="bar"><span style="width:${D.topics.length?st.topics/D.topics.length*100:0}%"></span></div></div><div class="card metric"><span>面試演練</span><strong>${st.interviews}<small> / ${D.interview.length}</small></strong><p>已完成的題組</p><div class="bar"><span style="width:${D.interview.length?st.interviews/D.interview.length*100:0}%"></span></div></div></div>${hasContent?`<h2>下一輪，先練這些</h2><div class="review-list">${review.length?review.map(q=>{const m=meta['q:'+q.id]||{},r=entries['q:'+q.id];return `<article class="card review-item"><div><span class="tag">${esc(shortTitle(q.topicId))} · ${!r.correct?'待補強':'答對但不確定'}</span><p>${esc(q.stem)}</p><p class="note">${m.reason?'錯因：'+esc(m.reason)+'。 ':''}${m.note?esc(m.note):'先寫下一句提醒，再重新作答。'}</p></div>${btn('重練這題','practice-one',q.id,'small')}</article>`;}).join(''):`<div class="card empty"><h3>${st.answered?'目前沒有錯題或不確定題':'從第一輪練習開始'}</h3><p>${st.answered?'可以閉卷再做一輪，確認自己能說明理由。':'答錯或標記不確定的題目，會整理在這裡。'}</p>${D.questions.length?btn('開始筆試練習','all','','primary'):''}</div>`}</div><h2 class="space-top">主題練習分布</h2><div class="card" style="overflow:hidden;margin-top:18px"><table class="progress-table"><thead><tr><th>主題</th><th>最近答對 / 題數</th><th>複習狀態</th></tr></thead><tbody>${orderedTopics().map(t=>{const qs=topicQuestions(t);return `<tr><td><button class="text-button" data-action="learn-topic" data-value="${t.id}">${esc(shortTitle(t.id))}</button></td><td>${qs.length?qs.filter(q=>entries['q:'+q.id]?.correct).length+' / '+qs.length:'口述複習'}</td><td>${entries['topic:'+t.id]?.done?'✓ 已複習':'尚未標記'}</td></tr>`;}).join('')}</tbody></table></div>`:pendingCard('學習進度統計')}<section class="sources-card card"><h3>教材與使用範圍</h3>${btn(SPEC.id==='oph'?'查看共筆整合範圍與來源':'查看教材範圍與來源','tab','notebook','small')}<p>${esc(D.notes?.scope||'')}</p><p>${esc(D.notes?.questionDisclaimer||'')} ${esc(D.notes?.interviewDisclaimer||'')}</p><p>公開版面試與故事卡不預填個人經歷。</p>${refs(D.notes?.sources)}</section>`;}
 
 function orderedTopics(){return [...D.topics.filter(t=>t.chapter),...D.topics.filter(t=>!t.chapter&&!mergedInto(t.id))];}
 function medicalReviewNote(r){return r?`<details class="refs"${typeof learnOpenAttr==='function'?learnOpenAttr():''}><summary>2026-10-10 查核補充與依據</summary><p>${esc(r.reason)}</p><ul>${r.sources.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a></li>`).join('')}</ul></details>`:'';}
