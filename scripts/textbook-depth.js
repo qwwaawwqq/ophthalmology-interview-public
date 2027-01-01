@@ -543,6 +543,12 @@
   function compactFallback(s){
     return s.backup||=json(s.file,undefined,'high').then(d=>completePractice(s,d)).catch(error=>error);
   }
+  function practiceBook(s){
+    if(s.book)return s.book;
+    const item=manifest.books.find(b=>b.bookId===s.id);
+    return s.book={bookId:s.id,source:item.source,chapters:item.chapters,coverage:{summary:item.coverage},
+      questions:s.slots,scoped:s.scoped,practice:true};
+  }
   async function loadPractice(id,target,current){
     if(books.has(id))return books.get(id);
     const s=startPractice(id);
@@ -551,9 +557,7 @@
     if(sheet&&!s.playable&&!s.expired){
       if(!await earlyPaper(sheet))s.expired=true;
     }
-    const item=manifest.books.find(b=>b.bookId===id);
-    s.book||={bookId:id,source:item.source,chapters:item.chapters,coverage:{summary:item.coverage},
-      questions:s.slots,scoped:s.scoped,practice:true};
+    practiceBook(s);
     const q=target?s.slots.find(row=>row.id===target):selection(s.book).q;
     if(!q?.stub)return s.book;
     const group=loadGroup(s,q,()=>current()&&!s.playable);
@@ -668,6 +672,37 @@
     actions.outerHTML=answerFeedback(b,q,rec,new Set());
     return true;
   }
+  // A draft changes only the pressed answer and the submit button. Keep
+  // keyboard focus, the open PDF, and the rest of the reader in place.
+  function showChoice(b,q,a){
+    if(view.extra||view.filter!=='all'||view.questionId!==q.id||view.bookId!==b.bookId||
+       !b.practice||!practice.get(b.bookId)?.complete||window.location?.hash!=='#textbook-'+q.id||
+       opening?.token===request||!root?.isConnected||!root.contains?.(a))return false;
+    const options=a.closest('.tb-options'),actions=options?.nextElementSibling;
+    const submit=actions?.firstElementChild,rec=record('question',q.id);
+    if(!actions?.matches('.tb-question-actions')||!actions.nextElementSibling?.matches('.tb-question-nav')||
+       submit?.dataset.tbAction!=='reveal'||submit.dataset.value!==q.id||rec?.revealed||
+       a.dataset.value!==q.id+'|'+rec?.choice)return false;
+    const order=optionOrder(q),buttons=options.children;
+    if(buttons.length!==order.length||!order.every((i,n)=>buttons[n].dataset.value===q.id+'|'+i&&!buttons[n].disabled))return false;
+    order.forEach((i,n)=>buttons[n].setAttribute('aria-pressed',String(i===rec.choice)));
+    submit.disabled=false;
+    return true;
+  }
+  // Retry must replace the graded card as a unit. In particular this clears
+  // the old feedback, and notifies the existing study activity observer.
+  function retryCard(b,q,a){
+    const panel=root?.lastElementChild;
+    if(view.extra||view.filter!=='all'||view.questionId!==q.id||view.bookId!==b.bookId||
+       !b.practice||!practice.get(b.bookId)?.complete||window.location?.hash!=='#textbook-'+q.id||
+       opening?.token===request||!root.isConnected||!panel?.matches?.('.tb-question,.tb-question-layout')||
+       !panel.previousElementSibling?.matches('.tb-question-toolbar')||!panel.contains(a)||
+       !a.closest('.tb-question-actions')||record('question',q.id)?.revealed!==false)return false;
+    const focused=document.activeElement===a;
+    panel.outerHTML=questions(b,true);
+    if(focused)root.querySelector('.tb-options [aria-pressed="true"]')?.focus({preventScroll:true});
+    return true;
+  }
   function questions(b,articleOnly=false){
     const {progressKind,available,q}=selection(b);
     view.questionId=q?.id||null;
@@ -681,7 +716,7 @@
     if(view.mode==='questions'&&!view.extra&&data()?.practice&&selection(data()).q?.stub){
       void openBook(view.bookId,view.chapterId,'questions');return;
     }
-    if(view.mode==='atlas'){void openAtlas(view.bookId,view.atlasId,false);return;}if(!data()||!view.extra&&view.mode!=='questions')window.OphStudy?.context(null,null);root.innerHTML=view.extra&&data()?extraHeader()+questions(data()):view.bookId&&data()?bookHeader(data())+(view.mode==='read'?reading(data()):view.mode==='questions'?questions(data()):view.mode==='written'?(window.OphWritten?.bcscBookHtml?.(data().bookId)||'<div data-written-slot="bcsc-book" data-book-id="'+esc(data().bookId)+'"></div>'):coverage(data())):(!view.bookId&&view.mode==='written'?'<div class="tb-back">'+button('全部卷別','library')+'</div>'+(window.OphWritten?.bcscBookHtml?.(null)||'<div data-written-slot="bcsc-book" data-book-id="all"></div>'):library());window.OphWritten?.bindContainer?.(root);}
+    if(view.mode==='atlas'){void openAtlas(view.bookId,view.atlasId,false);return;}if(!data()||!view.extra&&view.mode!=='questions')window.OphStudy?.context(null,null);root.innerHTML=view.extra&&data()?extraHeader()+questions(data()):view.bookId&&data()?bookHeader(data())+(view.mode==='read'?reading(data()):view.mode==='questions'?questions(data()):view.mode==='written'?(window.OphWritten?.bcscBookHtml?.(data().bookId)||'<div data-written-slot="bcsc-book" data-book-id="'+esc(data().bookId)+'"></div>'):coverage(data())):(!view.bookId&&view.mode==='written'?'<div class="tb-back">'+button('全部卷別','library')+'</div>'+(window.OphWritten?.bcscBookHtml?.(null)||'<div data-written-slot="bcsc-book" data-book-id="all"></div>'):library());if(view.mode!=='questions')window.OphWritten?.bindContainer?.(root);}
   async function openBook(id,target,initialMode='read',prefetched=null,review=false){
     if(view.bookId!==id){view.questionId=null;if(initialMode==='read')view.filter='all';}
     view.feedbackId=null;view.extra=false;view.bookId=id;
@@ -797,9 +832,27 @@
       if(value==='questions'&&data()?.questions)questionHash(selection(data()).q?.id);
       else setHash(value==='read'?cid:'');
       if((value==='questions'||value==='coverage')&&!books.has(view.bookId)){
+        const state=practice.get(view.bookId);
+        if(value==='questions'&&view.filter==='all'&&state?.complete&&opening?.token!==request){
+          // The complete workbook was already checked against the answer
+          // index. Invalidate old atlas callbacks without flashing a loader.
+          request++;
+          practiceBook(state);
+          render();return;
+        }
         void openBook(view.bookId,cid,value);return;
       }
-      if(value==='read'&&(!chapter()?.units||!atlasReady(view.bookId)&&!atlasFailed.has(view.bookId))){void openBook(view.bookId,cid);return;}
+      if(value==='read'){
+        const pending=!atlasReady(view.bookId)&&!atlasFailed.has(view.bookId);
+        if(!chapter()?.units||opening?.token===request||pending&&!atlasVolume(view.bookId)){
+          void openBook(view.bookId,cid);return;
+        }
+        // Returning to a validated chapter needs no second grace period.
+        // Keep late diagrams opt-in, just like a chapter already on screen.
+        render();
+        if(pending)requestChapterAtlas();
+        return;
+      }
       render();
     }
     if(kind==='chapter'){
@@ -832,8 +885,26 @@
     if(kind==='figure'){view.figure=value;render();}
     if(kind==='unit-figure'){if(!/^bcsc-s\d{2}-ch\d{3}-u\d{2}\|\d+$/.test(value))return;if(openFigures.has(value))openFigures.delete(value);else openFigures.add(value);render();}
     if(kind==='rate'){const [id,rating]=value.split('|');if(view.mode!=='read'||!chapter()?.units?.some(u=>u.id===id))return;bridge()?.write('unit',id,{rating,edition:b.source.edition});render();root.querySelector('#'+id+' .tb-self button[aria-pressed="true"]')?.focus();}
-    if(kind==='answer'){const [id,n]=value.split('|');if(view.mode!=='questions'||!b?.questions?.some(q=>q.id===id&&q.readiness==='ready'))return;bridge()?.write(view.extra?'extra-question':'question',id,{choice:Number(n),revealed:false,edition:b.source.edition});render();}
-    if(kind==='reveal'||kind==='retry'){const q=b?.questions?.find(q=>q.id===value&&q.readiness==='ready');if(view.mode!=='questions'||!q)return;const progressKind=view.extra?'extra-question':'question',old=record(progressKind,value);if(!old)return;if(kind==='reveal'){if(old.revealed)return;window.OphStudy?.commit(view.extra?'extra':'book',value,old.choice===q.correctIndex);}view.feedbackId=kind==='reveal'?value:null;bridge()?.write(progressKind,value,{...old,revealed:kind==='reveal',edition:b.source.edition});if(kind!=='reveal'||!showAnswer(b,q,a))render();}
+    if(kind==='answer'){
+      const [id,n]=value.split('|'),q=b?.questions?.find(item=>item.id===id&&item.readiness==='ready');
+      if(view.mode!=='questions'||!q)return;
+      bridge()?.write(view.extra?'extra-question':'question',id,{choice:Number(n),revealed:false,edition:b.source.edition});
+      if(!showChoice(b,q,a))render();
+    }
+    if(kind==='reveal'||kind==='retry'){
+      const q=b?.questions?.find(q=>q.id===value&&q.readiness==='ready');
+      if(view.mode!=='questions'||!q)return;
+      const progressKind=view.extra?'extra-question':'question',old=record(progressKind,value);
+      if(!old)return;
+      const reveal=kind==='reveal';
+      if(reveal){
+        if(old.revealed)return;
+        window.OphStudy?.commit(view.extra?'extra':'book',value,old.choice===q.correctIndex);
+      }
+      view.feedbackId=reveal?value:null;
+      bridge()?.write(progressKind,value,{...old,revealed:reveal,edition:b.source.edition});
+      if(!(reveal?showAnswer(b,q,a):retryCard(b,q,a)))render();
+    }
   }
   async function mount(target){watchAtlasScript();root=target;if(!root)return;if(!root.dataset.tbBound){root.dataset.tbBound='true';root.addEventListener('click',action);root.addEventListener('change',e=>{if(e.target.matches('[data-tb-pdf]')){void choosePdf(e.target);return;}if(e.target.matches('[data-tb-filter]')){if(view.mode!=='questions'||!data()?.questions)return;window.OphStudy?.leave();view.feedbackId=null;view.filter=e.target.value;view.questionId=null;
         questionHash(selection(data()).q?.id);

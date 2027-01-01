@@ -1,4 +1,4 @@
-if (document.currentScript.dataset.version === '581c488263a158df') {
+if (document.currentScript.dataset.version === '48a7095e09ec6904') {
 window.OphPageBoot.register('start',()=>{
 (function startCourse(loadedCourse){
 'use strict';
@@ -426,10 +426,10 @@ let quizProgressBank='all-banks',quizProgressOpen=true;
 document.addEventListener('toggle',e=>{
   if(e.target.matches?.('[data-quiz-progress]')&&e.target.isConnected)quizProgressOpen=e.target.open;
 },true);
-function quizProgressMarkup(){
+function quizProgressMarkup(byBank){
   if(SPEC.id!=='oph')return '';
   // The progress scope is independent of the current practice, search and filters.
-  const {levels,answered,total}=quizAdvStatsFor(quizProgressBank);
+  const {levels,answered,total}=quizAdvStatsFor(quizProgressBank,byBank);
   const scope=QUIZ_PROGRESS_BANKS[quizProgressBank];
   const options=Object.entries(QUIZ_PROGRESS_BANKS).map(([id,label])=>
     `<option value="${id}"${id===quizProgressBank?' selected':''}>${label}</option>`).join('');
@@ -722,16 +722,20 @@ function handleQuizAdvAnswer(val){
   render();
   return true;
 }
-function quizAdvStatsFor(mode){
-  const list=quizAdvPool(mode);
+function quizAdvStatsFor(mode,byBank){
+  // The progress panel only needs answer metadata. Keep full Core question copies lazy.
+  const list=mode==='core'?D.questions:mode==='all-banks'?D.questions.concat(quizAdvPool('all-advanced')):quizAdvPool(mode);
   const levels=Object.fromEntries(['basic','moderate','advanced'].map(level=>[level,{total:0,completed:0,correct:0}]));
   let answered=0,correct=0;
-  for(const q of list){
+  for(const item of list){
+    const q=item.bankKind?item:{id:item.id,bankKind:'core',correctIndex:item.correctIndex,difficulty:item.difficulty};
+    const bank=byBank?.[q.bankKind];
+    if(bank)bank.total++;
     const row=levels[quizQuestionLevel(q)];
     if(row)row.total++;
     const choice=quizLastChoice(q);
     if(choice===null)continue;
-    answered++;if(row)row.completed++;
+    answered++;if(row)row.completed++;if(bank)bank.answered++;
     if(choice===q.correctIndex){correct++;if(row)row.correct++;}
   }
   return {answered,correct,wrong:answered-correct,total:list.length,levels};
@@ -797,14 +801,14 @@ function quizBankSwitcherMarkup(){
     ['hard','Hard｜多步臨床推理與限時模考','衝突線索、檢查限制與治療先後（144 題）'],
     ['extra','自編陌生病例（120 題）','跨卷臨床情境題'],
     ['all-advanced','三庫混合（804 題）','BCSC 540 題 + Hard 144 題 + 自編陌生病例 120 題一次刷'],
-    ['all-banks',`四庫混合（${(D.questions.length+quizAdvPool('all-advanced').length).toLocaleString('en-US')} 題）`,'共筆與歷屆、BCSC、Hard、陌生病例交錯練習'],
+    ['all-banks',`四庫混合（${(D.questions.length+QUIZ_INDEX.reduce((n,p)=>n+p.rows.length,0)).toLocaleString('en-US')} 題）`,'共筆與歷屆、BCSC、Hard、陌生病例交錯練習'],
     ['written','手寫問答題（含手寫板＋答案）','全章節＋BCSC 1–13＋Hard 申論手寫與文字作答']
   ];
   return `<nav class="quiz-bank-switcher" data-quiz-bank-switcher aria-label="筆試題庫切換">${items.map(([id,title,sub])=>{const on=quizBankMode===id;return `<button type="button" class="quiz-bank-btn${on?' is-active':''}" data-action="quiz-bank" data-value="${id}" data-quiz-bank="${id}" aria-pressed="${on}"><strong>${esc(title)}</strong><span>${esc(sub)}</span></button>`;}).join('')}</nav>`;
 }
-function quizCoreAdvBannerMarkup(){
+function quizCoreAdvBannerMarkup(byBank){
   if(SPEC.id!=='oph')return '';
-  const st=stats(),bSt=quizAdvStatsFor('bcsc'),hSt=quizAdvStatsFor('hard'),eSt=quizAdvStatsFor('extra');
+  const st=stats(),bSt=byBank?.bcsc||quizAdvStatsFor('bcsc'),hSt=byBank?.hard||quizAdvStatsFor('hard'),eSt=byBank?.extra||quizAdvStatsFor('extra');
   const doneCore=st.answered>=500;
   return `<section class="card quiz-adv-banner${doneCore?' is-complete':''}" data-quiz-adv-banner aria-label="進階題庫直通車"><div class="quiz-adv-banner-body"><div><p class="eyebrow">${doneCore?`基礎題庫已完成 ${st.answered} / ${D.questions.length} 題 · 進階挑戰`:'進階題庫直通車 · 免離開筆試練習'}</p><h2>${doneCore?'恭喜刷完基礎題庫！立即進入 BCSC 540 題與 Hard 多步臨床推理':'隨時切換 BCSC 第 1–13 卷、Hard 多步推理與自編陌生病例'}</h2><p class="small">BCSC 1–13 卷已練 ${bSt.answered} / ${bSt.total} 題 · Hard 多步推理已練 ${hSt.answered} / ${hSt.total} 題 · 自編陌生病例已練 ${eSt.answered} / ${eSt.total} 題</p></div><div class="quiz-adv-banner-actions">${btn('練 BCSC 540 題','quiz-bank','bcsc','primary small')}${btn('練 Hard 多步推理','quiz-bank','hard','small')}${btn('練自編陌生病例 120 題','quiz-bank','extra','small')}${btn('練手寫問答題','quiz-bank','written','small')}${btn('進階 804 題全混合','quiz-bank','all-advanced','small subtle')}</div></div></section>`;
 }
@@ -980,7 +984,9 @@ function quizPage(){
   const base=quiz();
   const splitIdx=base.indexOf('<div class="grid">');
   if(splitIdx<0)return quizBankSwitcherMarkup()+base;
-  return base.slice(0,splitIdx)+quizDifficultyMarkup(S.ids.length)+weeklyEntryMarkup()+quizProgressMarkup()+quizBankSwitcherMarkup()+quizCoreAdvBannerMarkup()+base.slice(splitIdx);
+  // Share the per-bank counts within this render only, never across answers or syncs.
+  const banks=quizProgressBank==='all-banks'?{bcsc:{total:0,answered:0},hard:{total:0,answered:0},extra:{total:0,answered:0}}:null;
+  return base.slice(0,splitIdx)+quizDifficultyMarkup(S.ids.length)+weeklyEntryMarkup()+quizProgressMarkup(banks)+quizBankSwitcherMarkup()+quizCoreAdvBannerMarkup(banks)+base.slice(splitIdx);
 }
 
 /* Exam schedule for the home page and the rail badge; ophthalmology only, read once per load. */
@@ -1093,7 +1099,20 @@ function todayInterview(st){
 }
 function todayChapters(){
   const ch=D.topics.filter(t=>t.chapter);if(!ch.length)return '';
-  return `<section class="today-chapters" aria-labelledby="today-chapters-title"><div class="today-section-head"><h2 id="today-chapters-title">${ch.length} 章進度</h2>${btn('全部章節教材','tab','notebook','small subtle')}</div><div class="chapter-tiles">${ch.map(t=>{const qs=topicQuestions(t),done=qs.filter(q=>entries['q:'+q.id]).length,pct=qs.length?Math.round(done/qs.length*100):0;return `<button class="chapter-tile" data-action="learn-topic" data-value="${esc(t.id)}"><span class="tile-no">${String(t.chapter).padStart(2,'0')}</span><span class="tile-name">${esc(shortTitle(t.id))}</span><span class="tile-meta">${qs.length?`${done} / ${qs.length} 題`:'閱讀'}</span><span class="tile-bar" aria-hidden="true"><span style="width:${pct}%"></span></span></button>`;}).join('')}</div></section>`;
+  // One pass over current answers. Keep the same direct and folded membership as topicQuestions().
+  const counts=new Map(ch.map(t=>[t.id,{total:0,done:0}]));
+  function count(row,q){
+    if(!row)return;
+    row.total++;
+    if(entries['q:'+q.id])row.done++;
+  }
+  for(const q of D.questions){
+    const direct=counts.get(q.topicId);
+    count(direct,q);
+    const merged=SPEC.id==='oph'&&counts.get(LEGACY_TOPICS[q.topicId]);
+    if(merged!==direct)count(merged,q);
+  }
+  return `<section class="today-chapters" aria-labelledby="today-chapters-title"><div class="today-section-head"><h2 id="today-chapters-title">${ch.length} 章進度</h2>${btn('全部章節教材','tab','notebook','small subtle')}</div><div class="chapter-tiles">${ch.map(t=>{const {total,done}=counts.get(t.id),pct=total?Math.round(done/total*100):0;return `<button class="chapter-tile" data-action="learn-topic" data-value="${esc(t.id)}"><span class="tile-no">${String(t.chapter).padStart(2,'0')}</span><span class="tile-name">${esc(shortTitle(t.id))}</span><span class="tile-meta">${total?`${done} / ${total} 題`:'閱讀'}</span><span class="tile-bar" aria-hidden="true"><span style="width:${pct}%"></span></span></button>`;}).join('')}</div></section>`;
 }
 function todayPage(){
   loadExamSchedule();
