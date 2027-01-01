@@ -457,7 +457,20 @@ function syncPage(){
   <div class="full actions">${btn(syncState.busy?'連線中…':'連線並同步','sync-connect','','primary')}</div>
   ${syncState.error?`<p class="full sync-error-text" role="alert">${esc(syncState.error)}</p>`:''}</div>
   <p class="small">進度包含你的草稿與筆記，只會寫入你自己的私人 repo，公開 repo 會被拒絕。Token 只用來連線 api.github.com，保存在這個瀏覽器，不會放進匯出檔；可隨時在 GitHub 撤銷。</p>`}</section>
-  <section class="card sync-card" aria-labelledby="sync-backup-title"><h2 id="sync-backup-title">手動備份（選用）</h2><p>需要另存一份時，仍可下載進度檔；在其他瀏覽器按「匯入進度」即可合併，較新的紀錄會保留。</p><div class="actions">${btn('匯出進度','export','','small')}${btn('匯入進度','import','','small subtle')}</div></section>`;
+  <section class="card sync-card" aria-labelledby="sync-backup-title"><h2 id="sync-backup-title">手動備份（選用）</h2><p>需要另存一份時，仍可下載進度檔；在其他瀏覽器按「匯入進度」即可合併，較新的紀錄會保留。</p><div class="actions">${btn('匯出進度','export','','small')}${btn('匯入進度','import','','small subtle')}</div>${SPEC.id==='oph'?`<div class="actions">${btn('匯出難度校準資料','sync-calibration-export','','small subtle')}</div><p class="small">只含逐題首答對錯與編輯分級，沒有裝置或帳號資訊；可寄給維護者協助校準題目難度。</p>`:''}</section>`;
+}
+
+/* Anonymous difficulty-calibration file: first answers and editorial levels only. Nothing is uploaded. */
+// The cache version (16 hex) of the app script this page loaded, or null.
+function calibrationContentVersion(){
+  try{const m=String(document.querySelector('script[src*="assets/app/start.js?v="]')?.src||'').match(/[?&]v=([0-9a-f]{16})(?:&|$)/);return m?m[1]:null;}catch{return null;}
+}
+function exportCalibration(){
+  const day=taipeiDate(Date.now()),payload=calibrationExport(day,calibrationContentVersion());
+  const blob=new Blob([JSON.stringify(payload,null,1)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='oph-difficulty-calibration-'+day+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  toast(payload.rows.length?`已匯出 ${payload.rows.length} 題的首答結果。`:'目前沒有可確認的首答，檔案不含任何題目。');
+  return payload;
 }
 
 /* Events, delegated from the practice handlers */
@@ -486,6 +499,7 @@ function syncAction(a){
   case'sync-share-hide':S.syncShare=false;clearTimeout(shareTimer);render();return true;
   case'sync-copy-link':{const cfg=cloudConfig();if(!cfg)return true;const link=joinLink(cfg);Promise.resolve(globalThis.navigator?.clipboard?.writeText?.(link)).then(()=>toast('已複製設定連結。只在自己的裝置開啟。'),()=>toast('無法自動複製，請改用 QR code。'));return true;}
   case'sync-disconnect':if(window.confirm('中斷這個瀏覽器的雲端同步並刪除保存的 token？雲端 repo 中的資料不受影響。')){disconnectCloud();render();toast('已中斷連線。雲端的進度仍在你的 repo。');}return true;
+  case'sync-calibration-export':if(SPEC.id==='oph')exportCalibration();return true;
   case'sync-clear':if(window.confirm('清除這個瀏覽器保存的全部進度、草稿與 GitHub token？雲端 repo 中的資料不受影響。')){clearDevice();render();toast('已清除此裝置的資料。');}return true;
   }
   return false;
