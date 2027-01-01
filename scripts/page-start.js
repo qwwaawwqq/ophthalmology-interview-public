@@ -13,16 +13,20 @@
   function recover(name){
     if(!current()||available(name)||retried.has(name))return false;
     retried.add(name);
+    request(name,true);
+    return true;
+  }
+  function request(name,backup=false){
     const [src,version]=assets[name], script=document.createElement('script');
     // The reader can recover on an independent, immutable path with
     // exactly the original integrity requirement and relative asset base.
-    script.src=name==='reader'&&w.OphReaderMirror||src+'&retry=1';
-    script.fetchPriority='high';
+    script.async=true;
+    script.fetchPriority=!backup&&w.OphChapterSeed?'low':'high';
+    script.src=backup?(name==='reader'&&w.OphReaderMirror||src+'&retry=1'):src;
     if(name==='reader')script.integrity=w.OphReaderIntegrity;
     else script.dataset.version=version;
-    script.onerror=()=>error(name,true);
+    script.onerror=()=>error(name,backup);
     document.head.append(script);
-    return true;
   }
   function error(name,backup=false){
     if(available(name)||started&&name!=='reader')return;
@@ -39,6 +43,9 @@
     ready.get('start')();
   }
   w.OphPageBoot={
+    // An early chapter can render and grade independently. Let its existing
+    // high-priority requests compete with the app only after the reader starts.
+    load(){request('start');request('course');},
     whenFirstReady(fn){
       if(ready.size)fn();else onFirstReady=fn;
     },
