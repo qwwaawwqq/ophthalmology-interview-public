@@ -167,9 +167,11 @@ def build(text, quiz_index):
                 "$('#main').setAttribute('data-view',S.tab);layoutChrome();$('#main').innerHTML=({schedule:schedulePage,notebook,today:todayPage,", 'render today')
     text = once(text, "today:todayPage,originals,quiz,learn,",
                 "today:todayPage,originals,quiz:quizPage,learn,", 'render quizPage')
+    # Issue #298: the calibration panel sits right below 難度進度 on 學習進度.
+    grid = '`<div class="metric-grid"><div class="card metric"><span>' "${SPEC.id==='oph'?'共筆與歷屆完成題數':'題庫完成'}</span>"
+    text = text.replace('+quizProgressMarkup()+' + grid, '+quizProgressMarkup()+quizCalibrationMarkup()+' + grid, 1)
     text = once(text, '+`<div class="metric-grid"><div class="card metric"><span>題庫完成</span>',
-                '+quizProgressMarkup()+`<div class="metric-grid"><div class="card metric"><span>'
-                "${SPEC.id==='oph'?'共筆與歷屆完成題數':'題庫完成'}</span>", 'difficulty progress')
+                '+quizProgressMarkup()+quizCalibrationMarkup()+' + grid, 'difficulty progress')
     text = once(text, '<span>最近作答正確率</span>',
                 "<span>${SPEC.id==='oph'?'共筆與歷屆正確率':'最近作答正確率'}</span>", 'core accuracy')
     text = once(text, "Math.round(st.correct/st.answered*100)",

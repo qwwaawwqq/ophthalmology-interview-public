@@ -63,3 +63,48 @@ function calibrationSummary(today,ledger=entries){
     moderate.correct*advanced.first>=advanced.correct*moderate.first;
   return {scopes,inversions,ordered};
 }
+// 學習進度 panel (issue #298): the learner's own first answers next to the editorial levels.
+// Switching its scope only re-renders; it never touches the round, the filters or a timer.
+const CALIBRATION_SCOPES={all:'四庫合計',core:'共筆與歷屆',bcsc:'BCSC',hard:'Hard',extra:'自編陌生病例',
+  'core-past':'核心：考古題考點','core-self':'核心：自編題'};
+const CALIBRATION_LABELS={basic:'基礎',moderate:'中等',advanced:'進階'};
+let quizCalibrationScope='all',quizCalibrationOpen=false;
+document.addEventListener('toggle',e=>{
+  if(e.target.matches?.('[data-quiz-calibration]')&&e.target.isConnected)quizCalibrationOpen=e.target.open;
+},true);
+function quizCalibrationChange(el){
+  if(el?.id!=='quiz-calibration-scope')return false;
+  if(!Object.hasOwn(CALIBRATION_SCOPES,el.value))return true;
+  quizCalibrationScope=el.value;
+  render();document.getElementById('quiz-calibration-scope')?.focus?.({preventScroll:true});
+  return true;
+}
+function quizCalibrationMarkup(today=weeklyDate()){
+  if(SPEC.id!=='oph')return '';
+  const summary=calibrationSummary(today),name=quizCalibrationScope,cells=summary.scopes[name];
+  const min=name==='all'?CALIBRATION_MIN.all:CALIBRATION_MIN.scope,label=CALIBRATION_SCOPES[name];
+  const options=Object.entries(CALIBRATION_SCOPES).map(([id,text])=>
+    `<option value="${id}"${id===name?' selected':''}>${text}</option>`).join('');
+  const rows=CALIBRATION_LEVELS.map(level=>{
+    const {first,correct,rate}=cells[level];
+    const shown=rate===null?`—<span class="quiz-calibration-low">樣本不足（${first}/${min}）</span>`:
+      `<strong>${Math.round(rate*100)}%</strong>`;
+    return `<tr data-calibration-level="${level}" data-first="${first}" data-correct="${correct}" data-rate="${rate===null?'':rate}">
+      <th scope="row">${CALIBRATION_LABELS[level]}</th><td>${first}</td><td>${correct}</td><td>${shown}</td></tr>`;
+  }).join('');
+  const inversions=summary.inversions.filter(x=>x.scope===name);
+  const missing=CALIBRATION_LEVELS.some(level=>cells[level].rate===null);
+  const verdict=inversions.length?inversions.map(x=>
+      `<li>${CALIBRATION_LABELS[x.harder]}題的首答正確率比${CALIBRATION_LABELS[x.easier]}題高 ${Math.round(x.gap*100)} 個百分點</li>`).join(''):
+    `<li>${missing?'首答樣本不足，暫不判讀':'你的首答正確率與編輯分級順序一致'}</li>`;
+  return `<details class="quiz-calibration" data-quiz-calibration${quizCalibrationOpen?' open':''}>
+    <summary>難度校準<span>${label}</span></summary>
+    <select class="select" id="quiz-calibration-scope" aria-label="難度校準統計範圍">${options}</select>
+    <div class="quiz-calibration-scroll"><table aria-label="${label}各難度首答正確率">
+      <thead><tr><th scope="col">編輯分級</th><th scope="col">首答題數</th><th scope="col">首答答對</th><th scope="col">首答正確率</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <ul class="quiz-calibration-verdict" data-calibration-verdict="${inversions.length?'inverted':missing?'insufficient':'ordered'}">${verdict}</ul>
+    <p>這是你自己的首答資料，只用來對照編輯分級，不能換算成甄審通過率；題目分級本身不會因此改變。</p>
+  </details>`;
+}

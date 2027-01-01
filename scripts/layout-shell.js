@@ -286,6 +286,7 @@ function layoutAction(a,v,b){
 function layoutChange(el){
   if(!el)return false;
   if(SPEC.id==='oph'&&weeklyPlanChange(el))return true;
+  if(SPEC.id==='oph'&&quizCalibrationChange(el))return true;
   if(el.id==='quiz-progress-bank'&&SPEC.id==='oph'){
     if(!Object.hasOwn(QUIZ_PROGRESS_BANKS,el.value))return true;
     quizProgressBank=el.value;
@@ -365,6 +366,7 @@ function resetQuizFilters(){
   weeklyMock=weeklyCoreShown=null;
   quizDifficulty='all';quizCoreBaseIds=null;
   quizProgressBank='all-banks';quizProgressOpen=true;
+  quizCalibrationScope='all';quizCalibrationOpen=false;
   quizAdvFeedbackIds.clear();quizAdvRevealed.clear();
 }
 function quizQuestionLevel(q){
