@@ -2,6 +2,18 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script id="preload-core">
+if (!location.hash.startsWith('#textbook-bcsc-') && location.protocol !== 'file:') {
+  for (const url of ["assets/app/start.js?v=20f0b9776bdb6963", "assets/app/course.js?v=22f4b538180e1da4"]) {
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'script';
+    link.fetchPriority = 'high';
+    link.href = url;
+    document.head.append(link);
+  }
+}
+</script>
 <script id="specialty-boot">
 /* specialty-registry:start */
 // Specialty registry. Picks the active specialty from ?s= (missing or unknown means oph) and exposes
@@ -118,8 +130,6 @@
 })(typeof window!=='undefined'?window:globalThis);
 /* specialty-registry:end */
 </script>
-<link rel="preload" as="script" fetchpriority="high" href="assets/app/start.js?v=20f0b9776bdb6963">
-<link rel="preload" as="script" fetchpriority="high" href="assets/app/course.js?v=22f4b538180e1da4">
 <script id="textbook-warm">
 // Only a textbook deep link knows its volume before the main app loads.
 // Share these requests with the reader, including responses still in flight.
@@ -212,16 +222,20 @@
   function recover(name){
     if(!current()||available(name)||retried.has(name))return false;
     retried.add(name);
+    request(name,true);
+    return true;
+  }
+  function request(name,backup=false){
     const [src,version]=assets[name], script=document.createElement('script');
     // The reader can recover on an independent, immutable path with
     // exactly the original integrity requirement and relative asset base.
-    script.src=name==='reader'&&w.OphReaderMirror||src+'&retry=1';
-    script.fetchPriority='high';
+    script.async=true;
+    script.fetchPriority=!backup&&w.OphChapterSeed?'low':'high';
+    script.src=backup?(name==='reader'&&w.OphReaderMirror||src+'&retry=1'):src;
     if(name==='reader')script.integrity=w.OphReaderIntegrity;
     else script.dataset.version=version;
-    script.onerror=()=>error(name,true);
+    script.onerror=()=>error(name,backup);
     document.head.append(script);
-    return true;
   }
   function error(name,backup=false){
     if(available(name)||started&&name!=='reader')return;
@@ -238,6 +252,9 @@
     ready.get('start')();
   }
   w.OphPageBoot={
+    // An early chapter can render and grade independently. Let its existing
+    // high-priority requests compete with the app only after the reader starts.
+    load(){request('start');request('course');},
     whenFirstReady(fn){
       if(ready.size)fn();else onFirstReady=fn;
     },
@@ -296,6 +313,7 @@
   }
 })(window);
 </script>
+<script id="load-core">window.OphPageBoot.load();</script>
 <script id="view-style-gate">
 (function () {
   const oph = window.OphSpecialty?.id === 'oph' && location.protocol !== 'file:';
@@ -306,7 +324,7 @@
   }
   window.OphHomeStyles = home;
   if (home) return;
-  for (const src of ["scripts/advanced-practice.js", "scripts/advanced-training.js?v=dca57b738b5c", "scripts/learning-project.js?v=23e6819df634"]) {
+  for (const src of window.OphChapterSeed ? [] : ["scripts/advanced-practice.js", "scripts/advanced-training.js?v=dca57b738b5c", "scripts/learning-project.js?v=23e6819df634"]) {
     const hint = document.createElement('link');
     hint.rel = 'preload';
     hint.as = 'script';
@@ -382,7 +400,7 @@ if (/^#(?:tab-)?textbook(?:-|$)/.test(location.hash) && location.protocol !== 'f
 <script type="application/json" id="course-data-rad">{"assetSha256": "381de1414658c1245dd713b5ae926a78e2b6435e33c88eee9a5c17987ef44871", "integrity": "sha256-OzoyrccLojo+64IwZXJM/TVVtMgvuWqKI1EeIbn4Ytw="}</script>
 <script type="application/json" id="course-data-nm">{"assetSha256": "e62b030ec1746051e656452baef199deabc6af4a7c25a5e6d904a0dc05e8239c", "integrity": "sha256-IjxtWM11TBtPNN3FrGHt9E1sPfAYHx/HTd5hsDGcdMU="}</script>
 <script type="application/json" id="course-data-neuro">{"assetSha256": "8b019e1c8af7fa63cd46f840a8c4fc8d35aa66b9b26f6991e8ad3671bc2e92f1", "integrity": "sha256-JyA7Gg84A2ZwcmK234ZvEXLaglA/73jWVGsz9qp6XqM="}</script>
-<script type="application/json" id="course-data"></script><script type="application/json" id="oph-parts"></script><script src="assets/app/course.js?v=22f4b538180e1da4" data-version="0bb6196882d0c010" fetchpriority="high" async onerror="window.OphPageBoot.error('course')"></script>
+<script type="application/json" id="course-data"></script><script type="application/json" id="oph-parts"></script>
 <script id="study-srs">
 (function(g){
   'use strict';
@@ -481,7 +499,7 @@ if (/^#(?:tab-)?textbook(?:-|$)/.test(location.hash) && location.protocol !== 'f
   /* browser:end */
 })(typeof window!=='undefined'?window:globalThis);
 </script>
-<script src="assets/app/start.js?v=20f0b9776bdb6963" data-version="a06c0b89797a4ffc" fetchpriority="high" async onerror="window.OphPageBoot.error('start')"></script>
+<!-- main application -->
 <template id="practice-tools"><script src="scripts/written-qa.js" defer></script>
 <script src="scripts/tutor.js?v=20261115" defer></script>
 <script src="scripts/textbook-atlas.js?v=9ecdfe68daae" defer></script>
@@ -508,7 +526,7 @@ for (const link of document.querySelectorAll('link[data-order]')) {
       (!location.hash || location.hash === '#tab-today')) {
     script.fetchPriority = 'high';
     lateTools.unshift(script);
-  } else if (!reader && window.OphHomeStyles && !link.rel) {
+  } else if (!reader && (window.OphHomeStyles || window.OphChapterSeed) && !link.rel) {
     lateTools.push(script);
   } else document.head.append(script);
 }

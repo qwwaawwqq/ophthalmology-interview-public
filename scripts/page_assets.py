@@ -7,17 +7,31 @@ import sys
 
 
 DIRECTORY = 'assets/app/'
-PRELOAD = '<link rel="preload" as="script" fetchpriority="high" href="{}">\n'
+SPECIALTY = '<script id="specialty-boot">'
+# The speculative scanner cannot tell a chapter from a homepage. Start the
+# home transfers in the first HTML chunk, without racing the chapter reader.
+PRELOAD = """<script id="preload-core">
+if (!location.hash.startsWith('#textbook-bcsc-') && location.protocol !== 'file:') {
+  for (const url of CORE_URLS) {
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'script';
+    link.fetchPriority = 'high';
+    link.href = url;
+    document.head.append(link);
+  }
+}
+</script>
+"""
+LAUNCH = '<script id="load-core">window.OphPageBoot.load();</script>\n'
+START_SLOT = '<!-- main application -->'
 STYLE = '<link rel="stylesheet" href="{}">'
-SCRIPT = ('<script src="{}" data-version="{}" fetchpriority="high" async '
-          'onerror="window.OphPageBoot.error(\'{}\')"></script>')
 HEAD = '<script id="page-start">'
 TOOLS_RE = re.compile(r'<script (defer )?src="(scripts/(?:exam-schedule|app-install|cram-review|advanced-practice|textbook-depth|advanced-training|learning-project)\.js[^"]*)"( defer)?></script>')
 TOOL_LINK = '<link rel="preload" as="script" data-order="{}" href="{}">'
 MAIN = '<main id="main" tabindex="-1">'
 PENDING = '''<div class="card card-pad" role="status"><span id="app-status">正在載入練習室…</span>
 <button type="button" class="btn" onclick="location.reload()">重新載入</button></div>'''
-WARM = '<script id="textbook-warm">'
 COURSE = '<script type="application/json" id="course-data">'
 PARTS = '<script type="application/json" id="oph-parts">'
 START = '<script>(function startCourse('
@@ -37,7 +51,7 @@ VIEW_GATE = """<script id="view-style-gate">
   }
   window.OphHomeStyles = home;
   if (home) return;
-  for (const src of EXTRA_SCRIPTS) {
+  for (const src of window.OphChapterSeed ? [] : EXTRA_SCRIPTS) {
     const hint = document.createElement('link');
     hint.rel = 'preload';
     hint.as = 'script';
@@ -59,8 +73,8 @@ def defer_view_styles(html):
     urls = VIEW_STYLES.findall(html)
     if len(urls) != 4 or len(set(urls)) != 4:
         raise ValueError('Unexpected view styles')
-    # Keep the exam and install listeners early. Off the home screen,
-    # preload the practice tools before the CSS, including for deep links.
+    # Keep the exam and install listeners early. On a direct chapter the
+    # standalone reader needs its CSS immediately, but not the practice tools.
     extras = re.findall(r'<link rel="preload" as="script" data-order="last" href="(scripts/(?:advanced-practice|advanced-training|learning-project)\.js[^"]*)">', html)
     if len(extras) != 3 or len(set(extras)) != 3:
         raise ValueError('Unexpected practice tools')
@@ -95,7 +109,7 @@ for (const link of document.querySelectorAll('link[data-order]')) {
       (!location.hash || location.hash === '#tab-today')) {
     script.fetchPriority = 'high';
     lateTools.unshift(script);
-  } else if (!reader && window.OphHomeStyles && !link.rel) {
+  } else if (!reader && (window.OphHomeStyles || window.OphChapterSeed) && !link.rel) {
     lateTools.push(script);
   } else document.head.append(script);
 }
@@ -141,6 +155,11 @@ def release(raw):
     return digest('registered:' + raw)
 
 
+def preload(files):
+    urls = [version(name, files[name]) for name in ('start.js', 'course.js')]
+    return PRELOAD.replace('CORE_URLS', json.dumps(urls))
+
+
 def loader(files, data, js, reader):
     config = {'start': [version('start.js', files['start.js']), release(js)],
               'course': [version('course.js', files['course.js']), release(data)],
@@ -178,20 +197,18 @@ window.OphPageBoot.register('start',()=>{{
 }} else {{ document.currentScript.onerror(); }}
 '''
     }
-    lessons = version('course.js', files['course.js'])
-    start = version('start.js', files['start.js'])
-    page = replace(html, WARM, PRELOAD.format(start) + PRELOAD.format(lessons) + WARM)
+    page = replace(html, SPECIALTY, preload(files) + SPECIALTY)
     page = replace(page, base, STYLE.format(styles))
     page = replace(page, MAIN + '</main>', MAIN + PENDING + '</main>')
-    page = replace(page, course + parts, COURSE + CLOSE + PARTS + CLOSE + SCRIPT.format(lessons, release(data), 'course'))
-    page = replace(page, app, SCRIPT.format(start, release(js), 'start'))
+    page = replace(page, course + parts, COURSE + CLOSE + PARTS + CLOSE)
+    page = replace(page, app, START_SLOT)
     footer = block(page, '<script src="scripts/written-qa.js" defer>', '</body>')
     tags = footer[:-len('</body>')]
     if tags.count('<script ') != 3 or tags.count(' defer></script>') != 3:
         raise ValueError('Unexpected practice script layout')
     page = replace(page, footer, TOOLS + tags + ACTIVATE + '</body>')
     reader = re.search(r'src="(scripts/textbook-depth\.js\?v=[a-f0-9]+)"', page)[1]
-    page = replace(page, '<title>', loader(files, data, js, reader) + '<title>')
+    page = replace(page, '<title>', loader(files, data, js, reader) + LAUNCH + '<title>')
     page = TOOLS_RE.sub(lambda m: TOOL_LINK.format('first' if m[1] else 'last', m[2]), page)
     page = replace(page, TOOL_LINK.format('last', reader), '<link data-order="last" href="' + reader + '">')
     return defer_view_styles(page), files
@@ -210,14 +227,13 @@ def read_page(path):
     course, parts = json.loads(data)
     js = files['start.js'].split('\n', 2)[2].rsplit('});\n} else { document.currentScript.onerror(); }', 1)[0]
     styles = version('base.css', css)
-    lessons = version('course.js', files['course.js'])
-    start = version('start.js', files['start.js'])
-    html = replace(page, PRELOAD.format(start) + PRELOAD.format(lessons) + WARM, WARM)
+    html = replace(page, preload(files) + SPECIALTY, SPECIALTY)
+    html = replace(html, LAUNCH, '')
     html = replace(html, STYLE.format(styles), '<style>' + css + '</style>')
     html = replace(html, MAIN + PENDING + '</main>', MAIN + '</main>')
-    html = replace(html, COURSE + CLOSE + PARTS + CLOSE + SCRIPT.format(lessons, release(data), 'course'),
+    html = replace(html, COURSE + CLOSE + PARTS + CLOSE,
                    COURSE + course + CLOSE + PARTS + parts + CLOSE)
-    html = replace(html, SCRIPT.format(start, release(js), 'start'), '<script>' + js + CLOSE)
+    html = replace(html, START_SLOT, '<script>' + js + CLOSE)
     html = replace(replace(html, TOOLS, ''), ACTIVATE, '')
     html = replace(html, block(html, HEAD, CLOSE + '\n'), '')
     html = replace(html, block(html, '<script id="view-style-gate">', CLOSE + '\n'), '')
