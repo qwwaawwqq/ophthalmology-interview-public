@@ -59,11 +59,11 @@ def load_suggestions(path):
             raise CalibrationError(f"{where} 缺少欄位 " + ", ".join(missing))
         if not isinstance(item["id"], str) or not item["id"]:
             raise CalibrationError(f"{where}：id 必須是非空字串")
-        if item["bank"] not in BANK_FILE:
+        if not isinstance(item["bank"], str) or item["bank"] not in BANK_FILE:
             raise CalibrationError(f"{where}：bank 不合法：{item['bank']!r}")
-        if item["editorialLevel"] not in LEVELS:
+        if not isinstance(item["editorialLevel"], str) or item["editorialLevel"] not in LEVELS:
             raise CalibrationError(f"{where}：editorialLevel 不合法：{item['editorialLevel']!r}")
-        if item["suggestedLevel"] not in LEVELS:
+        if not isinstance(item["suggestedLevel"], str) or item["suggestedLevel"] not in LEVELS:
             raise CalibrationError(
                 f"{item['id']}：新分級必須是 basic／moderate／advanced（實際 {item['suggestedLevel']!r}）")
         if not isinstance(item["n"], int) or isinstance(item["n"], bool) or item["n"] < 1:
