@@ -4,6 +4,23 @@
 const WEEKLY_HOURS=[3,6,8,10,12];
 const WEEKLY_KEY='weekly:question:';
 const weeklyPrior=new Map();
+// Display times stay in memory for the current round only; storage never sees
+// them. A round restored from earlier answers, a reload and writebacks from a
+// timed session have no known display time, so they record no firstSeconds.
+const weeklyShown=new Map();
+let weeklyShowArmed=false,weeklyTimed=null;
+function weeklySeconds(v){return Number.isInteger(v)&&v>=1&&v<=3600;}
+function weeklyRoundStart(session){
+  weeklyShown.clear();
+  const day=session?.daily||weeklyDate();
+  weeklyShowArmed=SPEC.id==='oph'&&!(session&&Array.from(session.ids).some(id=>entries[WEEKLY_KEY+id]?.days?.includes(day)));
+}
+function weeklyShow(q){if(weeklyShowArmed&&q&&!weeklyShown.has(q.id))weeklyShown.set(q.id,Date.now());}
+// Only a card answered on screen passes its display time to the first answer.
+function weeklyTimedWrite(id,write){
+  weeklyTimed=id;
+  try{write();}finally{weeklyTimed=null;}
+}
 let weeklyCatalog;
 function weeklyDate(d=new Date()){
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -66,6 +83,8 @@ function weeklyEntry(key,v){
   if(!days.includes(firstDay)||!near(firstDay,firstAt)||!near(days[days.length-1],practiceAt))return null;
   const result=weeklyDates({days,firstAt,choice,legacy,at,lastChoice},firstDay,practiceAt);
   if(studyISO(v.lastAt)&&v.lastAt>at)result.lastAt=v.lastAt;
+  // An invalid duration drops only this optional field, never the record.
+  if(weeklySeconds(v.firstSeconds))result.firstSeconds=v.firstSeconds;
   if(Array.isArray(v.follow)&&v.follow.length<=7)weeklyImpactFollow(result,v.follow);
   return result;
 }
@@ -117,9 +136,14 @@ function weeklySubmit(key,value){
     const latest=weeklyPracticeAt(old);
     entries[k]=weeklyDates({days,firstAt:old.firstAt,choice:old.choice,legacy:old.legacy,at,lastChoice:choice},
       weeklyFirstDay(old),latest>submittedAt?latest:submittedAt);
+    // A retry never rewrites the first-answer duration.
+    if(weeklySeconds(old.firstSeconds))entries[k].firstSeconds=old.firstSeconds;
   }else{
     const legacy=!!old||weeklyHasPrior(weeklyIndex().get(id));
     entries[k]=weeklyDates({days:[day],firstAt:submittedAt,choice,legacy,at,lastChoice:choice},day,submittedAt);
+    const shown=!legacy&&weeklyTimed===id?weeklyShown.get(id):undefined;
+    const seconds=Math.ceil((Date.parse(submittedAt)-shown)/1000);
+    if(weeklySeconds(seconds))entries[k].firstSeconds=seconds;
   }
   weeklyImpactAnswer(entries[k],old,id,day);
 }
@@ -205,6 +229,14 @@ function weeklyMerge(key,a,b){
   const merged=weeklyDates({days,firstAt:first.firstAt,choice:first.choice,legacy:a.legacy||b.legacy,at,lastChoice:last.lastChoice},
     weeklyFirstDay(first),pa>pb?pa:pb);
   if(last.lastAt>at)merged.lastAt=last.lastAt;
+  const other=first===a?b:a;
+  // A duration belongs to the first answer it timed. Another record's duration
+  // timed a later answer, so it is never copied onto the first one. Copies of the
+  // same first answer (a full tie) keep the shorter valid duration; either rule
+  // gives the same result in any merge order.
+  const tied=other.firstAt===first.firstAt&&other.choice===first.choice&&weeklyFirstDay(other)===weeklyFirstDay(first);
+  const valid=(tied?[first,other]:[first]).map(r=>r.firstSeconds).filter(weeklySeconds);
+  if(valid.length)merged.firstSeconds=Math.min(...valid);
   if(a.follow||b.follow||(a.lastAt||a.at)!==(b.lastAt||b.at)&&first.choice!==weeklyIndex().get(key.slice(WEEKLY_KEY.length)).correctIndex)
     weeklyImpactMerge(merged,a,b);
   return canonical(merged)===canonical(a)?a:merged;

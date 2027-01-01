@@ -250,6 +250,94 @@ const Q = JSON.parse(payload).questions;
     assert.equal(github.calls.length, 0, 'no network needed');
   });
 
+  await test('optional firstSeconds: old files import unchanged, merge keeps the first record, bad values drop only the field, sync keeps it', async () => {
+    const github = fakeGitHub();
+    const open = () => boot({local: new MemoryStorage(), session: new MemoryStorage(), github});
+    const a = open(), book = require('../content/textbook-depth/bcsc-s13.json').questions[1];
+    const wk = 'weekly:question:' + book.id, wrong = (book.correctIndex + 1) % 4;
+    const plain = v => JSON.parse(JSON.stringify(v));
+    a.textbook.write('question', book.id, {choice: wrong, revealed: true});
+    a.action('export');
+    const saved = JSON.parse(await a.blobs.at(-1).text()), sample = saved.entries[wk];
+    assert(sample && !('firstSeconds' in sample), 'a writeback from outside a card records no duration');
+    // A file without the field imports exactly as before.
+    const old = open();
+    old.qa.mergeProgress(saved);
+    assert.equal(JSON.stringify(old.qa.entries[wk]), JSON.stringify(sample));
+    // Invalid values drop only the optional field; the record is kept. Unknown
+    // fields are ignored the same way, which is how an older page reads a new file.
+    for (const firstSeconds of [0, 3601, 1.5, '12', -3, null, true]) {
+      const c = open();
+      c.qa.mergeProgress({...saved, entries: {...saved.entries, [wk]: {...sample, firstSeconds, firstSecondz: 5}}});
+      assert.deepEqual(plain(c.qa.entries[wk]), sample, 'invalid firstSeconds ' + JSON.stringify(firstSeconds));
+    }
+    for (const firstSeconds of [1, 42, 3600]) {
+      const c = open();
+      c.qa.mergeProgress({...saved, entries: {...saved.entries, [wk]: {...sample, firstSeconds}}});
+      assert.deepEqual(plain(c.qa.entries[wk]), {...sample, firstSeconds});
+    }
+    // Same first instant: the lower choice is the first record, and its duration wins.
+    const low = Math.min(sample.choice, 3 - sample.choice), high = 3 - low;
+    const first = {...sample, choice: low}, second = {...sample, choice: high};
+    const merged = (x, y) => {
+      const c = open();
+      c.qa.mergeProgress({...saved, entries: {...saved.entries, [wk]: x}});
+      c.qa.mergeProgress({...saved, entries: {...saved.entries, [wk]: y}});
+      return c.qa.entries[wk];
+    };
+    for (const [x, y] of [[{...first, firstSeconds: 12}, {...second, firstSeconds: 40}], [{...second, firstSeconds: 40}, {...first, firstSeconds: 12}]]) {
+      const m = merged(x, y);
+      assert.equal(m.choice, low);
+      assert.equal(m.firstSeconds, 12);
+    }
+    // A later first answer's duration is never copied onto the first record.
+    assert(!('firstSeconds' in merged(first, {...second, firstSeconds: 40})), 'later record timed, first first');
+    assert(!('firstSeconds' in merged({...second, firstSeconds: 40}, first)), 'later record timed, later first');
+    assert.equal(merged({...first, firstSeconds: 12}, second).firstSeconds, 12, 'first record timed');
+    assert.equal(merged(second, {...first, firstSeconds: 12}).firstSeconds, 12, 'first record timed, reversed');
+    assert(!('firstSeconds' in merged(first, second)));
+    // Successive imports converge in any order (A untimed at 01:00, B 40 s at 02:00, C 12 s at 03:00).
+    const shift = h => new Date(Date.parse(sample.firstAt) + h * 3600000).toISOString();
+    const rec = (h, firstSeconds) => {
+      const r = {...sample, firstAt: shift(h), at: shift(h)};
+      delete r.lastAt; delete r.practiceAt;
+      return firstSeconds ? {...r, firstSeconds} : r;
+    };
+    const chain = list => {
+      const c = open();
+      for (const r of list) c.qa.mergeProgress({...saved, entries: {...saved.entries, [wk]: r}});
+      return plain(c.qa.entries[wk]);
+    };
+    const [A, B, C] = [rec(0, 0), rec(1, 40), rec(2, 12)];
+    const orders = [[A, B, C], [A, C, B], [B, A, C], [B, C, A], [C, A, B], [C, B, A]].map(chain);
+    for (const o of orders) assert.deepEqual(o, orders[0], 'merge order independent');
+    assert.equal(orders[0].firstAt, A.firstAt);
+    assert(!('firstSeconds' in orders[0]), 'the untimed first answer stays untimed');
+    const timed = [[B, C], [C, B]].map(chain);
+    assert.deepEqual(timed[0], timed[1]);
+    assert.equal(timed[0].firstSeconds, 40, 'the earlier timed answer keeps its own duration');
+    // Identical first answers with different durations converge on the shorter one in either order.
+    assert.equal(merged({...first, firstSeconds: 12}, {...first, firstSeconds: 40}).firstSeconds, 12, 'tie a,b');
+    assert.equal(merged({...first, firstSeconds: 40}, {...first, firstSeconds: 12}).firstSeconds, 12, 'tie b,a');
+    assert.equal(merged({...first, firstSeconds: 40}, first).firstSeconds, 40, 'tie, one side only');
+    // Private sync round trip keeps the field.
+    const d = open(), e = open();
+    d.qa.mergeProgress({...saved, entries: {...saved.entries, [wk]: {...sample, firstSeconds: 25}}});
+    github.add('me/p', 'tok');
+    for (const app of [d, e]) {
+      app.action('tab', 'sync');
+      app.type('sync-owner', 'me');
+      app.type('sync-repo', 'p');
+      app.type('sync-token', 'tok');
+      app.action('sync-connect');
+      await app.settle();
+    }
+    assert(await d.qa.syncNow('manual'));
+    assert(await e.qa.syncNow('manual'));
+    assert.equal(e.qa.entries[wk].firstSeconds, 25);
+    assert.equal(JSON.parse(github.repos.get('me/p').file.text).entries[wk].firstSeconds, 25);
+  });
+
   await test('only a newer submitted legacy answer can resolve a weakness without rewriting tracked weeks', async () => {
     const local = new MemoryStorage(), github = fakeGitHub();
     const open = () => boot({local, session: new MemoryStorage(), github});
