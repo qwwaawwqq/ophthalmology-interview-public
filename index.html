@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <script id="preload-core">
 if (!location.hash.startsWith('#textbook-bcsc-') && location.protocol !== 'file:') {
-  for (const url of ["assets/app/start.js?v=6fb642689a9ac611", "assets/app/course.js?v=22f4b538180e1da4"]) {
+  for (const url of ["assets/app/start.js?v=51336c04cf742ba0", "assets/app/course.js?v=22f4b538180e1da4"]) {
     const link = document.createElement('link');
     link.rel = 'preload';
     link.as = 'script';
@@ -135,8 +135,8 @@ if (!location.hash.startsWith('#textbook-bcsc-') && location.protocol !== 'file:
 // Share these requests with the reader, including responses still in flight.
 (function(w){
   if(location.protocol==='file:')return;
-  w.OphReaderIntegrity='sha256-sNq7VwOZAyY5+M5AomZRBmYHKo4vjouWo01zg87sj9s=';
-  w.OphReaderMirror='assets/reader-b0dabb570399032639f8ce40a266510666072a8e2f8e8b96a34d7383ceec8fdb.js';
+  w.OphReaderIntegrity='sha256-K3aGgZPNNYODCAxQinhwfv3IHG/T4JDVEaN45RlfxNA=';
+  w.OphReaderMirror='assets/reader-2b76868193cd358383080c508a78707efdc81c6fd3e090d511a378e5195fc4d0.js';
   const textbook=w.OphSpecialty?.id==='oph'&&w.OphFetch;
   const read=async(url,options,onBody=()=>{},onHeaders)=>{
     const r=await w.OphFetch(url,options,8000,onBody);
@@ -183,7 +183,7 @@ if (!location.hash.startsWith('#textbook-bcsc-') && location.protocol !== 'file:
   const volume=versions[id];
   const reader=document.createElement('script');
   reader.async=true;
-  reader.src='scripts/textbook-depth.js?v=b0dabb570399';
+  reader.src='scripts/textbook-depth.js?v=2b76868193cd';
   reader.fetchPriority='high';
   reader.integrity=w.OphReaderIntegrity;
   reader.onerror=()=>w.OphPageBoot?.error('reader');
@@ -209,7 +209,7 @@ if (!location.hash.startsWith('#textbook-bcsc-') && location.protocol !== 'file:
 <script id="page-start">
 // The page, the two app scripts and the BCSC reader can finish in any order.
 (function(w){
-  const assets={"start": ["assets/app/start.js?v=6fb642689a9ac611", "bff1097c2bcbbd23"], "course": ["assets/app/course.js?v=22f4b538180e1da4", "0bb6196882d0c010"], "reader": ["scripts/textbook-depth.js?v=b0dabb570399"]};
+  const assets={"start": ["assets/app/start.js?v=51336c04cf742ba0", "e495390e60b5d6da"], "course": ["assets/app/course.js?v=22f4b538180e1da4", "0bb6196882d0c010"], "reader": ["scripts/textbook-depth.js?v=2b76868193cd"]};
   const ready=new Map(), retried=new Set();
   const deep=w.OphTextbookWarm?.size>0, hash=location.hash;
   let onFirstReady,mountTools,started=false,failed=false;
@@ -367,7 +367,7 @@ if (!location.hash.startsWith('#textbook-bcsc-') && location.protocol !== 'file:
     hint.dataset.order = 'hint';
     document.head.append(hint);
   }
-  for (const url of ["scripts/written-qa.css", "scripts/tutor.css?v=20261115", "scripts/textbook-depth.css?v=volume-atlas-20261028", "scripts/textbook-atlas.css?v=volume-atlas-20261028"]) {
+  for (const url of ["scripts/written-qa.css", "scripts/tutor.css?v=20261115", "scripts/textbook-depth.css?v=021f2805e248", "scripts/textbook-atlas.css?v=volume-atlas-20261028"]) {
     const link = document.createElement('link');
     link.rel = 'preload';
     link.as = 'style';
@@ -388,7 +388,7 @@ if (!location.hash.startsWith('#textbook-bcsc-') && location.protocol !== 'file:
 <link rel="preload" as="script" data-order="last" href="scripts/app-install.js">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23132743'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23adebdd' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23adebdd'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/app/base.css?v=da2ba8207b4ad995">
-<link rel="stylesheet" href="scripts/layout.css?v=383299330c71">
+<link rel="stylesheet" href="scripts/layout.css?v=3a078b69c79a">
 <link rel="stylesheet" href="scripts/cram-review.css?v=20261016">
 <link rel="preload" as="script" data-order="first" href="scripts/cram-review.js?v=20261103">
 <link data-view-style href="scripts/written-qa.css"><noscript><link rel="stylesheet" href="scripts/written-qa.css"></noscript>
@@ -400,7 +400,7 @@ if (!location.hash.startsWith('#textbook-bcsc-') && location.protocol !== 'file:
 <script src="scripts/knowledge-graph.js" defer></script>
 </template>
 <link data-view-style href="scripts/tutor.css?v=20261115"><noscript><link rel="stylesheet" href="scripts/tutor.css?v=20261115"></noscript>
-<link data-view-style href="scripts/textbook-depth.css?v=volume-atlas-20261028"><noscript><link rel="stylesheet" href="scripts/textbook-depth.css?v=volume-atlas-20261028"></noscript>
+<link data-view-style href="scripts/textbook-depth.css?v=021f2805e248"><noscript><link rel="stylesheet" href="scripts/textbook-depth.css?v=021f2805e248"></noscript>
 <link data-view-style href="scripts/textbook-atlas.css?v=volume-atlas-20261028"><noscript><link rel="stylesheet" href="scripts/textbook-atlas.css?v=volume-atlas-20261028"></noscript>
 <script id="textbook-atlas-preload">
 if (/^#(?:tab-)?textbook(?:-|$)/.test(location.hash) && location.protocol !== 'file:') {
@@ -413,7 +413,7 @@ if (/^#(?:tab-)?textbook(?:-|$)/.test(location.hash) && location.protocol !== 'f
 </script>
 <link rel="stylesheet" href="scripts/advanced-training.css">
 <link data-order="last" href="scripts/advanced-practice.js">
-<link data-order="last" href="scripts/textbook-depth.js?v=b0dabb570399">
+<link data-order="last" href="scripts/textbook-depth.js?v=2b76868193cd">
 <link data-order="last" href="scripts/advanced-training.js?v=dca57b738b5c">
 <link rel="stylesheet" href="scripts/learning-project.css">
 <link data-order="last" href="scripts/learning-project.js?v=23e6819df634">

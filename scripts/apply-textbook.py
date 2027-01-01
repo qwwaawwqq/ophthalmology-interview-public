@@ -179,7 +179,8 @@ def build(html):
     mirror, reader_source = reader_mirror()
     version = hashlib.sha256(reader_source).hexdigest()[:12]
     html = re.sub(r'scripts/textbook-depth\.js\?v=[\w-]+', 'scripts/textbook-depth.js', html)
-    html = html.replace('scripts/textbook-depth.css?v=volume-atlas-20261028', 'scripts/textbook-depth.css')
+    style_version = hashlib.sha256((ROOT / 'scripts/textbook-depth.css').read_bytes()).hexdigest()[:12]
+    html = re.sub(r'scripts/textbook-depth\.css\?v=[\w-]+', 'scripts/textbook-depth.css', html)
     result = html if '<script src="scripts/textbook-depth.js"' in html else once(html, '</head>', '<link rel="stylesheet" href="scripts/textbook-depth.css">\n<script src="scripts/textbook-depth.js" defer></script>\n</head>')
     if "['textbook','▥','原文書進階']" not in result: result = once(result, 'const navs=[', "const navs=[['textbook','▥','原文書進階'],")
     if "['閱讀',['study','textbook'" not in result: result = once(result, "['閱讀',['cram','notebook','learn','links']]", "['閱讀',['textbook','cram','notebook','learn','links']]")
@@ -258,7 +259,7 @@ if (/^#(?:tab-)?textbook(?:-|$)/.test(location.hash) && location.protocol !== 'f
     anchor = '<link rel="stylesheet" href="scripts/textbook-atlas.css?v=volume-atlas-20261028">'
     result = once(result, anchor, anchor + '\n' + hint)
     result = once(result, '</body>', f'<script src="{atlas_url}" defer></script>\n</body>')
-    return result.replace('href="scripts/textbook-depth.css"', 'href="scripts/textbook-depth.css?v=volume-atlas-20261028"').replace('src="scripts/textbook-depth.js"', f'src="scripts/textbook-depth.js?v={version}"')
+    return result.replace('href="scripts/textbook-depth.css"', f'href="scripts/textbook-depth.css?v={style_version}"').replace('src="scripts/textbook-depth.js"', f'src="scripts/textbook-depth.js?v={version}"')
 
 
 def study_hooks(result):

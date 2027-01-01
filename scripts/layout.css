@@ -580,6 +580,9 @@ footer span:first-child{max-width:70ch}
   .nav-toggle{display:none!important}
   .shell[data-tab=quiz] .nav-toggle{display:inline-flex!important}
   .shell[data-tab=quiz] .tabbar{display:none}
+  /* The full index is below the phone viewport. Reserve its capped height;
+     auto keeps every button in the tab order and reveals it on focus. */
+  .quiz-side .q-grid:has(>.q-num:nth-child(256)){content-visibility:auto;contain-intrinsic-block-size:auto 214px}
   body:has(.shell[data-tab=quiz]){padding-bottom:0}
   .rail.nav-open #nav{max-height:calc(100dvh - 68px - 74px);padding-bottom:20px}
   .rail.nav-open #nav .spec-switch,.rail.nav-open #nav .nav-home{grid-column:1/-1}

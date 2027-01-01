@@ -1026,14 +1026,15 @@ function todayExams(){
   return `<section class="exam-hero" aria-labelledby="exam-next"><div class="exam-head"><div><p class="exam-kicker">下一場甄試</p><h2 id="exam-next">${esc(next.name)}</h2><p class="exam-when">${shortDate(next.date)} · ${esc(examDetail(next))}${place?' · '+esc(place):''}</p></div><p class="exam-count">${n===0?'<strong>今天</strong>':`<strong>${n}</strong><span>天後</span>`}</p></div>${rest.length?`<ol class="exam-list">${rest.slice(0,3).map(g=>{const d=daysUntil(g.date);return `<li><span class="exam-date">${shortDate(g.date)}</span><span class="exam-name"><strong>${esc(g.name)}</strong><span>${esc(examDetail(g))}</span></span><span class="exam-days">${d===0?'今天':d+' 天'}</span></li>`;}).join('')}</ol>`:''}<div class="exam-foot">${btn('完整考試時程','tab','schedule','exam-link')}<span class="small">時間以院方正式公告為準</span></div></section>`;
 }
 function todayPlanLine(){
-  const plan=Array.isArray(D.plan)?D.plan:[],p=plan.find(x=>x.date===taipeiDate(Date.now())),ref=p||plan[plan.length-1];
+  const today=taipeiDate(Date.now()),plan=Array.isArray(D.plan)?D.plan:[],p=plan.find(x=>x.date===today),ref=p||plan[plan.length-1];
   if(p&&Array.isArray(p.goals)&&p.goals.length)return `<p class="today-plan"><strong>今日計畫</strong>${esc(p.goals.join('；'))}</p>`;
   if(ref&&Array.isArray(ref.normalDayMinutes)&&Array.isArray(ref.onCallMinimumMinutes))return `<p class="today-plan">建議練習量：一般日 ${ref.normalDayMinutes.join('–')} 分鐘 · 值班日 ${ref.onCallMinimumMinutes.join('–')} 分鐘</p>`;
   return '';
 }
 function todayReview(st){
   if(!tabAllowed('study')||(SPEC.id!=='oph'&&!D.questions.length))return '';
-  const now=quizAdvClockNow(),today=taipeiDate(now),bank=new Set(D.questions.map(q=>q.id)),kaogu=new Set(D.questions.filter(q=>q.pastExam).map(q=>q.id));
+  const now=quizAdvClockNow(),today=taipeiDate(now);
+  let bank;
   // Ophthalmology counts written entries directly. Other specialties only need the
   // question list when they have saved written records to reconcile.
   const checkWritten=SPEC.id!=='oph'&&Object.keys(entries).some(k=>k.startsWith('study:srs:written:'));
@@ -1046,13 +1047,17 @@ function todayReview(st){
     if(!k.startsWith('study:srs:')||!v||typeof v!=='object')continue;
     const wid=k.startsWith('study:srs:written:')?k.slice(18):'';
     if(SPEC.id!=='oph'&&!k.startsWith('study:srs:shared:')&&!(wid&&(wBank.size?wBank.has(wid):wid.startsWith(SPEC.id+'-wq-'))))continue;
-    if(k.startsWith('study:srs:shared:')&&!bank.has(k.slice(17)))continue;// saved review for a question no longer in the bank
+    // Only shared reviews need to resolve current core IDs. A new learner has none.
+    if(k.startsWith('study:srs:shared:')){
+      bank??=new Map(D.questions.map(q=>[q.id,q]));
+      if(!bank.has(k.slice(17)))continue;
+    }
     totalSrs++;
     const at=Date.parse(v.plan?.dueAt),isDue=Number.isFinite(at)&&at<=now;
     if(Number.isFinite(at)){if(isDue)due++;else if(taipeiDate(at)===today)later++;}
     if(v.attempt?.correct===false||['again','hard'].includes(v.plan?.rating))weak++;
     if(isDue&&SPEC.id==='oph'){
-      if(k.startsWith('study:srs:shared:'))dueBy[kaogu.has(k.slice(17))?'kaogu':'notes']++;
+      if(k.startsWith('study:srs:shared:'))dueBy[bank.get(k.slice(17)).pastExam?'kaogu':'notes']++;
       else if(k.startsWith('study:srs:book:'))dueBy.book++;
       else if(k.startsWith('study:srs:extra:'))dueBy[/^extra-20261022-/.test(k.slice(16))?'hard':'extra']++;
       else if(k.startsWith('study:srs:cram:'))dueBy.cram++;
@@ -1099,9 +1104,11 @@ function todayChapters(){
   }
   return `<section class="today-chapters" aria-labelledby="today-chapters-title"><div class="today-section-head"><h2 id="today-chapters-title">${ch.length} 章進度</h2>${btn('全部章節教材','tab','notebook','small subtle')}</div><div class="chapter-tiles">${ch.map(t=>{const {total,done}=counts.get(t.id),pct=total?Math.round(done/total*100):0;return `<button class="chapter-tile" data-action="learn-topic" data-value="${esc(t.id)}"><span class="tile-no">${String(t.chapter).padStart(2,'0')}</span><span class="tile-name">${esc(shortTitle(t.id))}</span><span class="tile-meta">${total?`${done} / ${total} 題`:'閱讀'}</span><span class="tile-bar" aria-hidden="true"><span style="width:${pct}%"></span></span></button>`;}).join('')}</div></section>`;
 }
+let todayDateFormat;
 function todayPage(){
   loadExamSchedule();
-  const date=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'long',day:'numeric',weekday:'long'}).format(new Date());
+  todayDateFormat??=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'long',day:'numeric',weekday:'long'});
+  const date=todayDateFormat.format(new Date());
   const has=D.topics.length||D.questions.length||D.interview.length,st=has&&stats();
   const head=`<div class="heading today-heading"><div><p class="today-date">${esc(date)}</p><h1>今日</h1><p class="subtitle">到期複習、下一場甄試、上次讀到的地方，都在這一頁。</p></div>${has?todayStats(st):''}</div>`;
   if(!has)return head+pendingCard('今日');

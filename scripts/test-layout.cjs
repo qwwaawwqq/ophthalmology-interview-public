@@ -3428,6 +3428,47 @@ async function test(name, run) {
     assert.equal(new Set(calls).size, 15);
   });
 
+  await test('the phone question index retains every jump target and the last question can be opened', () => {
+    const app = boot();
+    app.action('tab', 'quiz');
+    const {ids} = app.qa.S;
+    assert.equal(ids.length, 535);
+    const buttons = [...app.main().matchAll(/<button class="q-num [^"]*" data-action="jump" data-value="(\d+)" aria-label="第 (\d+) 題/g)];
+    assert.equal(buttons.length, ids.length);
+    buttons.forEach((match, i) => {
+      assert.equal(Number(match[1]), i);
+      assert.equal(Number(match[2]), i + 1);
+    });
+    app.action('jump', String(ids.length - 1));
+    assert.equal(app.qa.S.qi, ids.length - 1);
+    assert.match(app.main(), /class="q-num current [^"]*" data-action="jump" data-value="534"[^>]*aria-current="step"/);
+  });
+
+  await test('今日 reflects Taipei midnight and shared review changes without counting retired questions', () => {
+    let at = Date.parse('2027-01-01T15:59:59Z');
+    class Clock extends Date {
+      constructor(...args) { super(...(args.length ? args : [at])); }
+      static now() { return at; }
+    }
+    const app = boot({clock:Clock});
+    const label = new Intl.DateTimeFormat('zh-TW', {timeZone:'Asia/Taipei',month:'long',day:'numeric',weekday:'long'});
+    assert(app.main().includes(label.format(new Date(at))));
+    const {entries,D} = app.qa;
+    const key = 'study:srs:shared:' + D.questions.find(q => q.pastExam).id;
+    const due = {plan:{dueAt:new Date(at).toISOString()}};
+    entries['study:srs:shared:retired'] = due;
+    app.qa.render();
+    assert(!app.main().includes('data-today-srs-banks'));
+    at += 2000;
+    entries[key] = due;
+    app.qa.render();
+    assert(app.main().includes('考古考點 1'));
+    assert(app.main().includes(label.format(new Date(at))));
+    delete entries[key];
+    app.qa.render();
+    assert(!app.main().includes('data-today-srs-banks'));
+  });
+
   console.log(JSON.stringify({passed: results.filter(x => x.pass).length, failed: results.filter(x => !x.pass).length, results}, null, 2));
   if (results.some(x => !x.pass)) process.exitCode = 1;
 })();

@@ -52,6 +52,7 @@ window.OphTextbookBridge={
     if(!valid)throw Error('原文書進度格式無效');
     put(key,valid);
   },
+  activityChanged(){studyActivityChanged();},
   rememberLocation(){rememberWorkspace();},
   saveStatus(){return document.getElementById('save-status')?.textContent||'';}
 };

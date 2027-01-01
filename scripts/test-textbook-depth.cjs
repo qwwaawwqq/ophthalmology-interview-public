@@ -247,6 +247,48 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   assert(fresh.store[pending]);assert(!b.adopted);assert.equal(b.entries[studyKey].answerCount,1);
   assert.equal(b.awards.length,1);assert.equal(b.weekly.length,1);
  });
+ await test('a graded item returns to its retry control and resets the existing options without another submission',async()=>{
+  const q=JSON.parse(raw(book1)).questions[37],id=q.id,pick=(q.correctIndex+1)%4;
+  const document={currentScript:{src:'https://example.test/scripts/textbook-depth.js'},getElementById(){return null;}};
+  const r=workbookReader(unitHash,null,{clock:{document}}),w=r.window,root=r.root;
+  const activity=[],credits=[],focus=[],scroll=[];
+  w.OphStudy={context(){},leave(){},commit:(...args)=>credits.push(args),ratingHtml:()=>'<b data-study-rate></b>'};
+  w.OphTextbookBridge.activityChanged=()=>activity.push(true);
+  await r.mount();await r.action('mode','questions');await r.action('question',id);
+  await r.action('answer',id+'|'+pick);await r.action('reveal',id);
+  const retry={dataset:{tbAction:'retry',value:id},closest:s=>s==='.tb-question-actions'?actions:null,
+   scrollIntoView(opts){scroll.push(['retry',opts.block,opts.behavior]);}};
+  const query=root.querySelector;
+  const selected=String(pick);
+  root.querySelector=s=>{
+   if(s==='.tb-question-actions [data-tb-action="retry"]')return retry;
+   if(s==='.tb-options [aria-pressed="true"]')return buttons.find(b=>b.dataset.value.endsWith('|'+selected));
+   if(s==='.tb-options button')return buttons[0];
+   return query.call(root,s);
+  };
+  await r.action('mode','read');await r.action('mode','questions');
+  assert.deepEqual(scroll,[['retry','nearest','instant']]);
+  const graded=root.innerHTML;
+  const buttons=[...graded.matchAll(/data-tb-action="answer" data-value="([^"]+)" aria-pressed="(true|false)"/g)]
+    .map(([,value,pressed])=>({dataset:{value},disabled:true,className:'old',getAttribute:k=>k==='aria-pressed'?pressed:null,
+     focus(opts){focus.push([value,opts.preventScroll]);},scrollIntoView(opts){scroll.push([value,opts.block,opts.behavior]);}}));
+  assert.equal(buttons.length,4);
+  let feedback=true,replacement;
+  const actions={previousElementSibling:{matches:s=>s==='.tb-options',children:buttons},firstElementChild:retry,
+    nextElementSibling:{matches:s=>s==='.tb-feedback',nextElementSibling:{matches:s=>s==='.tb-question-nav'},
+     remove(){feedback=false;}},set outerHTML(html){replacement=html;}};
+  root.lastElementChild={matches:s=>s.includes('.tb-question'),previousElementSibling:{matches:s=>s==='.tb-question-toolbar'},
+   contains:a=>a===retry,set outerHTML(_){assert.fail('the current panel and PDF must stay mounted');}};
+  document.activeElement=retry;
+  await r.action('retry',id,retry);
+  assert(!feedback&&replacement.includes('data-tb-action="reveal"'));
+  assert(!replacement.includes('tb-rationales')&&!replacement.includes('data-study-rate'));
+  assert(buttons.every(b=>!b.disabled&&b.className===''));
+  assert.deepEqual(focus,[[id+'|'+pick,true]]);
+  assert.deepEqual(scroll[1],[buttons[0].dataset.value,'nearest','instant']);
+  assert.deepEqual(activity,[true]);assert.deepEqual(credits,[['book',id,false]]);
+  assert.equal(w.location.hash,'#textbook-'+id);assert.equal(w.OphTextbookBridge.read('question',id).revealed,false);
+ });
  await test('a checked workbook reopens a graded card synchronously and retries preserve only the selected choice',async()=>{
   const q=JSON.parse(raw(book1)).questions[37],id=q.id,wrong=(q.correctIndex+1)%4;
   const key='study:srs:book:'+id,r=await earlyReader(),w=r.window,root=r.root;
