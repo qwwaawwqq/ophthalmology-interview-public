@@ -1,4 +1,4 @@
-if (document.currentScript.dataset.version === 'e495390e60b5d6da') {
+if (document.currentScript.dataset.version === '644c27352637c220') {
 window.OphPageBoot.register('start',()=>{
 (function startCourse(loadedCourse){
 'use strict';
@@ -451,7 +451,7 @@ function quizProgressMarkup(byBank){
       <tbody>${rows}</tbody>
     </table>
     <p>每題只計最近一次送出的答案。正確率為答對題數除以已完成題數，不受練習篩選影響。</p>
-  </details>`;
+  </details>${S.tab==='progress'?calibrationMismatchMarkup():''}`;
 }
 const BCSC_VOLUMES=[
   ['bcsc-s01','S01','Update on General Medicine'],
@@ -890,8 +890,10 @@ function quizAdvCardMarkup(q,idx,total){
   const isCore=q.bankKind==='core';
   const bankLabel=blind?QUIZ_PROGRESS_BANKS[q.bankKind]:isCore?`共筆與歷屆 · ${shortTitle(q.topicId)}`:q.bankKind==='hard'?`Hard 多步推理 · ${q.domainLabel||q.bookSection}`:q.bankKind==='extra'?`自編病例 · ${q.bookSection} ${q.bookTitle}`:`BCSC ${q.bookSection} · ${q.bookTitle}`;
   const pool=quizStudyPool(q);
-  const difficultyNote=isCore?(hasChoice?coreDifficultyNote(q):''):
+  const editorialNote=isCore?(hasChoice?coreDifficultyNote(q):''):
     rec?.revealed?window.OphTextbookBridge.difficultyNote(q.id,pool):'';
+  // The personal signal follows the editorial label: only after a submitted answer.
+  const difficultyNote=editorialNote&&hasChoice?editorialNote+calibrationPersonalNote(q):editorialNote;
   const concept=!blind&&(q.bankKind==='bcsc'||isRevealed)?(q.testConcept||q.chapterTitle||(q.sourceNumber?`原書題號 #${q.sourceNumber}`:'')):'';
   const hasSteps=q.decisiveDiscriminator||q.counterfactual||(Array.isArray(q.reasoningSteps)&&q.reasoningSteps.length);
   const expText=hasSteps?quizAdvCoreExplanation(q):String(q.explanation||'').trim();
@@ -2196,24 +2198,61 @@ function weeklyReview(id){
 const CALIBRATION_LEVELS=['basic','moderate','advanced'];
 // Same thresholds as the weekly report: 10 first answers overall, 5 in a narrower scope.
 const CALIBRATION_MIN={all:10,scope:5};
+function calibrationRow(q,today,ledger=entries){
+  const record=ledger[WEEKLY_KEY+q.id],level=quizQuestionLevel(q);
+  const days=Array.isArray(record?.days)?record.days:[];
+  const firstDay=days.length?weeklyFirstDay(record):null;
+  // Only a confirmed formal first answer counts; a retry never changes it.
+  const first=!days.length||record.legacy||firstDay>today?null:
+    record.choice===q.correctIndex?'correct':'wrong';
+  const unknown=days.length&&(days[days.length-1]>today||
+    Boolean(record.lastAt&&weeklyDate(new Date(record.lastAt))>today));
+  const stillWrong=first===null||unknown?null:record.lastChoice!==q.correctIndex;
+  const personal=first==='wrong'&&stillWrong===true&&(level==='basic'||level==='moderate')?'harder':
+    first==='correct'&&level==='advanced'?'easier':null;
+  return {id:q.id,bankKind:q.bankKind,pastExam:q.pastExam===true,level,first,
+    firstDay:first===null?null:firstDay,retries:Math.max(0,days.length-1),stillWrong,personal};
+}
 function calibrationRows(today,ledger=entries){
   const rows=[];
-  for(const q of weeklyIndex().values()){
-    const record=ledger[WEEKLY_KEY+q.id],level=quizQuestionLevel(q);
-    const days=Array.isArray(record?.days)?record.days:[];
-    const firstDay=days.length?weeklyFirstDay(record):null;
-    // Only a confirmed formal first answer counts; a retry never changes it.
-    const first=!days.length||record.legacy||firstDay>today?null:
-      record.choice===q.correctIndex?'correct':'wrong';
-    const unknown=days.length&&(days[days.length-1]>today||
-      Boolean(record.lastAt&&weeklyDate(new Date(record.lastAt))>today));
-    const stillWrong=first===null||unknown?null:record.lastChoice!==q.correctIndex;
-    const personal=first==='wrong'&&stillWrong===true&&(level==='basic'||level==='moderate')?'harder':
-      first==='correct'&&level==='advanced'?'easier':null;
-    rows.push({id:q.id,bankKind:q.bankKind,pastExam:q.pastExam===true,level,first,
-      firstDay:first===null?null:firstDay,retries:Math.max(0,days.length-1),stillWrong,personal});
-  }
+  for(const q of weeklyIndex().values())rows.push(calibrationRow(q,today,ledger));
   return rows;
+}
+// The learner's own signal beside the editorial level. It never re-grades the question.
+const CALIBRATION_PERSONAL={harder:'對你比評級難',easier:'對你比評級易'};
+function calibrationPersonalNote(q){
+  if(SPEC.id!=='oph'||!q)return '';
+  const indexed=weeklyIndex().get(q.id);
+  if(!indexed)return '';
+  const row=calibrationRow(indexed,weeklyDate());
+  if(row.first===null)return '';
+  const parts=['你的首答：'+(row.first==='correct'?'答對':'答錯')];
+  if(row.retries)parts.push(`重做 ${row.retries} 次`);
+  if(row.stillWrong!==null)parts.push(row.stillWrong?'目前仍錯':'目前已答對');
+  const tag=CALIBRATION_PERSONAL[row.personal];
+  return `<p class="small calibration-personal" data-calibration-personal="${row.personal||'none'}"><span>${parts.join(' · ')}</span>${tag?`<span class="tag calibration-personal-tag">${tag}</span>`:''}</p>`;
+}
+const CALIBRATION_MISMATCH_LIMIT=20;
+function calibrationMismatchMarkup(today=weeklyDate()){
+  if(SPEC.id!=='oph')return '';
+  const order={basic:0,moderate:1};
+  const blind=weeklyReportBlind(weeklyReport(today));
+  const rows=blind?[]:calibrationRows(today).filter(r=>r.personal==='harder').sort((a,b)=>
+    order[a.level]-order[b.level]||b.firstDay.localeCompare(a.firstDay)||a.id.localeCompare(b.id));
+  const shown=rows.slice(0,CALIBRATION_MISMATCH_LIMIT);
+  const list=shown.map(r=>`<li data-calibration-mismatch="${esc(r.id)}">
+      <span>${esc(WEEKLY_LABELS[r.bankKind]||r.bankKind)} · 編輯評級${esc(QUIZ_DIFFICULTIES[r.level])}<small>首答 ${esc(r.firstDay)} · 重做 ${r.retries} 次 · ${esc(r.id)}</small></span>
+      ${btn('練這題','weekly-review',r.id,'small')}</li>`).join('');
+  const count=blind?'指定再測進行中':rows.length>shown.length?`前 ${shown.length} / ${rows.length} 題`:`${rows.length} 題`;
+  const body=blind?'<p>完成指定再測後，再查看與評級不符的題目。</p>':
+    list?`<ul class="weekly-list calibration-mismatch-list">${list}</ul>`:
+      '<p>目前沒有首答答錯且仍答錯的基礎或中等題。</p>';
+  return `<details class="quiz-progress calibration-mismatch" id="calibration-mismatch">
+    <summary>與評級不符的題目<span>${count}</span></summary>
+    <p class="weekly-note">編輯評為基礎或中等、你首答答錯且目前仍錯的題目。先列基礎再列中等，同級依首答日期由新到舊。</p>
+    ${body}
+    <p class="weekly-note">這些是你個人的作答訊號，不是題目的新分級。</p>
+  </details>`;
 }
 function calibrationSummary(today,ledger=entries){
   const names=['all',...WEEKLY_BANKS,'core-past','core-self'];
@@ -4925,7 +4964,7 @@ function pastExamBadge(q){if(SPEC.id==='oph'||!q?.pastExam)return '';const s=Arr
 function quiz(){if(!D.questions.length)return heading('01 / WRITTEN PRACTICE','筆試練習','先說出你的判斷，再用解析找出下一個要補強的概念。')+pendingCard('筆試練習');const st=stats(),q=question(),response=q?S.round[q.id]:null;const answered=response!==undefined&&response!==null;const hasHospPast=SPEC.id!=='oph'&&D.questions.some(x=>x.pastExam&&/歷屆/.test(String(x.source||'')));const topicOptions=orderedTopics().map(t=>`<option value="${t.id}" ${S.topic===t.id?'selected':''}>${t.chapter?(SPEC.id==='oph'?'共筆 ':'第 ')+String(t.chapter).padStart(2,'0')+(SPEC.id==='oph'?' · ':' 章 · '):'重點 · '}${esc(shortTitle(t.id))}</option>`).join('');
 return heading('01 / WRITTEN PRACTICE',S.mode==='wrong'?'錯題再練':S.mode==='uncertain'?'不確定題再練':S.mode==='due'?'到期複習':S.mode==='srs-weak'?'SRS 弱項再練':'筆試練習','先說出你的判斷，再用解析找出下一個要補強的概念。',`<div class="heading-stat"><strong>${st.answered}<i> / ${D.questions.length}</i></strong><span>題已練習<br>${st.wrong} 題待補強</span></div>`)+`<div class="grid"><section><div class="toolbar quiz-toolbar"><label class="small" for="topic-filter">主題</label><select class="select" id="topic-filter"><option value="all">全部主題</option>${topicOptions}</select><select class="select" id="mode-filter" aria-label="練習題目範圍"><option value="all" ${S.mode==='all'?'selected':''}>全部題目</option><option value="new" ${S.mode==='new'?'selected':''}>尚未作答</option><option value="safety" ${S.mode==='safety'?'selected':''}>急症與安全題</option><option value="reserve" ${S.mode==='reserve'?'selected':''}>進階保留題</option>${hasHospPast?`<option value="kaogu-hosp" ${S.mode==='kaogu-hosp'?'selected':''}>110–113 各院考古單選</option><option value="kaogu" ${S.mode==='kaogu'?'selected':''}>歷屆與講義考點</option>`:`<option value="kaogu" ${S.mode==='kaogu'?'selected':''}>考古題考點</option>`}<option value="wrong" ${S.mode==='wrong'?'selected':''}>只練錯題</option><option value="uncertain" ${S.mode==='uncertain'?'selected':''}>不確定的題目</option><option value="due" ${S.mode==='due'?'selected':''}>到期複習（SRS）</option><option value="srs-weak" ${S.mode==='srs-weak'?'selected':''}>SRS 弱項</option></select></div>${q?`<article class="card question-card"><div class="question-progress" aria-hidden="true"><span style="width:${S.ids.filter(id=>S.round[id]).length/S.ids.length*100}%"></span></div><div class="question-top"><span class="tag">${esc(shortTitle(q.topicId))}</span>${pastExamBadge(q)}<span>${q.sourceId?esc(q.sourceId)+' · ':''}第 ${String(S.qi+1).padStart(2,'0')} 題 / ${String(S.ids.length).padStart(2,'0')}</span></div><div class="question-body"><h2 class="question-stem" tabindex="-1">${esc(q.stem)}</h2><fieldset class="options"><legend>請選擇一個答案</legend>${q.options.map((op,i)=>`<label class="option ${answered?(i===q.correctIndex?'correct':i===response.choice?'wrong':''):S.selected===i?'selected':''}"><input type="radio" name="answer" value="${i}" ${(answered?response.choice:S.selected)===i?'checked':''} ${answered?'disabled':''}><span class="letter">${'ABCD'[i]}</span><span class="option-text">${esc(op)}</span>${answered&&i===q.correctIndex?'<span class="option-status">✓ 正解</span>':answered&&i===response.choice?'<span class="option-status">你的答案</span>':''}</label>`).join('')}</fieldset>${!answered?`<fieldset class="confidence"><legend>這一題有多確定？</legend>${[[1,'還不確定'],[2,'有些把握'],[3,'很有把握']].map(([n,label])=>`<button class="chip" data-action="confidence" data-value="${n}" aria-pressed="${S.confidence===n}">${label}</button>`).join('')}</fieldset><div class="question-actions"><button class="btn primary" data-action="submit" ${S.selected===null?'disabled':''}>確認答案</button><span class="small">${q.pastExam&&SPEC.id!=='oph'?'歷屆考點改寫<br>單選練習':'自編單選練習<br>非歷屆試題'}</span></div>`:feedback(q,response)+(window.OphStudy?.ratingHtml('shared',q.id)||'')}</div><div class="question-footer"><button class="btn subtle" data-action="prev" ${S.qi===0?'disabled':''}>上一題</button><span>${S.ids.filter(id=>S.round[id]).length} / ${S.ids.length} 本輪已答</span><button class="btn" data-action="${S.qi===S.ids.length-1?'finish':'next'}">${S.qi===S.ids.length-1?'本輪總結':'下一題'}</button></div></article>`:`<div class="card empty"><h2>目前沒有符合的題目</h2><p>${S.mode==='wrong'?'先完成一輪練習，錯題會出現在這裡。':S.mode==='uncertain'?'選擇「還不確定」後提交答案，就能在這裡再練一次。':S.mode==='due'?'目前沒有到期的複習題目；作答並評分熟悉度後，到期題會出現在這裡。':S.mode==='srs-weak'?'目前沒有 SRS 弱項（答錯、重來或微卡題目會出現在這裡）。':'這個主題可先從主動複習開始。'}</p>${btn('練習全部題目','all','','primary')}</div>`}</section><aside class="quiz-side"><div class="card side-card"><h3>本輪題目</h3><div class="q-grid">${S.ids.map((id,i)=>{const r=S.round[id];return `<button class="q-num ${i===S.qi?'current ':''}${r?(r.correct?'good':'bad'):''} ${r?.confidence===1?'uncertain':''}" data-action="jump" data-value="${i}" aria-label="第 ${i+1} 題${r?(r.correct?'，答對':'，待補強'):''}" ${i===S.qi?'aria-current="step"':''}>${i+1}</button>`;}).join('')}</div><div class="legend"><span>答對</span><span>待補強</span></div><p class="small" style="margin-top:14px">外框為目前題目；下方小點表示作答時不確定。</p></div><div class="card side-card"><h3>把一題練完整</h3><ol class="method-list"><li><div><strong>找出關鍵線索</strong><span>題目在問診斷、定位，還是優先處置？</span></div></li><li><div><strong>解釋你的選擇</strong><span>先想理由，再查看答案。</span></div></li><li><div><strong>留下一句修正</strong><span>把易錯點變成下次會記得的提醒。</span></div></li></ol></div><div class="card side-card today-card"><p class="eyebrow">TODAY’S FOCUS</p><h3>今天，完成一小步</h3><p>${esc(D.plan.find(p=>p.date===day)?.goals[0]||'重練一個錯題主題，再完成一輪面試口述。')}</p>${btn('查看每日計畫','tab','plan')}</div></aside></div>`;
 }
-function feedback(q,r){const m=meta['q:'+q.id]||{},pieces=q.explanation.split(/\n\n常見陷阱：/),highWrong=r.confidence===3&&!r.correct;return `<section class="feedback ${r.correct?'':'is-wrong'}" aria-label="作答解析"><div class="feedback-head" role="status">${r.correct?'✓ 答對了':'這一題值得再練一次'} · 正確答案 ${'ABCD'[q.correctIndex]}</div><div class="feedback-content">${coreDifficultyNote(q)}${highWrong?'<p class="confidence-note">你剛才很有把握。先找出原本判斷與解析的差異，再重練一次。</p>':r.confidence===1?'<p class="confidence-note">你標記為不確定；可以從「不確定的題目」再練習。</p>':''}<div class="reason-step"><span class="step-number">1</span><div><h3>為什麼是這個答案</h3><p>${esc(pieces[0])}</p></div></div>${pieces[1]?`<div class="trap"><strong>容易混淆的地方</strong><br>${esc(pieces.slice(1).join('\n'))}</div>`:''}<div class="reason-step"><span class="step-number">2</span><div><h3>換你說一次</h3><p>不用看選項，說出支持「${esc(q.options[q.correctIndex])}」的關鍵。再選一個干擾選項，解釋它為什麼不符合題幹。</p></div></div><label class="field-label" for="error-reason">我的判斷卡在哪裡？</label><select class="select" id="error-reason"><option value="">選擇一個原因（選填）</option>${['概念不熟','漏看關鍵線索','優先順序混淆','計算或單位錯誤','答對但不夠確定','已掌握，能解釋'].map(x=>`<option ${m.reason===x?'selected':''}>${x}</option>`).join('')}</select><label class="field-label" for="reflection">留給下次的一句提醒</label><textarea class="input" id="reflection" maxlength="2000" placeholder="例如：先確認題目問的是什麼；再寫下這題要記住的差別。">${esc(m.note||'')}</textarea><div class="actions" style="margin-top:15px">${btn('複習這個概念','learn-topic',q.topicId,'small')}${btn('重新作答','retry','','small subtle')}</div>${questionSource(q)}${medicalReviewNote(q.medicalReview)}${refs(q.refs)}</div></section>`;}
+function feedback(q,r){const m=meta['q:'+q.id]||{},pieces=q.explanation.split(/\n\n常見陷阱：/),highWrong=r.confidence===3&&!r.correct;return `<section class="feedback ${r.correct?'':'is-wrong'}" aria-label="作答解析"><div class="feedback-head" role="status">${r.correct?'✓ 答對了':'這一題值得再練一次'} · 正確答案 ${'ABCD'[q.correctIndex]}</div><div class="feedback-content">${coreDifficultyNote(q)}${calibrationPersonalNote(q)}${highWrong?'<p class="confidence-note">你剛才很有把握。先找出原本判斷與解析的差異，再重練一次。</p>':r.confidence===1?'<p class="confidence-note">你標記為不確定；可以從「不確定的題目」再練習。</p>':''}<div class="reason-step"><span class="step-number">1</span><div><h3>為什麼是這個答案</h3><p>${esc(pieces[0])}</p></div></div>${pieces[1]?`<div class="trap"><strong>容易混淆的地方</strong><br>${esc(pieces.slice(1).join('\n'))}</div>`:''}<div class="reason-step"><span class="step-number">2</span><div><h3>換你說一次</h3><p>不用看選項，說出支持「${esc(q.options[q.correctIndex])}」的關鍵。再選一個干擾選項，解釋它為什麼不符合題幹。</p></div></div><label class="field-label" for="error-reason">我的判斷卡在哪裡？</label><select class="select" id="error-reason"><option value="">選擇一個原因（選填）</option>${['概念不熟','漏看關鍵線索','優先順序混淆','計算或單位錯誤','答對但不夠確定','已掌握，能解釋'].map(x=>`<option ${m.reason===x?'selected':''}>${x}</option>`).join('')}</select><label class="field-label" for="reflection">留給下次的一句提醒</label><textarea class="input" id="reflection" maxlength="2000" placeholder="例如：先確認題目問的是什麼；再寫下這題要記住的差別。">${esc(m.note||'')}</textarea><div class="actions" style="margin-top:15px">${btn('複習這個概念','learn-topic',q.topicId,'small')}${btn('重新作答','retry','','small subtle')}</div>${questionSource(q)}${medicalReviewNote(q.medicalReview)}${refs(q.refs)}</div></section>`;}
 function learn(){if(!D.topics.length)return heading('02 / ACTIVE RECALL','主動複習','讀過之後，遮住答案。能用自己的話說出來，才算完成一次回想。')+pendingCard('主動複習');const t=D.topics.find(x=>x.id===S.learn)||D.topics[0],st=stats();return heading('02 / ACTIVE RECALL','章節教材','閱讀重點，或遮住答案主動回想；能用自己的話說出來，才算記住。',`<div class="heading-stat"><strong>${orderedTopics().filter(x=>entries['topic:'+x.id]?.done).length}<i> / ${orderedTopics().length}</i></strong><span>已複習</span></div>`)+`<div class="two-col"><aside class="card topic-menu" aria-label="複習主題">${orderedTopics().map((x,i)=>`<button class="topic-button ${x.id===t.id?'active':''}" data-action="learn-topic" data-value="${x.id}" ${x.id===t.id?'aria-current="true"':''}><span class="index">${String(i+1).padStart(2,'0')}</span><span>${x.chapter?(SPEC.id==='oph'?'共筆 ':'第 ')+String(x.chapter).padStart(2,'0')+(SPEC.id==='oph'?' · ':' 章 · '):''}${esc(shortTitle(x.id))}</span>${entries['topic:'+x.id]?.done?'<span class="done">✓</span>':''}</button>`).join('')}</aside><article class="card reading-card${S.learnDigest?' is-digest-mode':''}"><p class="eyebrow">${topicEyebrow(t)}</p><h2>${esc(t.title)}</h2><p class="lead">${esc(t.summary)}</p>${mergedNotice(t)}${enrichmentNav(t)}<div class="study-switch" role="group" aria-label="複習方式"><button class="btn ${!S.recall&&!S.learnDigest&&S.learnExpandAll!==false?'active':''}" data-action="recall" data-value="expand" aria-pressed="${!S.recall&&!S.learnDigest&&S.learnExpandAll!==false}">📖 全展開閱讀（免點開）</button><button class="btn ${!S.recall&&S.learnDigest?'active':''}" data-action="recall" data-value="digest" aria-pressed="${!S.recall&&S.learnDigest}">⚡ 速讀記憶骨架（濃縮卡）</button><button class="btn ${!S.recall&&!S.learnDigest&&S.learnExpandAll===false?'active':''}" data-action="recall" data-value="off" aria-pressed="${!S.recall&&!S.learnDigest&&S.learnExpandAll===false}">🗂️ 分段收合閱讀</button><button class="btn ${S.recall?'active':''}" data-action="recall" data-value="on" aria-pressed="${S.recall}">🧠 遮住答案，主動回想</button></div>${typeof chapterHighYieldBar==='function'?chapterHighYieldBar(t):''}${renderLessonContent(t)}${chapterExtras(t)}<p class="learning-note notes-testpoint-section"><strong>${t.chapter?'🎯 勘誤與判讀提醒（必考鐵律）：':''}</strong>${typeof hlLearnText==='function'?hlLearnText(esc(t.notes)):esc(t.notes)}</p>${refs(t.refs)}<div class="reading-actions">${btn(entries['topic:'+t.id]?.done?'✓ 已複習（可取消）':'標記已複習','topic-done',t.id)}${btn('練習此主題','practice-topic',t.id,'primary')}</div></article></div>`;}
 function currentInterview(){return D.interview.find(i=>i.id===S.interview)||D.interview[0]||null;}
 function ivEntry(){return entries['interview:'+S.interview]||{draft:'',ratings:[false,false,false,false,false],practiced:false};}

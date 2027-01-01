@@ -3,24 +3,61 @@
 const CALIBRATION_LEVELS=['basic','moderate','advanced'];
 // Same thresholds as the weekly report: 10 first answers overall, 5 in a narrower scope.
 const CALIBRATION_MIN={all:10,scope:5};
+function calibrationRow(q,today,ledger=entries){
+  const record=ledger[WEEKLY_KEY+q.id],level=quizQuestionLevel(q);
+  const days=Array.isArray(record?.days)?record.days:[];
+  const firstDay=days.length?weeklyFirstDay(record):null;
+  // Only a confirmed formal first answer counts; a retry never changes it.
+  const first=!days.length||record.legacy||firstDay>today?null:
+    record.choice===q.correctIndex?'correct':'wrong';
+  const unknown=days.length&&(days[days.length-1]>today||
+    Boolean(record.lastAt&&weeklyDate(new Date(record.lastAt))>today));
+  const stillWrong=first===null||unknown?null:record.lastChoice!==q.correctIndex;
+  const personal=first==='wrong'&&stillWrong===true&&(level==='basic'||level==='moderate')?'harder':
+    first==='correct'&&level==='advanced'?'easier':null;
+  return {id:q.id,bankKind:q.bankKind,pastExam:q.pastExam===true,level,first,
+    firstDay:first===null?null:firstDay,retries:Math.max(0,days.length-1),stillWrong,personal};
+}
 function calibrationRows(today,ledger=entries){
   const rows=[];
-  for(const q of weeklyIndex().values()){
-    const record=ledger[WEEKLY_KEY+q.id],level=quizQuestionLevel(q);
-    const days=Array.isArray(record?.days)?record.days:[];
-    const firstDay=days.length?weeklyFirstDay(record):null;
-    // Only a confirmed formal first answer counts; a retry never changes it.
-    const first=!days.length||record.legacy||firstDay>today?null:
-      record.choice===q.correctIndex?'correct':'wrong';
-    const unknown=days.length&&(days[days.length-1]>today||
-      Boolean(record.lastAt&&weeklyDate(new Date(record.lastAt))>today));
-    const stillWrong=first===null||unknown?null:record.lastChoice!==q.correctIndex;
-    const personal=first==='wrong'&&stillWrong===true&&(level==='basic'||level==='moderate')?'harder':
-      first==='correct'&&level==='advanced'?'easier':null;
-    rows.push({id:q.id,bankKind:q.bankKind,pastExam:q.pastExam===true,level,first,
-      firstDay:first===null?null:firstDay,retries:Math.max(0,days.length-1),stillWrong,personal});
-  }
+  for(const q of weeklyIndex().values())rows.push(calibrationRow(q,today,ledger));
   return rows;
+}
+// The learner's own signal beside the editorial level. It never re-grades the question.
+const CALIBRATION_PERSONAL={harder:'對你比評級難',easier:'對你比評級易'};
+function calibrationPersonalNote(q){
+  if(SPEC.id!=='oph'||!q)return '';
+  const indexed=weeklyIndex().get(q.id);
+  if(!indexed)return '';
+  const row=calibrationRow(indexed,weeklyDate());
+  if(row.first===null)return '';
+  const parts=['你的首答：'+(row.first==='correct'?'答對':'答錯')];
+  if(row.retries)parts.push(`重做 ${row.retries} 次`);
+  if(row.stillWrong!==null)parts.push(row.stillWrong?'目前仍錯':'目前已答對');
+  const tag=CALIBRATION_PERSONAL[row.personal];
+  return `<p class="small calibration-personal" data-calibration-personal="${row.personal||'none'}"><span>${parts.join(' · ')}</span>${tag?`<span class="tag calibration-personal-tag">${tag}</span>`:''}</p>`;
+}
+const CALIBRATION_MISMATCH_LIMIT=20;
+function calibrationMismatchMarkup(today=weeklyDate()){
+  if(SPEC.id!=='oph')return '';
+  const order={basic:0,moderate:1};
+  const blind=weeklyReportBlind(weeklyReport(today));
+  const rows=blind?[]:calibrationRows(today).filter(r=>r.personal==='harder').sort((a,b)=>
+    order[a.level]-order[b.level]||b.firstDay.localeCompare(a.firstDay)||a.id.localeCompare(b.id));
+  const shown=rows.slice(0,CALIBRATION_MISMATCH_LIMIT);
+  const list=shown.map(r=>`<li data-calibration-mismatch="${esc(r.id)}">
+      <span>${esc(WEEKLY_LABELS[r.bankKind]||r.bankKind)} · 編輯評級${esc(QUIZ_DIFFICULTIES[r.level])}<small>首答 ${esc(r.firstDay)} · 重做 ${r.retries} 次 · ${esc(r.id)}</small></span>
+      ${btn('練這題','weekly-review',r.id,'small')}</li>`).join('');
+  const count=blind?'指定再測進行中':rows.length>shown.length?`前 ${shown.length} / ${rows.length} 題`:`${rows.length} 題`;
+  const body=blind?'<p>完成指定再測後，再查看與評級不符的題目。</p>':
+    list?`<ul class="weekly-list calibration-mismatch-list">${list}</ul>`:
+      '<p>目前沒有首答答錯且仍答錯的基礎或中等題。</p>';
+  return `<details class="quiz-progress calibration-mismatch" id="calibration-mismatch">
+    <summary>與評級不符的題目<span>${count}</span></summary>
+    <p class="weekly-note">編輯評為基礎或中等、你首答答錯且目前仍錯的題目。先列基礎再列中等，同級依首答日期由新到舊。</p>
+    ${body}
+    <p class="weekly-note">這些是你個人的作答訊號，不是題目的新分級。</p>
+  </details>`;
 }
 function calibrationSummary(today,ledger=entries){
   const names=['all',...WEEKLY_BANKS,'core-past','core-self'];

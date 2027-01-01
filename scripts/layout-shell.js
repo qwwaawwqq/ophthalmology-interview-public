@@ -430,7 +430,7 @@ function quizProgressMarkup(byBank){
       <tbody>${rows}</tbody>
     </table>
     <p>每題只計最近一次送出的答案。正確率為答對題數除以已完成題數，不受練習篩選影響。</p>
-  </details>`;
+  </details>${S.tab==='progress'?calibrationMismatchMarkup():''}`;
 }
 const BCSC_VOLUMES=[
   ['bcsc-s01','S01','Update on General Medicine'],
@@ -869,8 +869,10 @@ function quizAdvCardMarkup(q,idx,total){
   const isCore=q.bankKind==='core';
   const bankLabel=blind?QUIZ_PROGRESS_BANKS[q.bankKind]:isCore?`共筆與歷屆 · ${shortTitle(q.topicId)}`:q.bankKind==='hard'?`Hard 多步推理 · ${q.domainLabel||q.bookSection}`:q.bankKind==='extra'?`自編病例 · ${q.bookSection} ${q.bookTitle}`:`BCSC ${q.bookSection} · ${q.bookTitle}`;
   const pool=quizStudyPool(q);
-  const difficultyNote=isCore?(hasChoice?coreDifficultyNote(q):''):
+  const editorialNote=isCore?(hasChoice?coreDifficultyNote(q):''):
     rec?.revealed?window.OphTextbookBridge.difficultyNote(q.id,pool):'';
+  // The personal signal follows the editorial label: only after a submitted answer.
+  const difficultyNote=editorialNote&&hasChoice?editorialNote+calibrationPersonalNote(q):editorialNote;
   const concept=!blind&&(q.bankKind==='bcsc'||isRevealed)?(q.testConcept||q.chapterTitle||(q.sourceNumber?`原書題號 #${q.sourceNumber}`:'')):'';
   const hasSteps=q.decisiveDiscriminator||q.counterfactual||(Array.isArray(q.reasoningSteps)&&q.reasoningSteps.length);
   const expText=hasSteps?quizAdvCoreExplanation(q):String(q.explanation||'').trim();

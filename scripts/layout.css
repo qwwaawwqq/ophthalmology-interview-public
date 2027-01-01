@@ -1189,3 +1189,13 @@ footer span:first-child{max-width:70ch}
   #impact-weak ul{gap:6px}
   #impact-weak li{font-size:13px}
 }
+/* Issue #299: personal first-answer signal and the mismatch list. */
+.calibration-personal{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:4px 0 14px}
+.calibration-personal-tag{background:#fff3e0;color:#7a4b0c}
+.calibration-personal[data-calibration-personal="easier"] .calibration-personal-tag{background:#e6f3f1;color:#165c64}
+.calibration-mismatch .weekly-note{margin:0 0 10px;font-size:14px;color:#526a77}
+.calibration-mismatch-list{list-style:none;padding:0;margin:0 0 10px}
+.calibration-mismatch-list li{margin:0}
+.calibration-mismatch-list small{display:block;color:#526a77;font-size:13px;overflow-wrap:anywhere}
+.calibration-mismatch-list .btn{min-height:44px}
+.calibration-mismatch>p{margin:0 0 12px}

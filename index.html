@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <script id="preload-core">
 if (!location.hash.startsWith('#textbook-bcsc-') && location.protocol !== 'file:') {
-  for (const url of ["assets/app/start.js?v=51336c04cf742ba0", "assets/app/course.js?v=22f4b538180e1da4"]) {
+  for (const url of ["assets/app/start.js?v=82552f67721f5d9a", "assets/app/course.js?v=22f4b538180e1da4"]) {
     const link = document.createElement('link');
     link.rel = 'preload';
     link.as = 'script';
@@ -209,7 +209,7 @@ if (!location.hash.startsWith('#textbook-bcsc-') && location.protocol !== 'file:
 <script id="page-start">
 // The page, the two app scripts and the BCSC reader can finish in any order.
 (function(w){
-  const assets={"start": ["assets/app/start.js?v=51336c04cf742ba0", "e495390e60b5d6da"], "course": ["assets/app/course.js?v=22f4b538180e1da4", "0bb6196882d0c010"], "reader": ["scripts/textbook-depth.js?v=2b76868193cd"]};
+  const assets={"start": ["assets/app/start.js?v=82552f67721f5d9a", "644c27352637c220"], "course": ["assets/app/course.js?v=22f4b538180e1da4", "0bb6196882d0c010"], "reader": ["scripts/textbook-depth.js?v=2b76868193cd"]};
   const ready=new Map(), retried=new Set();
   const deep=w.OphTextbookWarm?.size>0, hash=location.hash;
   let onFirstReady,mountTools,started=false,failed=false;
@@ -388,7 +388,7 @@ if (!location.hash.startsWith('#textbook-bcsc-') && location.protocol !== 'file:
 <link rel="preload" as="script" data-order="last" href="scripts/app-install.js">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23132743'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23adebdd' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23adebdd'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/app/base.css?v=da2ba8207b4ad995">
-<link rel="stylesheet" href="scripts/layout.css?v=3a078b69c79a">
+<link rel="stylesheet" href="scripts/layout.css?v=71510e912fde">
 <link rel="stylesheet" href="scripts/cram-review.css?v=20261016">
 <link rel="preload" as="script" data-order="first" href="scripts/cram-review.js?v=20261103">
 <link data-view-style href="scripts/written-qa.css"><noscript><link rel="stylesheet" href="scripts/written-qa.css"></noscript>

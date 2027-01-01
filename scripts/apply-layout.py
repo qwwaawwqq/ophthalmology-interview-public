@@ -247,9 +247,14 @@ def weekly_hooks(text):
     text = once(text, "'用最近一次作答找出盲點。這些指標不代表考試成績或錄取機率。'",
                 "(SPEC.id==='oph'?'對照首次與最近作答，找出盲點。':'用最近一次作答找出盲點。')+'這些指標不代表考試成績或錄取機率。'",
                 'weekly heading')
-    return once(text, "btn('錯題再練','wrong','','primary'):'')+quizProgressMarkup()",
+    text = once(text, "btn('錯題再練','wrong','','primary'):'')+quizProgressMarkup()",
                 "btn('錯題再練','wrong','','primary'):'')+(SPEC.id==='oph'?weeklyPlanMarkup():'')+quizProgressMarkup()",
                 'weekly report')
+    # Issue #299: the learner's own first-answer signal beside the core label.
+    text = once(text, '<div class="feedback-content">${coreDifficultyNote(q)}${highWrong?',
+                '<div class="feedback-content">${coreDifficultyNote(q)}${calibrationPersonalNote(q)}${highWrong?',
+                'core personal calibration')
+    return text
 
 
 def merge_hooks(text):
