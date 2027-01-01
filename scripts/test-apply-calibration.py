@@ -127,6 +127,16 @@ class ApplyCalibrationTest(unittest.TestCase):
             self.assertNotIn("Traceback", result.stderr)
             self.assertEqual(self.snapshot(), self.before)
 
+    def test_d_oversized_integer_rates_rejected_without_traceback(self):
+        huge = 10 ** 400
+        for key in ("firstCorrectRate", "stillWrongRate", "medianFirstSeconds"):
+            self.write_report([dict(SUGGESTIONS[0], **{key: huge})])
+            result = self.run_script("--accept", "q12")
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertIn("未寫入任何檔案", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertEqual(self.snapshot(), self.before)
+
     def test_e_accept_all_applies_every_suggestion(self):
         result = self.run_script("--accept-all")
         self.assertEqual(result.returncode, 0, result.stderr)
