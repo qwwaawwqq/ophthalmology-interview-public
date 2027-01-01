@@ -602,10 +602,10 @@
     return '<article class="tb-unit" id="'+esc(u.id)+'"><header><h2>'+esc(u.title)+'</h2><span class="tb-status">'+label(u.status)+'</span></header>'+sourceRefs(u.sourceRefs)+memoryAidHtml(u)+unitVisuals+section('機轉與因果','mechanism',list(u.mechanism||[])+renderCalcChecks(u.calculationChecks))+section('看到什麼，代表什麼','clinicalClues','<dl class="tb-clues tb-clinical-clues">'+(u.clinicalClues||[]).map(c=>'<div><dt>'+formatRich(c.finding)+'</dt><dd>'+formatRich(c.meaning)+'</dd></div>').join('')+'</dl>')+section('鑑別與分辨線索','differential','<div class="tb-table-wrap"><table><thead><tr><th>鑑別</th><th>支持／反對</th><th>下一個分辨點</th></tr></thead><tbody>'+(u.differential||[]).map(d=>'<tr><th>'+formatRich(d.diagnosis)+'</th><td><b>支持：</b>'+formatRich(d.for)+'<br><b>反對：</b>'+formatRich(d.against)+'</td><td>'+formatRich(d.discriminator)+'</td></tr>').join('')+'</tbody></table></div>')+section('檢查要回答的問題','investigations','<div class="tb-investigations">'+(u.investigations||[]).map(i=>'<section><h4>'+formatRich(i.test)+'</h4><p><b>目的：</b>'+formatBullet(i.purpose)+'</p><p><b>解讀：</b>'+formatBullet(i.interpretation)+'</p><p class="tb-small"><b>限制：</b>'+formatBullet(i.limitation)+'</p></section>').join('')+'</div>')+section('分層處置與理由','management','<ol class="tb-management">'+(u.management||[]).map(m=>'<li><strong>'+formatRich(m.stage)+'</strong><p class="tb-condition">'+formatRich(m.condition)+'</p><p>'+formatBullet(m.action)+'</p><p><b>理由：</b>'+formatBullet(m.rationale)+'</p><p class="tb-small"><b>留意：</b>'+formatBullet(m.caution)+'</p></li>').join('')+'</ol>')+section('圖像判讀線索','imageClues',(u.imageClues||[]).map((i,n)=>'<div class="tb-image-clue"><span class="tb-image-status">'+esc(imageLabels[i.status]||imageLabels['not-reviewed'])+'</span><h4>'+esc(i.modality)+'</h4><p><b>找：</b>'+formatRich(i.clue)+'</p><p><b>解讀：</b>'+formatRich(i.interpretation)+'</p>'+(i.figureId||i.pdfPage?'<p class="tb-source">'+esc(i.figureId||'')+(i.pdfPage?' · PDF p. '+esc(i.pdfPage):'')+'</p>':'')+(Number.isInteger(i.pdfPage)&&i.pdfPage>0?(openFigures.has(u.id+'|'+n)?button('收起原書圖頁','unit-figure',u.id+'|'+n,'aria-expanded="true"')+figureFrame(view.bookId,i.pdfPage):button('在這裡顯示原書圖頁 p. '+i.pdfPage,'unit-figure',u.id+'|'+n,'aria-expanded="false"')):'')+'</div>').join(''))+section('易錯之處','pitfalls','<dl class="tb-clues tb-pitfalls">'+(u.pitfalls||[]).map(p=>'<div class="tb-pitfall-card"><dt><span class="tb-pf-tag tb-pf-mistake">✗ 常見誤區</span>'+formatRich(p.mistake)+'</dt><dd><span class="tb-pf-tag tb-pf-correct">✓ 臨床正解</span>'+formatRich(p.correction)+'</dd></div>').join('')+'</dl>')+updates(u,[],seenUpdates)+renderRecall(u.recall)+'<div class="tb-self"><span>這一單元的自評</span>'+button('待複習','rate',u.id+'|review','aria-pressed="'+(mark?.rating==='review')+'"')+button('能解釋','rate',u.id+'|known','aria-pressed="'+(mark?.rating==='known')+'"')+'</div></article>';}
   function reading(b){const ch=chapter();if(!ch)return '<p>這卷章節尚未補入。</p>';const seenAtlas=new Set(),seenUpdates=new Set(),zhTitle=CHAPTER_ZH_TITLES[ch.id]||'',chapterUnitIds=ch.units.map(u=>u.id),atlas=window.TextbookAtlas||window.OphTextbookAtlas,visuals=atlas?.renderInlineChapterCards?atlas.renderInlineChapterCards(b.bookId,ch.id,chapterUnitIds,zoomedInlineAtlas):(atlas?.inlineChapterHtml?.(b.bookId,ch.id,zoomedInlineAtlas)||''),writtenInline=window.OphWritten?.bcscChapterHtml?.(b.bookId,ch.id)??'<div data-written-slot="bcsc-chapter" data-book-id="'+esc(b.bookId)+'" data-chapter-id="'+esc(ch.id)+'"></div>';return '<div class="tb-reading"><aside class="tb-chapter-nav" aria-label="本卷章節">'+b.chapters.map(c=>{const czh=CHAPTER_ZH_TITLES[c.id];return button('<span>'+c.number+'</span><span class="tb-nav-label">'+esc(c.title)+(czh?'<small class="tb-nav-zh">'+esc(czh.split('：')[0])+'</small>':'')+'</span>','chapter',c.id,(c.id===ch.id?'aria-current="page"':''));}).join('')+'</aside><div class="tb-chapter"><header class="tb-chapter-heading"><p>第 '+ch.number+' 章</p><h2>'+esc(ch.title)+'</h2>'+(zhTitle?'<p class="tb-chapter-zh">'+esc(zhTitle)+'</p>':'')+sourceRefs(ch.sourceRefs)+'</header>'+chapterToolbar(b,ch)+lateAtlas(b.bookId)+studyGuideHtml(ch)+visuals+updates({},scopedUpdates(b,'chapterIds',ch.id),seenUpdates)+(ch.units.length?ch.units.map(u=>unit(u,b,seenAtlas,seenUpdates)).join(''):'<p class="tb-empty">這一章只有來源對照，教材尚待補入；不列為已完成。</p>')+(writtenInline?'<div id="tb-written-'+esc(ch.id)+'">'+writtenInline+'</div>':'')+'</div></div>';}
   function selection(b){const progressKind=view.extra?'extra-question':'question',all=b.questions;const available=view.filter==='review'?all.filter(q=>{const r=record(progressKind,q.id);return q.id===view.feedbackId||!r?.revealed||r.choice!==q.correctIndex;}):all;const q=available.find(q=>q.id===view.questionId)||available[0];return {progressKind,available,q};}
-  function explanation(q){
+  function explanation(q,order=optionOrder(q)){
     const adv=window.OphAdvanced?.reasoningHtml(q,true)||'';
     const text=adv?coreExplanation(q):String(q.explanation||'');
-    return (text?'<p>'+esc(text)+'</p>':'')+adv+'<ol class="tb-rationales">'+optionOrder(q).map((i,position)=>{const o=q.options[i];return '<li><strong>'+String.fromCharCode(65+position)+' · '+(i===q.correctIndex?'本題正確':'本題不選')+'</strong><p>'+esc(o.rationale)+'</p>'+(o.whenTrue?'<p class="tb-small"><b>在哪種設定可能成立：</b>'+esc(o.whenTrue)+'</p>':'')+'</li>';}).join('')+'</ol>';
+    return (text?'<p>'+esc(text)+'</p>':'')+adv+'<ol class="tb-rationales">'+order.map((i,position)=>{const o=q.options[i];return '<li><strong>'+String.fromCharCode(65+position)+' · '+(i===q.correctIndex?'本題正確':'本題不選')+'</strong><p>'+esc(o.rationale)+'</p>'+(o.whenTrue?'<p class="tb-small"><b>在哪種設定可能成立：</b>'+esc(o.whenTrue)+'</p>':'')+'</li>';}).join('')+'</ol>';
   }
   // Only the explanation slot changes after a submission. A stale response
   // must never grade again, move focus or replace another question.
@@ -647,9 +647,9 @@
     return '<div role="status" data-tb-explanation="'+esc(q.id)+'">正在載入逐選項推理…</div>';
   }
   function answerClass(q,selected,i){return i===q.correctIndex?'correct':i===selected?'wrong':'';}
-  function answerFeedback(b,q,rec,seenUpdates){
+  function answerFeedback(b,q,rec,seenUpdates,order){
     const selected=rec?.choice,verified=q.readiness==='ready',revealed=!verified||rec?.revealed===true;
-    return '<div class="tb-question-actions">'+(verified?button(revealed?'重新作答':'看逐選項推理',revealed?'retry':'reveal',q.id,selected===undefined?'disabled':''):'')+'</div>'+(revealed?'<section class="'+(q.brief?'tb-grade':'tb-feedback')+'"><h3>'+(!verified?'待核對的原創題解':selected===q.correctIndex?'答對了，確認理由是否相同':'先找出改變答案的線索')+'</h3>'+(verified&&rec?.revealed&&Number.isInteger(selected)?bridge()?.difficultyNote?.(q.id,view.extra?'extra':'book')||'':'')+(q.brief?pendingExplanation(b,q,seenUpdates):explanation(q))+(window.OphStudy?.ratingHtml(view.extra?'extra':'book',q.id)||'')+updates(q,[],seenUpdates)+sourceRefs(q.sourceRefs,view.extra?q.bookId:view.bookId)+'<div class="tb-related">'+(view.extra?q.unitIds.map((id,i)=>button('回讀相關單元 '+(i+1),'linked-unit',id.match(/^bcsc-s\d{2}/)[0]+'|'+id)):q.chapterIds.map(id=>{const c=b.chapters.find(c=>c.id===id);return c?button('回讀：'+esc(c.title),'chapter',id):'';})).join('')+'</div></section>':'');
+    return '<div class="tb-question-actions">'+(verified?button(revealed?'重新作答':'看逐選項推理',revealed?'retry':'reveal',q.id,selected===undefined?'disabled':''):'')+'</div>'+(revealed?'<section class="'+(q.brief?'tb-grade':'tb-feedback')+'"><h3>'+(!verified?'待核對的原創題解':selected===q.correctIndex?'答對了，確認理由是否相同':'先找出改變答案的線索')+'</h3>'+(verified&&rec?.revealed&&Number.isInteger(selected)?bridge()?.difficultyNote?.(q.id,view.extra?'extra':'book')||'':'')+(q.brief?pendingExplanation(b,q,seenUpdates):explanation(q,order))+(window.OphStudy?.ratingHtml(view.extra?'extra':'book',q.id)||'')+updates(q,[],seenUpdates)+sourceRefs(q.sourceRefs,view.extra?q.bookId:view.bookId)+'<div class="tb-related">'+(view.extra?q.unitIds.map((id,i)=>button('回讀相關單元 '+(i+1),'linked-unit',id.match(/^bcsc-s\d{2}/)[0]+'|'+id)):q.chapterIds.map(id=>{const c=b.chapters.find(c=>c.id===id);return c?button('回讀：'+esc(c.title),'chapter',id):'';})).join('')+'</div></section>':'');
   }
   // The normal all-questions view keeps its order when an answer is marked.
   // Update only the answer controls and feedback after the saved choice matches.
@@ -669,7 +669,7 @@
       buttons[n].disabled=true;
       buttons[n].className=answerClass(q,rec.choice,i);
     });
-    actions.outerHTML=answerFeedback(b,q,rec,new Set());
+    actions.outerHTML=answerFeedback(b,q,rec,new Set(),order);
     return true;
   }
   // A draft changes only the pressed answer and the submit button. Keep
@@ -689,8 +689,8 @@
     submit.disabled=false;
     return true;
   }
-  // Retry must replace the graded card as a unit. In particular this clears
-  // the old feedback, and notifies the existing study activity observer.
+  // Keep the stem, PDF and options mounted. Older shells need a whole-card
+  // swap so their root observer can switch from reviewing a mistake to practice.
   function retryCard(b,q,a){
     const panel=root?.lastElementChild;
     if(view.extra||view.filter!=='all'||view.questionId!==q.id||view.bookId!==b.bookId||
@@ -698,9 +698,33 @@
        opening?.token===request||!root.isConnected||!panel?.matches?.('.tb-question,.tb-question-layout')||
        !panel.previousElementSibling?.matches('.tb-question-toolbar')||!panel.contains(a)||
        !a.closest('.tb-question-actions')||record('question',q.id)?.revealed!==false)return false;
-    const focused=document.activeElement===a;
-    panel.outerHTML=questions(b,true);
-    if(focused)root.querySelector('.tb-options [aria-pressed="true"]')?.focus({preventScroll:true});
+    const focused=document.activeElement===a,actions=a.closest('.tb-question-actions');
+    const feedback=actions.nextElementSibling,options=actions.previousElementSibling;
+    const shell=bridge(),rec=record('question',q.id),order=optionOrder(q);
+    if(typeof shell?.activityChanged==='function'&&actions.firstElementChild===a&&
+       feedback?.matches('.tb-feedback')&&feedback.nextElementSibling?.matches('.tb-question-nav')&&
+       options?.matches('.tb-options')&&options.children.length===order.length&&
+       order.includes(rec.choice)&&order.every((i,n)=>{
+         const button=options.children[n];
+         return button.disabled&&button.dataset.value===q.id+'|'+i&&
+           button.getAttribute('aria-pressed')===String(i===rec.choice);
+       })){
+      window.OphStudy?.context('book',q.id);
+      for(const button of options.children){
+        button.disabled=false;
+        button.className='';
+      }
+      feedback.remove();
+      actions.outerHTML=answerFeedback(b,q,rec,new Set());
+      shell.activityChanged();
+    }else panel.outerHTML=questions(b,true);
+    const first=root.querySelector('.tb-options button'),nearest={block:'nearest',inline:'nearest',behavior:'instant'};
+    first?.scrollIntoView?.(nearest);
+    if(focused){
+      const selected=root.querySelector('.tb-options [aria-pressed="true"]');
+      selected?.focus({preventScroll:true});
+      if(selected!==first)selected?.scrollIntoView?.(nearest);
+    }
     return true;
   }
   function questions(b,articleOnly=false){
@@ -709,8 +733,9 @@
     questionHash(view.questionId);
     if(q&&b.practice)nextGroup(b,q,available);
     window.OphStudy?.context(q?(view.extra?'extra':'book'):null,q?.id);const rec=q?record(progressKind,q.id):null;const selected=rec?.choice;const verified=q?.readiness==='ready';const revealed=!verified||rec?.revealed===true;const seenUpdates=new Set();
+    const order=q?optionOrder(q):null,index=available.indexOf(q);
     const toolbar=articleOnly?'':(!verified&&q?'<p class="tb-draft-notice">本題已編寫，仍待來源與醫學核對；目前只供檢閱推理，不記錄答題成績。</p>':'')+'<div class="tb-question-toolbar"><label>練習範圍 <select data-tb-filter><option value="all" '+(view.filter==='all'?'selected':'')+'>全部已補入概念</option><option value="review" '+(view.filter==='review'?'selected':'')+'>未答與待複習</option></select></label><span>'+available.length+' 題可練習</span></div>';
-    return toolbar+(q?withFigures(q,view.extra?q.bookId:view.bookId,'<article class="tb-question"><div class="tb-question-meta"><span>'+(available.indexOf(q)+1)+' / '+available.length+'</span><span>'+(view.extra?'自編原創練習 · '+esc(manifest.books.find(x=>x.bookId===q.bookId)?.title||''):esc(q.questionScope==='chapter-inline'?'章內練習':'卷末練習')+' · 原書題號 '+esc(q.sourceNumber))+'</span><span>'+esc(imageLabels[q.imageStatus]||imageLabels['not-reviewed'])+'</span></div>'+updates({},scopedUpdates(b,'questionIds',q.id),seenUpdates)+'<h2>'+esc(q.stem)+'</h2><div class="tb-options" role="group" aria-label="答案選項">'+optionOrder(q).map((i,position)=>{const o=q.options[i];return button('<span class="tb-option-letter">'+String.fromCharCode(65+position)+'</span><span>'+esc(o.text)+'</span>','answer',q.id+'|'+i,'aria-pressed="'+(selected===i)+'" '+(revealed?'disabled':'')+' class="'+(revealed?answerClass(q,selected,i):'')+'"');}).join('')+'</div>'+answerFeedback(b,q,rec,seenUpdates)+'<div class="tb-question-nav">'+button('上一題','question',available[(available.indexOf(q)-1+available.length)%available.length].id)+button('下一題','question',available[(available.indexOf(q)+1)%available.length].id)+'</div></article>'):'<p class="tb-empty">這個範圍沒有待複習題。可切回全部概念，或回章節練習解釋。</p>');}
+    return toolbar+(q?withFigures(q,view.extra?q.bookId:view.bookId,'<article class="tb-question"><div class="tb-question-meta"><span>'+(index+1)+' / '+available.length+'</span><span>'+(view.extra?'自編原創練習 · '+esc(manifest.books.find(x=>x.bookId===q.bookId)?.title||''):esc(q.questionScope==='chapter-inline'?'章內練習':'卷末練習')+' · 原書題號 '+esc(q.sourceNumber))+'</span><span>'+esc(imageLabels[q.imageStatus]||imageLabels['not-reviewed'])+'</span></div>'+updates({},scopedUpdates(b,'questionIds',q.id),seenUpdates)+'<h2>'+esc(q.stem)+'</h2><div class="tb-options" role="group" aria-label="答案選項">'+order.map((i,position)=>{const o=q.options[i];return button('<span class="tb-option-letter">'+String.fromCharCode(65+position)+'</span><span>'+esc(o.text)+'</span>','answer',q.id+'|'+i,'aria-pressed="'+(selected===i)+'" '+(revealed?'disabled':'')+' class="'+(revealed?answerClass(q,selected,i):'')+'"');}).join('')+'</div>'+answerFeedback(b,q,rec,seenUpdates,order)+'<div class="tb-question-nav">'+button('上一題','question',available[(index-1+available.length)%available.length].id)+button('下一題','question',available[(index+1)%available.length].id)+'</div></article>'):'<p class="tb-empty">這個範圍沒有待複習題。可切回全部概念，或回章節練習解釋。</p>');}
   function coverage(b){const c=b.coverage;return '<section class="tb-coverage"><h2>來源對照與仍待補的部分</h2><p>原書題目概念使用重新編寫的題幹與選項。原圖核對、來源答案核對與學習自評各自記錄。</p><p class="tb-source">'+esc(b.source.title)+' · '+esc(b.source.edition)+' · PDF '+b.source.pdfPageCount+' 頁</p><div class="tb-table-wrap"><table><thead><tr><th>章節</th><th>教材</th><th>原圖</th><th>仍待補</th></tr></thead><tbody>'+c.chapterRows.map(r=>{const ch=b.chapters.find(c=>c.id===r.chapterId);return '<tr><th>'+esc(ch?.title||r.chapterId)+'</th><td>'+label(r.teachingStatus)+'</td><td>'+esc(imageLabels[r.originalImageStatus])+'</td><td>'+esc(r.gaps.join('；')||'目前未另列')+'</td></tr>';}).join('')+'</tbody></table></div><h3>題目概念對照</h3><div class="tb-table-wrap"><table><thead><tr><th>原題號</th><th>概念重述</th><th>來源答案</th><th>原圖與缺口</th></tr></thead><tbody>'+c.questionRows.map(r=>'<tr><th>'+esc(r.questionScope==='chapter-inline'?'章內 ':'卷末 ')+esc(r.sourceNumber)+'</th><td>'+(r.questionId?button(label(r.conceptStatus),'question',r.questionId):label(r.conceptStatus))+'</td><td>'+esc({matched:'已對照',missing:'來源缺答案',unverified:'尚未核對'}[r.sourceAnswerStatus]||'尚未核對')+'</td><td>'+esc(imageLabels[r.originalImageStatus])+(r.gaps.length?'<br>'+esc(r.gaps.join('；')):'')+'</td></tr>').join('')+'</tbody></table></div></section>';}
   function render(){if(!root?.isConnected||!manifest||opening?.token===request)return;
     if(view.mode==='questions'&&!view.extra&&data()?.practice&&selection(data()).q?.stub){
@@ -825,6 +850,7 @@
     if(kind==='book'){view.extra=false;view.mode='read';view.questionId=null;view.chapterId=null;view.bookId=value;setHash();openBook(value);}
     if(kind==='mode'){
       if(value==='atlas'){void openAtlas(view.bookId);return;}
+      const returning=value==='questions'&&view.mode==='read'&&view.filter==='all'&&view.questionId;
       view.feedbackId=null;view.mode=value;
       const cid=chapter()?.id;
       // A solved review item may just have left the list. Publish the next
@@ -838,7 +864,15 @@
           // index. Invalidate old atlas callbacks without flashing a loader.
           request++;
           practiceBook(state);
-          render();return;
+          render();
+          // Resume only the same graded item after reading. The smallest
+          // scroll to its action leaves space above for the existing options.
+          if(returning&&view.questionId===returning){
+            const retry=root.querySelector('.tb-question-actions [data-tb-action="retry"]');
+            if(retry?.dataset.value===returning)
+              retry.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+          }
+          return;
         }
         void openBook(view.bookId,cid,value);return;
       }
