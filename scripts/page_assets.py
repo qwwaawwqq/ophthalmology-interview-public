@@ -37,6 +37,14 @@ VIEW_GATE = """<script id="view-style-gate">
   }
   window.OphHomeStyles = home;
   if (home) return;
+  for (const src of EXTRA_SCRIPTS) {
+    const hint = document.createElement('link');
+    hint.rel = 'preload';
+    hint.as = 'script';
+    hint.href = src;
+    hint.dataset.order = 'hint';
+    document.head.append(hint);
+  }
   for (const url of VIEW_ASSETS) {
     const link = document.createElement('link');
     link.rel = 'preload';
@@ -51,7 +59,14 @@ def defer_view_styles(html):
     urls = VIEW_STYLES.findall(html)
     if len(urls) != 4 or len(set(urls)) != 4:
         raise ValueError('Unexpected view styles')
-    gate = VIEW_GATE.replace('VIEW_ASSETS', json.dumps(urls))
+    # Keep the exam and install listeners early. Off the home screen,
+    # preload the practice tools before the CSS, including for deep links.
+    extras = re.findall(r'<link rel="preload" as="script" data-order="last" href="(scripts/(?:advanced-practice|advanced-training|learning-project)\.js[^"]*)">', html)
+    if len(extras) != 3 or len(set(extras)) != 3:
+        raise ValueError('Unexpected practice tools')
+    for src in extras:
+        html = replace(html, TOOL_LINK.format('last', src), '<link data-order="last" href="' + src + '">')
+    gate = VIEW_GATE.replace('VIEW_ASSETS', json.dumps(urls)).replace('EXTRA_SCRIPTS', json.dumps(extras))
     html = VIEW_STYLES.sub(lambda m: '<link data-view-style href="' + m[1] + '"><noscript>' + m[0] + '</noscript>', html)
     return replace(html, '<title>', gate + '<title>')
 
@@ -63,7 +78,9 @@ const activateViewStyles = () => {
   for (const link of document.querySelectorAll('link[data-view-style]:not([rel])')) link.rel = 'stylesheet';
 };
 if (!window.OphHomeStyles) activateViewStyles();
+const lateTools = [];
 for (const link of document.querySelectorAll('link[data-order]')) {
+  if (link.dataset?.order === 'hint') continue;
   const script = document.createElement('script');
   const reader = link.getAttribute('href').startsWith('scripts/textbook-depth.js');
   script.async = reader;
@@ -77,12 +94,16 @@ for (const link of document.querySelectorAll('link[data-order]')) {
   if (reader && window.OphSpecialty?.id === 'oph' && location.protocol !== 'file:' &&
       (!location.hash || location.hash === '#tab-today')) {
     script.fetchPriority = 'high';
-    window.OphPageBoot.whenFirstReady(() => {
-      document.head.append(script);
-      if (window.OphHomeStyles) activateViewStyles();
-    });
+    lateTools.unshift(script);
+  } else if (!reader && window.OphHomeStyles && !link.rel) {
+    lateTools.push(script);
   } else document.head.append(script);
 }
+// One callback handles either arrival order, including a warm cache.
+if (lateTools.length) window.OphPageBoot.whenFirstReady(() => {
+  for (const script of lateTools) document.head.append(script);
+  if (window.OphHomeStyles) activateViewStyles();
+});
 window.OphPageBoot.mount(() => {
   // A route may have changed before the reader callback was installed.
   if (window.OphHomeStyles) activateViewStyles();

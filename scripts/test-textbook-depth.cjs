@@ -106,8 +106,10 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
    assert.equal(link.tag,link.src?.startsWith('scripts/textbook-depth.js?')?'script':'link');
    links.push(link);
   }}};
-  vm.runInNewContext(boot,{window:r.window,location,document,URL,performance:{now:()=>0}});
-  return {...r,links,location};
+  // Warm downloads and the reader share one browser Promise realm.
+  const pageContext=vm.createContext({window:r.window,location,document,URL,performance:{now:()=>0}});
+  vm.runInContext(boot,pageContext);
+  return {...r,links,location,pageContext};
  }
  await test('ordinary navigation replaces the question and figure together and matches a full redraw',async()=>{
   const {questions}=JSON.parse(raw(book1)),r=workbookReader(unitHash),context=[];
@@ -153,10 +155,12 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
  async function earlyReader(options={}){
   const hash=options.hash||unitHash;
   const r=workbookReader(hash,file=>options.alter&&file===part2?
-    response(options.alter(JSON.parse(raw(file)))):null);
+    response(options.alter(JSON.parse(raw(file)))):options.intercept?.(file));
   const w=r.window,store=options.store||Object.assign(Object.create({
    setItem(k,v){this[k]=v;},getItem(k){return this[k]??null;},removeItem(k){delete this[k];}
   }),{'oph-prep:reader-journal-v1:corrupt':'{bad','oph-prep:settings':JSON.stringify({autosave:options.autosave!==false})});
+  const regular=w.OphTextbookBridge;
+  if(options.saveData)w.navigator={connection:{saveData:true}};
   delete w.OphTextbook;delete w.OphTextbookBridge;
   Object.assign(w.OphSpecialty,{storePrefix:'oph-prep:',formats:['v3'],stateKey:'oph-prep:test'});
   if(options.denied)Object.defineProperty(w,'localStorage',{get(){throw Error('denied');}});
@@ -167,13 +171,13 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   r.root.removeEventListener=()=>{};
   const document={currentScript:{src:'https://example.test/scripts/textbook-depth.js'},readyState:'interactive',
    getElementById:id=>elements[id],querySelector:()=>null,addEventListener(){}};
-  const ctx={window:w,document,URL,performance:{now:()=>9000},setTimeout,clearTimeout};
-  vm.createContext(ctx);
+  if(options.hidden)document.visibilityState='hidden';
+  const ctx=Object.assign(r.pageContext,{document,performance:{now:()=>9000},setTimeout,clearTimeout});
   if(options.away)w.location.hash='#tab-today';
   vm.runInContext(raw('scripts/study-srs.js').toString(),ctx);
   vm.runInContext(source,ctx);
   await new Promise(done=>setTimeout(done,12));
-  return {...r,ctx,store};
+  return {...r,ctx,store,regular};
  }
  function handoff(r,{reload=false,generation=0,entries={},durable=true}={}){
   const w=r.window,seen={entries,weekly:[],awards:[],writes:0};
@@ -264,6 +268,133 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   await r.window.OphTextbook.mount(r.root);
   assert(r.window.OphEarlyReader.waiting);
   assert(!handoff(r).adopted);
+ });
+ // Hold the real HTTP responses independently of the early reader.
+ async function waitingReader(hold,options={}){
+  const pending=new Map();
+  const r=await earlyReader({...options,intercept(file){
+   if(hold.includes(file))return new Promise(done=>pending.set(file,done));
+   return options.intercept?.(file);
+  }});
+  return {...r,async release(file,data=JSON.parse(raw(file))){
+   pending.get(file)(response(data));
+   await new Promise(done=>setTimeout(done,12));
+  }};
+ }
+ await test('only an active early chapter awaiting both responses prepares its own first group and paper',async()=>{
+  for(const options of [{away:true},{hidden:true},{saveData:true},{}]){
+   const r=await waitingReader(options.away||options.hidden||options.saveData?[part2,work1]:[part2],options);
+   assert.deepEqual(r.files(),[part2,work1]);
+  }
+  const r=await waitingReader([part2,work1,paper1]);
+  assert.deepEqual(r.files(),[part2,work1,start1,paper1]);
+  assert(r.requests.slice(2).every(x=>x.options.priority==='low'&&x.idle===8000));
+  assert.equal(r.requests[2].query,'?v='+version(book1)+'-g8');
+  assert.equal(r.requests[3].query,'?v='+paperVersion('bcsc-s01'));
+  assert.equal(r.window.OphTextbookWarm.size,2,'leave both primary watchdogs untouched');
+  await r.release(part2);
+  assert(r.root.innerHTML.includes('tb-reading'));
+  assert(!r.files().includes(directory));
+  await r.action('mode','questions');
+  const qs=JSON.parse(raw(start1)).questions,q=qs[1];
+  for(const item of qs.slice(1)){
+   await r.action('question',item.id);
+   assert(r.root.innerHTML.includes(item.stem.slice(0,20)));
+   assert.equal(r.window.location.hash,'#textbook-'+item.id);
+   assert(!r.root.innerHTML.includes('tb-rationales'));
+  }
+  await r.action('question',q.id);await r.action('answer',q.id+'|'+q.correctIndex);
+  await r.action('reveal',q.id);
+  assert(r.root.innerHTML.includes('答對了')&&r.root.innerHTML.includes('tb-rationales'));
+  await r.action('retry',q.id);
+  assert(!r.root.innerHTML.includes('tb-rationales'));
+  await r.action('answer',q.id+'|'+q.correctIndex);
+  const selected=r.root.innerHTML;
+  await r.release(paper1);await r.release(work1);
+  assert.equal(r.root.innerHTML,selected);
+  await r.action('reveal',q.id);
+  assert(r.root.innerHTML.includes('答對了')&&r.root.innerHTML.includes('tb-rationales'));
+  for(const f of [start1,paper1])assert.equal(r.files().filter(file=>file===f).length,1);
+  const saved=handoff(r);
+  assert.equal(saved.entries['study:srs:book:'+q.id].answerCount,2);
+  assert.equal(saved.awards.length,1);
+ });
+ await test('an early playable paper brings just the next two groups after practice starts and stops when complete',async()=>{
+  const r=await waitingReader([part2,work1]),qs=JSON.parse(raw(book1)).questions;
+  const groups=()=>r.requests.filter(x=>x.file.startsWith('assets/textbook-quiz/')).map(x=>x.file);
+  await r.release(part2);
+  assert.deepEqual(groups(),[start1]);
+  await r.action('mode','questions');
+  assert.deepEqual(groups(),[start1,group9,group17]);
+  const q=qs[1];
+  await r.action('question',q.id);
+  await r.action('answer',q.id+'|'+q.correctIndex);await r.action('reveal',q.id);
+  assert(r.root.innerHTML.includes('tb-rationales')&&r.root.innerHTML.includes('答對了'));
+  for(const item of qs.slice(2,8))await r.action('question',item.id);
+  assert.deepEqual(groups(),[start1,group9,group17]);
+  await r.action('question',qs[8].id);
+  const through25=[start1,group9,group17,start1.replace('.json','-q025.json')];
+  assert.deepEqual(groups(),through25);
+  assert(r.requests.filter(x=>through25.includes(x.file)).every(x=>x.options.priority==='low'));
+  await r.release(work1);
+  for(const pos of [16,24,32])await r.action('question',qs[pos].id);
+  assert.deepEqual(groups(),through25);
+  assert.equal(handoff(r).weekly.length,1);
+ });
+ await test('a delayed first group leaves the chapter answer and filtered paper usable and merges only once',async()=>{
+  const r=await waitingReader([part2,work1,start1]);
+  await r.release(part2);
+  const [first,next]=JSON.parse(raw(start1)).questions;
+  await r.action('mode','questions');
+  await r.action('answer',first.id+'|'+first.correctIndex);
+  await r.action('reveal',first.id);
+  assert(r.root.innerHTML.includes('tb-rationales'));
+  await r.filter('review');
+  assert.equal(r.window.location.hash,'#textbook-'+next.id+'-review');
+  assert(r.root.innerHTML.includes(next.stem));
+  await r.action('answer',next.id+'|'+next.correctIndex);await r.action('reveal',next.id);
+  assert(!r.root.innerHTML.includes('tb-rationales'));
+  await r.release(start1);
+  assert(r.root.innerHTML.includes('tb-rationales'));
+  assert.equal(r.files().filter(f=>f===start1).length,1);
+  const shown=r.root.innerHTML;
+  await r.release(work1);
+  assert.equal(r.root.innerHTML,shown);
+  assert.equal(handoff(r).weekly.length,2);
+ });
+ await test('failed speculative traffic can recover and rejected local directories still use the catalog',async()=>{
+  const offline=new Set([start1,paper1]);
+  const r=await waitingReader([part2,work1],{intercept:file=>offline.delete(file)?Promise.reject(Error('lost network')):null});
+  await r.release(part2);await r.action('mode','questions');
+  const q=JSON.parse(raw(start1)).questions[1];
+  await r.action('question',q.id);assert(r.root.innerHTML.includes(q.stem));
+  await r.action('answer',q.id+'|'+q.correctIndex);await r.action('reveal',q.id);
+  assert(r.root.innerHTML.includes('tb-rationales'));
+  for(const f of [start1,paper1]){
+   const requests=r.requests.filter(x=>x.file===f);
+   assert.equal(requests.length,2);assert.equal(requests[1].options.cache,'reload');
+  }
+  for(const fault of ['wrong key','error']){
+   const packet=JSON.parse(raw(part2));
+   if(fault==='wrong key')packet.starter.questions[0].correctIndex=(packet.starter.questions[0].correctIndex+1)%4;
+   else Object.defineProperty(packet.starter,'questions',{get(){throw Error('unreadable starter');}});
+   const b=await waitingReader([part2,work1,paper1]);
+   await b.release(part2,packet);
+   assert(b.files().includes(directory),fault);
+   assert(b.root.innerHTML.includes('tb-reading'),fault);
+  }
+ });
+ await test('a different volume never adopts either pending download of the previous one',async()=>{
+  const r=await waitingReader([part2,work1,start1,paper1]);
+  r.window.OphTextbookBridge=r.regular;
+  const q=JSON.parse(raw(workPath('bcsc-s02'))).questions[1];
+  const url='#textbook-'+q.id;
+  r.window.location.hash=url;await r.mount();
+  const shown=r.root.innerHTML;
+  assert(shown.includes(q.stem.slice(0,20)));
+  for(const f of [start1,paper1,part2,work1])await r.release(f);
+  assert.equal(r.window.location.hash,url);assert.equal(r.root.innerHTML,shown);
+  assert(!r.window.OphEarlyReader);
  });
  await test('the inline course can start before the written script tag exists and follow the current route',()=>{
   const startup=raw('scripts/practice-ui.js').toString().match(/let practiceStarted=false;[\s\S]*?\n}\nwindow.addEventListener\('hashchange'/)[0].split('\nwindow.addEventListener')[0];

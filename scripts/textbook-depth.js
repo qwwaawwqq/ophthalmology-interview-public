@@ -5,7 +5,7 @@
   let manifest,manifestPending,root,request=0,extraPack,extraPending,atlasPack,atlasPending=null,readStyle='full';
   // Books and the manifest are cached after validation. Only a second fetch
   // of the same URL (e.g. after a failed download) bypasses the HTTP cache.
-  const requested=new Set();
+  const requested=new Set(),prepared=new Map();
   let opening=null,readingCopy=null;
   // Only complete books may serve quizzes, figure lookups and coverage.
   const chapterParts=new Map(),practice=new Map();
@@ -277,6 +277,11 @@
   async function json(path,version=bridge()?.bookVersion?.(path),priority){
     const url=new URL(path,base);
     if(version&&url.protocol!=='file:')url.searchParams.set('v',version);
+    const job=prepared.get(url.href);
+    if(job){
+      prepared.delete(url.href);
+      return job;
+    }
     const warm=window.OphTextbookWarm?.get(url.href);
     if(warm){
       window.OphTextbookWarm.delete(url.href);
@@ -364,7 +369,8 @@
     // The catalog can win the directory race before the chapter. Its first
     // question still works even if the group and both papers are stalled.
     const state=practice.get(id);
-    if(part.warm&&state?.expired&&state.slots[0].stub)chapterStarter(packet,part,state);
+    if(part.warm&&state&&(state.expired&&state.slots[0].stub||
+       bridge()?.early&&state.slots[0].brief))chapterStarter(packet,part,state);
     return {bookId:id,source:item.source,coverage:{summary:item.coverage},
       chapters:item.chapters.map(c=>c.id===cid?ch:c),clinicalUpdates:packet.clinicalUpdates};
   }
@@ -413,7 +419,7 @@
        !source.sourceNumber||!source.questionScope||q.sourceNumber!==source.sourceNumber||q.questionScope!==source.questionScope||
        typeof q.requiresImage!=='boolean'||!imageLabels[q.imageStatus]||!q.chapterIds.length||!q.unitIds.length||
        !m.chapters.some(c=>c.id===part.cid&&c.number===packet.chapter.number&&c.title===packet.chapter.title))return null;
-    if(s.slots[0].stub){
+    if(s.slots[0].stub||s.slots[0].brief){
       s.pages=d.pages;
       s.slots[0]=q;
       s.scoped.set(q.id,d.clinicalUpdates);
@@ -514,13 +520,17 @@
   }
   function nextGroup(b,q,available){
     const state=practice.get(b.bookId);
-    if(state.complete||state.playable)return;
-    // Follow only the next three distinct groups in the filtered order.
-    // Receiving a response does not advance this window or redraw an answer.
+    if(state.complete)return;
+    // The early paper already has every stem. Bring explanations only
+    // after practice starts, and slide the window with the filtered order.
+    if(state.playable&&(!bridge()?.early||seed?.id!==b.bookId||window.navigator?.connection?.saveData||
+       document.visibilityState==='hidden'))return;
+    const limit=state.playable?2:3;
     let offset=state.offset(q.id),ahead=0;
-    for(let i=available.indexOf(q)+1;i<available.length&&ahead<3;i++){
+    if(q.brief)groupRequest(state,offset);
+    for(let i=available.indexOf(q)+1;i<available.length&&ahead<limit;i++){
       const next=state.offset(available[i].id);
-      if(next!==offset){groupRequest(state,next);offset=next;ahead++;}
+      if(next!==offset){groupRequest(state,next,state.playable?'low':'high');offset=next;ahead++;}
     }
   }
   function completePractice(s,d){
@@ -853,12 +863,18 @@
         if(!item&&sheet){
           const state=practice.get(id);
           state.expired=true;
-          const choices=[validPaper(sheet),catalog().then(()=>null)];
+          // Early reading already has the chapter in memory. Use its
+          // directory before spending bandwidth on the entire catalog.
+          const local=part?.warm&&bridge()?.early;
+          const fallback=()=>current()?catalog().then(()=>null):null;
+          const choices=[validPaper(sheet)];
+          if(!local)choices.push(fallback());
           if(part?.warm){
             // Prepare the next questions while the chapter finishes, never
             // holding the reader or the first answer on another transfer.
             requestQuiz(id);
-            choices.push(validPaper(part.task.then(packet=>current()&&chapterStarter(packet,part,state))));
+            const starter=validPaper(part.task.then(packet=>current()&&chapterStarter(packet,part,state)));
+            choices.push(local?starter.catch(fallback):starter);
           }
           item=await Promise.any(choices);
           // Only a bundled starter can win without a playable paper.
@@ -968,6 +984,7 @@
       },
       rememberLocation(){}
     };
+    if(prepared.size)requestQuiz(id);
     main.setAttribute('data-view','textbook');
     document.querySelector('.shell')?.setAttribute('data-tab','textbook');
     document.getElementById('section-label').textContent='原文書進階';
@@ -984,9 +1001,33 @@
   }
   const seed=window.OphChapterSeed;
   if(seed&&!bridge()){
-    const launch=()=>seed.request.result.then(({data})=>{
-      if(data&&!bridge())openEarly(seed,data);
-    });
+    // Only the six-second early reader can need practice before the app.
+    // Use the time left on a pending chapter for the first group and paper.
+    // The directory and answer keys still come from the validated chapter.
+    const prepare=async()=>{
+      const {id,volume,manifestVersion}=seed;
+      const path='assets/textbook-workbook/'+id+'.json?v='+volume+'-'+manifestVersion+'-p2';
+      const sheet=window.OphTextbookWarm?.get(new URL(path,base).href);
+      if(!sheet||await Promise.race([seed.request.result,sheet.result,null]))return;
+      if(bridge()||window.location.hash!==seed.hash||window.OphSpecialty?.id!=='oph'||
+         window.navigator?.connection?.saveData||document.visibilityState==='hidden')return;
+      for(const [file,version] of [
+        ['assets/textbook-quiz/'+id+'.json',volume+'-g'+groupSize],
+        ['assets/textbook-practice/'+id+'.json',volume+'-'+manifestVersion+'-p1']
+      ]){
+        const href=new URL(file+'?v='+version,base).href;
+        const job=json(file,version,'low');
+        prepared.set(href,job);
+        // An unused failure must not spend the normal on-demand attempt.
+        job.catch(()=>prepared.delete(href));
+      }
+    };
+    const launch=()=>{
+      void prepare();
+      seed.request.result.then(({data})=>{
+        if(data&&!bridge())openEarly(seed,data);
+      });
+    };
     const ready=()=>{
       if(!bridge())setTimeout(launch,Math.max(0,6000-(clock()-seed.request.started)));
     };
