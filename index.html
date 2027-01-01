@@ -433,7 +433,29 @@ if (/^#(?:tab-)?textbook(?:-|$)/.test(location.hash) && location.protocol !== 'f
     if((poolFilter==='book'||poolFilter==='atlas')&&volumeFilter!=='all'&&q.bookId!==volumeFilter)return false;
     return true;
   }
-  function context(pool,id){const next=pool&&id?key(pool,id):null;if(next!==current)active=null;current=next;}
+  // The early reader can show an answer before the main app initializes
+  // locale data. Prepare only the display formatter, never a study record.
+  let displayPending=false;
+  function prepareDisplay(){
+    const reader=g.OphEarlyReader;
+    if(taipeiDisplay||displayPending||!reader||document.hidden)return;
+    try{
+      displayPending=true;
+      g.requestIdleCallback(deadline=>{
+        displayPending=false;
+        try{
+          if(!taipeiDisplay&&g.OphEarlyReader===reader&&!reader.waiting&&reader.target.isConnected&&
+             current?.startsWith('study:srs:book:')&&!document.hidden&&deadline.timeRemaining()>=12)fmt(getNow());
+        }catch{} // The answer path can still initialize it on demand.
+      });
+    }catch{displayPending=false;}
+  }
+  function context(pool,id){
+    const next=pool&&id?key(pool,id):null;
+    if(next===current)return;
+    active=null;current=next;
+    if(pool==='book'&&id&&g.OphTextbookBridge?.early&&typeof g.requestIdleCallback==='function')prepareDisplay();
+  }
   function leave(){current=null;active=null;cardTokens.clear();}
   function clearCard(pool,id){if(pool&&id)cardTokens.delete(key(pool,id));}
   function commit(pool,id,correct){const k=key(pool,id);if(current!==k||!Object.hasOwn(labels,pool)||typeof correct!=='boolean')return false;const old=bridge()?.read(k);if(active?.key===k&&active.token===old?.attempt.id)return false;const at=new Date(getNow()).toISOString(),count=(old?.answerCount||0)+1,attempt={id:at+'-'+count,at,correct,rated:!correct};const value={version:1,at,answerCount:count,attempt,plan:old?.plan||null};if(!correct)value.plan=schedule(value.plan,false,'again',getNow());bridge().save(k,value);active={key:k,token:attempt.id};g.OphProjectBridge?.answer?.(pool,id,correct,isDueNow(old?.plan,getNow()),!old);return true;}
