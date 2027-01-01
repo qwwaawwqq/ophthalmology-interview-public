@@ -251,6 +251,63 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
    assert(issued.every(el=>el.fetchPriority===(ctx.window.OphChapterSeed?'low':'high')));
   }
  });
+ await test('chapter data gets a bounded head start and the first completed response always releases both scripts',async()=>{
+  const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  for(const mode of ['chapter','book','failed','hidden','leave','background','headers','one-body','both-bodies',
+                     'wrong-version','missing','missing-get','missing-then','different-request']){
+   const hash=mode==='chapter'?'#textbook-bcsc-s01':'#textbook-bcsc-s01-ch002-u03';
+   const location=new URL('https://test.invalid/app/'+hash);
+   const streams=[],scripts=[],timers=new Map(),events=new Map();
+   const listeners={addEventListener:(k,f)=>events.set(k,f),removeEventListener:(k,f)=>{assert.equal(events.get(k),f);events.delete(k);}};
+   const window={...listeners,OphSpecialty:{id:'oph'},OphFetch:async(url,options,ms,progress)=>{
+    assert.equal(ms,8000);
+    const body=new Promise((resolve,reject)=>streams.push({progress,resolve,reject}));
+    return {ok:true,json:()=>body};
+   }};
+   const document={...listeners,visibilityState:mode==='hidden'?'hidden':'visible',createElement:()=>({dataset:{}}),
+    head:{append:s=>scripts.push(s.src.split('?')[0])}};
+   const context=vm.createContext({window,document,location,URL,performance:{now:()=>0},
+    setTimeout(fn,ms){timers.set(ms,fn);return ms;},clearTimeout:ms=>timers.delete(ms)});
+   const run=id=>vm.runInContext(page.split('<script id="'+id+'">')[1].split('</script>')[0],context);
+   run('textbook-warm');
+   const warm=window.OphTextbookWarm,seed=window.OphChapterSeed;
+   assert.equal(streams.length,2);
+   if(mode==='wrong-version')seed.volume='old';
+   if(mode==='missing')delete window.OphTextbookWarm;
+   if(mode==='missing-get')window.OphTextbookWarm={size:2};
+   if(mode==='missing-then')seed.request.result={};
+   if(mode==='different-request')seed.request={...seed.request};
+   run('page-start');run('load-core');
+   window.OphPageBoot.load(); // repeated startup must not dispatch another pair
+   await settle();
+   const waiting=()=>assert.deepEqual(scripts,['scripts/textbook-depth.js'],mode);
+   if(timers.has(1600)){
+    waiting();
+    assert(events.has('visibilitychange')&&events.has('hashchange'));
+    assert(timers.has(5100)&&timers.has(8000)&&timers.has(2000));
+    if(mode==='leave'){location.hash='#tab-today';events.get('hashchange')();}
+    else if(mode==='background'){document.visibilityState='hidden';events.get('visibilitychange')();}
+    else if(mode==='chapter')streams[0].resolve({});
+    else if(mode==='book')streams[1].resolve({});
+    else if(mode==='failed')streams[1].reject(Error('offline'));
+    else{
+     assert(['headers','one-body','both-bodies'].includes(mode),mode);
+     assert([...warm.values()].every(entry=>entry.receivedHeaders));
+     if(mode!=='headers')streams[0].progress();
+     if(mode==='both-bodies')streams[1].progress();
+     timers.get(1600)();
+     if(mode==='both-bodies'){waiting();timers.get(2000)();}
+    }
+    await new Promise(resolve=>setImmediate(resolve));
+   }else assert(['wrong-version','hidden','missing','missing-get','missing-then','different-request'].includes(mode),mode);
+   const expected=['scripts/textbook-depth.js','assets/app/start.js','assets/app/course.js'];
+   assert.deepEqual(scripts,expected,mode);
+   assert.equal(events.size,0);
+   assert(!timers.has(1600)&&!timers.has(2000));
+   streams.forEach(s=>s.resolve({}));await new Promise(resolve=>setImmediate(resolve));
+   assert.deepEqual(scripts,expected,'late packets must not relaunch the app');
+  }
+ });
  await test('a failed primary core request gets one high priority retry on an active chapter only',()=>{
   const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
   const section=id=>page.split('<script id="'+id+'">')[1].split('</script>')[0];
