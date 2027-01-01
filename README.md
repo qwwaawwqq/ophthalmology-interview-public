@@ -267,6 +267,22 @@ python3 scripts/calibrate-difficulty.py exports/*.json [--min-learners 3] [--bas
 
 測試：`python3 scripts/test-calibrate-difficulty.py`。
 
+### 套用接受的建議
+
+分級仍由擁有者逐題決定；`scripts/apply-calibration.py` 只套用被接受的建議，由擁有者在本機手動執行（只用標準函式庫）。
+
+```
+python3 scripts/apply-calibration.py report.json --accept q12,bcsc-s01-rq003 [--accept-all] [--dry-run] [--markdown OUT] [--content-dir content]
+```
+
+- 輸入為 `calibrate-difficulty.py --json` 的報告，只讀 `suggestions[]`。沒有 `--accept`／`--accept-all`，或加上 `--dry-run` 時，只列出建議與將發生的異動，不寫檔。
+- 庫與檔案的對照同上（Hard 與陌生病例共用 `extra-difficulty.json`）。整批驗證後才寫入：題號必須在建議中、難度檔現行值必須等於報告的 `editorialLevel`（否則拒絕並提示「分級已改，請重新產生報告」）、新分級必須是 `basic`／`moderate`／`advanced`；任何錯誤都不寫檔、exit 1。
+- 只改接受的鍵，保留原鍵順序與檔案格式（2 空格縮排、不轉義中文、檔尾換行）。
+- stdout 印出 Markdown 異動清單（題號、庫、原分級→新分級、n、首答正確率、仍錯比例、首答秒數中位數）供貼入內容 PR；`--markdown OUT` 另存一份，路徑不可在 `content/` 內或為 `index.html`。
+- 寫入後請接著執行 `python3 scripts/apply-enrichment.py` 與 `python3 scripts/apply-textbook.py`；腳本本身不執行它們，也不碰 `index.html`。
+
+測試：`python3 scripts/test-apply-calibration.py`。
+
 ## 考古題考點練習
 
 14 份共筆「考古題及詳解」逐題改寫為同考點的單選題，跨章重複的同一考點只保留一題（2026-11 去重後 243 題）（每題 4 個選項），併入各章題庫。「筆試練習」的題目範圍選「考古題考點」即可只練這一組，也能再搭配章節篩選。
