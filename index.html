@@ -125,8 +125,8 @@
 // Share these requests with the reader, including responses still in flight.
 (function(w){
   if(location.protocol==='file:')return;
-  w.OphReaderIntegrity='sha256-P2LTJI09jaM0ObtDW3xj4aCeE8U2XvyeXGvrlx5zJUA=';
-  w.OphReaderMirror='assets/reader-3f62d3248d3d8da33439bb435b7c63e1a09e13c5365efc9e5c6beb971e732540.js';
+  w.OphReaderIntegrity='sha256-8JExEZoo+DlNnSdIAVBTt6AjOGr8tBOx+290bnP1sS8=';
+  w.OphReaderMirror='assets/reader-f09131119a28f8394d9d2748015053b7a023386afcb413b1fb6f746e73f5b12f.js';
   const textbook=w.OphSpecialty?.id==='oph'&&w.OphFetch;
   const read=async(url,options,onBody=()=>{},onHeaders)=>{
     const r=await w.OphFetch(url,options,8000,onBody);
@@ -173,7 +173,7 @@
   const volume=versions[id];
   const reader=document.createElement('script');
   reader.async=true;
-  reader.src='scripts/textbook-depth.js?v=3f62d3248d3d';
+  reader.src='scripts/textbook-depth.js?v=f09131119a28';
   reader.fetchPriority='high';
   reader.integrity=w.OphReaderIntegrity;
   reader.onerror=()=>w.OphPageBoot?.error('reader');
@@ -199,7 +199,7 @@
 <script id="page-start">
 // The page, the two app scripts and the BCSC reader can finish in any order.
 (function(w){
-  const assets={"start": ["assets/app/start.js?v=fbf61c54aac24e27", "581c488263a158df"], "course": ["assets/app/course.js?v=22f4b538180e1da4", "0bb6196882d0c010"], "reader": ["scripts/textbook-depth.js?v=3f62d3248d3d"]};
+  const assets={"start": ["assets/app/start.js?v=fbf61c54aac24e27", "581c488263a158df"], "course": ["assets/app/course.js?v=22f4b538180e1da4", "0bb6196882d0c010"], "reader": ["scripts/textbook-depth.js?v=f09131119a28"]};
   const ready=new Map(), retried=new Set();
   const deep=w.OphTextbookWarm?.size>0, hash=location.hash;
   let onFirstReady,mountTools,started=false,failed=false;
@@ -306,6 +306,14 @@
   }
   window.OphHomeStyles = home;
   if (home) return;
+  for (const src of ["scripts/advanced-practice.js", "scripts/advanced-training.js?v=dca57b738b5c", "scripts/learning-project.js?v=23e6819df634"]) {
+    const hint = document.createElement('link');
+    hint.rel = 'preload';
+    hint.as = 'script';
+    hint.href = src;
+    hint.dataset.order = 'hint';
+    document.head.append(hint);
+  }
   for (const url of ["scripts/written-qa.css", "scripts/tutor.css?v=20261115", "scripts/textbook-depth.css?v=volume-atlas-20261028", "scripts/textbook-atlas.css?v=volume-atlas-20261028"]) {
     const link = document.createElement('link');
     link.rel = 'preload';
@@ -351,11 +359,11 @@ if (/^#(?:tab-)?textbook(?:-|$)/.test(location.hash) && location.protocol !== 'f
 }
 </script>
 <link rel="stylesheet" href="scripts/advanced-training.css">
-<link rel="preload" as="script" data-order="last" href="scripts/advanced-practice.js">
-<link data-order="last" href="scripts/textbook-depth.js?v=3f62d3248d3d">
-<link rel="preload" as="script" data-order="last" href="scripts/advanced-training.js?v=dca57b738b5c">
+<link data-order="last" href="scripts/advanced-practice.js">
+<link data-order="last" href="scripts/textbook-depth.js?v=f09131119a28">
+<link data-order="last" href="scripts/advanced-training.js?v=dca57b738b5c">
 <link rel="stylesheet" href="scripts/learning-project.css">
-<link rel="preload" as="script" data-order="last" href="scripts/learning-project.js?v=23e6819df634">
+<link data-order="last" href="scripts/learning-project.js?v=23e6819df634">
 </head>
 <body>
 <a class="skip" href="#main">跳至練習內容</a>
@@ -461,7 +469,9 @@ const activateViewStyles = () => {
   for (const link of document.querySelectorAll('link[data-view-style]:not([rel])')) link.rel = 'stylesheet';
 };
 if (!window.OphHomeStyles) activateViewStyles();
+const lateTools = [];
 for (const link of document.querySelectorAll('link[data-order]')) {
+  if (link.dataset?.order === 'hint') continue;
   const script = document.createElement('script');
   const reader = link.getAttribute('href').startsWith('scripts/textbook-depth.js');
   script.async = reader;
@@ -475,12 +485,16 @@ for (const link of document.querySelectorAll('link[data-order]')) {
   if (reader && window.OphSpecialty?.id === 'oph' && location.protocol !== 'file:' &&
       (!location.hash || location.hash === '#tab-today')) {
     script.fetchPriority = 'high';
-    window.OphPageBoot.whenFirstReady(() => {
-      document.head.append(script);
-      if (window.OphHomeStyles) activateViewStyles();
-    });
+    lateTools.unshift(script);
+  } else if (!reader && window.OphHomeStyles && !link.rel) {
+    lateTools.push(script);
   } else document.head.append(script);
 }
+// One callback handles either arrival order, including a warm cache.
+if (lateTools.length) window.OphPageBoot.whenFirstReady(() => {
+  for (const script of lateTools) document.head.append(script);
+  if (window.OphHomeStyles) activateViewStyles();
+});
 window.OphPageBoot.mount(() => {
   // A route may have changed before the reader callback was installed.
   if (window.OphHomeStyles) activateViewStyles();
