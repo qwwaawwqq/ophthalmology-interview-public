@@ -406,7 +406,7 @@
     return m?.bookId===id&&m.file==='content/textbook-depth/'+id+'.json'&&
       m.source?.edition&&m.coverage&&m.expected?.questions===n&&Array.isArray(m.sourceQuestions)&&m.sourceQuestions.length===n&&
       Array.isArray(m.chapters)&&m.chapters.length&&m.chapters.length===m.expected.chapters&&
-      m.chapters.every(c=>c?.id?.startsWith(id+'-ch')&&c.title);
+      m.chapters.every(c=>typeof c?.id==='string'&&c.id.startsWith(id+'-ch')&&c.title);
   }
   // Fall back to the directory and first full question bundled with this
   // chapter. The ordinary group, paper and workbook still share the slots.
@@ -1001,13 +1001,13 @@
   }
   const seed=window.OphChapterSeed;
   if(seed&&!bridge()){
-    // Only the six-second early reader can need practice before the app.
-    // Use the time left on a pending chapter for the first group and paper.
-    // The directory and answer keys still come from the validated chapter.
+    const {id,volume,manifestVersion}=seed;
+    const version=volume+'-'+manifestVersion+'-p2';
+    const path='assets/textbook-workbook/'+id+'.json?v='+version;
+    const workbook=()=>window.OphTextbookWarm?.get(new URL(path,base).href);
+    // Keep the six-second recovery path independent of the full workbook.
     const prepare=async()=>{
-      const {id,volume,manifestVersion}=seed;
-      const path='assets/textbook-workbook/'+id+'.json?v='+volume+'-'+manifestVersion+'-p2';
-      const sheet=window.OphTextbookWarm?.get(new URL(path,base).href);
+      const sheet=workbook();
       if(!sheet||await Promise.race([seed.request.result,sheet.result,null]))return;
       if(bridge()||window.location.hash!==seed.hash||window.OphSpecialty?.id!=='oph'||
          window.navigator?.connection?.saveData||document.visibilityState==='hidden')return;
@@ -1029,7 +1029,27 @@
       });
     };
     const ready=()=>{
-      if(!bridge())setTimeout(launch,Math.max(0,6000-(clock()-seed.request.started)));
+      if(bridge())return;
+      const delay=Math.max(0,6000-(clock()-seed.request.started));
+      const timer=setTimeout(launch,delay);
+      const sheet=workbook();
+      if(!delay||!sheet)return;
+      // Use the two already-downloaded responses. The reader still validates
+      // the chapter and grades against the same embedded answer index.
+      Promise.all([seed.request.result,sheet.result]).then(([{data:packet},{data:book}])=>{
+        if(bridge()||!packet||book?.version!==version||!Array.isArray(book.questions)||
+           !validDirectory(book.book,id,book.questions.length))return;
+        const show=()=>{
+          if(bridge())return;
+          openEarly(seed,packet);
+          if(bridge())clearTimeout(timer);
+        };
+        // Layout and the base styles block parsing. The chapter stylesheet
+        // is activated separately at the foot of the document.
+        const style=document.querySelector('link[data-view-style][href^="scripts/textbook-depth.css"]');
+        if(style&&!style.sheet)style.addEventListener('load',show,{once:true});
+        else show();
+      });
     };
     if(document.readyState==='loading')document.addEventListener('readystatechange',ready,{once:true});
     else ready();

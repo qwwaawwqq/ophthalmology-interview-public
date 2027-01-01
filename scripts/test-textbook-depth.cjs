@@ -170,9 +170,9 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   }};
   r.root.removeEventListener=()=>{};
   const document={currentScript:{src:'https://example.test/scripts/textbook-depth.js'},readyState:'interactive',
-   getElementById:id=>elements[id],querySelector:()=>null,addEventListener(){}};
+   getElementById:id=>elements[id],querySelector:s=>s.startsWith('link[data-view-style]')?options.style:null,addEventListener(){}};
   if(options.hidden)document.visibilityState='hidden';
-  const ctx=Object.assign(r.pageContext,{document,performance:{now:()=>9000},setTimeout,clearTimeout});
+  const ctx=Object.assign(r.pageContext,{document,performance:{now:()=>9000},setTimeout,clearTimeout},options.clock);
   if(options.away)w.location.hash='#tab-today';
   vm.runInContext(raw('scripts/study-srs.js').toString(),ctx);
   vm.runInContext(source,ctx);
@@ -281,6 +281,101 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
    await new Promise(done=>setTimeout(done,12));
   }};
  }
+ // Simulate an interactive document 2.4s after the two warm requests.
+ // The test decides if and when the original six-second timer runs.
+ function beforeDeadline(options={}){
+  const gate={options:{...options,clock:{performance:{now:()=>2400},
+   setTimeout(fn,ms){
+    if(ms!==3600)return setTimeout(fn,ms);
+    assert(!gate.run);gate.run=fn;return fn;
+   },
+   clearTimeout(id){if(id===gate.run)gate.cancelled=true;else clearTimeout(id);}
+  }}};
+  return gate;
+ }
+ await test('either chapter or workbook can arrive first without waiting for the six-second deadline or refetching',async()=>{
+  for(const order of [[part2,work1],[work1,part2]]){
+   const gate=beforeDeadline(),r=await waitingReader(order,gate.options);
+   await r.release(order[0]);
+   assert(!r.window.OphEarlyReader);assert(!gate.cancelled);
+   await r.release(order[1]);
+   assert(gate.cancelled);assert(r.root.innerHTML.includes('tb-reading'));
+   const early=r.window.OphEarlyReader;
+   await r.action('mode','questions');
+   const qs=JSON.parse(raw(work1)).questions;
+   for(const i of [1,8,16,24,37]){
+    await r.action('question',qs[i].id);
+    assert.equal(r.window.location.hash,'#textbook-'+qs[i].id);
+   }
+   const q=qs[37];
+   await r.action('answer',q.id+'|'+q.correctIndex);await r.action('reveal',q.id);
+   assert(r.root.innerHTML.includes('答對了')&&r.root.innerHTML.includes('tb-rationales'));
+   const shown=r.root.innerHTML;
+   gate.run();await new Promise(setImmediate); // a queued callback must not mount again
+   assert.equal(r.window.OphEarlyReader,early);
+   const saved=handoff(r);
+   assert(saved.adopted);assert.equal(saved.awards.length,1);assert.equal(saved.weekly.length,1);
+   assert.equal(saved.entries['study:srs:book:'+q.id].answerCount,1);
+   assert.equal(r.root.innerHTML,shown);assert.deepEqual(r.files(),[part2,work1]);
+  }
+ });
+ await test('late CSS, leaving the page or the main app winning the race cannot mount the chapter twice',async()=>{
+  for(const stage of ['load','away','main','fallback']){
+   let onLoad;
+   const style={addEventListener(name,fn,options){assert.equal(name,'load');assert(options.once);onLoad=fn;}};
+   const gate=beforeDeadline({style}),r=await earlyReader(gate.options);
+   assert(onLoad);assert(!r.window.OphEarlyReader);
+   if(stage==='main')r.window.OphTextbookBridge=r.regular;
+   if(stage==='away')r.window.location.hash='#tab-today';
+   if(stage==='fallback'){
+    gate.run();await new Promise(done=>setTimeout(done,12));
+    assert(r.root.innerHTML.includes('tb-reading'));
+   }
+   const previous=r.window.OphEarlyReader;
+   onLoad();await new Promise(done=>setTimeout(done,12));
+   if(stage==='load')assert(r.root.innerHTML.includes('tb-reading')&&gate.cancelled);
+   else assert.equal(r.window.OphEarlyReader,previous);
+   if(stage==='main'||stage==='away')assert.equal(r.root.innerHTML,'');
+   assert.deepEqual(r.files(),[part2,work1]);
+  }
+ });
+ await test('a stalled, rejected, stale or null workbook still leaves the original chapter recovery timer intact',async()=>{
+  for(const fault of ['stalled','offline','syntax','version','volume','numeric id','null']){
+   const gate=beforeDeadline({intercept(file){
+    if(file!==work1)return;
+    if(fault==='stalled')return new Promise(()=>{});
+    if(fault==='offline')return Promise.reject(Error('disconnected'));
+    if(fault==='syntax')return {ok:true,json:async()=>JSON.parse('{')};
+    if(fault==='null')return response(null);
+    const book=JSON.parse(raw(work1));
+    if(fault==='volume')book.book.bookId='bcsc-s02';
+    else if(fault==='numeric id')book.book.chapters[0].id=7;
+    else book.version='stale';
+    return response(book);
+   }});
+   const r=await earlyReader(gate.options);
+   assert(!r.window.OphEarlyReader&&!gate.cancelled,fault);
+   assert.deepEqual(r.files(),[part2,work1]);
+   gate.run();await new Promise(done=>setTimeout(done,12));
+   assert(r.root.innerHTML.includes('tb-reading'),fault);
+   await earlyAnswer(r);
+   assert(r.root.innerHTML.includes('tb-rationales'),fault);
+  }
+ });
+ await test('a saved answer is visible before the course arrives and cannot award a second credit',async()=>{
+  const first=await earlyReader(beforeDeadline().options);
+  await earlyAnswer(first);
+  const saved=handoff(first);
+  first.store.setItem(first.window.OphSpecialty.stateKey,JSON.stringify({format:'v3',entries:saved.entries}));
+  const gate=beforeDeadline({store:first.store});
+  const r=await earlyReader(gate.options);
+  assert(gate.cancelled);
+  await r.action('mode','questions');
+  assert(r.root.innerHTML.includes('tb-rationales'));
+  const resumed=handoff(r,{entries:saved.entries});
+  assert(resumed.adopted);assert.equal(resumed.awards.length+resumed.weekly.length,0);
+  assert.equal(resumed.entries[studyKey].answerCount,1);
+ });
  await test('only an active early chapter awaiting both responses prepares its own first group and paper',async()=>{
   for(const options of [{away:true},{hidden:true},{saveData:true},{}]){
    const r=await waitingReader(options.away||options.hidden||options.saveData?[part2,work1]:[part2],options);
