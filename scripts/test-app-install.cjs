@@ -42,7 +42,7 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
    assert.deepEqual(issued,['scripts/textbook-depth.js']);
   }
  });
- await test('the three practice scripts share a single first-ready callback only on the online ophthalmology home screen',()=>{
+ await test('practice tools wait for the first core script on the online ophthalmology home and direct chapters',()=>{
   const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
   const section=id=>page.split('<script id="'+id+'">')[1].split('</script>')[0];
   const tags=[...page.matchAll(/<link (rel="preload" as="script" )?data-order="(first|last)" href="([^"]+)">/g)];
@@ -63,6 +63,8 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
    const second=first==='course'?'start':'course',hints=[],issued=[],started=[];
    const links=tags.map(([,preload,order,href])=>({rel:preload?'preload':'',dataset:{order},getAttribute:()=>href}));
    const window={OphSpecialty:{id}},location={protocol,hash};
+   const chapter=hash.includes('-ch002-');
+   if(chapter)window.OphChapterSeed={};
    const document={
     head:{append(el){if(el.rel==='preload'){if(el.as==='script')hints.push(el);}else issued.push(el);}},
     createElement:()=>({dataset:{}}),getElementById:()=>({content:{querySelectorAll:()=>[]}}),
@@ -71,13 +73,13 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
    const ctx={window,document,location,localStorage:{getItem(){if(saved==='denied')throw Error();return saved?'{}':null;}}};
    for(const name of ['page-start','view-style-gate'])vm.runInNewContext(section(name),ctx);
    assert.equal(window.OphHomeStyles,home);
-   assert.deepEqual(hints.map(el=>el.href),home?[]:extras);
+   assert.deepEqual(hints.map(el=>el.href),(home||chapter)?[]:extras);
    assert(hints.every(el=>el.dataset.order==='hint'));
    const register=name=>window.OphPageBoot.register(name,()=>started.push(name));
    if(cached){register(first);register(second);}
    vm.runInNewContext(section('load-practice-tools'),ctx);
    if(!cached){
-    assert.deepEqual(issued.filter(el=>el.src!==reader).map(el=>el.src),home?early:names.filter(n=>n!==reader));
+    assert.deepEqual(issued.filter(el=>el.src!==reader).map(el=>el.src),(home||chapter)?early:names.filter(n=>n!==reader));
     if(home)location.hash='#tab-project';
     register(first);assert.deepEqual(started,[]);
    }
@@ -130,15 +132,33 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
   const read=name=>fs.readFileSync(path.join(root,'assets/app',name),'utf8');
   const gzip=require('node:zlib').gzipSync;
   assert(gzip(page).length<32000,'HTML must fit the slowest observed transfer budget');
-  const tags=[...page.matchAll(/<script src="assets\/app\/(\w+\.js)\?v=([a-f0-9]{16})" data-version="([a-f0-9]{16})"[^>]*><\/script>/g)];
-  assert.deepEqual(tags.map(tag=>tag[1]),['course.js','start.js']);
-  assert(tags[0].index<page.indexOf('id="study-srs"')&&tags[1].index>page.indexOf('id="study-srs"'));
-  assert(tags.every(tag=>tag[0].includes('onerror=')&&page.indexOf('href="assets/app/'+tag[1]+'?v='+tag[2]+'"')<page.indexOf('</head>')));
-  assert(page.includes('onclick="location.reload()"'));
   const boot=page.match(/<script id="page-start">([\s\S]*?)<\/script>/);
-  assert(boot && boot.index<tags[0].index);
+  const launch=page.match(/<script id="load-core">([\s\S]*?)<\/script>/);
+  assert(boot && launch && boot.index<launch.index && launch.index<page.indexOf('</head>'));
+  assert(page.indexOf('id="course-data"')<page.indexOf('id="study-srs"'));
+  assert(page.indexOf('<!-- main application -->')>page.indexOf('id="study-srs"'));
+  assert(!/(?:href|src)="assets\/app\/(?:start|course)\.js/.test(page),'the preload scanner must not race the chapter');
+  assert(page.includes('onclick="location.reload()"'));
+  const tags=[];
+  for(const chapter of [false,true]){
+   const issued=[];
+   const ctx={window:chapter?{OphChapterSeed:{}}:{},location:{hash:chapter?'#textbook-bcsc-s01-ch002':''},
+    document:{createElement:tag=>({tag,dataset:{}}),head:{append:el=>issued.push(el)}}};
+   vm.runInNewContext(boot[1],ctx);
+   vm.runInNewContext(launch[1],ctx);
+   assert.deepEqual(issued.map(el=>el.src.split('?')[0]),['assets/app/start.js','assets/app/course.js']);
+   for(const el of issued){
+    assert.equal(el.tag,'script');
+    assert.equal(typeof el.onerror,'function');
+    assert.equal(el.async,true);
+    assert.equal(el.fetchPriority,chapter?'low':'high');
+    const name=el.src.split('/').pop().split('?')[0];
+    assert.equal(el.src,'assets/app/'+name+'?v='+require('node:crypto').createHash('sha256').update(read(name)).digest('hex').slice(0,16));
+    if(!chapter)tags.push({name,version:el.dataset.version,src:el.src});
+   }
+  }
   for(const tag of tags){
-   const source=read(tag[1]);
+   const source=read(tag.name);
    let errors=0, mounted=0;
    const document={currentScript:{dataset:{version:'old'},onerror(){errors++;}},getElementById(){return {textContent:''};}};
    const window={};
@@ -146,7 +166,7 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
    vm.runInNewContext(source,{window,document});
    assert.equal(errors,1,'stale script rejected');
    // A matching start script must remain inert until this release's course arrives.
-   document.currentScript.dataset.version=tag[3];
+   document.currentScript.dataset.version=tag.version;
    window.OphPageBoot.mount(()=>mounted++);
    vm.runInNewContext(source,{window,document});
    assert.equal(errors,1);
@@ -154,7 +174,7 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
   }
   const template=page.match(/<template id="practice-tools">([\s\S]*?)<\/template>/);
   const loader=page.match(/<script id="load-practice-tools">([\s\S]*?)<\/script>/);
-  assert(tags[1].index<template.index&&template.index<loader.index);
+  assert(page.indexOf('<!-- main application -->')<template.index&&template.index<loader.index);
   const sources=[...template[1].matchAll(/<script src="([^"]+)" defer><\/script>/g)].map(m=>m[1]);
   assert.deepEqual(sources.map(src=>src.split('?')[0]),['scripts/written-qa.js','scripts/tutor.js','scripts/textbook-atlas.js']);
   const tools=[...page.matchAll(/<link (?:rel="preload" as="script" )?data-order="(?:first|last)" href="([^"]+)"/g)].map(tag=>tag[1]);
@@ -201,14 +221,67 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
    assert(requests.every(s=>s.src.endsWith('&retry=1')));
    assert.equal(requests.find(s=>s.src.includes('textbook-depth.js')).integrity,window.OphReaderIntegrity);
    for(const tag of tags){
-    const next=requests.find(s=>s.src==='assets/app/'+tag[1]+'?v='+tag[2]+'&retry=1');
-    assert.equal(next.dataset.version,tag[3]);
+    const next=requests.find(s=>s.src===tag.src+'&retry=1');
+    assert.equal(next.fetchPriority,'high');
+    assert.equal(next.dataset.version,tag.version);
    }
    for(const name of ['start','course','start','course'])api.register(name,()=>started.push(name));
    api.error('reader');requests.forEach(s=>s.onerror());
    assert.equal(requests.length,3,'one retry per resource');
    assert.deepEqual(started,['course','mount','start']);
    assert.equal(message.textContent,'','late failures cannot replace a healthy app');
+  }
+ });
+ await test('online home views preload the same high priority scripts before specialty resolution, never racing a BCSC chapter',()=>{
+  const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const section=id=>page.split('<script id="'+id+'">')[1].split('</script>')[0];
+  assert(page.indexOf('id="preload-core"')<page.indexOf('id="specialty-boot"'));
+  for(const [protocol,hash,preload] of [
+   ['https:','',true],['https:','#tab-today',true],['https:','#tab-project',true],
+   ['https:','#textbook-bcsc-s01',false],['https:','#textbook-bcsc-s13-ch001-u03',false],
+   ['https:','#textbook-bcsc-s01-ch002',false],['file:','',false]
+  ]){
+   const hints=[],issued=[];
+   const ctx={window:hash.startsWith('#textbook-bcsc-')?{OphChapterSeed:{}}:{},location:{protocol,hash},
+    document:{createElement:tag=>({tag,dataset:{}}),head:{append:el=>(el.tag==='link'?hints:issued).push(el)}}};
+   for(const id of ['preload-core','page-start','load-core'])vm.runInNewContext(section(id),ctx);
+   assert.equal(issued.length,2);
+   assert.deepEqual(hints.map(link=>link.href),preload?issued.map(el=>el.src):[]);
+   assert(hints.every(link=>link.rel==='preload'&&link.as==='script'&&link.fetchPriority==='high'));
+   assert(issued.every(el=>el.fetchPriority===(ctx.window.OphChapterSeed?'low':'high')));
+  }
+ });
+ await test('a failed primary core request gets one high priority retry on an active chapter only',()=>{
+  const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const section=id=>page.split('<script id="'+id+'">')[1].split('</script>')[0];
+  for(const leave of [false,true]){
+   const issued=[],message={textContent:''},started=[];
+   const hash='#textbook-bcsc-s01-ch002',location={hash};
+   const window={OphChapterSeed:{},OphTextbookWarm:new Map([['chapter',{}]])};
+   const document={head:{append:el=>issued.push(el)},createElement:()=>({dataset:{}}),getElementById:()=>message};
+   const ctx={window,document,location,setTimeout(){}};
+   for(const name of ['page-start','load-core'])vm.runInNewContext(section(name),ctx);
+   const api=window.OphPageBoot;
+   api.mount(()=>started.push('mount'));
+   assert.equal(issued.length,2);
+   if(leave)location.hash='#tab-today';
+   const [start,course]=issued;
+   start.onerror();
+   if(leave){
+    assert.equal(issued.length,2);
+    assert.match(message.textContent,/重試/);
+    continue;
+   }
+   assert.equal(issued.length,3);
+   const retry=issued[2];
+   assert.equal(retry.src,start.src+'&retry=1');
+   assert.equal(retry.dataset.version,start.dataset.version);
+   assert.equal(retry.fetchPriority,'high');
+   for(const name of ['course','start','start'])api.register(name,()=>started.push(name));
+   retry.onerror();course.onerror();start.onerror();
+   assert.equal(issued.length,3);
+   assert.deepEqual(started,['course','mount','start']);
+   assert.equal(message.textContent,'');
   }
  });
  await test('a completed same-page tool transfer postpones bulk recovery but keeps the missing-file check',()=>{
