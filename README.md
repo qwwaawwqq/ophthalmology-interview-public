@@ -51,7 +51,7 @@
 從眼科「筆試練習」開啟計畫，或到「學習進度」查看本週目標。可調整開始日與每週時數、選擇週次、跳到題庫練習或重做弱項。每週從開始日起算七個本地日曆日。調整開始日會依作答日期重新分週。口述、影像判讀及督導練習由自己勾選，題庫紀錄不會代替這些能力評估。
 
 - 前 24 週的目標涵蓋共筆與歷屆 535 題、BCSC 540 題、Hard 144 題及自編陌生病例 120 題。各庫分別計入計畫期間首次練到的題目，上限為當週該庫目標。第 25、26 週的「本週練習量」計入四庫所有已作答的不同題號，上限 50 題。「指定再測」另計當週指定的 50 題中已作答的題數。兩項都可重做舊題，同一週內每題只算一次。
-- 首答正確率是該週首次答對題數除以可確認的首答題數。單庫、混合、原文書與交卷後寫回的題目共用紀錄。僅暫選、直接看解析或尚未交卷不計入。舊檔僅有最後答案時，重練可計入進度，無法回推的首答不列入正確率。
+- 首答正確率是該週首次答對題數除以可確認的首答題數。單庫、混合、原文書與交卷後寫回的題目共用紀錄。僅暫選、直接看解析或尚未交卷不計入。舊檔僅有最後答案時，重練可計入進度，無法回推的首答不列入正確率。在混合或單庫題卡上作答，或在核心題庫的單題畫面開始新一輪練習後作答時，首答另記選填的 `firstSeconds`：本輪練習該題第一次顯示到第一次送出的秒數（1–3600），只供日後校準難度，不在畫面顯示。顯示時刻只存在記憶體，重新整理後、交卷或原文書寫回、恢復的回合與舊檔紀錄沒有此欄位，重做也不改寫；舊版頁面匯入時會略過它。
 - 答錯後再答對，該題會移出待複習清單，首答成績維持原值。「重設本頁作答」保留週紀錄。「清除此裝置資料」會一併清除本機週紀錄。計畫沿用原有保存、匯出與私人同步設定。
 
 ### 每日課表與補課
@@ -231,6 +231,23 @@ Hard 144 題和陌生病例 120 題也使用同一套三級標準。四庫共 1,
 
 依題號維護 `content/extra-difficulty.json`，再執行 `python3 scripts/apply-textbook.py` 驗證並嵌入對照表。筆試篩選與答後標籤都使用這份逐題分級。限時訓練選題、排程與既有試卷驗證仍沿用兩份病例原檔的 `difficulty`。限時訓練介面變更後執行 `python3 scripts/apply-advanced-training.py` 重建，並用 `node scripts/test-learning-project.cjs` 和 `node scripts/test-advanced-training.cjs` 檢查。
 
+## 難度校準
+
+`scripts/calibrate-difficulty.py` 是維護者在本機執行的離線彙整腳本，只用 Python 標準函式庫，不連網。輸入為學習者匯出的匿名首答 JSON（`kind` 為 `oph-difficulty-calibration`，`schemaVersion` 為 1），每位學習者只放最新的一檔。
+
+```
+python3 scripts/calibrate-difficulty.py exports/*.json [--min-learners 3] [--basic 0.85] [--advanced 0.60] [--json OUT]
+```
+
+- 結構不符的檔案整檔略過，原因寫在 stderr；同一檔內重複的題號只計第一列。
+- 編輯分級以 `content/core-difficulty.json`、`content/bcsc-difficulty.json`、`content/extra-difficulty.json` 為準（Hard 與陌生病例共用後者）。匯出列的 `level` 只作對照，不同時標示「匯出時分級不同」。
+- stdout 為 Markdown：先列各庫三級的首答正確率，再列建議調整的題目（題號、庫、編輯分級、n、首答正確率、建議、仍錯比例、首答秒數中位數）。`--json OUT` 另寫同內容的 JSON；路徑不可在 `content/` 內或為 `index.html`。
+- 首答正確率 ≥ `--basic` 建議基礎，< `--advanced` 建議進階，其餘中等；只有學習者數達 `--min-learners` 且建議和編輯分級不同的題目才列出。門檻可依需要調整。
+- 腳本絕不寫入 `content/` 或 `index.html`。分級調整要人工審閱後另開內容 PR。
+- 限制：樣本是少數個人與 PGY 學習者的首答，人數少且不具代表性，結果不等於甄審通過率，只能作為重新檢查題目的線索。
+
+測試：`python3 scripts/test-calibrate-difficulty.py`。
+
 ## 考古題考點練習
 
 14 份共筆「考古題及詳解」逐題改寫為同考點的單選題，跨章重複的同一考點只保留一題（2026-11 去重後 243 題）（每題 4 個選項），併入各章題庫。「筆試練習」的題目範圍選「考古題考點」即可只練這一組，也能再搭配章節篩選。
@@ -321,6 +338,7 @@ PBL 與流程內容於 2026-10-13 由獨立審稿依 AAO／EyeWiki、AAP、ACR�
 - `content/pbl-cases.json`、`content/clinical-workflows.json`：PBL 情境與臨床流程；來源 ID 必須是章節資源中已有的連結。
 - `scripts/progress-sync.js`：自動保存、回到上次畫面、GitHub 私人 repo 同步與裝置設定 QR，由建置腳本嵌入。
 - `scripts/weekly-model.js`、`scripts/weekly-baseline.js`、`scripts/weekly-impact-model.js`、`scripts/weekly-refinement.js`、`scripts/weekly-report.js` 與 `scripts/weekly-impact.js` 負責週計畫和報告資料、週初分配與訂正紀錄保存、歷史成效微調及報告畫面。修改後執行 `python3 scripts/apply-layout.py` 重新嵌入首頁，再以 `node scripts/test-progress-sync.cjs` 及 `node scripts/test-layout.cjs` 驗證。
+- `scripts/difficulty-calibration.js`：難度校準資料層，只讀本機首答紀錄（`weekly:question:`），依題庫（另分核心考古題 `core-past` 與自編題 `core-self`）與編輯難度計算首答正確率、等級反序與逐題個人訊號；不寫入進度、不改分級與畫面。由 `apply-layout.py` 接在 `weekly-model.js` 之後嵌入，以 `node scripts/test-difficulty-calibration.cjs` 驗證。
 - `scripts/specialty-registry.js`：科別登錄表（共 5 個臨床科別，僅保留有甄選面試的科別），由 `apply-enrichment.py` 以 `<script id="specialty-boot">` 嵌入（必須帶屬性，建置會改寫所有無屬性的 `<script>`），每個非眼科科別（`ent`、`rad`、`nm`、`neuro`）都有獨立的 `course-data-<科>` 索引，記錄教材 SHA-256 和腳本完整性摘要。首頁與左側欄皆可切換科別（眼科 `./`、其他科 `./?s=<科別代碼>`；未登錄或已移除的代碼，例如舊的 `?s=pmr`，會回到眼科）；尚未匯入教材的段落會顯示「內容待補」，不混入眼科題目或章節。各科使用自己的本機保存前綴（`<科>-prep:`）、雲端檔案（`progress-<科>.json`）與進度格式（`<科>-prep-progress-v1`），彼此不能互相匯入。眼科維持原本的 `course-data`、`oph-prep:`、`progress.json` 與 v1／v2／v3 格式。
 - `scripts/vendor/qrcode.js`：[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4（MIT，授權見 `scripts/vendor/qrcode-generator.LICENSE`），僅在顯示設定 QR code 時載入。
 - 建置會把產生的程式區塊放回原位，不移動其他工具（例如共筆考前衝刺）加入的程式。

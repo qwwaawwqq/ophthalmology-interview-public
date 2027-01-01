@@ -1,4 +1,4 @@
-if (document.currentScript.dataset.version === '48a7095e09ec6904') {
+if (document.currentScript.dataset.version === 'bff1097c2bcbbd23') {
 window.OphPageBoot.register('start',()=>{
 (function startCourse(loadedCourse){
 'use strict';
@@ -383,7 +383,7 @@ function quizFilterSnapshot(){
   return fields;
 }
 function resetQuizFilters(){
-  weeklyMock=null;
+  weeklyMock=weeklyCoreShown=null;
   quizDifficulty='all';quizCoreBaseIds=null;
   quizProgressBank='all-banks';quizProgressOpen=true;
   quizAdvFeedbackIds.clear();quizAdvRevealed.clear();
@@ -408,6 +408,7 @@ function applyQuizDifficulty(level,currentId=S.ids[S.qi]){
 }
 function startCoreDifficulty(first){
   if(SPEC.id!=='oph')return;
+  weeklyCoreRound();
   quizCoreBaseIds=null;
   // Targeted review links and practice from other tabs must reach their own question pool.
   if(first||S.tab!=='quiz')quizDifficulty='all';
@@ -604,6 +605,7 @@ function setQuizBankMode(mode,week,session){
   if(SPEC.id!=='oph'||!QUIZ_BANK_MODES.includes(mode))return false;
   window.OphStudy?.leave?.();
   weeklyMock=mode==='all-banks'?(session||weeklyRetest(week)):null;
+  weeklyRoundStart(session);
   if(mode==='all-banks')quizAdvVolume=quizAdvDomain='all';
   quizBankMode=mode;quizAdvLimit=25;quizAdvFeedbackIds.clear();
   if(mode==='written')window.OphWritten?.ensureLoaded?.('oph');
@@ -702,19 +704,21 @@ function handleQuizAdvAnswer(val){
   ensureQuizAdvStudyHook();
   if(q.bankKind==='core'){
     const key=quizAdvKey(q);
-    put(key,{choice,correct:isCorrect});
+    weeklyTimedWrite(q.id,()=>put(key,{choice,correct:isCorrect}));
     if(meta[key]?.confidence)putMeta(key,{confidence:0});
     if(S.ids.includes(q.id))S.round[q.id]={...entries[key],confidence:0};
     if(S.ids[S.qi]===q.id){S.selected=choice;S.confidence=0;}
   }else{
     const kind=q.bankKind==='bcsc'?'question':'extra-question';
     const edition=q.edition||'2025-2026';
-    try{
-      if(window.OphTextbookBridge?.write)window.OphTextbookBridge.write(kind,q.id,{choice,revealed:true,edition});
-      else put(quizAdvKey(q),{version:1,choice,revealed:true,confidence:0,edition});
-    }catch(_){
-      put(quizAdvKey(q),{version:1,choice,revealed:true,confidence:0,edition});
-    }
+    weeklyTimedWrite(q.id,()=>{
+      try{
+        if(window.OphTextbookBridge?.write)window.OphTextbookBridge.write(kind,q.id,{choice,revealed:true,edition});
+        else put(quizAdvKey(q),{version:1,choice,revealed:true,confidence:0,edition});
+      }catch(_){
+        put(quizAdvKey(q),{version:1,choice,revealed:true,confidence:0,edition});
+      }
+    });
   }
   weeklyMock?.submitted.add(q.id);
   if(window.OphStudy?.commitCard)window.OphStudy.commitCard(studyPool,q.id,isCorrect);
@@ -880,6 +884,7 @@ function quizAdvCoreExplanation(item){
 function quizAdvCardMarkup(q,idx,total){
   const rec=quizAdvRecord(q),hasChoice=!!rec,isRevealed=quizAdvIsRevealed(q);
   const blind=weeklyMock&&!isRevealed;
+  if(!hasChoice&&!isRevealed&&SPEC.id==='oph')weeklyShow(q);
   const order=quizAdvOptionOrder(q);
   const corrPos=Math.max(0,order.indexOf(q.correctIndex));
   const isCore=q.bankKind==='core';
@@ -981,6 +986,7 @@ function quizPage(){
     return head+quizBankSwitcherMarkup()+(window.OphWritten?.quizBankHtml?.('oph')||'<section class="card card-pad" data-written-slot="quiz"></section>');
   }
   if(quizBankMode!=='core')return quizAdvPageMarkup();
+  weeklyCoreShow(question());
   const base=quiz();
   const splitIdx=base.indexOf('<div class="grid">');
   if(splitIdx<0)return quizBankSwitcherMarkup()+base;
@@ -1131,6 +1137,28 @@ function todayPage(){
 const WEEKLY_HOURS=[3,6,8,10,12];
 const WEEKLY_KEY='weekly:question:';
 const weeklyPrior=new Map();
+// Display times stay in memory for the current round only; storage never sees
+// them. A round restored from earlier answers, a reload and writebacks from a
+// timed session have no known display time, so they record no firstSeconds.
+const weeklyShown=new Map();
+let weeklyShowArmed=false,weeklyTimed=null;
+// The core bank's one-question view keeps its round across bank switches, other
+// pages and reloads. Its display times are known only for a round started here.
+let weeklyCoreShown=null;
+function weeklySeconds(v){return Number.isInteger(v)&&v>=1&&v<=3600;}
+function weeklyRoundStart(session){
+  weeklyShown.clear();
+  const day=session?.daily||weeklyDate();
+  weeklyShowArmed=SPEC.id==='oph'&&!(session&&Array.from(session.ids).some(id=>entries[WEEKLY_KEY+id]?.days?.includes(day)));
+}
+function weeklyShow(q){if(weeklyShowArmed&&q&&!weeklyShown.has(q.id))weeklyShown.set(q.id,Date.now());}
+function weeklyCoreRound(){weeklyCoreShown=new Map();}
+function weeklyCoreShow(q){if(weeklyCoreShown&&q&&!S.round[q.id]&&!weeklyCoreShown.has(q.id))weeklyCoreShown.set(q.id,Date.now());}
+// Only a question answered on screen passes its display time to the first answer.
+function weeklyTimedWrite(id,write,times=weeklyShown){
+  weeklyTimed={id,at:times?.get(id)};
+  try{write();}finally{weeklyTimed=null;}
+}
 let weeklyCatalog;
 function weeklyDate(d=new Date()){
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -1193,6 +1221,8 @@ function weeklyEntry(key,v){
   if(!days.includes(firstDay)||!near(firstDay,firstAt)||!near(days[days.length-1],practiceAt))return null;
   const result=weeklyDates({days,firstAt,choice,legacy,at,lastChoice},firstDay,practiceAt);
   if(studyISO(v.lastAt)&&v.lastAt>at)result.lastAt=v.lastAt;
+  // An invalid duration drops only this optional field, never the record.
+  if(weeklySeconds(v.firstSeconds))result.firstSeconds=v.firstSeconds;
   if(Array.isArray(v.follow)&&v.follow.length<=7)weeklyImpactFollow(result,v.follow);
   return result;
 }
@@ -1244,9 +1274,14 @@ function weeklySubmit(key,value){
     const latest=weeklyPracticeAt(old);
     entries[k]=weeklyDates({days,firstAt:old.firstAt,choice:old.choice,legacy:old.legacy,at,lastChoice:choice},
       weeklyFirstDay(old),latest>submittedAt?latest:submittedAt);
+    // A retry never rewrites the first-answer duration.
+    if(weeklySeconds(old.firstSeconds))entries[k].firstSeconds=old.firstSeconds;
   }else{
     const legacy=!!old||weeklyHasPrior(weeklyIndex().get(id));
     entries[k]=weeklyDates({days:[day],firstAt:submittedAt,choice,legacy,at,lastChoice:choice},day,submittedAt);
+    const shown=!legacy&&weeklyTimed?.id===id?weeklyTimed.at:undefined;
+    const seconds=Math.ceil((Date.parse(submittedAt)-shown)/1000);
+    if(weeklySeconds(seconds))entries[k].firstSeconds=seconds;
   }
   weeklyImpactAnswer(entries[k],old,id,day);
 }
@@ -1332,6 +1367,14 @@ function weeklyMerge(key,a,b){
   const merged=weeklyDates({days,firstAt:first.firstAt,choice:first.choice,legacy:a.legacy||b.legacy,at,lastChoice:last.lastChoice},
     weeklyFirstDay(first),pa>pb?pa:pb);
   if(last.lastAt>at)merged.lastAt=last.lastAt;
+  const other=first===a?b:a;
+  // A duration belongs to the first answer it timed. Another record's duration
+  // timed a later answer, so it is never copied onto the first one. Copies of the
+  // same first answer (a full tie) keep the shorter valid duration; either rule
+  // gives the same result in any merge order.
+  const tied=other.firstAt===first.firstAt&&other.choice===first.choice&&weeklyFirstDay(other)===weeklyFirstDay(first);
+  const valid=(tied?[first,other]:[first]).map(r=>r.firstSeconds).filter(weeklySeconds);
+  if(valid.length)merged.firstSeconds=Math.min(...valid);
   if(a.follow||b.follow||(a.lastAt||a.at)!==(b.lastAt||b.at)&&first.choice!==weeklyIndex().get(key.slice(WEEKLY_KEY.length)).correctIndex)
     weeklyImpactMerge(merged,a,b);
   return canonical(merged)===canonical(a)?a:merged;
@@ -2140,6 +2183,71 @@ function weeklyReview(id){
   quizAdvSearch=id;
   if(q.bankKind==='bcsc')quizAdvVolume=q.bookId;
   setQuizBankMode(q.bankKind);
+}
+// Difficulty calibration reads first answers only. It never writes storage, never
+// changes an entry and never re-grades a question: the editorial level stays as is.
+const CALIBRATION_LEVELS=['basic','moderate','advanced'];
+// Same thresholds as the weekly report: 10 first answers overall, 5 in a narrower scope.
+const CALIBRATION_MIN={all:10,scope:5};
+function calibrationRows(today,ledger=entries){
+  const rows=[];
+  for(const q of weeklyIndex().values()){
+    const record=ledger[WEEKLY_KEY+q.id],level=quizQuestionLevel(q);
+    const days=Array.isArray(record?.days)?record.days:[];
+    const firstDay=days.length?weeklyFirstDay(record):null;
+    // Only a confirmed formal first answer counts; a retry never changes it.
+    const first=!days.length||record.legacy||firstDay>today?null:
+      record.choice===q.correctIndex?'correct':'wrong';
+    const unknown=days.length&&(days[days.length-1]>today||
+      Boolean(record.lastAt&&weeklyDate(new Date(record.lastAt))>today));
+    const stillWrong=first===null||unknown?null:record.lastChoice!==q.correctIndex;
+    const personal=first==='wrong'&&stillWrong===true&&(level==='basic'||level==='moderate')?'harder':
+      first==='correct'&&level==='advanced'?'easier':null;
+    rows.push({id:q.id,bankKind:q.bankKind,pastExam:q.pastExam===true,level,first,
+      firstDay:first===null?null:firstDay,retries:Math.max(0,days.length-1),stillWrong,personal});
+  }
+  return rows;
+}
+function calibrationSummary(today,ledger=entries){
+  const names=['all',...WEEKLY_BANKS,'core-past','core-self'];
+  const scopes=Object.fromEntries(names.map(name=>[name,
+    Object.fromEntries(CALIBRATION_LEVELS.map(level=>[level,{first:0,correct:0,rate:null}]))]));
+  for(const row of calibrationRows(today,ledger)){
+    if(row.first===null||!CALIBRATION_LEVELS.includes(row.level))continue;
+    const keys=['all',row.bankKind];
+    if(row.bankKind==='core')keys.push(row.pastExam?'core-past':'core-self');
+    for(const key of keys){
+      const cell=scopes[key]?.[row.level];
+      if(!cell)continue;
+      cell.first++;
+      if(row.first==='correct')cell.correct++;
+    }
+  }
+  for(const name of names){
+    const min=name==='all'?CALIBRATION_MIN.all:CALIBRATION_MIN.scope;
+    for(const level of CALIBRATION_LEVELS){
+      const cell=scopes[name][level];
+      if(cell.first>=min)cell.rate=cell.correct/cell.first;
+    }
+  }
+  // Compare with integer cross-products so a gap of exactly 10 points is not lost to rounding.
+  const below=(a,b,points)=>100*(b.correct*a.first-a.correct*b.first)>=points*a.first*b.first;
+  const inversions=[];
+  for(const name of names){
+    for(let i=0;i<CALIBRATION_LEVELS.length;i++){
+      for(let j=i+1;j<CALIBRATION_LEVELS.length;j++){
+        const easier=scopes[name][CALIBRATION_LEVELS[i]],harder=scopes[name][CALIBRATION_LEVELS[j]];
+        if(easier.rate===null||harder.rate===null||!below(easier,harder,10))continue;
+        inversions.push({scope:name,easier:CALIBRATION_LEVELS[i],harder:CALIBRATION_LEVELS[j],
+          gap:harder.rate-easier.rate});
+      }
+    }
+  }
+  const all=scopes.all,[basic,moderate,advanced]=CALIBRATION_LEVELS.map(level=>all[level]);
+  const ordered=basic.rate===null||moderate.rate===null||advanced.rate===null?null:
+    basic.correct*moderate.first>=moderate.correct*basic.first&&
+    moderate.correct*advanced.first>=advanced.correct*moderate.first;
+  return {scopes,inversions,ordered};
 }
 // One immutable set of seconds for each plan start, hours and week.
 // The first real activity captures it. Opening a report never writes progress.
@@ -6525,7 +6633,7 @@ case'send-story':{const seed=D.storySeeds.find(x=>x.id===S.story);if(!seed||!D.i
 case'send-evidence':{const seed=D.evidenceSeeds.find(x=>x.id===S.evidence);if(!seed||!D.interview.length)break;const value=evidenceValue(),tid=v||seed.interviewId||D.interview[0].id;appendToInterview(tid,evidenceOutline(value),(value.confirmed?'已自行核對':'待核對')+' · '+(value.title||seed.title));break;}
 
 case'confidence':S.confidence=Number(v);render();break;
-case'submit':{const q=question();if(!q||S.selected===null||S.round[q.id])return;const value={choice:S.selected,correct:S.selected===q.correctIndex,confidence:S.confidence,at:now()};S.round[q.id]=value;put('q:'+q.id,{choice:value.choice,correct:value.correct});putMeta('q:'+q.id,{confidence:S.confidence});window.OphStudy?.commit('shared',q.id,value.correct);render();break;}
+case'submit':{const q=question();if(!q||S.selected===null||S.round[q.id])return;const value={choice:S.selected,correct:S.selected===q.correctIndex,confidence:S.confidence,at:now()};S.round[q.id]=value;weeklyTimedWrite(q.id,()=>put('q:'+q.id,{choice:value.choice,correct:value.correct}),weeklyCoreShown);putMeta('q:'+q.id,{confidence:S.confidence});window.OphStudy?.commit('shared',q.id,value.correct);render();break;}
 case'prev':moveQuestion(S.qi-1);break;
 case'next':moveQuestion(S.qi+1);break;
 case'jump':moveQuestion(Number(v));break;
