@@ -231,6 +231,23 @@ Hard 144 題和陌生病例 120 題也使用同一套三級標準。四庫共 1,
 
 依題號維護 `content/extra-difficulty.json`，再執行 `python3 scripts/apply-textbook.py` 驗證並嵌入對照表。筆試篩選與答後標籤都使用這份逐題分級。限時訓練選題、排程與既有試卷驗證仍沿用兩份病例原檔的 `difficulty`。限時訓練介面變更後執行 `python3 scripts/apply-advanced-training.py` 重建，並用 `node scripts/test-learning-project.cjs` 和 `node scripts/test-advanced-training.cjs` 檢查。
 
+## 難度校準
+
+`scripts/calibrate-difficulty.py` 是維護者在本機執行的離線彙整腳本，只用 Python 標準函式庫，不連網。輸入為學習者匯出的匿名首答 JSON（`kind` 為 `oph-difficulty-calibration`，`schemaVersion` 為 1），每位學習者只放最新的一檔。
+
+```
+python3 scripts/calibrate-difficulty.py exports/*.json [--min-learners 3] [--basic 0.85] [--advanced 0.60] [--json OUT]
+```
+
+- 結構不符的檔案整檔略過，原因寫在 stderr；同一檔內重複的題號只計第一列。
+- 編輯分級以 `content/core-difficulty.json`、`content/bcsc-difficulty.json`、`content/extra-difficulty.json` 為準（Hard 與陌生病例共用後者）。匯出列的 `level` 只作對照，不同時標示「匯出時分級不同」。
+- stdout 為 Markdown：先列各庫三級的首答正確率，再列建議調整的題目（題號、庫、編輯分級、n、首答正確率、建議、仍錯比例、首答秒數中位數）。`--json OUT` 另寫同內容的 JSON；路徑不可在 `content/` 內或為 `index.html`。
+- 首答正確率 ≥ `--basic` 建議基礎，< `--advanced` 建議進階，其餘中等；只有學習者數達 `--min-learners` 且建議和編輯分級不同的題目才列出。門檻可依需要調整。
+- 腳本絕不寫入 `content/` 或 `index.html`。分級調整要人工審閱後另開內容 PR。
+- 限制：樣本是少數個人與 PGY 學習者的首答，人數少且不具代表性，結果不等於甄審通過率，只能作為重新檢查題目的線索。
+
+測試：`python3 scripts/test-calibrate-difficulty.py`。
+
 ## 考古題考點練習
 
 14 份共筆「考古題及詳解」逐題改寫為同考點的單選題，跨章重複的同一考點只保留一題（2026-11 去重後 243 題）（每題 4 個選項），併入各章題庫。「筆試練習」的題目範圍選「考古題考點」即可只練這一組，也能再搭配章節篩選。
