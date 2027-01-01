@@ -74,6 +74,70 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
   }
   assert.deepEqual(created.sort(),[['en-GB','Asia/Taipei'],['zh-TW','Asia/Taipei']]);
  });
+ function earlyPractice(){
+  const a=fresh(),w=a.context.window,queue=[],made=[],records=new Map();
+  const reader={target:{isConnected:true}};
+  w.OphEarlyReader=reader;
+  w.OphTextbookBridge={early:true};
+  w.OphStudyBridge={read:k=>records.get(k),save:(k,v)=>records.set(k,v)};
+  w.requestIdleCallback=fn=>queue.push(fn);
+  a.context.Intl={DateTimeFormat:class extends Intl.DateTimeFormat {
+   constructor(locale,options){super(locale,options);made.push([locale,options.timeZone]);}
+  }};
+  return {a,w,reader,queue,made,records,study:a.study};
+ }
+ await test('early book practice prepares one display formatter in idle time without touching answers',()=>{
+  const {study,queue,made,records}=earlyPractice();
+  const questions=volumes['bcsc-s01'].questions;
+  study.context('shared',questions[0].id);
+  assert.equal(queue.length,0);
+  for(const q of questions)study.context('book',q.id);
+  assert.equal(queue.length,1);assert.deepEqual(made,[]);
+  queue.shift()({timeRemaining:()=>25});
+  assert.deepEqual(made,[['zh-TW','Asia/Taipei']]);assert.equal(records.size,0);
+  const id=questions[37].id;
+  assert(study.commit('book',id,false));
+  assert(study.ratingHtml('book',id).includes('台北時間'));
+  assert.equal(records.get(key('book',id)).answerCount,1);
+  study.context('book',questions[0].id);
+  assert.equal(queue.length,0);assert.equal(made.filter(([name])=>name==='zh-TW').length,1);
+ });
+ await test('a busy frame, navigation, backgrounding or handoff prevents speculative formatting',()=>{
+  const [first,second]=volumes['bcsc-s01'].questions;
+  for(const mode of ['ordinary','hidden','handoff','detached','library','leave','busy','deadline error']){
+   const {a,w,reader,study,queue,made,records}=earlyPractice();
+   if(mode==='ordinary')delete w.OphTextbookBridge.early;
+   study.context('book',first.id);
+   if(mode==='ordinary'){assert.equal(queue.length,0);continue;}
+   if(mode==='hidden')a.document.hidden=true;
+   if(mode==='handoff')w.OphEarlyReader=null;
+   if(mode==='detached')reader.target.isConnected=false;
+   if(mode==='library')reader.waiting=true;
+   if(mode==='leave')study.leave();
+   queue.shift()({timeRemaining(){if(mode==='deadline error')throw Error('idle unavailable');return mode==='busy'?1:25;}});
+   assert.equal(made.length,0,mode);assert.equal(records.size,0,mode);
+   if(mode==='busy'){
+    study.context('book',second.id);
+    queue.shift()({timeRemaining:()=>30});
+    assert.deepEqual(made,[['zh-TW','Asia/Taipei']]);
+   }
+  }
+ });
+ await test('no idle callback, failed scheduling and a late callback keep normal grading synchronous',()=>{
+  const {id}=volumes['bcsc-s01'].questions[1];
+  for(const mode of ['absent','throw','late']){
+   const {w,study,queue,made,records}=earlyPractice();
+   if(mode==='absent')delete w.requestIdleCallback;
+   if(mode==='throw')w.requestIdleCallback=()=>{throw Error('unavailable');};
+   study.context('book',id);
+   assert(study.commit('book',id,false));
+   assert(study.ratingHtml('book',id).includes('答錯已安排'));
+   if(mode==='late')queue.shift()({timeRemaining:()=>30});
+   const entry=records.get(key('book',id));
+   assert.equal(entry.answerCount,1);assert.equal(entry.plan.rating,'again');
+   assert.equal(made.filter(([name])=>name==='zh-TW').length,1);
+  }
+ });
  await test('native shared submit needs an answer and correct feedback waits for one manual rating',async()=>{
   const a=fresh();a.action('all');a.action('submit');assert(!Object.keys(a.qa.entries).some(k=>k.startsWith('study:srs:')));
   const q=shared(a);assert.equal(record(a,'shared',q.id),null);a.action('submit');const r=record(a,'shared',q.id);assert(r&&r.plan===null&&!r.attempt.rated);assert(a.main().includes('選一次熟悉度'));

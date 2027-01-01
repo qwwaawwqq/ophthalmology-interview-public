@@ -29,7 +29,7 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
    let first=null,mount=null;
    const window={OphSpecialty:{id},OphPageBoot:{whenFirstReady(fn){first=fn;},mount(fn){mount=fn;}}};
    const ctx={window,location:{hash,protocol},localStorage:{getItem(){if(saved==='denied')throw Error('storage denied');return saved?'{}':null;}},document:{
-    createElement:()=>({}),head:{append(link){if(link.rel==='preload')early.push(link.href);else issued.push(link.src);}},
+    createElement:()=>({dataset:{}}),head:{append(link){if(link.rel==='preload'){if(link.as==='style')early.push(link.href);}else issued.push(link.src);}},
     getElementById:()=>({content:{querySelectorAll:()=>[]}}),
     querySelectorAll(sel){if(sel==='link[data-order]')return [{getAttribute:()=> 'scripts/textbook-depth.js'}];return styles.filter(x=>!x.rel);}
    }};
@@ -40,6 +40,54 @@ async function test(name,fn){try{await fn();results.push({name,pass:true});}catc
    first?.();mount();
    assert.equal(styles.filter(x=>x.rel==='stylesheet').length,4);
    assert.deepEqual(issued,['scripts/textbook-depth.js']);
+  }
+ });
+ await test('the three practice scripts share a single first-ready callback only on the online ophthalmology home screen',()=>{
+  const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const section=id=>page.split('<script id="'+id+'">')[1].split('</script>')[0];
+  const tags=[...page.matchAll(/<link (rel="preload" as="script" )?data-order="(first|last)" href="([^"]+)">/g)];
+  const names=tags.map(([, , ,url])=>url),base=url=>url.split('?')[0];
+  const reader=names.find(x=>base(x)==='scripts/textbook-depth.js');
+  const extras=names.filter(x=>/^scripts\/(?:advanced-practice|advanced-training|learning-project)\.js/.test(x));
+  assert.deepEqual(extras.map(base),['scripts/advanced-practice.js','scripts/advanced-training.js','scripts/learning-project.js']);
+  assert.deepEqual(tags.filter(t=>!t[1]).map(t=>t[3]),[extras[0],reader,...extras.slice(1)]);
+  const early=names.filter(x=>!extras.includes(x)&&x!==reader);
+  assert.deepEqual(early.map(base),['scripts/exam-schedule.js','scripts/app-install.js','scripts/cram-review.js']);
+  for(const [id,protocol,hash,saved,home] of [
+   ['oph','https:','#tab-today',false,true],['oph','https:','',false,true],
+   ['oph','https:','',true,false],['oph','https:','','denied',false],
+   ['oph','https:','#textbook-bcsc-s01-ch002-u03',false,false],
+   ['oph','https:','#tab-advanced',false,false],['oph','https:','#tab-project',false,false],
+   ['oph','file:','',false,false],['ent','https:','',false,false]
+  ])for(const cached of [false,true])for(const first of ['course','start']){
+   const second=first==='course'?'start':'course',hints=[],issued=[],started=[];
+   const links=tags.map(([,preload,order,href])=>({rel:preload?'preload':'',dataset:{order},getAttribute:()=>href}));
+   const window={OphSpecialty:{id}},location={protocol,hash};
+   const document={
+    head:{append(el){if(el.rel==='preload'){if(el.as==='script')hints.push(el);}else issued.push(el);}},
+    createElement:()=>({dataset:{}}),getElementById:()=>({content:{querySelectorAll:()=>[]}}),
+    querySelectorAll(sel){return sel==='link[data-order]'?[...hints,...links]:[];}
+   };
+   const ctx={window,document,location,localStorage:{getItem(){if(saved==='denied')throw Error();return saved?'{}':null;}}};
+   for(const name of ['page-start','view-style-gate'])vm.runInNewContext(section(name),ctx);
+   assert.equal(window.OphHomeStyles,home);
+   assert.deepEqual(hints.map(el=>el.href),home?[]:extras);
+   assert(hints.every(el=>el.dataset.order==='hint'));
+   const register=name=>window.OphPageBoot.register(name,()=>started.push(name));
+   if(cached){register(first);register(second);}
+   vm.runInNewContext(section('load-practice-tools'),ctx);
+   if(!cached){
+    assert.deepEqual(issued.filter(el=>el.src!==reader).map(el=>el.src),home?early:names.filter(n=>n!==reader));
+    if(home)location.hash='#tab-project';
+    register(first);assert.deepEqual(started,[]);
+   }
+   assert.deepEqual(issued.filter(el=>el.src!==reader).map(el=>el.src),names.filter(n=>n!==reader));
+   assert(issued.every(el=>el.async===(el.src===reader)));
+   assert.equal(issued.filter(el=>el.src===reader).length,1);
+   register(first);register(second);
+   assert.equal(issued.length,7);
+   assert.deepEqual(started,['course','start']);
+   if(home&&!cached)assert.equal(location.hash,'#tab-project');
   }
  });
  await test('Pages manifest identity, start URL, scope and PNG sizes stay under the repo path',()=>{
