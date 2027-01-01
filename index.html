@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <script id="preload-core">
 if (!location.hash.startsWith('#textbook-bcsc-') && location.protocol !== 'file:') {
-  for (const url of ["assets/app/start.js?v=51336c04cf742ba0", "assets/app/course.js?v=22f4b538180e1da4"]) {
+  for (const url of ["assets/app/start.js?v=cfb900aa0f204ff4", "assets/app/course.js?v=22f4b538180e1da4"]) {
     const link = document.createElement('link');
     link.rel = 'preload';
     link.as = 'script';
@@ -209,7 +209,7 @@ if (!location.hash.startsWith('#textbook-bcsc-') && location.protocol !== 'file:
 <script id="page-start">
 // The page, the two app scripts and the BCSC reader can finish in any order.
 (function(w){
-  const assets={"start": ["assets/app/start.js?v=51336c04cf742ba0", "e495390e60b5d6da"], "course": ["assets/app/course.js?v=22f4b538180e1da4", "0bb6196882d0c010"], "reader": ["scripts/textbook-depth.js?v=2b76868193cd"]};
+  const assets={"start": ["assets/app/start.js?v=cfb900aa0f204ff4", "d88fa0a8c2917602"], "course": ["assets/app/course.js?v=22f4b538180e1da4", "0bb6196882d0c010"], "reader": ["scripts/textbook-depth.js?v=2b76868193cd"]};
   const ready=new Map(), retried=new Set();
   const deep=w.OphTextbookWarm?.size>0, hash=location.hash;
   let onFirstReady,mountTools,started=false,failed=false;

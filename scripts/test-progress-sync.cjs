@@ -2,6 +2,8 @@
 // Autosave and GitHub sync checks with a simulated browser storage and a simulated GitHub contents API.
 // Usage: node scripts/test-progress-sync.cjs [index.html]
 const fs = require('node:fs');
+const os = require('node:os');
+const {spawnSync} = require('node:child_process');
 const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
@@ -498,6 +500,76 @@ const Q = JSON.parse(payload).questions;
     return {app, tick, state: () => app.qa.studyTimerState(),
       control(name) { app.action('weekly-timer', name); }};
   }
+
+  await test('the difficulty-calibration export holds only confirmed first answers and matches calibrate-difficulty.py', async () => {
+    const local = new MemoryStorage(), session = new MemoryStorage(), github = fakeGitHub();
+    github.add('calib-owner/calib-repo', 'calib-token-123');
+    const a = boot({local, session, github});
+    a.action('tab', 'sync');
+    a.type('sync-owner', 'calib-owner'); a.type('sync-repo', 'calib-repo'); a.type('sync-token', 'calib-token-123');
+    a.action('sync-connect'); await a.settle();
+    assert(a.qa.cloudConfig(), 'connected before export');
+    assert(a.main().includes('匯出難度校準資料'));
+    assert(a.main().includes('只含逐題首答對錯與編輯分級，沒有裝置或帳號資訊；可寄給維護者協助校準題目難度。'));
+    const index = [...a.qa.weeklyIndex().values()];
+    const one = bank => index.find(q => q.bankKind === bank);
+    const pick = ok => q => ok ? q.correctIndex : (q.correctIndex + 1) % 4;
+    const at = day => day + 'T06:00:00.000Z';
+    const answer = (q, days, firstOk, lastOk, extra = {}) => ({days, firstDay: days[0], firstAt: at(days[0]), at: at(days.at(-1)),
+      choice: pick(firstOk)(q), lastChoice: pick(lastOk)(q), legacy: false, ...extra});
+    const core = index.find(q => q.bankKind === 'core' && q.pastExam === true), bcsc = one('bcsc'), hard = one('hard'), extra = one('extra');
+    const legacy = index.find(q => q.bankKind === 'core' && q !== core);
+    a.qa.mergeProgress({format: 'ophthalmology-prep-progress-v3', entries: {
+      ['weekly:question:' + core.id]: answer(core, ['2026-12-10', '2026-12-12', '2026-12-14'], false, true, {firstSeconds: 37}),
+      ['weekly:question:' + bcsc.id]: answer(bcsc, ['2026-12-11'], true, true),
+      ['weekly:question:' + hard.id]: answer(hard, ['2026-12-12', '2026-12-13'], false, false),
+      ['weekly:question:' + extra.id]: answer(extra, ['2026-12-13'], true, true),
+      ['weekly:question:' + legacy.id]: {days: [], legacy: true, at: at('2026-12-01')},
+    }});
+    const before = JSON.stringify(a.qa.entries);
+    const blobCount = a.blobs.length;
+    a.action('sync-calibration-export');
+    assert.equal(a.blobs.length, blobCount + 1, 'one file downloaded');
+    assert.equal(JSON.stringify(a.qa.entries), before, 'export changes no progress');
+    const text = await a.blobs.at(-1).text();
+    const file = a.document.createElement('a').download;
+    const data = JSON.parse(text);
+    assert.deepEqual(Object.keys(data).sort(), ['contentVersion', 'exportedAt', 'kind', 'rows', 'schemaVersion']);
+    assert.equal(data.schemaVersion, 1);
+    assert.equal(data.kind, 'oph-difficulty-calibration');
+    assert.match(data.exportedAt, /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(file, 'oph-difficulty-calibration-' + data.exportedAt + '.json');
+    const taipei = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
+    assert.equal(data.exportedAt, taipei, 'Taipei date');
+    assert(data.contentVersion === null || /^[0-9a-f]{16}$/.test(data.contentVersion));
+    assert.equal(data.rows.length, 4, 'one row per confirmed first answer');
+    const keys = ['bankKind', 'first', 'firstDay', 'firstSeconds', 'id', 'level', 'pastExam', 'retries', 'stillWrong'];
+    for (const row of data.rows) assert.deepEqual(Object.keys(row).sort(), keys, row.id);
+    assert(!data.rows.some(r => r.id === legacy.id), 'no row without a first answer');
+    const row = id => data.rows.find(r => r.id === id);
+    assert.deepEqual({...row(core.id), level: undefined}, {id: core.id, bankKind: 'core', pastExam: true, level: undefined, first: 'wrong',
+      retries: 2, stillWrong: false, firstDay: '2026-12-10', firstSeconds: 37});
+    assert.equal(row(bcsc.id).first, 'correct');
+    assert.equal(row(bcsc.id).firstSeconds, null);
+    assert.equal(row(hard.id).stillWrong, true);
+    assert.deepEqual(data.rows.map(r => r.bankKind).sort(), ['bcsc', 'core', 'extra', 'hard']);
+    for (const secret of ['calib-owner', 'calib-repo', 'calib-token-123', 'iPhone', 'T06:00'])
+      assert(!text.includes(secret), 'export must not contain ' + secret);
+    // Both ends share one contract: the maintainer script reads the file without skipping it.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oph-calib-'));
+    try {
+      const out = path.join(dir, file);
+      fs.writeFileSync(out, text);
+      const run = spawnSync('python3', [path.join(__dirname, 'calibrate-difficulty.py'), out, '--min-learners', '1'], {encoding: 'utf8'});
+      assert.equal(run.status, 0, run.stderr);
+      assert(!run.stderr.includes('略過'), run.stderr);
+      assert.match(run.stdout, /學習者檔案：1/);
+    } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+    // With no first answer the file is still valid and holds no rows.
+    const empty = boot({local: new MemoryStorage(), session: new MemoryStorage(), github: fakeGitHub()});
+    empty.action('sync-calibration-export');
+    assert.deepEqual(JSON.parse(await empty.blobs.at(-1).text()).rows, []);
+  });
 
   const reportStart = '2028-01-03';
   function reportFixture(day, hours = 10) {

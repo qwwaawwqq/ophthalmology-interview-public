@@ -233,6 +233,17 @@ Hard 144 題和陌生病例 120 題也使用同一套三級標準。四庫共 1,
 
 ## 難度校準
 
+### 學習者匯出
+
+「保存與同步」頁的「手動備份」區有「匯出難度校準資料」按鈕，會下載 `oph-difficulty-calibration-YYYY-MM-DD.json`（台北日期）。檔案在瀏覽器內產生，不上傳、不連網，也不改變「匯出進度」的格式。
+
+- 內容固定為 `schemaVersion`、`kind`、`exportedAt`（台北日期）、`contentVersion`（首頁主程式快取版本 16 碼，讀不到為 `null`）與 `rows`。
+- `rows` 每題一列，只收錄可確認首答且最後作答日期不晚於今天、有編輯分級的題目；欄位恰為 `id`、`bankKind`、`pastExam`、`level`、`first`、`retries`、`stillWrong`、`firstDay`、`firstSeconds`（有紀錄首答秒數才帶入，否則 `null`）。
+- 隱私界線：不含裝置名稱、同步設定或 token、筆記與草稿等自由文字、比日期更細的時間，也不含任何學習計畫設定。
+- 學習者把檔案寄給維護者後，維護者以下方的 `scripts/calibrate-difficulty.py` 彙整。`node scripts/test-progress-sync.cjs` 會用種子紀錄匯出一份，並確認這個腳本能讀取而不略過。
+
+### 維護者彙整
+
 `scripts/calibrate-difficulty.py` 是維護者在本機執行的離線彙整腳本，只用 Python 標準函式庫，不連網。輸入為學習者匯出的匿名首答 JSON（`kind` 為 `oph-difficulty-calibration`，`schemaVersion` 為 1），每位學習者只放最新的一檔。
 
 ```

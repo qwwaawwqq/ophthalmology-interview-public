@@ -17,10 +17,24 @@ function calibrationRows(today,ledger=entries){
     const stillWrong=first===null||unknown?null:record.lastChoice!==q.correctIndex;
     const personal=first==='wrong'&&stillWrong===true&&(level==='basic'||level==='moderate')?'harder':
       first==='correct'&&level==='advanced'?'easier':null;
+    // The display-to-submit time of the formal first answer, when one was recorded.
+    const firstSeconds=first!==null&&weeklySeconds(record.firstSeconds)?record.firstSeconds:null;
     rows.push({id:q.id,bankKind:q.bankKind,pastExam:q.pastExam===true,level,first,
-      firstDay:first===null?null:firstDay,retries:Math.max(0,days.length-1),stillWrong,personal});
+      firstDay:first===null?null:firstDay,retries:Math.max(0,days.length-1),stillWrong,firstSeconds,personal});
   }
   return rows;
+}
+// The anonymous file a learner may send to the maintainer (scripts/calibrate-difficulty.py).
+// Exactly these keys: no device, sync settings, free text, time finer than a day or plan settings.
+// A row needs a confirmed first answer, a known latest answer and an editorial level.
+const CALIBRATION_BANKS=['core','bcsc','hard','extra'];
+function calibrationExport(exportedAt,contentVersion,today=weeklyDate(),ledger=entries){
+  const rows=calibrationRows(today,ledger).filter(r=>r.first!==null&&r.stillWrong!==null&&
+    CALIBRATION_LEVELS.includes(r.level)&&CALIBRATION_BANKS.includes(r.bankKind)).map(r=>({
+    id:r.id,bankKind:r.bankKind,pastExam:r.pastExam,level:r.level,first:r.first,retries:r.retries,
+    stillWrong:r.stillWrong,firstDay:r.firstDay,firstSeconds:r.firstSeconds}));
+  return {schemaVersion:1,kind:'oph-difficulty-calibration',exportedAt,
+    contentVersion:typeof contentVersion==='string'&&/^[0-9a-f]{16}$/.test(contentVersion)?contentVersion:null,rows};
 }
 function calibrationSummary(today,ledger=entries){
   const names=['all',...WEEKLY_BANKS,'core-past','core-self'];
