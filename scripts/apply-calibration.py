@@ -175,6 +175,22 @@ def write_changes(content_dir, tables, changes):
         os.replace(tmp, target)
 
 
+def stage_markdown(path, markdown):
+    """把 Markdown 寫到目的地同目錄的暫存檔；目錄不存在或不可寫時丟 OSError。"""
+    target = Path(path)
+    if target.is_dir():
+        raise IsADirectoryError(f"{path} 是目錄")
+    fd, tmp = tempfile.mkstemp(dir=target.parent if str(target.parent) else ".",
+                               prefix=".calib-md-", suffix=".md")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(markdown)
+    except BaseException:
+        os.unlink(tmp)
+        raise
+    return tmp, target
+
+
 def pct(value):
     return f"{value * 100:.1f}%"
 
@@ -238,11 +254,24 @@ def main(argv=None):
     title = "難度分級異動（預覽，未寫入）" if args.dry_run else "難度分級異動"
     markdown = render_markdown(chosen, title)
     if not args.dry_run:
-        write_changes(args.content_dir, tables, changes)
+        # 先把 Markdown 寫成暫存檔，確認目的地可寫後才改難度檔（全有或全無）。
+        staged_md = None
+        if args.markdown:
+            try:
+                staged_md = stage_markdown(args.markdown, markdown)
+            except OSError as exc:
+                print(f"錯誤，未寫入任何檔案：無法寫入 --markdown {args.markdown}：{exc}",
+                      file=sys.stderr)
+                return 1
+        try:
+            write_changes(args.content_dir, tables, changes)
+        except BaseException:
+            if staged_md:
+                os.unlink(staged_md[0])
+            raise
+        if staged_md:
+            os.replace(*staged_md)
     sys.stdout.write(markdown)
-    if args.markdown:
-        with open(args.markdown, "w", encoding="utf-8") as handle:
-            handle.write(markdown)
     if args.dry_run:
         sys.stdout.write("\n--dry-run：未寫入任何檔。\n")
     else:

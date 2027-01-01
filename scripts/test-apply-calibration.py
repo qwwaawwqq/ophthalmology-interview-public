@@ -150,6 +150,27 @@ class ApplyCalibrationTest(unittest.TestCase):
         result = self.run_script("--markdown", str(ROOT / "index.html"))
         self.assertNotEqual(result.returncode, 0)
 
+    def test_h_dry_run_does_not_write_markdown(self):
+        out = self.dir / "preview.md"
+        out.write_text("existing report\n", encoding="utf-8")
+        result = self.run_script("--accept", "q12", "--dry-run", "--markdown", str(out))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(out.read_text(encoding="utf-8"), "existing report\n")
+        self.assertEqual(self.snapshot(), self.before)
+        missing = self.dir / "nope" / "preview.md"
+        result = self.run_script("--accept", "q12", "--dry-run", "--markdown", str(missing))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(missing.exists())
+
+    def test_i_unwritable_markdown_rejects_batch(self):
+        for out in (self.dir / "nope" / "changes.md", self.dir):
+            result = self.run_script("--accept", "q12", "--markdown", str(out))
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertIn("未寫入任何檔案", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertEqual(self.snapshot(), self.before)
+        self.assertEqual([p.name for p in self.dir.iterdir() if p.name.startswith(".calib")], [])
+
 
 if __name__ == "__main__":
     unittest.main()
