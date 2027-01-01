@@ -247,6 +247,70 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   assert(fresh.store[pending]);assert(!b.adopted);assert.equal(b.entries[studyKey].answerCount,1);
   assert.equal(b.awards.length,1);assert.equal(b.weekly.length,1);
  });
+ await test('a checked workbook reopens a graded card synchronously and retries preserve only the selected choice',async()=>{
+  const q=JSON.parse(raw(book1)).questions[37],id=q.id,wrong=(q.correctIndex+1)%4;
+  const key='study:srs:book:'+id,r=await earlyReader(),w=r.window,root=r.root;
+  await r.action('mode','questions');await r.action('question',id);
+  await r.action('answer',id+'|'+wrong);await r.action('reveal',id);
+  const files=r.files().slice();
+  let swaps=0,focused=0;
+  const action={dataset:{tbAction:'retry',value:id},closest:s=>s==='.tb-question-actions'};
+  const query=root.querySelector;
+  root.querySelector=s=>s==='.tb-options [aria-pressed="true"]'?
+   {focus(opts){assert.equal(opts.preventScroll,true);focused++;}}:query.call(root,s);
+  root.lastElementChild={
+   matches:s=>s.includes('.tb-question'),previousElementSibling:{matches:s=>s==='.tb-question-toolbar'},
+   contains:a=>a===action,set outerHTML(article){
+    const pos=root.innerHTML.search(/<(?:article class="tb-question"|div class="tb-question-layout")>/);
+    assert(pos>0);assert(!article.includes('tb-question-toolbar'));
+    root.innerHTML=root.innerHTML.slice(0,pos)+article;swaps++;
+   }
+  };
+  for(const [index,next] of [q.correctIndex,wrong,q.correctIndex].entries()){
+   const old=w.OphTextbookBridge.read('question',id).choice;
+   const srs=()=>w.OphStudyBridge.read(key);
+   assert.equal(srs().answerCount,index+1);
+   await r.action('mode','read');
+   assert(root.innerHTML.includes('class="tb-unit"'));
+   const switching=r.action('mode','questions');
+   assert(root.innerHTML.includes('data-tb-action="retry"'),'no transient loader');
+   assert.equal(w.location.hash,'#textbook-'+id);
+   await switching;
+   assert(root.innerHTML.includes('tb-rationales'));
+   r.ctx.document.activeElement=action;
+   await r.action('retry',id,action);
+   assert.equal(swaps,index+1);assert.equal(focused,index+1);
+   assert(!root.innerHTML.includes('tb-rationales')&&!root.innerHTML.includes('data-study-rate'));
+   assert(!root.innerHTML.includes('class="wrong"')&&!root.innerHTML.includes('class="correct"'));
+   assert(root.innerHTML.includes('data-value="'+id+'|'+old+'" aria-pressed="true"'));
+   const draft=root.innerHTML;
+   const submit={dataset:{tbAction:'reveal',value:id},disabled:false};
+   const options={nextElementSibling:{matches:s=>s==='.tb-question-actions',firstElementChild:submit,
+    nextElementSibling:{matches:s=>s==='.tb-question-nav'}}};
+   const buttons=options.children=[...draft.matchAll(/data-tb-action="answer" data-value="([^"]+)" aria-pressed="(true|false)"/g)]
+    .map(([,value,pressed])=>({dataset:{tbAction:'answer',value},pressed,closest:s=>s==='.tb-options'?options:null,
+     setAttribute(k,v){assert.equal(k,'aria-pressed');this.pressed=v;}}));
+   root.contains=a=>buttons.includes(a);
+   for(const choice of [next,old,next]){
+    const picked=buttons.find(el=>el.dataset.value===id+'|'+choice);
+    await r.action('answer',picked.dataset.value,picked);
+    assert.equal(root.innerHTML,draft,'answer updates controls in place');
+    assert.deepEqual(buttons.filter(el=>el.pressed==='true'),[picked]);
+    assert(!submit.disabled);
+    assert.equal(srs().answerCount,index+1);
+    const saved=w.OphTextbookBridge.read('question',id);
+    assert.equal(saved.choice,choice);assert.equal(saved.revealed,false);
+    assert.equal(saved.lastSubmittedChoice,old);
+   }
+   await r.action('reveal',id);await r.action('reveal',id);
+   assert.equal(srs().answerCount,index+2);assert.equal(srs().attempt.correct,next===q.correctIndex);
+   assert(root.innerHTML.includes('tb-rationales'));
+  }
+  assert.deepEqual(r.files(),files);
+  const saved=handoff(r);
+  assert(saved.adopted);assert.equal(saved.entries[key].answerCount,4);
+  assert.equal(saved.entries['textbook:question:'+id].choice,q.correctIndex);
+ });
  await test('a selection stays ungraded, including with disabled or inaccessible storage',async()=>{
   for(const options of [{autosave:false},{denied:true}]){
    const r=await earlyReader(options);
@@ -2073,6 +2137,14 @@ function moduleBoot(progress=new Map(),hash='#textbook',volume=fixture,env={}){
   late.timers.forEach(fn=>fn());await late.opened;
   assert(late.b.root.innerHTML.includes('tb-chapter-heading'),'text opens before late figures');
   assert(late.b.root.innerHTML.includes('圖解仍在載入'));
+  const graceCount=late.timers.length,atlasCount=late.b.calls.length;
+  await late.b.action('mode','questions');
+  const back=late.b.action('mode','read');
+  assert(late.b.root.innerHTML.includes('tb-chapter-heading'),'cached text is immediately visible during an atlas request');
+  assert(late.b.root.innerHTML.includes('id="bcsc-s01-ch002-u03"'));
+  await back;
+  assert.equal(late.timers.length,graceCount,'no second grace period on return');
+  assert.equal(late.b.calls.length,atlasCount,'the original atlas transfer is reused');
   const shown=late.b.root.innerHTML;
   reply.reject(Object.assign(Error('late'),{name:'TimeoutError'}));await settle();
   assert.equal(late.b.root.innerHTML,shown,'the open text is not replaced');
