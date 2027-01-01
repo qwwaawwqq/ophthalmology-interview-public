@@ -2748,6 +2748,118 @@ const Q = JSON.parse(payload).questions;
     assert.equal(a.qa.S.syncShare, false, 'disconnecting hides the panel');
   });
 
+  await test('local startup checks storage once and ordinary answers leave real writes to autosave', async () => {
+    class CountedStorage extends MemoryStorage {
+      constructor() { super(); this.probes = 0; this.writes = 0; this.reads = []; }
+      getItem(key) { this.reads.push(key); return super.getItem(key); }
+      setItem(key, value) {
+        if (key === 'oph-prep:probe') this.probes++;
+        else this.writes++;
+        super.setItem(key, value);
+      }
+    }
+    const local = new CountedStorage(), session = new CountedStorage(), github = fakeGitHub();
+    const a = boot({local, session, github});
+    await a.runTimers(t => !t.ms);
+    assert.equal(local.probes, 1);
+    assert(!local.map.has('oph-prep:probe'));
+    const q = require('../content/textbook-depth/bcsc-s01.json').questions.at(-1);
+    for (const revealed of [false, true]) {
+      a.textbook.write('question', q.id, {choice: q.correctIndex, revealed});
+      assert.equal(a.status(), '正在保存…');
+      assert.equal(local.probes, 1);
+      assert.equal(local.writes, 0);
+    }
+    assert.equal(session.probes, 0);
+    assert(!local.reads.includes('oph-prep:cloud-token'));
+    assert(!session.reads.includes('oph-prep:cloud-token'));
+    await a.runTimers(t => t.ms === 400);
+    assert.equal(local.writes, 1);
+    assert.equal(a.qa.dirty, false);
+    assert.equal(github.calls.length, 0);
+    const b = boot({local, session, github});
+    assert.equal(b.textbook.read('question', q.id).revealed, true);
+    assert.equal(b.textbook.read('question', q.id).choice, q.correctIndex);
+  });
+
+  await test('startup access is rechecked on a real save after storage becomes unavailable', async () => {
+    const local = new MemoryStorage(), github = fakeGitHub();
+    const a = boot({local, session: new MemoryStorage(), github});
+    const original = local.setItem;
+    local.setItem = () => { throw Error('storage unavailable'); };
+    a.qa.put('topic:notes-02', {done: true});
+    await a.runTimers(t => t.ms === 400);
+    assert(a.qa.dirty && a.qa.syncState.localError);
+    assert.equal(local.getItem('oph-prep:progress-v3'), null);
+    local.setItem = original;
+    a.qa.put('topic:notes-03', {done: true});
+    await a.runTimers(t => t.ms === 400);
+    const saved = JSON.parse(local.getItem('oph-prep:progress-v3'));
+    assert(saved.entries['topic:notes-02'].done && saved.entries['topic:notes-03'].done);
+    assert(!a.qa.syncState.localError && !a.qa.dirty);
+  });
+
+  await test('connection checks observe another tab changing or removing its settings', async () => {
+    const local = new MemoryStorage(), session = new MemoryStorage(), github = fakeGitHub();
+    const a = boot({local, session, github});
+    assert.equal(a.qa.cloudConfig(), null);
+    local.setItem('oph-prep:cloud', JSON.stringify({owner: 'me', repo: 'p'}));
+    session.setItem('oph-prep:cloud-token', 'tab-only');
+    assert.equal(a.qa.cloudConfig().repo, 'p');
+    local.setItem('oph-prep:cloud', '{');
+    assert.equal(a.qa.cloudConfig(), null);
+    local.setItem('oph-prep:cloud', JSON.stringify({owner: 'me', repo: 'next'}));
+    assert.equal(a.qa.cloudConfig().repo, 'next');
+    a.qa.put('topic:notes-02', {done: true});
+    assert(a.qa.syncState.pending);
+    local.removeItem('oph-prep:cloud');
+    assert.equal(a.qa.cloudConfig(), null);
+    await a.runTimers();
+    assert.equal(github.calls.length, 0);
+  });
+
+  await test('a temporarily blocked startup probe still allows independent sync and workspace recovery', async () => {
+    class Intermittent extends MemoryStorage {
+      setItem(k, v) {
+        if (k === 'oph-prep:probe' && this.failures > 0) {
+          this.failures--;
+          throw Error('temporarily blocked');
+        }
+        super.setItem(k, v);
+      }
+    }
+    for (const failures of [1, 2]) {
+      const local = new Intermittent();
+      local.setItem('oph-prep:cloud', JSON.stringify({owner: 'me', repo: 'p', lastSync: 123456}));
+      local.setItem('oph-prep:workspace-v1', JSON.stringify({v: 1, hash: '#tab-sync'}));
+      local.failures = failures;
+      const a = boot({local, session: new MemoryStorage(), github: fakeGitHub()});
+      assert.equal(a.qa.syncState.lastSync, failures === 1 ? 123456 : null);
+      a.windowHandlers.get('load')();
+      assert.equal(a.qa.S.tab, 'sync');
+      assert.equal(a.qa.cloudConfig(), null);
+    }
+  });
+
+  await test('local and per-tab connections recheck the current device before sync', async () => {
+    for (const remember of [false, true]) {
+      const local = new MemoryStorage(), session = new MemoryStorage(), github = fakeGitHub();
+      local.setItem('oph-prep:cloud', JSON.stringify({owner: 'me', repo: 'p'}));
+      (remember ? local : session).setItem('oph-prep:cloud-token', 'test-only');
+      const a = boot({local, session, github});
+      assert.equal(a.qa.cloudConfig().repo, 'p');
+      const peer = boot({local, session: new MemoryStorage(), github});
+      assert.equal(!!peer.qa.cloudConfig(), remember);
+      a.qa.put('topic:notes-02', {done: true});
+      local.setItem('oph-prep:settings', JSON.stringify({clearGeneration: 1}));
+      assert.equal(a.qa.cloudConfig(), null);
+      await a.runTimers();
+      assert.equal(github.calls.length, 0);
+      assert.equal(local.getItem('oph-prep:progress-v3'), null);
+      assert(a.status().includes('其他分頁已清除'));
+    }
+  });
+
   const failed = results.filter(r => !r.pass);
   console.log(JSON.stringify({input, results}, null, 2));
   process.exit(failed.length ? 1 : 0);
