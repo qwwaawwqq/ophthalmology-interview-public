@@ -2894,6 +2894,102 @@ async function test(name, run) {
     assert.equal(app.qa.weeklyReport().weeks[0].banks.hard.done, 3);
   });
 
+  await test('issue #299: the personal first-answer signal follows the editorial label, never before an answer', async () => {
+    const app = boot({fetchImpl: async url => quizResponse(quizPath(url)), withStudySrs: true});
+    const {D, S} = app.qa;
+    const personal = /data-calibration-personal=/;
+    app.action('tab', 'quiz');
+    quizChange(app, 'quiz-difficulty', 'basic');
+    const core = D.questions.find(x => x.id === S.ids[S.qi]);
+    assert.equal(difficulty[core.id], 'basic');
+    assert.doesNotMatch(app.main(), personal, 'nothing before the first answer');
+    app.handlers.get('change')({target: {...app.element('#answer'), name: 'answer', value: String((core.correctIndex + 1) % 4)}});
+    app.action('submit');
+    const note = app.main().match(/<p class="small calibration-personal"[^]*?<\/p>/)?.[0];
+    assert(note, 'the core one-question view shows the signal after the answer');
+    wellFormed(note);
+    assert.match(note, /data-calibration-personal="harder"/);
+    assert.match(note, /你的首答：答錯 · 目前仍錯/);
+    assert.doesNotMatch(note, /重做/, 'no retry segment without a retry');
+    assert.match(note, /對你比評級難/);
+    assert(app.main().indexOf('編輯難度：基礎') < app.main().indexOf(note), 'the signal sits after the editorial label');
+
+    app.action('quiz-bank', 'bcsc');
+    quizChange(app, 'quiz-difficulty', 'basic');
+    await settle();
+    const book = quizCards(app)[0];
+    assert.equal(difficulty[book], 'basic');
+    const answer = app.qa.weeklyIndex().get(book).correctIndex;
+    app.action('quiz-adv-reveal', book);
+    assert.match(app.main(), /作答解析/);
+    assert.doesNotMatch(app.main(), personal, 'reading the explanation only shows no signal');
+    app.action('quiz-adv-retry', book);
+    app.action('quiz-adv-answer', book + '|' + answer);
+    assert.match(app.main(), /你的首答：答對 · 目前已答對/);
+    assert.doesNotMatch(app.main(), /對你比評級/, 'a correct basic first answer is not a mismatch');
+    app.action('quiz-adv-retry', book);
+    assert.doesNotMatch(app.main(), personal, 'a retry in progress shows no signal');
+  });
+
+  await test('issue #299: a weekly retest hides the signal and the mismatch list until it is done', async () => {
+    const {app} = timerPlan(new Date(2028, 0, 3 + 24 * 7 + 2, 12).toISOString());
+    const miss = profile(app, -24 * 7 - 2);
+    const ids = Array.from(app.qa.weeklyRetest(25).ids);
+    for (const id of ids) miss(id, -10, false);
+    assert(ids.some(id => ['basic', 'moderate'].includes(difficulty[id])));
+    app.action('tab', 'progress');
+    const list = app.main().match(/<details class="quiz-progress calibration-mismatch"[^]*?<\/details>/)?.[0];
+    assert(list);
+    assert.match(list, /指定再測進行中/);
+    assert.doesNotMatch(list, /data-calibration-mismatch=/);
+    const round = app.qa.weeklyDaily();
+    assert(round.mock);
+    app.action('weekly-focus', 'quiz|' + round.today.date);
+    await settle();
+    assert.deepEqual(quizCards(app), Array.from(round.ids));
+    assert.doesNotMatch(app.main(), /data-calibration-personal=|對你比評級/);
+  });
+
+  await test('issue #299: the progress page lists basic and moderate mismatches with a working practice button', () => {
+    const empty = adaptiveApp();
+    empty.action('tab', 'progress');
+    const blank = empty.main().match(/<details class="quiz-progress calibration-mismatch"[^]*?<\/details>/)?.[0];
+    assert(blank, 'the list renders on the progress page');
+    wellFormed(blank);
+    assert.match(blank, /<summary>與評級不符的題目<span>0 題<\/span><\/summary>/);
+    assert.match(blank, /目前沒有首答答錯且仍答錯的基礎或中等題。/);
+    assert.match(blank, /這些是你個人的作答訊號，不是題目的新分級。/);
+    const order = ['data-quiz-progress', 'data-quiz-calibration', 'calibration-mismatch', 'metric-grid'].map(x => empty.main().indexOf(x));
+    assert(order[0] >= 0 && order.every((at, n) => !n || at > order[n - 1]), 'below 難度進度 and 難度校準: ' + order);
+    empty.action('tab', 'quiz');
+    assert.doesNotMatch(empty.main(), /calibration-mismatch/, 'the quiz page keeps only 難度進度');
+
+    const app = adaptiveApp();
+    const record = profile(app);
+    const pick = (bank, level, n = 0) => progressIds[bank].filter(id => difficulty[id] === level)[n];
+    const [coreBasicOld, coreBasicNew, bookModerate, fixed, hardAdvanced] =
+      [pick('core', 'basic'), pick('core', 'basic', 1), pick('bcsc', 'moderate'), pick('core', 'moderate', 1), pick('hard', 'advanced')];
+    record(coreBasicOld, -5, false);
+    record(coreBasicNew, -2, false);
+    record(bookModerate, -1, false);
+    record(fixed, -1, false, true);
+    record(hardAdvanced, -1, false);
+    const ledger = app.qa.entries['weekly:question:' + coreBasicOld];
+    ledger.days.push(new Date(Date.parse(ledger.days[0]) + DAY).toISOString().slice(0, 10));
+    app.action('tab', 'progress');
+    const list = app.main().match(/<details class="quiz-progress calibration-mismatch"[^]*?<\/details>/)?.[0];
+    wellFormed(list);
+    const rows = [...list.matchAll(/data-calibration-mismatch="([^"]+)"/g)].map(m => m[1]);
+    assert.deepEqual(rows, [coreBasicNew, coreBasicOld, bookModerate], 'basic first, then newest first answer');
+    assert.match(list, /<span>3 題<\/span>/);
+    assert.match(list, new RegExp('data-calibration-mismatch="' + coreBasicOld + '"[^]*?重做 1 次'));
+    assert.match(list, /BCSC · 編輯評級中等/);
+    assert.match(list, new RegExp('data-action="weekly-review" data-value="' + coreBasicNew + '">練這題</button>'));
+    app.action('weekly-review', coreBasicNew);
+    assert.equal(app.qa.S.tab, 'quiz');
+    assert.equal(app.qa.S.ids[app.qa.S.qi], coreBasicNew, '練這題 opens that question');
+  });
+
   await test('mixed first attempts feed weekly bank totals, level and topic breakdowns and actionable mistakes', async () => {
     const app = boot({fetchImpl: async url => quizResponse(quizPath(url)), withStudySrs: true});
     const {D, weeklyReport} = app.qa;
