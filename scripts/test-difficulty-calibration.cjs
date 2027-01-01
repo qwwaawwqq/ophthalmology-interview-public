@@ -70,8 +70,8 @@ const TODAY = '2026-12-31';
 {
   const rows = plain(qa.calibrationRows(TODAY, {}));
   assert.equal(rows.length, questions.length);
-  assert(rows.every(r => r.first === null && r.retries === 0 && r.stillWrong === null && r.personal === null));
-  assert.deepEqual(Object.keys(rows[0]), ['id', 'bankKind', 'pastExam', 'level', 'first', 'firstDay', 'retries', 'stillWrong', 'personal']);
+  assert(rows.every(r => r.first === null && r.retries === 0 && r.stillWrong === null && r.firstSeconds === null && r.personal === null));
+  assert.deepEqual(Object.keys(rows[0]), ['id', 'bankKind', 'pastExam', 'level', 'first', 'firstDay', 'retries', 'stillWrong', 'firstSeconds', 'personal']);
   const s = plain(qa.calibrationSummary(TODAY, {}));
   assert.deepEqual(Object.keys(s.scopes), ['all', 'core', 'bcsc', 'hard', 'extra', 'core-past', 'core-self']);
   assert.deepEqual(s.inversions, []);
@@ -102,7 +102,7 @@ const TODAY = '2026-12-31';
     [KEY + r.id]: record(r, {correct: false, more: ['2026-12-23']}),
   };
   const rows = new Map(qa.calibrationRows(TODAY, ledger).map(x => [x.id, plain(x)]));
-  assert.deepEqual({...rows.get(q.id), level: undefined}, {...rows.get(q.id), level: undefined, first: 'wrong', firstDay: '2026-12-20', retries: 2, stillWrong: false, personal: null});
+  assert.deepEqual({...rows.get(q.id), level: undefined}, {...rows.get(q.id), level: undefined, first: 'wrong', firstDay: '2026-12-20', retries: 2, stillWrong: false, firstSeconds: null, personal: null});
   assert.equal(rows.get(r.id).first, 'wrong');
   assert.equal(rows.get(r.id).retries, 1);
   assert.equal(rows.get(r.id).stillWrong, true);
@@ -119,6 +119,23 @@ const TODAY = '2026-12-31';
   assert.equal(easy.first, 'correct');
   assert.equal(easy.stillWrong, true);
   assert.equal(easy.personal, 'easier');
+}
+
+// (f) firstSeconds comes from the ledger record; missing or invalid reads null, as does no first answer.
+{
+  const [q, r, t, u] = pick(q => level(q) === 'basic', 4);
+  const ledger = {
+    [KEY + q.id]: {...record(q, {correct: true}), firstSeconds: 42},
+    [KEY + r.id]: record(r, {correct: false}),
+    [KEY + t.id]: {...record(t, {correct: true}), firstSeconds: 0},
+    [KEY + u.id]: {...record(u, {correct: true, legacy: true}), firstSeconds: 30},
+  };
+  const rows = new Map(qa.calibrationRows(TODAY, ledger).map(x => [x.id, plain(x)]));
+  assert.equal(rows.get(q.id).firstSeconds, 42);
+  assert.equal(rows.get(r.id).firstSeconds, null);
+  assert.equal(rows.get(t.id).firstSeconds, null);
+  assert.equal(rows.get(u.id).first, null);
+  assert.equal(rows.get(u.id).firstSeconds, null);
 }
 
 // (c) rates appear only at the thresholds (all >= 10, other scopes >= 5).

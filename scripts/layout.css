@@ -637,6 +637,19 @@ footer span:first-child{max-width:70ch}
 .quiz-progress-track{height:5px;border-radius:4px;overflow:hidden;background:#e3ecee}
 .quiz-progress-track>span{display:block;height:100%;background:#19737c}
 .quiz-progress p{margin:6px 0 10px;font-size:13px;line-height:1.5;color:#526a77}
+.quiz-calibration{margin:0 0 16px;padding:0 16px;background:#fff;border:1px solid var(--line);border-radius:10px;color:var(--navy);font-variant-numeric:tabular-nums}
+.quiz-calibration>summary{min-height:50px;padding:12px 0;line-height:26px;font-size:16px;font-weight:650;color:#155b64}
+.quiz-calibration>summary span{margin-left:12px;font-weight:500;font-size:14px;color:#526a77}
+.quiz-calibration>.select{display:block;width:auto;max-width:100%;min-height:44px;margin:0 0 8px;padding:6px 28px 6px 10px;font-size:16px}
+.quiz-calibration-scroll{overflow-x:auto}
+.quiz-calibration table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.55}
+.quiz-calibration th,.quiz-calibration td{padding:5px 8px;border-top:1px solid #e3ecee;text-align:right;vertical-align:top}
+.quiz-calibration th:first-child{text-align:left}
+.quiz-calibration thead th{background:#f5f8f9;font-size:13px;font-weight:500;color:#526a77}
+.quiz-calibration strong{color:#155b64}
+.quiz-calibration-low{display:block;font-size:12px;color:#526a77;white-space:nowrap}
+.quiz-calibration-verdict{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.55}
+.quiz-calibration p{margin:6px 0 10px;font-size:13px;line-height:1.5;color:#526a77}
 @media(max-width:600px){
   .quiz-progress{padding:0 10px}
   .quiz-progress>summary span{font-size:13px;margin-left:6px}
@@ -645,6 +658,10 @@ footer span:first-child{max-width:70ch}
   .quiz-progress table{font-size:14px}
   .quiz-progress th,.quiz-progress td{padding:5px 4px}
   .quiz-progress-count{grid-template-columns:1fr;gap:3px}
+  .quiz-calibration{padding:0 10px}
+  .quiz-calibration table{font-size:14px}
+  .quiz-calibration th,.quiz-calibration td{padding:5px 4px}
+  .quiz-calibration thead th{font-size:12px}
 }
 .quiz-badge-core{background:#f3effa;color:#563c74}
 @media(max-width:640px){
@@ -1189,3 +1206,13 @@ footer span:first-child{max-width:70ch}
   #impact-weak ul{gap:6px}
   #impact-weak li{font-size:13px}
 }
+/* Issue #299: personal first-answer signal and the mismatch list. */
+.calibration-personal{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:4px 0 14px}
+.calibration-personal-tag{background:#fff3e0;color:#7a4b0c}
+.calibration-personal[data-calibration-personal="easier"] .calibration-personal-tag{background:#e6f3f1;color:#165c64}
+.calibration-mismatch .weekly-note{margin:0 0 10px;font-size:14px;color:#526a77}
+.calibration-mismatch-list{list-style:none;padding:0;margin:0 0 10px}
+.calibration-mismatch-list li{margin:0}
+.calibration-mismatch-list small{display:block;color:#526a77;font-size:13px;overflow-wrap:anywhere}
+.calibration-mismatch-list .btn{min-height:44px}
+.calibration-mismatch>p{margin:0 0 12px}

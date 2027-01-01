@@ -286,6 +286,7 @@ function layoutAction(a,v,b){
 function layoutChange(el){
   if(!el)return false;
   if(SPEC.id==='oph'&&weeklyPlanChange(el))return true;
+  if(SPEC.id==='oph'&&quizCalibrationChange(el))return true;
   if(el.id==='quiz-progress-bank'&&SPEC.id==='oph'){
     if(!Object.hasOwn(QUIZ_PROGRESS_BANKS,el.value))return true;
     quizProgressBank=el.value;
@@ -365,6 +366,7 @@ function resetQuizFilters(){
   weeklyMock=weeklyCoreShown=null;
   quizDifficulty='all';quizCoreBaseIds=null;
   quizProgressBank='all-banks';quizProgressOpen=true;
+  quizCalibrationScope='all';quizCalibrationOpen=false;
   quizAdvFeedbackIds.clear();quizAdvRevealed.clear();
 }
 function quizQuestionLevel(q){
@@ -869,8 +871,10 @@ function quizAdvCardMarkup(q,idx,total){
   const isCore=q.bankKind==='core';
   const bankLabel=blind?QUIZ_PROGRESS_BANKS[q.bankKind]:isCore?`共筆與歷屆 · ${shortTitle(q.topicId)}`:q.bankKind==='hard'?`Hard 多步推理 · ${q.domainLabel||q.bookSection}`:q.bankKind==='extra'?`自編病例 · ${q.bookSection} ${q.bookTitle}`:`BCSC ${q.bookSection} · ${q.bookTitle}`;
   const pool=quizStudyPool(q);
-  const difficultyNote=isCore?(hasChoice?coreDifficultyNote(q):''):
+  const editorialNote=isCore?(hasChoice?coreDifficultyNote(q):''):
     rec?.revealed?window.OphTextbookBridge.difficultyNote(q.id,pool):'';
+  // The personal signal follows the editorial label: only after a submitted answer.
+  const difficultyNote=editorialNote&&hasChoice?editorialNote+calibrationPersonalNote(q):editorialNote;
   const concept=!blind&&(q.bankKind==='bcsc'||isRevealed)?(q.testConcept||q.chapterTitle||(q.sourceNumber?`原書題號 #${q.sourceNumber}`:'')):'';
   const hasSteps=q.decisiveDiscriminator||q.counterfactual||(Array.isArray(q.reasoningSteps)&&q.reasoningSteps.length);
   const expText=hasSteps?quizAdvCoreExplanation(q):String(q.explanation||'').trim();

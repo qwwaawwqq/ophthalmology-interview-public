@@ -167,9 +167,12 @@ def build(text, quiz_index):
                 "$('#main').setAttribute('data-view',S.tab);layoutChrome();$('#main').innerHTML=({schedule:schedulePage,notebook,today:todayPage,", 'render today')
     text = once(text, "today:todayPage,originals,quiz,learn,",
                 "today:todayPage,originals,quiz:quizPage,learn,", 'render quizPage')
+    # On 學習進度, below 難度進度: the calibration panel (#298), then the learner's own mismatches (#299).
+    panels = '+quizProgressMarkup()+quizCalibrationMarkup()+calibrationMismatchMarkup()+'
+    grid = '`<div class="metric-grid"><div class="card metric"><span>' "${SPEC.id==='oph'?'共筆與歷屆完成題數':'題庫完成'}</span>"
+    text = text.replace('+quizProgressMarkup()+' + grid, panels + grid, 1)
     text = once(text, '+`<div class="metric-grid"><div class="card metric"><span>題庫完成</span>',
-                '+quizProgressMarkup()+`<div class="metric-grid"><div class="card metric"><span>'
-                "${SPEC.id==='oph'?'共筆與歷屆完成題數':'題庫完成'}</span>", 'difficulty progress')
+                panels + grid, 'difficulty progress')
     text = once(text, '<span>最近作答正確率</span>',
                 "<span>${SPEC.id==='oph'?'共筆與歷屆正確率':'最近作答正確率'}</span>", 'core accuracy')
     text = once(text, "Math.round(st.correct/st.answered*100)",
@@ -247,9 +250,14 @@ def weekly_hooks(text):
     text = once(text, "'用最近一次作答找出盲點。這些指標不代表考試成績或錄取機率。'",
                 "(SPEC.id==='oph'?'對照首次與最近作答，找出盲點。':'用最近一次作答找出盲點。')+'這些指標不代表考試成績或錄取機率。'",
                 'weekly heading')
-    return once(text, "btn('錯題再練','wrong','','primary'):'')+quizProgressMarkup()",
+    text = once(text, "btn('錯題再練','wrong','','primary'):'')+quizProgressMarkup()",
                 "btn('錯題再練','wrong','','primary'):'')+(SPEC.id==='oph'?weeklyPlanMarkup():'')+quizProgressMarkup()",
                 'weekly report')
+    # Issue #299: the learner's own first-answer signal beside the core label.
+    text = once(text, '<div class="feedback-content">${coreDifficultyNote(q)}${highWrong?',
+                '<div class="feedback-content">${coreDifficultyNote(q)}${calibrationPersonalNote(q)}${highWrong?',
+                'core personal calibration')
+    return text
 
 
 def merge_hooks(text):
