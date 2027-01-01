@@ -1,4 +1,4 @@
-if (document.currentScript.dataset.version === '4cf9b8abc64712de') {
+if (document.currentScript.dataset.version === '3d595311f07031fb') {
 window.OphPageBoot.register('start',()=>{
 (function startCourse(loadedCourse){
 'use strict';
@@ -383,7 +383,7 @@ function quizFilterSnapshot(){
   return fields;
 }
 function resetQuizFilters(){
-  weeklyMock=null;
+  weeklyMock=weeklyCoreShown=null;
   quizDifficulty='all';quizCoreBaseIds=null;
   quizProgressBank='all-banks';quizProgressOpen=true;
   quizAdvFeedbackIds.clear();quizAdvRevealed.clear();
@@ -408,6 +408,7 @@ function applyQuizDifficulty(level,currentId=S.ids[S.qi]){
 }
 function startCoreDifficulty(first){
   if(SPEC.id!=='oph')return;
+  weeklyCoreRound();
   quizCoreBaseIds=null;
   // Targeted review links and practice from other tabs must reach their own question pool.
   if(first||S.tab!=='quiz')quizDifficulty='all';
@@ -981,6 +982,7 @@ function quizPage(){
     return head+quizBankSwitcherMarkup()+(window.OphWritten?.quizBankHtml?.('oph')||'<section class="card card-pad" data-written-slot="quiz"></section>');
   }
   if(quizBankMode!=='core')return quizAdvPageMarkup();
+  weeklyCoreShow(question());
   const base=quiz();
   const splitIdx=base.indexOf('<div class="grid">');
   if(splitIdx<0)return quizBankSwitcherMarkup()+base;
@@ -1121,6 +1123,9 @@ const weeklyPrior=new Map();
 // timed session have no known display time, so they record no firstSeconds.
 const weeklyShown=new Map();
 let weeklyShowArmed=false,weeklyTimed=null;
+// The core bank's one-question view keeps its round across bank switches, other
+// pages and reloads. Its display times are known only for a round started here.
+let weeklyCoreShown=null;
 function weeklySeconds(v){return Number.isInteger(v)&&v>=1&&v<=3600;}
 function weeklyRoundStart(session){
   weeklyShown.clear();
@@ -1128,9 +1133,11 @@ function weeklyRoundStart(session){
   weeklyShowArmed=SPEC.id==='oph'&&!(session&&Array.from(session.ids).some(id=>entries[WEEKLY_KEY+id]?.days?.includes(day)));
 }
 function weeklyShow(q){if(weeklyShowArmed&&q&&!weeklyShown.has(q.id))weeklyShown.set(q.id,Date.now());}
-// Only a card answered on screen passes its display time to the first answer.
-function weeklyTimedWrite(id,write){
-  weeklyTimed=id;
+function weeklyCoreRound(){weeklyCoreShown=new Map();}
+function weeklyCoreShow(q){if(weeklyCoreShown&&q&&!S.round[q.id]&&!weeklyCoreShown.has(q.id))weeklyCoreShown.set(q.id,Date.now());}
+// Only a question answered on screen passes its display time to the first answer.
+function weeklyTimedWrite(id,write,times=weeklyShown){
+  weeklyTimed={id,at:times?.get(id)};
   try{write();}finally{weeklyTimed=null;}
 }
 let weeklyCatalog;
@@ -1253,7 +1260,7 @@ function weeklySubmit(key,value){
   }else{
     const legacy=!!old||weeklyHasPrior(weeklyIndex().get(id));
     entries[k]=weeklyDates({days:[day],firstAt:submittedAt,choice,legacy,at,lastChoice:choice},day,submittedAt);
-    const shown=!legacy&&weeklyTimed===id?weeklyShown.get(id):undefined;
+    const shown=!legacy&&weeklyTimed?.id===id?weeklyTimed.at:undefined;
     const seconds=Math.ceil((Date.parse(submittedAt)-shown)/1000);
     if(weeklySeconds(seconds))entries[k].firstSeconds=seconds;
   }
@@ -6607,7 +6614,7 @@ case'send-story':{const seed=D.storySeeds.find(x=>x.id===S.story);if(!seed||!D.i
 case'send-evidence':{const seed=D.evidenceSeeds.find(x=>x.id===S.evidence);if(!seed||!D.interview.length)break;const value=evidenceValue(),tid=v||seed.interviewId||D.interview[0].id;appendToInterview(tid,evidenceOutline(value),(value.confirmed?'已自行核對':'待核對')+' · '+(value.title||seed.title));break;}
 
 case'confidence':S.confidence=Number(v);render();break;
-case'submit':{const q=question();if(!q||S.selected===null||S.round[q.id])return;const value={choice:S.selected,correct:S.selected===q.correctIndex,confidence:S.confidence,at:now()};S.round[q.id]=value;put('q:'+q.id,{choice:value.choice,correct:value.correct});putMeta('q:'+q.id,{confidence:S.confidence});window.OphStudy?.commit('shared',q.id,value.correct);render();break;}
+case'submit':{const q=question();if(!q||S.selected===null||S.round[q.id])return;const value={choice:S.selected,correct:S.selected===q.correctIndex,confidence:S.confidence,at:now()};S.round[q.id]=value;weeklyTimedWrite(q.id,()=>put('q:'+q.id,{choice:value.choice,correct:value.correct}),weeklyCoreShown);putMeta('q:'+q.id,{confidence:S.confidence});window.OphStudy?.commit('shared',q.id,value.correct);render();break;}
 case'prev':moveQuestion(S.qi-1);break;
 case'next':moveQuestion(S.qi+1);break;
 case'jump':moveQuestion(Number(v));break;

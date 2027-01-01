@@ -9,6 +9,9 @@ const weeklyPrior=new Map();
 // timed session have no known display time, so they record no firstSeconds.
 const weeklyShown=new Map();
 let weeklyShowArmed=false,weeklyTimed=null;
+// The core bank's one-question view keeps its round across bank switches, other
+// pages and reloads. Its display times are known only for a round started here.
+let weeklyCoreShown=null;
 function weeklySeconds(v){return Number.isInteger(v)&&v>=1&&v<=3600;}
 function weeklyRoundStart(session){
   weeklyShown.clear();
@@ -16,9 +19,11 @@ function weeklyRoundStart(session){
   weeklyShowArmed=SPEC.id==='oph'&&!(session&&Array.from(session.ids).some(id=>entries[WEEKLY_KEY+id]?.days?.includes(day)));
 }
 function weeklyShow(q){if(weeklyShowArmed&&q&&!weeklyShown.has(q.id))weeklyShown.set(q.id,Date.now());}
-// Only a card answered on screen passes its display time to the first answer.
-function weeklyTimedWrite(id,write){
-  weeklyTimed=id;
+function weeklyCoreRound(){weeklyCoreShown=new Map();}
+function weeklyCoreShow(q){if(weeklyCoreShown&&q&&!S.round[q.id]&&!weeklyCoreShown.has(q.id))weeklyCoreShown.set(q.id,Date.now());}
+// Only a question answered on screen passes its display time to the first answer.
+function weeklyTimedWrite(id,write,times=weeklyShown){
+  weeklyTimed={id,at:times?.get(id)};
   try{write();}finally{weeklyTimed=null;}
 }
 let weeklyCatalog;
@@ -141,7 +146,7 @@ function weeklySubmit(key,value){
   }else{
     const legacy=!!old||weeklyHasPrior(weeklyIndex().get(id));
     entries[k]=weeklyDates({days:[day],firstAt:submittedAt,choice,legacy,at,lastChoice:choice},day,submittedAt);
-    const shown=!legacy&&weeklyTimed===id?weeklyShown.get(id):undefined;
+    const shown=!legacy&&weeklyTimed?.id===id?weeklyTimed.at:undefined;
     const seconds=Math.ceil((Date.parse(submittedAt)-shown)/1000);
     if(weeklySeconds(seconds))entries[k].firstSeconds=seconds;
   }

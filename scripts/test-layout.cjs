@@ -1297,6 +1297,71 @@ async function test(name, run) {
     assert(ledger(third) && !('firstSeconds' in ledger(third)));
   });
 
+  await test('a core question answered one at a time records firstSeconds only in a round started on this page', async () => {
+    const {app, tick} = timerPlan();
+    const {D, S} = app.qa, ledger = id => app.qa.entries['weekly:question:' + id];
+    function answer(offset = 0) {
+      const q = D.questions.find(x => x.id === S.ids[S.qi]);
+      app.handlers.get('change')({target: {...app.element('#answer'), name: 'answer', value: String((q.correctIndex + offset) % q.options.length)}});
+      app.action('submit');
+      return q.id;
+    }
+    // The round the page opens with may have been on screen before it was loaded.
+    app.action('tab', 'quiz');
+    tick(11);
+    const opened = answer();
+    app.action('next');
+    tick(6);
+    const continued = answer();
+    // Nor does coming back through the bank switch make that round a new one.
+    app.action('next');
+    const shown = S.ids[S.qi];
+    app.action('quiz-bank', 'bcsc');
+    await settle();
+    app.action('quiz-bank', 'core');
+    tick(5);
+    assert.equal(answer(), shown);
+    const unknown = [opened, continued, shown];
+    for (const id of unknown) assert(ledger(id) && !('firstSeconds' in ledger(id)));
+    quizChange(app, 'mode-filter', 'new');
+    tick(23);
+    const first = answer(1);
+    assert(!unknown.includes(first));
+    assert.equal(ledger(first).firstSeconds, 23, 'seconds from first display to first submission');
+    assert.doesNotMatch(app.main(), /firstSeconds|23 ?秒/, 'the value is never shown');
+    app.action('retry');
+    tick(4);
+    assert.equal(answer(), first);
+    assert.equal(ledger(first).firstSeconds, 23, 'a retry never rewrites it');
+    // Leaving the question or the page keeps its first display; a question never opened has none.
+    app.action('next');
+    const later = S.ids[S.qi];
+    tick(5);
+    app.action('next');
+    const unopened = S.ids[S.qi + 1];
+    tick(7);
+    app.action('tab', 'progress');
+    tick(3);
+    app.action('tab', 'quiz');
+    app.action('prev');
+    tick(8);
+    assert.equal(answer(), later);
+    assert.equal(ledger(later).firstSeconds, 23);
+    assert(!ledger(unopened));
+    // Another bank in between does not restart the round; a new round counts from its own first display.
+    app.action('practice-one', unopened);
+    tick(40);
+    app.action('practice-one', unopened);
+    tick(2);
+    app.action('quiz-bank', 'bcsc');
+    await settle();
+    tick(3);
+    app.action('quiz-bank', 'core');
+    tick(4);
+    assert.equal(answer(), unopened);
+    assert.equal(ledger(unopened).firstSeconds, 9);
+  });
+
   await test('weekly reports compare first attempts without changing practice, previewing answers or starting the clock', () => {
     const {app, state} = timerPlan('2028-01-12T12:00:00');
     const record = profile(app, -9);

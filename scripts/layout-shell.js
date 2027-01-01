@@ -362,7 +362,7 @@ function quizFilterSnapshot(){
   return fields;
 }
 function resetQuizFilters(){
-  weeklyMock=null;
+  weeklyMock=weeklyCoreShown=null;
   quizDifficulty='all';quizCoreBaseIds=null;
   quizProgressBank='all-banks';quizProgressOpen=true;
   quizAdvFeedbackIds.clear();quizAdvRevealed.clear();
@@ -387,6 +387,7 @@ function applyQuizDifficulty(level,currentId=S.ids[S.qi]){
 }
 function startCoreDifficulty(first){
   if(SPEC.id!=='oph')return;
+  weeklyCoreRound();
   quizCoreBaseIds=null;
   // Targeted review links and practice from other tabs must reach their own question pool.
   if(first||S.tab!=='quiz')quizDifficulty='all';
@@ -960,6 +961,7 @@ function quizPage(){
     return head+quizBankSwitcherMarkup()+(window.OphWritten?.quizBankHtml?.('oph')||'<section class="card card-pad" data-written-slot="quiz"></section>');
   }
   if(quizBankMode!=='core')return quizAdvPageMarkup();
+  weeklyCoreShow(question());
   const base=quiz();
   const splitIdx=base.indexOf('<div class="grid">');
   if(splitIdx<0)return quizBankSwitcherMarkup()+base;

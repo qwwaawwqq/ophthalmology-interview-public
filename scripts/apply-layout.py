@@ -233,6 +233,8 @@ def weekly_hooks(text):
     text = once(text, 'const put=(key,value)=>{entries[key]={...value,at:now()};changed();};',
                 'const put=(key,value)=>{const submitted={...value,at:now()};weeklySubmit(key,submitted);entries[key]=submitted;changed();};',
                 'weekly submission')
+    text = once(text, "put('q:'+q.id,{choice:value.choice,correct:value.correct});",
+                "weeklyTimedWrite(q.id,()=>put('q:'+q.id,{choice:value.choice,correct:value.correct}),weeklyCoreShown);", 'core first-answer time')
     text = once(text, 'const extra=practiceEntry(key,v);',
                 'const weekly=weeklyEntry(key,v);if(weekly!==undefined)return weekly;const extra=practiceEntry(key,v);',
                 'weekly validation')
