@@ -2984,6 +2984,52 @@ async function test(name, run) {
     assert(!requests.some(url => /content\/(quiz|textbook-depth)\//.test(url)));
   });
 
+  await test('今日 chapter totals include direct and folded topics once and reflect newly saved answers', () => {
+    const app = boot(), {D, entries} = app.qa;
+    const members = D.questions.filter(q => ['notes-14', 'red-eye', 'vision-loss'].includes(q.topicId));
+    const rows = ['notes-14', 'red-eye', 'vision-loss'].map(id => members.find(q => q.topicId === id));
+    assert(rows.every(Boolean));
+    const tile = () => {
+      const button = app.main().match(/<button class="chapter-tile"[^>]*data-value="notes-14"[^>]*>.*?<\/button>/)?.[0];
+      assert(button);
+      return button.match(/class="tile-meta">([^<]+)/)[1];
+    };
+    assert.equal(tile(), '0 / ' + members.length + ' 題');
+    for (const q of rows) entries['q:' + q.id] = {choice: q.correctIndex, correct: true};
+    app.qa.render();
+    assert.equal(tile(), '3 / ' + members.length + ' 題');
+    delete entries['q:' + rows[1].id];
+    app.qa.render();
+    assert.equal(tile(), '2 / ' + members.length + ' 題');
+  });
+
+  await test('core quiz shortcuts show each bank’s submitted counts after reattempts and scope changes', () => {
+    const app = boot(), {entries} = app.qa;
+    const book = 'textbook:question:' + progressIds.bcsc[0];
+    const hard = 'textbook:extra-question:' + progressIds.hard[0];
+    const extra = 'textbook:extra-question:' + progressIds.extra[0];
+    entries[book] = {choice: 1, revealed: false, lastSubmittedChoice: 0};
+    entries[hard] = {choice: 2, revealed: true};
+    entries[extra] = {choice: 0, revealed: false};
+    app.action('tab', 'quiz');
+    function counts(b, h, e) {
+      const banner = app.main().match(/<section[^>]*data-quiz-adv-banner[^>]*>([\s\S]*?)<\/section>/)?.[1];
+      assert(banner);
+      assert(banner.includes('BCSC 1–13 卷已練 ' + b + ' / ' + progressIds.bcsc.length + ' 題'));
+      assert(banner.includes('Hard 多步推理已練 ' + h + ' / ' + progressIds.hard.length + ' 題'));
+      assert(banner.includes('自編陌生病例已練 ' + e + ' / ' + progressIds.extra.length + ' 題'));
+    }
+    counts(1, 1, 0);
+    quizChange(app, 'quiz-progress-bank', 'hard');
+    counts(1, 1, 0);
+    entries[extra] = {choice: 0, revealed: true};
+    delete entries[book];
+    app.qa.render();
+    counts(0, 1, 1);
+    quizChange(app, 'quiz-progress-bank', 'all-banks');
+    counts(0, 1, 1);
+  });
+
   await test('23 of 40 rounds to 58% in both difficulty progress and the core accuracy card', () => {
     const app = boot(), answers = {};
     const questions = app.qa.D.questions.filter(q => coreRatings[q.id] === 'basic').slice(0, 40);
