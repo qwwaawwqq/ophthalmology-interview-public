@@ -17,6 +17,18 @@ function readPage(input) {
   html = html.replace(style,()=>'<style>'+css+'</style>');
   const blocks = {'course-data': {textContent:''}, 'oph-parts': {textContent:''}};
   const document = {getElementById:id=>blocks[id]};
+  const boot = html.match(/<script id="page-start">([\s\S]*?)<\/script>\n/g);
+  assert.equal(boot?.length,1,'unique startup coordinator');
+  const launch = '<script id="load-core">window.OphPageBoot.load();</script>\n';
+  const slot = '<!-- main application -->';
+  assert.equal(html.split(launch).length,2,'unique startup call');
+  assert.equal(html.split(slot).length,2,'unique application slot');
+  const assets = JSON.parse(boot[0].match(/const assets=(.*);/)[1]);
+  const preload = html.match(/<script id="preload-core">([\s\S]*?)<\/script>\n/g);
+  assert.equal(preload?.length,1,'unique conditional startup preload');
+  const urls = JSON.parse(preload[0].match(/for \(const url of (\[.*\])\)/)[1]);
+  assert.deepEqual(urls,[assets.start[0],assets.course[0]],'reuse startup URLs');
+  html = html.replace(preload[0],'').replace(boot[0],'').replace(launch,'');
   const registrations = new Map();
   const window = {OphPageBoot:{register(key,callback){
     assert(!registrations.has(key), key+' registered twice');
@@ -24,21 +36,17 @@ function readPage(input) {
   }}};
   for (const name of ['course.js','start.js']) {
     const source = read(name), src = 'assets/app/'+name+'?v='+digest(source);
-    const priority = '<link rel="preload" as="script" fetchpriority="high" href="'+src+'">\n';
-    assert.equal(html.split(priority).length,2,src+' unique preload');
-    html = html.replace(priority,'');
-    const tag = [...html.matchAll(/<script src="(assets\/app\/[^"]+)" data-version="([a-f0-9]{16})"[^>]*><\/script>/g)]
-      .filter(match=>match[1]===src);
-    assert.equal(tag.length,1,src+' unique script');
-    document.currentScript = {dataset:{version:tag[0][2]},onerror(){throw Error('unexpected '+src+' mismatch');}};
+    const [url,version] = assets[name.slice(0,-3)];
+    assert.equal(url,src,'versioned startup URL');
+    assert(!html.includes('assets/app/'+name+'?v='),'no duplicate startup resource');
+    document.currentScript = {dataset:{version},onerror(){throw Error('unexpected '+src+' mismatch');}};
     vm.runInNewContext(source,{document,window});
     const callback = registrations.get(name.slice(0,-3));
     assert.equal(typeof callback,'function',src+' startup registration');
     if (name==='course.js') {
       const payload = source.match(/  const raw = (.*);\n/)[1];
-      assert.equal(digest('registered:'+payload),tag[0][2]);
+      assert.equal(digest('registered:'+payload),version);
       callback();
-      html = html.replace(tag[0][0],'');
       for (const [id,{textContent}] of Object.entries(blocks)) {
         const open = '<script type="application/json" id="'+id+'">';
         assert(JSON.parse(textContent));
@@ -48,15 +56,12 @@ function readPage(input) {
       const fn = callback.toString();
       assert(fn.startsWith('()=>{\n') && fn.endsWith('}'));
       const body = fn.slice('()=>{\n'.length,-1);
-      assert.equal(digest('registered:'+body),tag[0][2]);
+      assert.equal(digest('registered:'+body),version);
       assert(body.startsWith('(function startCourse('));
-      html = html.replace(tag[0][0],()=>'<script>'+body+'</script>');
+      html = html.replace(slot,()=>'<script>'+body+'</script>');
     }
   }
   assert.equal(registrations.size,2);
-  const boot = html.match(/<script id="page-start">[\s\S]*?<\/script>\n/g);
-  assert.equal(boot?.length,1,'unique startup coordinator');
-  html = html.replace(boot[0],'');
   html = html.replace(/<script id="view-style-gate">[\s\S]*?<\/script>\n/,'')
              .replace(/<link data-view-style href="([^"]+)"><noscript>(<link rel="stylesheet" href="\1">)<\/noscript>/g,'$2');
   let tools=0;
