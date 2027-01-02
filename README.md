@@ -260,12 +260,28 @@ python3 scripts/calibrate-difficulty.py exports/*.json [--min-learners 3] [--bas
 
 - 結構不符的檔案整檔略過，原因寫在 stderr；同一檔內重複的題號只計第一列。
 - 編輯分級以 `content/core-difficulty.json`、`content/bcsc-difficulty.json`、`content/extra-difficulty.json` 為準（Hard 與陌生病例共用後者）。匯出列的 `level` 只作對照，不同時標示「匯出時分級不同」。
-- stdout 為 Markdown：先列各庫三級的首答正確率，再列建議調整的題目（題號、庫、編輯分級、n、首答正確率、建議、仍錯比例、首答秒數中位數）。`--json OUT` 另寫同內容的 JSON；路徑不可在 `content/` 內或為 `index.html`。
+- stdout 為 Markdown：先列各庫三級的題數、首答數、首答正確率、仍錯比例與首答秒數中位數（只計有秒數的首答；沒有秒數顯示「—」），再列建議調整的題目（題號、庫、編輯分級、n、首答正確率、建議、仍錯比例、首答秒數中位數）。`--json OUT` 另寫同內容的 JSON：`summary` 每列另含 `stillWrongRate`、`medianFirstSeconds` 與 `withSeconds`（有秒數的首答數），`questions` 是依（庫、題號）排序的完整逐題統計（含未達門檻、未列入建議的題目），`suggestions` 只列建議；路徑不可在 `content/` 內或為 `index.html`。
 - 首答正確率 ≥ `--basic` 建議基礎，< `--advanced` 建議進階，其餘中等；只有學習者數達 `--min-learners` 且建議和編輯分級不同的題目才列出。門檻可依需要調整。
 - 腳本絕不寫入 `content/` 或 `index.html`。分級調整要人工審閱後另開內容 PR。
 - 限制：樣本是少數個人與 PGY 學習者的首答，人數少且不具代表性，結果不等於甄審通過率，只能作為重新檢查題目的線索。
 
 測試：`python3 scripts/test-calibrate-difficulty.py`。
+
+### 套用接受的建議
+
+分級仍由擁有者逐題決定；`scripts/apply-calibration.py` 只套用被接受的建議，由擁有者在本機手動執行（只用標準函式庫）。
+
+```
+python3 scripts/apply-calibration.py report.json --accept q12,bcsc-s01-rq003 [--accept-all] [--dry-run] [--markdown OUT] [--content-dir content]
+```
+
+- 輸入為 `calibrate-difficulty.py --json` 的報告，只讀 `suggestions[]`。沒有 `--accept`／`--accept-all`，或加上 `--dry-run` 時，只列出建議與將發生的異動，不寫檔。
+- 庫與檔案的對照同上（Hard 與陌生病例共用 `extra-difficulty.json`）。整批驗證後才寫入：題號必須在建議中、難度檔現行值必須等於報告的 `editorialLevel`（否則拒絕並提示「分級已改，請重新產生報告」）、新分級必須是 `basic`／`moderate`／`advanced`；任何錯誤都不寫檔、exit 1。
+- 只改接受的鍵，保留原鍵順序與檔案格式（2 空格縮排、不轉義中文、檔尾換行）。
+- stdout 印出 Markdown 異動清單（題號、庫、原分級→新分級、n、首答正確率、仍錯比例、首答秒數中位數）供貼入內容 PR；`--markdown OUT` 另存一份，路徑不可在 `content/` 內或為 `index.html`；`--dry-run` 時不寫 OUT，且 OUT 無法寫入時整批不套用、exit 1。
+- 寫入後請接著執行 `python3 scripts/apply-enrichment.py` 與 `python3 scripts/apply-textbook.py`；腳本本身不執行它們，也不碰 `index.html`。
+
+測試：`python3 scripts/test-apply-calibration.py`。
 
 ## 考古題考點練習
 

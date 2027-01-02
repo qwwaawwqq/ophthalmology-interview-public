@@ -178,6 +178,62 @@ class CalibrateDifficultyTest(unittest.TestCase):
         after = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in DIFFICULTY}
         self.assertEqual(before, after)
 
+    def summary_row(self, report, bank, level):
+        return next(s for s in report["summary"]
+                    if s["bank"] == bank and s["editorialLevel"] == level)
+
+    def test_summary_median_seconds(self):
+        a, b = first_id(CORE, "basic"), first_id(CORE, "basic", 1)
+        files = [
+            self.write(export([row(a, seconds=10), row(b, seconds=40)])),
+            self.write(export([row(a, seconds=20), row(b)])),
+        ]
+        report, proc = self.run_script(files)
+        s = self.summary_row(report, "core", "basic")
+        self.assertEqual(s["answers"], 4)
+        self.assertEqual(s["withSeconds"], 3)
+        self.assertEqual(s["medianFirstSeconds"], 20)
+        self.assertIn("| 首答秒數中位數 |", proc.stdout.splitlines()[7])
+
+    def test_summary_without_seconds_is_none(self):
+        qid = first_id(CORE, "advanced")
+        report, proc = self.run_script(self.learners(qid, ["wrong"]))
+        s = self.summary_row(report, "core", "advanced")
+        self.assertEqual(s["answers"], 1)
+        self.assertIsNone(s["medianFirstSeconds"])
+        self.assertEqual(s["withSeconds"], 0)
+        line = next(l for l in proc.stdout.splitlines() if l.startswith("| 核心 | 進階 "))
+        self.assertTrue(line.endswith("| 0.0% | 0.0% | — |"), line)
+        empty = self.summary_row(report, "bcsc", "basic")
+        self.assertIsNone(empty["stillWrongRate"])
+        self.assertIsNone(empty["medianFirstSeconds"])
+
+    def test_summary_still_wrong_rate(self):
+        a, b = first_id(BCSC, "moderate"), first_id(BCSC, "moderate", 1)
+        files = [
+            self.write(export([row(a, "bcsc", first="wrong", still_wrong=True),
+                               row(b, "bcsc")])),
+            self.write(export([row(a, "bcsc", first="wrong"),
+                               row(b, "bcsc", first="wrong", still_wrong=True)])),
+            self.write(export([row(a, "bcsc")])),
+        ]
+        report, _ = self.run_script(files)
+        s = self.summary_row(report, "bcsc", "moderate")
+        self.assertEqual(s["answers"], 5)
+        self.assertAlmostEqual(s["stillWrongRate"], 2 / 5)
+
+    def test_json_questions_lists_every_question(self):
+        a = first_id(CORE, "basic")
+        b = first_id(BCSC, "moderate")
+        files = [self.write(export([row(a, first="wrong"), row(b, "bcsc")]))]
+        report, _ = self.run_script(files)  # default --min-learners 3: no suggestions
+        self.assertEqual(report["suggestions"], [])
+        self.assertEqual(len(report["questions"]), 2)
+        keys = [(q["bank"], q["id"]) for q in report["questions"]]
+        self.assertEqual(keys, sorted(keys))
+        self.assertEqual(set(keys), {("core", a), ("bcsc", b)})
+        self.assertTrue(all(q["n"] == 1 for q in report["questions"]))
+
 
 if __name__ == "__main__":
     unittest.main()
