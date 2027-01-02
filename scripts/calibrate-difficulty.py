@@ -182,10 +182,16 @@ def aggregate(learners, editorial, min_learners, basic, advanced):
                        if e["bank"] == bank and e["editorialLevel"] == level]
             answers = sum(e["n"] for e in entries)
             correct = sum(e["correct"] for e in entries)
+            still_wrong = sum(e["stillWrong"] for e in entries)
+            seconds = [x for e in entries for x in e["seconds"]]
             summary.append({
                 "bank": bank, "editorialLevel": level,
                 "questions": len(entries), "answers": answers,
                 "firstCorrectRate": correct / answers if answers else None,
+                "stillWrongRate": still_wrong / answers if answers else None,
+                "medianFirstSeconds": (statistics.median(seconds)
+                                       if seconds else None),
+                "withSeconds": len(seconds),
             })
 
     questions = []
@@ -215,6 +221,7 @@ def aggregate(learners, editorial, min_learners, basic, advanced):
                        "advanced": advanced},
         "summary": summary,
         "suggestions": suggestions,
+        "questions": questions,
         "exportLevelMismatches": [q for q in questions if q["exportLevelDiffers"]],
         "unknownQuestions": [{"bank": b, "id": q} for b, q in sorted(unknown)],
     }
@@ -222,6 +229,10 @@ def aggregate(learners, editorial, min_learners, basic, advanced):
 
 def pct(value):
     return "—" if value is None else f"{value * 100:.1f}%"
+
+
+def secs(value):
+    return "—" if value is None else f"{value:g}"
 
 
 def render_markdown(report):
@@ -235,13 +246,14 @@ def render_markdown(report):
         "",
         "## 各庫各級首答正確率（依編輯分級）",
         "",
-        "| 庫 | 編輯分級 | 題數 | 首答數 | 首答正確率 |",
-        "|---|---|---:|---:|---:|",
+        "| 庫 | 編輯分級 | 題數 | 首答數 | 首答正確率 | 仍錯比例 | 首答秒數中位數 |",
+        "|---|---|---:|---:|---:|---:|---:|",
     ]
     for row in report["summary"]:
         lines.append(
             f"| {BANK_LABEL[row['bank']]} | {LEVEL_LABEL[row['editorialLevel']]} "
-            f"| {row['questions']} | {row['answers']} | {pct(row['firstCorrectRate'])} |")
+            f"| {row['questions']} | {row['answers']} | {pct(row['firstCorrectRate'])} "
+            f"| {pct(row['stillWrongRate'])} | {secs(row['medianFirstSeconds'])} |")
     lines += ["", "## 建議調整的題目", ""]
     if report["suggestions"]:
         lines += [
@@ -249,12 +261,11 @@ def render_markdown(report):
             "|---|---|---|---:|---:|---|---:|---:|---|",
         ]
         for s in report["suggestions"]:
-            seconds = s["medianFirstSeconds"]
             note = "匯出時分級不同" if s["exportLevelDiffers"] else ""
             lines.append(
                 f"| {s['id']} | {BANK_LABEL[s['bank']]} | {LEVEL_LABEL[s['editorialLevel']]} "
                 f"| {s['n']} | {pct(s['firstCorrectRate'])} | {LEVEL_LABEL[s['suggestedLevel']]} "
-                f"| {pct(s['stillWrongRate'])} | {'—' if seconds is None else f'{seconds:g}'} | {note} |")
+                f"| {pct(s['stillWrongRate'])} | {secs(s['medianFirstSeconds'])} | {note} |")
     else:
         lines.append("沒有符合條件的建議。")
     mismatches = report["exportLevelMismatches"]
