@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
 """Offline tests for scripts/apply-calibration.py (synthetic difficulty files in a temp dir)."""
 
+import contextlib
+import importlib.util
+import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
+
+sys.dont_write_bytecode = True  # test_j 直接載入腳本，不留下 __pycache__
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "apply-calibration.py"
@@ -183,13 +190,47 @@ class ApplyCalibrationTest(unittest.TestCase):
         self.assertFalse(missing.exists())
 
     def test_i_unwritable_markdown_rejects_batch(self):
-        for out in (self.dir / "nope" / "changes.md", self.dir):
+        # 檔名過長：暫存檔寫得進去，最後的替換才失敗。
+        for out in (self.dir / "nope" / "changes.md", self.dir, self.dir / ("x" * 300 + ".md")):
             result = self.run_script("--accept", "q12", "--markdown", str(out))
             self.assertEqual(result.returncode, 1, result.stdout)
             self.assertIn("未寫入任何檔案", result.stderr)
             self.assertNotIn("Traceback", result.stderr)
             self.assertEqual(self.snapshot(), self.before)
         self.assertEqual([p.name for p in self.dir.iterdir() if p.name.startswith(".calib")], [])
+
+    def test_j_failure_midway_restores_every_file(self):
+        spec = importlib.util.spec_from_file_location("apply_calibration", SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        out, real = self.dir / "changes.md", os.replace
+        args = [str(self.report), "--content-dir", str(self.content), "--accept-all",
+                "--markdown", str(out)]
+        for existing in (None, "existing report\n"):
+            for fail_at in range(1, 5):  # Markdown 與三份難度檔，輪流在其中一份失敗
+                with self.subTest(existing=existing, fail_at=fail_at):
+                    if existing is not None:
+                        out.write_text(existing, encoding="utf-8")
+                    calls = []
+
+                    def replace(source, target):
+                        calls.append(target)
+                        if len(calls) == fail_at:
+                            raise OSError(28, "No space left on device")
+                        real(source, target)
+
+                    stdout, stderr = io.StringIO(), io.StringIO()
+                    with mock.patch.object(module.os, "replace", replace), \
+                            contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                        self.assertEqual(module.main(args), 1)
+                    self.assertEqual(len(calls), fail_at)
+                    self.assertIn("未寫入任何檔案", stderr.getvalue())
+                    self.assertIn(str(calls[-1]), stderr.getvalue())
+                    self.assertEqual(stdout.getvalue(), "")
+                    self.assertEqual(self.snapshot(), self.before)
+                    self.assertEqual(out.read_text(encoding="utf-8") if out.exists() else None, existing)
+                    self.assertEqual([p.name for folder in (self.dir, self.content)
+                                      for p in folder.iterdir() if p.name.startswith(".calib")], [])
 
 
 if __name__ == "__main__":

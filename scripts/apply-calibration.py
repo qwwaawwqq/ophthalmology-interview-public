@@ -156,44 +156,45 @@ def serialize(table):
     return json.dumps(table, ensure_ascii=False, indent=2) + "\n"
 
 
-def write_changes(content_dir, tables, changes):
-    outputs = {}
+def changed_files(content_dir, tables, changes):
+    """回傳 [(難度檔, 新內容)]；只改接受的鍵，順序與格式不變。"""
+    files = []
     for file_key, updates in changes.items():
         table = dict(tables[file_key])
         for qid, level in updates.items():
             table[qid] = level  # 既有鍵：原位更新，順序不變
-        outputs[file_key] = serialize(table)
-    # 先全部寫成暫存檔，再逐一替換，盡量避免寫到一半。
-    staged = []
+        files.append((Path(content_dir) / FILE_NAMES[file_key], serialize(table)))
+    return files
+
+
+def write_all(files):
+    """一次寫入 [(目的檔, 內容)]：先全部寫成同目錄的暫存檔，再逐一替換。
+
+    任何一步失敗，就把已替換的檔還原、刪掉暫存檔，再丟出錯誤（全有或全無）。
+    """
+    staged, replaced = [], []
+    target = None
     try:
-        for file_key, text in outputs.items():
-            target = Path(content_dir) / FILE_NAMES[file_key]
-            fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=".calib-", suffix=".json")
+        for target, text in files:
+            fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=".calib-")
+            staged.append((Path(tmp), target))
             with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
                 handle.write(text)
-            staged.append((tmp, target))
-    except OSError:
+        for tmp, target in staged:
+            original = target.read_bytes() if target.exists() else None
+            os.replace(tmp, target)
+            replaced.append((target, original))
+    except BaseException as exc:
+        for path, original in replaced:
+            if original is None:
+                path.unlink()
+            else:
+                path.write_bytes(original)
         for tmp, _ in staged:
-            os.unlink(tmp)
+            tmp.unlink(missing_ok=True)
+        if isinstance(exc, OSError):
+            raise CalibrationError(f"無法寫入 {target}：{exc}") from exc
         raise
-    for tmp, target in staged:
-        os.replace(tmp, target)
-
-
-def stage_markdown(path, markdown):
-    """把 Markdown 寫到目的地同目錄的暫存檔；目錄不存在或不可寫時丟 OSError。"""
-    target = Path(path)
-    if target.is_dir():
-        raise IsADirectoryError(f"{path} 是目錄")
-    fd, tmp = tempfile.mkstemp(dir=target.parent if str(target.parent) else ".",
-                               prefix=".calib-md-", suffix=".md")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(markdown)
-    except BaseException:
-        os.unlink(tmp)
-        raise
-    return tmp, target
 
 
 def pct(value):
@@ -259,23 +260,12 @@ def main(argv=None):
     title = "難度分級異動（預覽，未寫入）" if args.dry_run else "難度分級異動"
     markdown = render_markdown(chosen, title)
     if not args.dry_run:
-        # 先把 Markdown 寫成暫存檔，確認目的地可寫後才改難度檔（全有或全無）。
-        staged_md = None
-        if args.markdown:
-            try:
-                staged_md = stage_markdown(args.markdown, markdown)
-            except OSError as exc:
-                print(f"錯誤，未寫入任何檔案：無法寫入 --markdown {args.markdown}：{exc}",
-                      file=sys.stderr)
-                return 1
+        files = [(Path(args.markdown), markdown)] if args.markdown else []
         try:
-            write_changes(args.content_dir, tables, changes)
-        except BaseException:
-            if staged_md:
-                os.unlink(staged_md[0])
-            raise
-        if staged_md:
-            os.replace(*staged_md)
+            write_all(files + changed_files(args.content_dir, tables, changes))
+        except CalibrationError as exc:
+            print("錯誤，未寫入任何檔案：\n" + str(exc), file=sys.stderr)
+            return 1
     sys.stdout.write(markdown)
     if args.dry_run:
         sys.stdout.write("\n--dry-run：未寫入任何檔。\n")
